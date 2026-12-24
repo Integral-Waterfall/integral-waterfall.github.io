@@ -33,7 +33,7 @@
       justify-content: center;
       position: relative;
       transition: background-color 0.65s cubic-bezier(0.22, 1, 0.36, 1), color 0.4s ease;
-      padding: 24px;
+      padding: 80px 24px 24px;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
@@ -61,6 +61,61 @@
     @keyframes drift {
       0%, 100% { transform: translateY(0) scale(1); }
       50% { transform: translateY(-22px) scale(1.06); }
+    }
+
+    /* Always-visible top total registered pill (pre-click AND post-click) */
+    #topTotalBar {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 20px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #1F2937;
+      border: 3px solid rgba(255, 255, 255, 0.98);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+      font-size: clamp(0.95rem, 3.2vw, 1.1rem);
+      font-weight: 600;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: #10B981;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+      animation: livePulse 2s ease-out infinite;
+    }
+
+    @keyframes livePulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    #topTotalCount {
+      font-weight: 700;
+      color: #111827;
+      display: inline-block;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #topTotalCount.bump {
+      transform: scale(1.28);
+      color: #7C3AED;
+    }
+
+    #topTotalLabel {
+      color: #4B5563;
+      font-weight: 600;
     }
 
     main {
@@ -121,16 +176,6 @@
       opacity: 0.86;
     }
 
-    /* Count number underneath */
-    #countDisplay {
-      margin-top: 32px;
-      font-size: clamp(2rem, 6vw, 2.75rem);
-      font-weight: 700;
-      line-height: 1;
-      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
-      animation: popIn 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
     /* Post-click locked card */
     .result-card {
       background: rgba(255, 255, 255, 0.94);
@@ -176,10 +221,17 @@
       transform: scale(1.025) rotate(-1deg);
     }
 
-    /* Easter egg floating pill */
+    #sinceCountedNote {
+      margin-top: 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #6B7280;
+    }
+
+    /* Easter egg floating pill (positioned cleanly below the top total bar) */
     #easterEggBox {
       position: fixed;
-      top: 20px;
+      top: 74px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 40;
@@ -193,7 +245,7 @@
       display: none;
       align-items: center;
       gap: 12px;
-      animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: pillPopIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
       text-align: left;
     }
 
@@ -243,11 +295,63 @@
       display: block;
     }
 
+    /* iOS Tilt Permission Pill — ONLY appears when active Easter egg explicitly usesTilt */
+    #tiltPromptBar {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 65;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(17, 24, 39, 0.92);
+      color: #FFFFFF;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 9999px;
+      padding: 8px 12px 8px 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      animation: pillPopIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #tiltPromptBar.show { display: inline-flex; }
+
+    #enableTiltBtn {
+      appearance: none;
+      border: none;
+      background: #8B5CF6;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 9999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #dismissTiltBtn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #9CA3AF;
+      font-size: 1.15rem;
+      line-height: 1;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+
     .hidden { display: none !important; }
 
     @keyframes popIn {
       0% { opacity: 0; transform: scale(0.84) translateY(14px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes pillPopIn {
+      0% { opacity: 0; transform: translateX(-50%) scale(0.88) translateY(10px); }
+      100% { opacity: 1; transform: translateX(-50%) scale(1) translateY(0); }
     }
   </style>
 </head>
@@ -260,8 +364,21 @@
     <div class="bubble b5"></div>
   </div>
 
+  <!-- Always-visible top total registered counter -->
+  <header id="topTotalBar" role="status" aria-live="polite" aria-label="Total people registered">
+    <span class="live-dot" aria-hidden="true"></span>
+    <strong id="topTotalCount">0</strong>
+    <span id="topTotalLabel">people registered</span>
+  </header>
+
   <!-- Full-screen interactive Easter Egg layer -->
   <iframe id="eggSandboxFrame" title="Surprise" allow="accelerometer; gyroscope" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+
+  <!-- iOS Tilt Permission Pill (ONLY shown when an active egg explicitly uses tilt controls) -->
+  <div id="tiltPromptBar" role="dialog" aria-label="Enable phone tilt controls">
+    <button id="enableTiltBtn" type="button">📱 Enable Tilt Controls</button>
+    <button id="dismissTiltBtn" type="button" aria-label="Dismiss tilt prompt">×</button>
+  </div>
 
   <!-- Easter Egg banner (only appears when dropped from admin) -->
   <div id="easterEggBox" role="status" aria-live="polite">
@@ -271,14 +388,13 @@
       <div class="egg-text-title" id="eggTitle"></div>
       <div class="egg-text-msg" id="eggMsg"></div>
     </div>
-    <button id="eggClose" aria-label="Close">×</button>
+    <button id="eggClose" type="button" aria-label="Close">×</button>
   </div>
 
   <main>
     <!-- Pre-click view -->
     <section id="playView">
       <button id="pickBtn" type="button">Pick Me</button>
-      <div id="countDisplay">0</div>
     </section>
 
     <!-- Post-click / locked view -->
@@ -286,6 +402,7 @@
       <div class="result-line">Your Number : <strong id="resNumber">1</strong></div>
       <div class="result-line">Your Color : <strong id="resColorName"></strong></div>
       <div class="color-box" id="resColorBox"></div>
+      <div id="sinceCountedNote" class="hidden"></div>
     </section>
   </main>
 
@@ -301,25 +418,31 @@
     const playView = document.getElementById('playView');
     const resultView = document.getElementById('resultView');
     const pickBtn = document.getElementById('pickBtn');
-    const countDisplay = document.getElementById('countDisplay');
+    const topTotalCount = document.getElementById('topTotalCount');
+    const topTotalLabel = document.getElementById('topTotalLabel');
     const resNumber = document.getElementById('resNumber');
     const resColorName = document.getElementById('resColorName');
     const resColorBox = document.getElementById('resColorBox');
+    const sinceCountedNote = document.getElementById('sinceCountedNote');
+    const tiltPromptBar = document.getElementById('tiltPromptBar');
 
     let currentBg = '#45B66E';
     let currentBtn = '#8B5CF6';
     let cachedGeo = null;
     let cachedFingerprint = '';
     let cachedToken = '';
+    let lastKnownTotal = -1;
+    let myClaimedNumber = null;
     const pageLoadMs = performance.now();
     const visitSessionKey = '_pm_visited_s';
 
     /* ---- Contrast helper so text stays crisp on ANY random hex ---- */
     function getReadableInk(hex) {
-      const c = String(hex || '#888888').replace('#', '');
-      const r = parseInt(c.substr(0, 2), 16) || 0;
-      const g = parseInt(c.substr(2, 2), 16) || 0;
-      const b = parseInt(c.substr(4, 2), 16) || 0;
+      let c = String(hex || '#888888').replace('#', '').trim();
+      if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+      const r = parseInt(c.slice(0, 2), 16) || 0;
+      const g = parseInt(c.slice(2, 4), 16) || 0;
+      const b = parseInt(c.slice(4, 6), 16) || 0;
       const yiq = (r * 299 + g * 587 + b * 114) / 1000;
       return yiq >= 158 ? '#1F2937' : '#FFFFFF';
     }
@@ -331,6 +454,32 @@
       document.documentElement.style.setProperty('--btn', currentBtn);
       document.documentElement.style.setProperty('--bg-ink', getReadableInk(currentBg));
       document.documentElement.style.setProperty('--btn-ink', getReadableInk(currentBtn));
+    }
+
+    /* ---- Top Total Registered Counter (visible pre-click & post-click) ---- */
+    function updateTotalRegistered(count) {
+      const n = Math.max(0, Number(count) || 0);
+      const changed = lastKnownTotal >= 0 && n !== lastKnownTotal;
+      lastKnownTotal = n;
+
+      topTotalCount.textContent = n.toLocaleString();
+      topTotalLabel.textContent = n === 1 ? 'person registered' : 'people registered';
+
+      if (changed) {
+        topTotalCount.classList.remove('bump');
+        void topTotalCount.offsetWidth;
+        topTotalCount.classList.add('bump');
+        clearTimeout(window._bumpTimer);
+        window._bumpTimer = setTimeout(() => topTotalCount.classList.remove('bump'), 450);
+      }
+
+      if (myClaimedNumber !== null && n > myClaimedNumber) {
+        const diff = n - myClaimedNumber;
+        sinceCountedNote.textContent = '+' + diff.toLocaleString() + (diff === 1 ? ' person' : ' people') + ' counted since you';
+        sinceCountedNote.classList.remove('hidden');
+      } else {
+        sinceCountedNote.classList.add('hidden');
+      }
     }
 
     /* ---- Multi-layer persistence (survives cookie wipes & single-store clears) ---- */
@@ -395,7 +544,6 @@
           ? crypto.randomUUID()
           : 't_' + Math.random().toString(36).slice(2) + '_' + Date.now();
       }
-      // Mirror to every storage layer
       try { localStorage.setItem(TOKEN_KEY, tok); } catch (e) {}
       try { sessionStorage.setItem(TOKEN_KEY, tok); } catch (e) {}
       writeCookie(TOKEN_KEY, tok);
@@ -421,7 +569,6 @@
       try {
         const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
         if (parsed && parsed.number && parsed.colorName) {
-          // Re-heal any wiped layer automatically
           await saveClaimEverywhere(parsed);
           return parsed;
         }
@@ -536,42 +683,166 @@
       return base;
     }
 
+    /* ---- Smart Mobile Tilt / Shake Bridge (ONLY active when egg.usesTilt === true) ---- */
+    let tiltListenersActive = false;
+    let tiltPermissionGranted = false;
+    let tiltForwardingEnabled = false;
+    let lastShakeMs = 0;
+
+    function getScreenAngle() {
+      if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
+      if (typeof window.orientation === 'number') return window.orientation;
+      return 0;
+    }
+
+    function computeNormalizedGravity(beta, gamma) {
+      // Clamp to [-45, 45] deg for comfortable one-handed phone tilt mapped to [-1, 1]
+      const rawX = Math.max(-1, Math.min(1, (gamma || 0) / 45));
+      const rawY = Math.max(-1, Math.min(1, (beta || 0) / 45));
+      const angle = ((getScreenAngle() % 360) + 360) % 360;
+      if (angle === 90) return { gx: rawY, gy: -rawX };
+      if (angle === 270) return { gx: -rawY, gy: rawX };
+      if (angle === 180) return { gx: -rawX, gy: -rawY };
+      return { gx: rawX, gy: rawY };
+    }
+
+    function onDeviceOrientation(e) {
+      if (!tiltForwardingEnabled) return;
+      const frame = document.getElementById('eggSandboxFrame');
+      if (!frame.classList.contains('show') || !frame.contentWindow) return;
+      const beta = e.beta || 0;
+      const gamma = e.gamma || 0;
+      const alpha = e.alpha || 0;
+      const g = computeNormalizedGravity(beta, gamma);
+      frame.contentWindow.postMessage({ type: 'TILT', beta, gamma, alpha, gx: g.gx, gy: g.gy }, '*');
+    }
+
+    function onDeviceMotion(e) {
+      if (!tiltForwardingEnabled) return;
+      const frame = document.getElementById('eggSandboxFrame');
+      if (!frame.classList.contains('show') || !frame.contentWindow) return;
+      const acc = e.accelerationIncludingGravity || {};
+      const lin = e.acceleration || {};
+      const ax = acc.x || 0, ay = acc.y || 0, az = acc.z || 0;
+      const linMag = Math.hypot(lin.x || 0, lin.y || 0, lin.z || 0);
+      const gravMag = Math.hypot(ax, ay, az);
+      const now = Date.now();
+      let shake = false;
+      if ((linMag > 14 || gravMag > 23) && now - lastShakeMs > 450) {
+        shake = true;
+        lastShakeMs = now;
+      }
+      frame.contentWindow.postMessage({ type: 'MOTION', ax, ay, az, shake }, '*');
+    }
+
+    function attachTiltListeners() {
+      tiltForwardingEnabled = true;
+      if (tiltListenersActive) return;
+      tiltListenersActive = true;
+      window.addEventListener('deviceorientation', onDeviceOrientation);
+      window.addEventListener('devicemotion', onDeviceMotion);
+    }
+
+    function stopTiltMode() {
+      tiltForwardingEnabled = false;
+      tiltPromptBar.classList.remove('show');
+    }
+
+    function isLikelyMobileDevice() {
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024);
+    }
+
+    function configureTiltForEgg(usesTilt) {
+      // Strictly avoid ANY permission prompts or sensor listeners when the egg does NOT use tilt!
+      if (!usesTilt) {
+        stopTiltMode();
+        return;
+      }
+
+      const needsIOSPrompt = (
+        typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function'
+      );
+
+      if (needsIOSPrompt) {
+        if (tiltPermissionGranted) {
+          tiltPromptBar.classList.remove('show');
+          attachTiltListeners();
+        } else {
+          tiltPromptBar.classList.add('show');
+        }
+      } else if (typeof DeviceOrientationEvent !== 'undefined' && isLikelyMobileDevice()) {
+        // Android / non-prompting mobile browsers: start passively with zero prompts
+        tiltPromptBar.classList.remove('show');
+        attachTiltListeners();
+      }
+    }
+
+    document.getElementById('enableTiltBtn').addEventListener('click', async () => {
+      try {
+        let granted = true;
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const r1 = await DeviceOrientationEvent.requestPermission();
+          granted = (r1 === 'granted');
+        }
+        if (granted && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
+        }
+        if (granted) {
+          tiltPermissionGranted = true;
+          attachTiltListeners();
+        }
+      } catch (e) {}
+      tiltPromptBar.classList.remove('show');
+    });
+
+    document.getElementById('dismissTiltBtn').addEventListener('click', () => {
+      tiltPromptBar.classList.remove('show');
+    });
+
     /* ---- Easter Egg Display (works on BOTH pre-click and post-click screens) ---- */
-    let activeEggIdShown = '';
+    let activeEggVersionShown = '';
     let hasClaimed = false;
     let overlayForAll = true;
     let pendingDeferredEgg = null;
+
+    function closeInteractiveFrame() {
+      const frame = document.getElementById('eggSandboxFrame');
+      frame.classList.remove('show');
+      frame.removeAttribute('srcdoc');
+      stopTiltMode();
+    }
+
     function renderEasterEgg(egg) {
       const box = document.getElementById('easterEggBox');
       const frame = document.getElementById('eggSandboxFrame');
 
       if (!egg) {
-        activeEggIdShown = '';
+        activeEggVersionShown = '';
+        pendingDeferredEgg = null;
         box.classList.remove('show');
-        frame.classList.remove('show');
-        frame.removeAttribute('srcdoc');
+        closeInteractiveFrame();
         return;
       }
 
-      if (egg.id && egg.id === activeEggIdShown) return;
-      activeEggIdShown = egg.id || 'live';
+      // Include updatedAt in version key so live edits to an active egg automatically refresh!
+      const versionKey = (egg.id || 'live') + ':' + (egg.updatedAt || '');
+      if (versionKey === activeEggVersionShown) return;
 
       // Full-screen interactive Gemini/Nano Banana Easter egg
       if (egg.customCode && String(egg.customCode).trim()) {
-        // Respect Admin "Push overlay for all visitors" toggle:
-        // When OFF, first-time visitors must press Pick Me before the full-screen overlay launches.
         if (!overlayForAll && !hasClaimed) {
           pendingDeferredEgg = egg;
-          activeEggIdShown = '';
-          frame.classList.remove('show');
-          frame.removeAttribute('srcdoc');
+          activeEggVersionShown = '';
+          closeInteractiveFrame();
           return;
         }
         pendingDeferredEgg = null;
+        activeEggVersionShown = versionKey;
         box.classList.remove('show');
         frame.srcdoc = egg.customCode;
         frame.classList.add('show');
-        maybeStartPassiveMotion();
+        configureTiltForEgg(Boolean(egg.usesTilt));
         if (egg.confetti && typeof confetti === 'function') {
           confetti({ particleCount: 90, spread: 70, origin: { y: 0.35 } });
         }
@@ -579,8 +850,8 @@
       }
 
       // Simple floating banner / image Easter egg
-      frame.classList.remove('show');
-      frame.removeAttribute('srcdoc');
+      activeEggVersionShown = versionKey;
+      closeInteractiveFrame();
       document.getElementById('eggTitle').textContent = egg.title || '';
       document.getElementById('eggMsg').textContent = egg.message || '';
       const emojiEl = document.getElementById('eggEmoji');
@@ -604,47 +875,41 @@
       document.getElementById('easterEggBox').classList.remove('show');
     });
 
-    /* ---- Mobile Tilt / Shake Forwarding to Easter Egg Iframe ---- */
-    let tiltBound = false;
-    function startTiltForwarding() {
-      if (tiltBound) return;
-      tiltBound = true;
-      window.addEventListener('deviceorientation', (e) => {
-        const frame = document.getElementById('eggSandboxFrame');
-        if (frame.classList.contains('show') && frame.contentWindow) {
-          frame.contentWindow.postMessage({ type: 'TILT', beta: e.beta || 0, gamma: e.gamma || 0, alpha: e.alpha || 0 }, '*');
-        }
-      });
-      window.addEventListener('devicemotion', (e) => {
-        const frame = document.getElementById('eggSandboxFrame');
-        const acc = e.accelerationIncludingGravity || {};
-        if (frame.classList.contains('show') && frame.contentWindow) {
-          frame.contentWindow.postMessage({ type: 'MOTION', ax: acc.x || 0, ay: acc.y || 0, az: acc.z || 0 }, '*');
-        }
-      });
-    }
-
-    function maybeStartPassiveMotion() {
-      // Only use motion sensors when naturally available with ZERO permission prompts
-      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') {
-        startTiltForwarding();
-      }
-    }
-
     window.addEventListener('message', (ev) => {
       if (ev && ev.data && ev.data.type === 'CLOSE_EGG') {
-        const frame = document.getElementById('eggSandboxFrame');
-        frame.classList.remove('show');
-        frame.removeAttribute('srcdoc');
+        closeInteractiveFrame();
       }
     });
 
-    // Live poll every 15s so post-click locked users also see newly dropped eggs immediately
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && document.getElementById('eggSandboxFrame').classList.contains('show')) {
+        closeInteractiveFrame();
+      }
+    });
+
+    // Live poll every 15s: updates total registered count (pre & post click) + newly dropped/edited Easter eggs
     setInterval(async () => {
       if (!isConfigured()) return;
       try {
         const res = await callApi({ action: 'getActiveEgg' });
         if (res && res.ok) {
+          if (res.count !== undefined) {
+            updateTotalRegistered(res.count);
+            if (hasClaimed && Number(res.count) === 0) {
+              // Admin reset game to 0 while user was on post-click screen
+              await clearLocalClaim();
+              hasClaimed = false;
+              myClaimedNumber = null;
+              sinceCountedNote.classList.add('hidden');
+              resultView.classList.add('hidden');
+              playView.classList.remove('hidden');
+              pickBtn.disabled = false;
+              pickBtn.textContent = 'Pick Me';
+            }
+          }
+          if (!hasClaimed && (res.bgColor || res.buttonColor)) {
+            applyColors(res.bgColor, res.buttonColor);
+          }
           if (res.overlayForAll !== undefined) overlayForAll = Boolean(res.overlayForAll);
           renderEasterEgg(res.activeEgg || null);
         }
@@ -654,12 +919,14 @@
     /* ---- Render Locked Result View ---- */
     function showResult(claim, bgHex) {
       hasClaimed = true;
+      myClaimedNumber = Number(claim.number);
       if (bgHex) applyColors(bgHex, currentBtn);
       resNumber.textContent = String(claim.number);
       resColorName.textContent = String(claim.colorName);
       resColorBox.style.backgroundColor = claim.colorHex;
       playView.classList.add('hidden');
       resultView.classList.remove('hidden');
+      if (lastKnownTotal >= 0) updateTotalRegistered(Math.max(lastKnownTotal, myClaimedNumber));
       if (pendingDeferredEgg) {
         const eggToShow = pendingDeferredEgg;
         pendingDeferredEgg = null;
@@ -678,6 +945,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
     }
 
@@ -713,7 +981,7 @@
         if (!data || !data.ok) return;
 
         applyColors(data.bgColor, data.buttonColor);
-        countDisplay.textContent = String(data.count || 0);
+        updateTotalRegistered(data.count || 0);
         if (data.overlayForAll !== undefined) overlayForAll = Boolean(data.overlayForAll);
         if (data.alreadyClaimed && data.claim) hasClaimed = true;
         if (data.activeEgg) renderEasterEgg(data.activeEgg);
@@ -722,9 +990,13 @@
           const toSave = Object.assign({}, data.claim, { bgHex: data.bgColor });
           await saveClaimEverywhere(toSave);
           showResult(toSave, data.bgColor);
+          updateTotalRegistered(data.count || 0);
         } else if (localClaim && Number(data.count) === 0) {
           // Admin reset the game to 0 — clear stale local lock!
           await clearLocalClaim();
+          hasClaimed = false;
+          myClaimedNumber = null;
+          sinceCountedNote.classList.add('hidden');
           resultView.classList.add('hidden');
           playView.classList.remove('hidden');
         }
@@ -766,6 +1038,7 @@
           const claimObj = Object.assign({}, data.claim, { bgHex: nextBg });
           await saveClaimEverywhere(claimObj);
           applyColors(nextBg, data.buttonColor || currentBtn);
+          if (data.count !== undefined) updateTotalRegistered(data.count);
           if (typeof confetti === 'function' && !data.alreadyClaimed) {
             confetti({ particleCount: 70, spread: 65, origin: { y: 0.55 } });
           }
