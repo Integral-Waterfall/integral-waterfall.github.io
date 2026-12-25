@@ -142,9 +142,9 @@ html, body {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .hero-tile {
@@ -1035,6 +1035,44 @@ html, body {
   background: transparent;
 }
 
+.jump-combo-pill {
+  position: absolute;
+  bottom: 192px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #ffae2b, #ff5d8f);
+  color: #160a04;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(255, 160, 45, 0.55);
+  animation: popBounce 0.6s ease;
+}
+
+.journal-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.j-tab {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.j-tab.active {
+  background: rgba(255, 212, 71, 0.2);
+  border-color: #ffd447;
+  color: #ffd447;
+}
+
 @media (max-width: 960px) {
   .title-layout, .controls-grid, .journal-columns { grid-template-columns: 1fr; }
   .hero-preview-spacer { height: 60px; }
@@ -1125,7 +1163,7 @@ html, body {
       </div>
       <div class="hud-stats-strip">
         <span class="stat-chip" title="Gems Collected">💎 <b id="hud-gems">0</b></span>
-        <span class="stat-chip" title="Dungeons Cleared">🏰 <b id="hud-dungeons">0</b>/10</span>
+        <span class="stat-chip" title="Dungeons Cleared">🏰 <b id="hud-dungeons">0</b>/<b id="hud-dungeons-total">10</b></span>
         <span class="stat-chip" title="Hidden Boxes Found">📦 <b id="hud-chests">0</b>/<b id="hud-chests-total">30</b></span>
         <span class="stat-chip" title="Riddles Solved">📜 <b id="hud-riddles">0</b></span>
         <button id="btn-mute" class="icon-chip" title="Toggle Sound">🔊</button>
@@ -1159,6 +1197,9 @@ html, body {
         <div id="boss-hp-fill" class="boss-hp-fill" style="width:100%"></div>
       </div>
     </div>
+
+    <!-- SM64 Jump Combo & Action Feedback Pill -->
+    <div id="jump-combo-pill" class="jump-combo-pill hidden">TRIPLE JUMP!!</div>
 
     <!-- Center Crosshair & Interaction Prompt -->
     <div id="crosshair" class="crosshair"></div>
@@ -1261,7 +1302,10 @@ html, body {
           <h2>Controls &amp; Logitech Controller Calibration</h2>
           <p class="panel-sub">Click any binding to remap. Gamepad changes apply live to USB Logitech F310/F710/Dual Action &amp; standard controllers.</p>
         </div>
-        <button id="btn-close-controls" class="btn-primary">Save &amp; Resume</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-home-from-controls" class="btn-secondary" type="button">🏠 Home Screen</button>
+          <button id="btn-close-controls" class="btn-primary" type="button">Save &amp; Resume</button>
+        </div>
       </div>
 
       <div class="controls-grid">
@@ -1331,21 +1375,43 @@ html, body {
     <div class="journal-panel">
       <div class="panel-header">
         <div>
-          <h2>Enchiridion Quest Log &amp; 10 Dungeons of Ooo</h2>
-          <p class="panel-sub">Conquer all 10 Dungeons &amp; solve their riddles so Susan Strong remembers the Human Homeland map!</p>
+          <h2>Enchiridion Quest Log, 20 Dungeons &amp; Side Missions</h2>
+          <p class="panel-sub">Act I (10 Dungeons) → Act II (Islands Voyage &amp; Minerva Campbell) → Act III (Elemental Ooo: 10 More Dungeons + 10 Side Missions!)</p>
         </div>
-        <button id="btn-close-journal" class="btn-primary">Close (M)</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-home-from-journal" class="btn-secondary" type="button">🏠 Home Screen</button>
+          <button id="btn-close-journal" class="btn-primary" type="button">Close (M)</button>
+        </div>
       </div>
-      <div class="journal-columns">
+      <div class="journal-tabs">
+        <button class="j-tab active" data-jtab="dungeons" type="button">🏰 Dungeons (<span id="jtab-d-count">0/10</span>)</button>
+        <button class="j-tab" data-jtab="story" type="button">⛵ Story &amp; Islands Arc</button>
+        <button class="j-tab" data-jtab="sides" type="button">⭐ 10 Side Missions (<span id="jtab-s-count">0/10</span>)</button>
+      </div>
+      <div id="journal-pane-dungeons" class="journal-columns">
         <div class="journal-col">
-          <h3>The 10 Dungeons</h3>
+          <h3>Act I: The 10 Classic Dungeons</h3>
           <div id="journal-dungeons" class="journal-list"></div>
         </div>
         <div class="journal-col">
-          <h3>Protagonist Missions &amp; Story</h3>
-          <div id="journal-missions" class="journal-list"></div>
-          <div class="susan-progress-card" id="susan-progress-card"></div>
+          <h3>Act III: 10 Elemental Dungeons (Post-Islands)</h3>
+          <div id="journal-elem-dungeons" class="journal-list"></div>
         </div>
+      </div>
+      <div id="journal-pane-story" class="journal-columns hidden">
+        <div class="journal-col">
+          <h3>Protagonist Missions &amp; Riddles</h3>
+          <div id="journal-missions" class="journal-list"></div>
+        </div>
+        <div class="journal-col">
+          <h3>Islands Voyage &amp; Act III Status</h3>
+          <div class="susan-progress-card" id="susan-progress-card"></div>
+          <div id="islands-chapters-list" class="journal-list" style="margin-top:10px;"></div>
+        </div>
+      </div>
+      <div id="journal-pane-sides" class="hidden">
+        <h3 style="margin:0 0 10px;color:#7eeeff;font-size:15px;">10 Land of Ooo Platforming, Combat &amp; Adventure Side Missions</h3>
+        <div id="journal-side-missions" class="journal-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;"></div>
       </div>
     </div>
   </div>
@@ -1530,6 +1596,27 @@ window.OOO.Audio = (function () {
     },
     jump() {
       playTone(250, 0.14, 'sine', 0.11, 590);
+    },
+    doubleJump() {
+      playTone(340, 0.15, 'triangle', 0.12, 740);
+      playTone(510, 0.12, 'sine', 0.08, 860, 0.05);
+    },
+    tripleJump() {
+      [440, 587, 880, 1174].forEach((n, i) => playTone(n, 0.14, 'triangle', 0.11, n * 1.1, i * 0.045));
+    },
+    longJump() {
+      playTone(220, 0.22, 'sine', 0.12, 660);
+    },
+    groundPound() {
+      playTone(150, 0.24, 'sawtooth', 0.15, 48);
+      playNoise(0.18, 0.14, 220);
+    },
+    fuseTick() {
+      playTone(980, 0.04, 'square', 0.06, 720);
+    },
+    explosion() {
+      playNoise(0.38, 0.18, 160);
+      playTone(130, 0.34, 'sawtooth', 0.16, 36);
     },
     shieldToggle(on) {
       playTone(on ? 320 : 520, 0.14, 'triangle', 0.11, on ? 640 : 240);
@@ -2168,6 +2255,31 @@ window.OOO.Characters = (function () {
         cost: 35,
         desc: 'Launches homing golden phoenix fireballs that lock onto distant enemies automatically!'
       }
+    },
+    {
+      id: 'susan',
+      name: 'Susan Strong',
+      shortName: 'Susan',
+      icon: '🐱',
+      color: '#6ce38a',
+      tagline: 'Seeker of the Human Homeland — Super-Strength & Pilot',
+      story: 'Once known as Kara on Founders\' Island, Susan Strong awakens her Seeker instincts! With unstoppable strength, cyber-implant leaps, and expert submarine piloting skills, Susan leads Finn, Jake, and BMO through Ooo\'s dungeons, across the distant ocean, and back to Minerva Campbell!',
+      introLine: 'Susan is ready! Let\'s conquer the 10 Dungeons, recover my Hyooman chip in Beautopia, sail with Finn, Jake & BMO across the great ocean, and save Ooo!',
+      baseHp: 145,
+      speed: 13.8,
+      powers: [
+        { slot: 0, name: 'Hyooman Smash', icon: '💪', cooldown: 0.36, unlocked: true, desc: 'Crushing super-strength punch & shockwave arc!' },
+        { slot: 1, name: 'Seeker Bull Rush', icon: '⚡', cooldown: 1.5, unlocked: true, desc: 'Armored charge dash knocking back monsters & bombers!' },
+        { slot: 2, name: 'Anchor Harpoon', icon: '⚓', cooldown: 2.3, unlocked: false, unlockDungeon: 1, desc: 'Hurls a heavy coastal anchor that stuns demons & bosses.' },
+        { slot: 3, name: 'Beautopia Quake', icon: '🌊', cooldown: 3.6, unlocked: false, unlockDungeon: 4, desc: 'Massive ground slam unleashing a tidal shockwave ring!' }
+      ],
+      magic: {
+        name: 'Seeker Overdrive',
+        icon: '💠',
+        cooldown: 6.2,
+        cost: 35,
+        desc: 'Auto-locks distant enemies with glowing blue Seeker cyber-energy bolts!'
+      }
     }
   ];
 
@@ -2541,6 +2653,51 @@ window.OOO.Characters = (function () {
       parts.rightArm.add(axe);
 
       root.add(parts.leftLeg, parts.rightLeg, torso, head, facePlane, longHair, parts.leftArm, parts.rightArm);
+    } else if (heroId === 'susan') {
+      // Playable Susan Strong (high-def Seeker tunic, cat hat, muscular arms, glowing Seeker implant!)
+      const skin = toon(0xf5c89e);
+      const tunic = toon(0x527a44);
+      const belt = toon(0x3a2a1a);
+      const catHat = toon(0xf2ead7);
+      const boot = toon(0x4a3522);
+
+      parts.leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.85, 12), skin);
+      parts.leftLeg.position.set(-0.26, 0.42, 0);
+      const bL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.36), boot);
+      bL.position.set(0, -0.32, 0.06);
+      parts.leftLeg.add(bL);
+      parts.rightLeg = parts.leftLeg.clone();
+      parts.rightLeg.position.x = 0.26;
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.18, 0.62), tunic);
+      torso.position.y = 1.38;
+      const sash = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 0.66), belt);
+      sash.position.y = 0.96;
+
+      const sFace = makeFaceTexture('#f5c89e', (ctx) => {
+        ctx.fillStyle = '#111';
+        ctx.beginPath(); ctx.arc(90, 122, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(166, 122, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#633c20'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(128, 158, 22, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+      });
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.82, 0.72), catHat);
+      head.position.y = 2.38;
+      const facePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.48), new THREE.MeshToonMaterial({ map: sFace }));
+      facePlane.position.set(0, 2.34, 0.37);
+      const earL = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.38, 4), catHat);
+      earL.position.set(-0.32, 2.92, 0);
+      const earR = earL.clone(); earR.position.x = 0.32;
+      const implant = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 12), toon(0x48e5ff, { emissive: 0x0f6688 }));
+      implant.rotation.z = Math.PI / 2;
+      implant.position.set(0.43, 2.42, 0);
+
+      parts.leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.88, 12), skin);
+      parts.leftArm.position.set(-0.72, 1.44, 0);
+      parts.rightArm = parts.leftArm.clone();
+      parts.rightArm.position.x = 0.72;
+
+      root.add(parts.leftLeg, parts.rightLeg, torso, sash, head, facePlane, earL, earR, implant, parts.leftArm, parts.rightArm);
     } else {
       // HIGH-DEFINITION FLAME PRINCESS: radiant layered fire-dress, crimson forehead diamond, animated multi-tongue flame hair & floating embers!
       const skinMat = toon(0xffd842, { emissive: 0x552400 });
@@ -2708,7 +2865,7 @@ window.OOO.NPCs = (function () {
   function buildNpcMesh(type) {
     const g = new THREE.Group();
 
-    if (['finn', 'jake', 'bmo', 'pb', 'marceline', 'fp'].includes(type)) {
+    if (['finn', 'jake', 'bmo', 'pb', 'marceline', 'fp', 'susan'].includes(type)) {
       return window.OOO.Characters.buildHeroMesh(type);
     }
 
@@ -2905,34 +3062,34 @@ window.OOO.NPCs = (function () {
       {
         id: 'susan',
         type: 'susan',
-        name: 'Susan Strong',
+        name: chosenHeroId === 'susan' ? 'Harbor Captain (Kara\'s Beacon)' : 'Susan Strong',
         role: 'Seeker of the Human Homeland',
         color: '#48e5ff',
-        x: 6, z: 146,
+        x: 7, z: 224,
         questId: 'susan_voyage',
         questTitle: 'Susan Strong\'s Ocean Map',
-        questDesc: 'Conquer all 10 Dungeons and recover Susan\'s Hyooman Chip in Beautopia (Dungeon 8) so she can chart the Ocean back to the Human Homeland!',
+        questDesc: 'Conquer all 10 Classic Dungeons so Susan remembers the Human Homeland and charts the distant Southern Ocean!',
         getDialogue(state) {
-          const dCount = state.dungeonsCleared.length;
+          const dCount = (state.dungeonsCleared || []).filter(n => n <= 10).length;
           if (state.oceanUnlocked) {
             return {
-              text: 'Susan remembers EVERYTHING now! Founders\' Island—the Human Homeland—lies across the Southern Ocean, and The Lich has built his dark fortress there! Board the S.S. Ooo at the dock right beside me and press Talk & Interact (Y / F) to SET SAIL!',
+              text: 'The map to Founders\' Mainland is charted! Finn, Jake, BMO, and Susan are ready aboard the S.S. Ooo at the dock right beside me—press Y / F at the boat to SET SAIL across the distant ocean!',
               choices: []
             };
           }
           if (dCount >= 10) {
             return {
-              text: 'WHOA!! You conquered all 10 Dungeons and brought back my Hyooman memory chip from Beautopia! Wait... the fog in my head is clearing... I remember my name—Kara! I remember the stars, the currents, and the route back to the HUMAN HOMELAND!\n\n*Susan draws a glowing golden nautical chart in the sand!*',
+              text: 'WHOA!! All 10 Dungeons conquered and the Hyooman memory chip from Beautopia is humming! The fog is gone—I remember my name, Kara, and the route far across the ocean past the Sea Dragon & Colossus to the HUMAN HOMELAND!\n\n*A glowing golden nautical map is drawn in the sand!*',
               choices: [
                 {
-                  label: 'Take Susan\'s Map & Unlock the Southern Ocean!',
+                  label: 'Take the Human Homeland Map & Unlock the Distant Ocean!',
                   action: 'unlock_ocean'
                 }
               ]
             };
           }
           return {
-            text: `The Southern Ocean is treacherous and impossible to cross without a real map. I feel like I used to know the way back to the Human Homeland, far across these waves...\n\nProgress: ${dCount} / 10 Dungeons Conquered.\nClear all 10 Dungeons across Ooo (including Beautopia Depths!) and solve their riddles—then my memories will awaken and I\'ll draw the map so we can sail after The Lich!`,
+            text: `The distant Southern Ocean is way too treacherous without a chart! I feel like I used to know the way back to the Human Homeland...\n\nProgress: ${dCount} / 10 Act I Dungeons Conquered.\nClear all 10 Dungeons across Ooo (including Beautopia Depths!)—then we\'ll draw the map and set sail with Finn, Jake, BMO & Susan!`,
             choices: []
           };
         }
@@ -3342,6 +3499,109 @@ window.OOO.Enemies = (function () {
       eyeL.position.set(-0.55, 1.8, 1.38);
       const eyeR = eyeL.clone(); eyeR.position.x = 0.55;
       g.add(dome, eyeL, eyeR);
+    } else if (type === 'bomber' || type === 'candy_bomber' || type === 'magma_bomber' || type === 'sea_mine') {
+      // SM64 Bob-omb style Exploding Enemy with ticking lit fuse & wind-up key!
+      const bodyCol = type === 'candy_bomber' ? 0xff4d9c : (type === 'magma_bomber' ? 0xff5214 : (type === 'sea_mine' ? 0x3b4859 : 0x1b1e29));
+      const bodyMat = toon(bodyCol, { emissive: 0x220808 });
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.76, 16, 14), bodyMat);
+      sphere.position.y = 1.05;
+      // Glowing fuse & spark
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.22, 10), toon(0x8899aa));
+      cap.position.y = 1.82;
+      const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 6), toon(0xffe099));
+      fuse.position.set(0, 2.08, -0.05); fuse.rotation.x = -0.35;
+      const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), new THREE.MeshBasicMaterial({ color: 0xffd43b }));
+      spark.position.set(0, 2.34, -0.15);
+      // Wind-up golden key on back!
+      const key = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.06, 6, 12), toon(0xffd43b));
+      key.position.set(0, 1.05, -0.82);
+      // Angry white eyes & cute orange walking feet
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      eyeL.position.set(-0.26, 1.18, 0.68);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.26;
+      const footL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.46), toon(0xff9c24));
+      footL.position.set(-0.34, 0.14, 0.12);
+      const footR = footL.clone(); footR.position.x = 0.34;
+      g.add(sphere, cap, fuse, spark, key, eyeL, eyeR, footL, footR);
+      g.userData.bomberBody = sphere;
+      g.userData.bomberSpark = spark;
+      g.userData.bomberKey = key;
+    } else if (type === 'sea_dragon') {
+      // The Annoying Sea Dragon from Islands!
+      const bodyMat = toon(0x36c7a8);
+      const bellyMat = toon(0xffe478);
+      const wingMat = toon(0x9b4dff);
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(1.9, 14, 12), bodyMat);
+      torso.scale.set(1.0, 0.9, 1.8); torso.position.y = 3.2;
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 2.8, 12), bodyMat);
+      neck.position.set(0, 4.9, 2.4); neck.rotation.x = 0.45;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 2.4), bodyMat);
+      head.position.set(0, 6.1, 3.6);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.6, 1.2), bellyMat);
+      snout.position.set(0, 5.7, 4.9);
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.25, 2.6), wingMat);
+      wingL.position.set(-3.4, 4.0, 0); wingL.rotation.z = 0.25;
+      const wingR = wingL.clone(); wingR.position.x = 3.4; wingR.rotation.z = -0.25;
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe63b }));
+      eyeL.position.set(-0.55, 6.45, 4.5);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.55;
+      g.add(torso, neck, head, snout, wingL, wingR, eyeL, eyeR);
+      g.userData.wings = [wingL, wingR];
+    } else if (type === 'colossus') {
+      // Towering Guardian Colossus of the Human Islands!
+      const metal = toon(0x4f6178);
+      const glow = new THREE.MeshBasicMaterial({ color: 0xff3b5c });
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.2, 10, 12), metal);
+      legs.position.y = 5;
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(8.5, 8.5, 5.5), metal);
+      chest.position.y = 13.5;
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 4.2, 12), metal);
+      head.position.y = 20.0;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.1, 1.2), glow);
+      visor.position.set(0, 20.2, 2.5);
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 9.5, 2.4), metal);
+      armL.position.set(-5.8, 12.5, 0.8);
+      const armR = armL.clone(); armR.position.x = 5.8;
+      g.add(legs, chest, head, visor, armL, armR);
+    } else if (type === 'gross_mutant') {
+      // Dr. Gross's Giant Genetic Experiment Hybrid (cyber-tiger / giraffe-bear mutant!)
+      const fur = toon(0xd98a2b);
+      const cyber = toon(0x5ae6ff, { emissive: 0x0c4459 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.35, 2.4), fur);
+      body.position.y = 1.6;
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.4, 10), cyber);
+      tank.rotation.x = Math.PI / 2; tank.position.set(0, 2.45, -0.2);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 1.5, 10), fur);
+      neck.position.set(0, 2.6, 1.0); neck.rotation.x = 0.35;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), fur);
+      head.position.set(0, 3.3, 1.35);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff2b5c }));
+      eyeL.position.set(-0.24, 3.35, 1.88);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.24;
+      [[-0.6, 0.8], [0.6, 0.8], [-0.6, -0.8], [0.6, -0.8]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 1.2, 8), lx > 0 ? cyber : fur);
+        leg.position.set(lx, 0.6, lz);
+        g.add(leg);
+      });
+      g.add(body, tank, neck, head, eyeL, eyeR);
+      g.scale.setScalar(1.25);
+    } else if (type === 'patience' || type === 'slime_colossus' || type === 'feral_flame' || type === 'candy_titan') {
+      const eColors = {
+        patience: 0x62d9ff,
+        slime_colossus: 0x7eff3b,
+        feral_flame: 0xff5214,
+        candy_titan: 0xff62cf
+      };
+      const col = eColors[type];
+      const mat = toon(col, { emissive: col, emissiveIntensity: 0.24 });
+      const body = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.2, 12), mat);
+      body.position.y = 1.6;
+      const crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.85), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      crown.position.y = 3.6;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.12, 8, 22), new THREE.MeshBasicMaterial({ color: col }));
+      ring.rotation.x = Math.PI / 2; ring.position.y = 2.0;
+      g.add(body, crown, ring);
+      g.scale.setScalar(1.45);
     } else {
       // Goo Monster / Candy Zombie / Skeleton Monster
       const colorMap = {
@@ -3408,6 +3668,17 @@ window.OOO.Enemies = (function () {
     ghost_captain: { name: 'Shoko\'s Ghost Captain',hp: 210, speed: 6.0, dmg: 15, range: 19, shoots: true,  projColor: 0x70f8ff, gems: 45, isBoss: true, baseMesh: 'ghost' },
     candy_warden:  { name: 'Candy Vault Colossus',  hp: 240, speed: 5.4, dmg: 16, range: 18, shoots: true,  projColor: 0xff70d9, gems: 50, isBoss: true, baseMesh: 'candyzombie' },
     lubglub_queen: { name: 'Lub Glub Matriarch',    hp: 380, speed: 6.4, dmg: 21, range: 19, shoots: true,  projColor: 0x9b5cff, gems: 85, isBoss: true, baseMesh: 'lubglub' },
+    bomber:        { name: 'Exploding Bob-Omb',     hp: 45,  speed: 7.4, dmg: 28, range: 3.4,shoots: false, projColor: 0xff6224, gems: 18, explodes: true },
+    candy_bomber:  { name: 'Pop-Rock Bomber',       hp: 50,  speed: 7.8, dmg: 28, range: 3.4,shoots: false, projColor: 0xff52b8, gems: 20, explodes: true },
+    magma_bomber:  { name: 'Magma Boomer',          hp: 55,  speed: 8.0, dmg: 30, range: 3.4,shoots: false, projColor: 0xff5214, gems: 22, explodes: true },
+    sea_mine:      { name: 'Deep Sea Mine',         hp: 35,  speed: 2.5, dmg: 26, range: 4.5,shoots: false, projColor: 0xff3b5c, gems: 15, explodes: true },
+    gross_mutant:  { name: 'Dr. Gross Mutant',      hp: 135, speed: 6.6, dmg: 19, range: 16, shoots: true,  projColor: 0x5ae6ff, gems: 28 },
+    sea_dragon:    { name: 'The Annoying Sea Dragon', hp: 280, speed: 7.2, dmg: 16, range: 34, shoots: true, projColor: 0x52ffc9, gems: 60, isBoss: true },
+    colossus:      { name: 'The Guardian Colossus', hp: 999, speed: 3.5, dmg: 22, range: 52, shoots: true,  projColor: 0xff3b5c, gems: 0, isBoss: true },
+    patience:      { name: 'Patience St. Pim (Ice Elemental)', hp: 460, speed: 6.8, dmg: 24, range: 24, shoots: true, projColor: 0x62d9ff, gems: 120, isBoss: true },
+    slime_colossus:{ name: 'Elemental Slime Colossus',         hp: 440, speed: 5.8, dmg: 24, range: 22, shoots: true, projColor: 0x7eff3b, gems: 110, isBoss: true },
+    feral_flame:   { name: 'Feral Flame Dragon',               hp: 480, speed: 7.4, dmg: 26, range: 26, shoots: true, projColor: 0xff5214, gems: 130, isBoss: true },
+    candy_titan:   { name: 'Elemental Candy Entity',           hp: 500, speed: 5.6, dmg: 25, range: 26, shoots: true, projColor: 0xff62cf, gems: 135, isBoss: true },
     kraken:        { name: 'Lich Sea Leviathan',    hp: 220, speed: 5.5, dmg: 16, range: 26, shoots: true,  projColor: 0x9aff3b, gems: 50, isBoss: false },
     lich:          { name: 'THE LICH — Horned Lord of Ruin', hp: 780, speed: 6.4, dmg: 24, range: 32, shoots: true, projColor: 0x9aff3b, gems: 300, isBoss: true }
   };
@@ -3436,6 +3707,9 @@ window.OOO.Enemies = (function () {
       projColor: base.projColor,
       gems: base.gems,
       isBoss: !!base.isBoss,
+      explodes: !!base.explodes,
+      fuseTimer: 0,
+      lit: false,
       attackCd: 1.0 + Math.random() * 1.2,
       hitFlash: 0,
       stunTimer: 0,
@@ -3744,6 +4018,167 @@ window.OOO.Dungeons = (function () {
       },
       vanguard: ['demon', 'lubglub'],
       deepGuards: ['demon', 'ghost', 'hunson_warden']
+    },
+    // ===== ACT III: 10 MORE ELEMENTAL DUNGEONS (Unlocked after returning from Founders' Mainland!) =====
+    {
+      num: 11, act3: true,
+      name: 'Frost-Hook Citadel (Elemental Ice)',
+      region: 'Elemental Ice Quadrant',
+      x: 42, z: -158,
+      layout: 'zig_east',
+      theme: { floor: 0x3b8ab8, wall: 0x1c4f73, ceil: 0x0f2d45, accent: 0x9ef7ff, fog: 0x0b2538 },
+      rewardType: 'elem_gem',
+      rewardLabel: 'Ice Elemental Shard (+15 Max HP & 100 Gems)!',
+      gatePuzzle: { kind: 'switches', title: 'Patience\'s Skyhook Locks', clue: 'Triple-jump & flip all 3 Frost Skyhook Switches hidden in the tunnel alcoves!' },
+      bossType: 'patience',
+      bossPuzzle: { propName: 'Cryo Amplifier Spire', clue: 'Patience St. Pim\'s Ice Barrier is powered by 3 Cryo Amplifier Spires! Smash or disable all 3!' },
+      exitMeta: { name: 'Frozen Skyhook Elevator', wayOutPuzzle: 'Pull the Thaw Lever to ride the Skyhook Elevator back to Elemental Ooo!' },
+      vanguard: ['icegolem', 'bomber'],
+      deepGuards: ['icegolem', 'bomber', 'ghost']
+    },
+    {
+      num: 12, act3: true,
+      name: 'Sugar-Spire Hive (Elemental Candy)',
+      region: 'Elemental Candy Quadrant',
+      x: -98, z: -98,
+      layout: 'zig_west',
+      theme: { floor: 0xa83b8b, wall: 0x6b1d57, ceil: 0x420e35, accent: 0xff8ce8, fog: 0x300926 },
+      rewardType: 'elem_gem',
+      rewardLabel: 'Candy Elemental Shard (+15 Max HP & 110 Gems)!',
+      gatePuzzle: { kind: 'sequence', title: 'Sugar Matrix Code', clue: 'Activate the 3 Candy Runes in order: GUM (1) → MINT (2) → SODA (3)!', labels: ['GUM', 'MINT', 'SODA'], order: [0, 1, 2] },
+      bossType: 'candy_titan',
+      bossPuzzle: { propName: 'Frosting Relay Node', clue: 'The Elemental Candy Entity shields itself via 3 Frosting Relay Nodes! Disable all 3!' },
+      exitMeta: { name: 'Taffy Launch Tube', wayOutPuzzle: 'Engage the Taffy Spring Switch to launch back up to Elemental Ooo!' },
+      vanguard: ['candy_bomber', 'candyzombie'],
+      deepGuards: ['candy_bomber', 'candyzombie', 'candy_bomber']
+    },
+    {
+      num: 13, act3: true,
+      name: 'Slime-Rave Catacombs (Elemental Slime)',
+      region: 'Elemental Slime Quadrant',
+      x: -142, z: 72,
+      layout: 's_bend',
+      theme: { floor: 0x3b7a24, wall: 0x1d4710, ceil: 0x0f2908, accent: 0x9aff3b, fog: 0x0d2107 },
+      rewardType: 'elem_gem',
+      rewardLabel: 'Slime Elemental Shard (+15 Max HP & 115 Gems)!',
+      gatePuzzle: { kind: 'riddle', speaker: 'Slime DJ Gate', question: 'Yo! Slime Princess turned the whole quadrant into a roller-skating slime party! Which element did Patience St. Pim accidentally supercharge besides Fire, Ice, and Candy?', options: [{ text: 'Slime!', correct: true }, { text: 'Cheese!', correct: false }, { text: 'Metal!', correct: false }] },
+      bossType: 'slime_colossus',
+      bossPuzzle: { propName: 'Ooze Bass Speaker', clue: 'The Elemental Slime Colossus vibrates behind 3 Ooze Bass Speakers! Break all 3 speakers!' },
+      exitMeta: { name: 'Slime Bubble Geyser', wayOutPuzzle: 'Pop the Giant Slime Valve to float back up to Elemental Ooo!' },
+      vanguard: ['goo', 'bomber'],
+      deepGuards: ['goo', 'bomber', 'lubglub']
+    },
+    {
+      num: 14, act3: true,
+      name: 'Feral Dragon Caldera (Elemental Fire)',
+      region: 'Elemental Fire Quadrant',
+      x: 168, z: -64,
+      layout: 'long_straight',
+      theme: { floor: 0x8a2812, wall: 0x521307, ceil: 0x300903, accent: 0xff7b24, fog: 0x260802 },
+      rewardType: 'elem_gem',
+      rewardLabel: 'Fire Elemental Shard (+20 Max HP & 120 Gems)!',
+      gatePuzzle: { kind: 'switches', title: 'Inferno Lock Valves', clue: 'Pull all 3 Blazing Pressure Valves while dodging exploding Magma Boomers!' },
+      bossType: 'feral_flame',
+      bossPuzzle: { propName: 'Dragon Flame Brazier', clue: 'The Feral Flame Dragon channels 3 Dragon Flame Braziers! Quench all 3 to expose it!' },
+      exitMeta: { name: 'Phoenix Updraft Chimney', wayOutPuzzle: 'Open the Thermal Damper to soar back up to Elemental Ooo!' },
+      vanguard: ['magma_bomber', 'fireimp'],
+      deepGuards: ['magma_bomber', 'fireimp', 'demon']
+    },
+    {
+      num: 15, act3: true,
+      name: 'Skyhook Relay Vault',
+      region: 'Northern Ice Crags',
+      x: -44, z: -168,
+      layout: 'zig_west',
+      theme: { floor: 0x2d4e78, wall: 0x162b47, ceil: 0x0c192b, accent: 0x48e5ff, fog: 0x0b1626 },
+      rewardType: 'elem_gem',
+      rewardLabel: 'Skyhook Amplifier (+10% Speed & 125 Gems)!',
+      gatePuzzle: { kind: 'sequence', title: 'Elemental Matrix Order', clue: 'Activate the 3 Matrix Runes in order: ICE (1) → CANDY (2) → SLIME (3)!', labels: ['ICE', 'CANDY', 'SLIME'], order: [0, 1, 2] },
+      bossType: 'patience',
+      bossPuzzle: { propName: 'Skyhook Relay Crystal', clue: 'Disable all 3 Skyhook Relay Crystals to break the Elemental Warden\'s shield!' },
+      exitMeta: { name: 'Magnetic Sky-Lift', wayOutPuzzle: 'Flip the Sky-Lift Breaker to ascend back to Elemental Ooo!' },
+      vanguard: ['icegolem', 'bomber'],
+      deepGuards: ['demon', 'bomber', 'icegolem']
+    },
+    {
+      num: 16, act3: true,
+      name: 'Betty\'s Magic Mirror Maze',
+      region: 'Lumpy Forest Border',
+      x: -172, z: -36,
+      layout: 's_bend',
+      theme: { floor: 0x4b2478, wall: 0x291047, ceil: 0x170829, accent: 0xe28aff, fog: 0x140624 },
+      rewardType: 'elem_gem',
+      rewardLabel: 'Betty\'s Time-Key (+20 Max HP & 130 Gems)!',
+      gatePuzzle: { kind: 'riddle', speaker: 'Time-Magic Mirror', question: 'Betty Grof risked everything with Magic Man\'s powers to save one person in Ooo. Who is Betty trying to cure?', options: [{ text: 'Simon Petrikov (Ice King)', correct: true }, { text: 'The Earl of Lemongrab', correct: false }, { text: 'Martin Mertens', correct: false }] },
+      bossType: 'magicman',
+      bossPuzzle: { propName: 'Astral Mirror Prism', clue: 'Shatter all 3 Astral Mirror Prisms to break the illusion shield!' },
+      exitMeta: { name: 'Time-Rift Stairway', wayOutPuzzle: 'Activate the Astral Warp Anchor to return to Elemental Ooo!' },
+      vanguard: ['ghost', 'candy_bomber'],
+      deepGuards: ['demon', 'bomber', 'ghost']
+    },
+    {
+      num: 17, act3: true,
+      name: 'Mutant Bio-Vault (Dr. Gross Return)',
+      region: 'Southern Coast Cliffs',
+      x: 84, z: 168,
+      layout: 'zig_east',
+      theme: { floor: 0x26524b, wall: 0x122e2a, ceil: 0x091a17, accent: 0x52ffc9, fog: 0x081715 },
+      rewardType: 'elem_gem',
+      rewardLabel: 'Hyooman Cyber-Core (+25 Max HP & 140 Gems)!',
+      gatePuzzle: { kind: 'switches', title: 'Bio-Lab Containment Locks', clue: 'Disable all 3 Bio-Containment Switches in the corridor alcoves!' },
+      bossType: 'lubglub_queen',
+      bossPuzzle: { propName: 'Mutagen Shield Generator', clue: 'Destroy all 3 Mutagen Shield Generators around the vault!' },
+      exitMeta: { name: 'Lab Emergency Airlock', wayOutPuzzle: 'Cycle the Airlock Switch to surface back into Elemental Ooo!' },
+      vanguard: ['gross_mutant', 'bomber'],
+      deepGuards: ['gross_mutant', 'lubglub', 'bomber']
+    },
+    {
+      num: 18, act3: true,
+      name: 'Cloud-Tower Sky Sanctum',
+      region: 'Eastern Highlands',
+      x: 166, z: 42,
+      layout: 'long_straight',
+      theme: { floor: 0x595e8a, wall: 0x2f3354, ceil: 0x1a1d33, accent: 0xffd447, fog: 0x15182b },
+      rewardType: 'elem_gem',
+      rewardLabel: 'Cloud-Walker Boots (+10% Jump Boost & 150 Gems)!',
+      gatePuzzle: { kind: 'sequence', title: 'SM64 Sky-Jump Runes', clue: 'Hit the 3 Sky Runes in order: HOP (1) → DOUBLE (2) → TRIPLE (3)!', labels: ['HOP', 'DOUBLE', 'TRIPLE'], order: [0, 1, 2] },
+      bossType: 'feral_flame',
+      bossPuzzle: { propName: 'Storm Wind Pylon', clue: 'Disable all 3 Storm Wind Pylons to shatter the Sky Guardian\'s barrier!' },
+      exitMeta: { name: 'Golden Rainbow Lift', wayOutPuzzle: 'Trigger the Sky-Beam Switch to soar back out into Elemental Ooo!' },
+      vanguard: ['magma_bomber', 'fireimp'],
+      deepGuards: ['demon', 'magma_bomber', 'gross_mutant']
+    },
+    {
+      num: 19, act3: true,
+      name: 'Candy-Slime Collision Nexus',
+      region: 'Western Convergence',
+      x: -164, z: 12,
+      layout: 'zig_west',
+      theme: { floor: 0x6b3a6e, wall: 0x3b1a3d, ceil: 0x240e26, accent: 0x7eff6b, fog: 0x1c0a1e },
+      rewardType: 'elem_gem',
+      rewardLabel: 'Anti-Elemental Catalyst (+25 Max HP & 160 Gems)!',
+      gatePuzzle: { kind: 'riddle', speaker: 'Convergence Obelisk', question: 'Who is completely IMMUNE to all four Elemental spells and holds the anti-elemental power to reset Ooo?', options: [{ text: 'Lumpy Space Princess (LSP)!', correct: true }, { text: 'Cinnamon Bun', correct: false }, { text: 'Gunter', correct: false }] },
+      bossType: 'candy_titan',
+      bossPuzzle: { propName: 'Elemental Fusion Core', clue: 'Shatter all 3 Elemental Fusion Cores to drop the Nexus Titan\'s shield!' },
+      exitMeta: { name: 'Prismatic Vortex Shaft', wayOutPuzzle: 'Flip the Prismatic Release to rise back into Elemental Ooo!' },
+      vanguard: ['candy_bomber', 'goo'],
+      deepGuards: ['gross_mutant', 'candy_bomber', 'demon']
+    },
+    {
+      num: 20, act3: true,
+      name: 'The Four-Elemental Nexus Spire (FINAL)',
+      region: 'Center of Chaos',
+      x: 108, z: -138,
+      layout: 's_bend',
+      theme: { floor: 0x2a244a, wall: 0x151129, ceil: 0x0b0817, accent: 0xffd447, fog: 0x090714 },
+      rewardType: 'elements_final',
+      rewardLabel: 'ALL 20 DUNGEONS CONQUERED! Speak to LSP to Trigger the Anti-Elemental Reset!',
+      gatePuzzle: { kind: 'sequence', title: 'Four-Elemental Crown Lock', clue: 'Activate the 3 Final Element Seals in order: FIRE (1) → ICE (2) → LUMPS (3)!', labels: ['FIRE', 'ICE', 'LUMPS'], order: [0, 1, 2] },
+      bossType: 'slime_colossus',
+      bossPuzzle: { propName: 'Elemental Crown Anchor', clue: 'Disable all 3 Elemental Crown Anchors to break the Final Nexus Guardian\'s shield!' },
+      exitMeta: { name: 'Lumpy Starlight Ascension', wayOutPuzzle: 'Engage the Anti-Elemental Capstone to ascend back to Ooo for LSP\'s Grand Reset!' },
+      vanguard: ['magma_bomber', 'gross_mutant'],
+      deepGuards: ['hunson_warden', 'candy_bomber', 'magma_bomber']
     }
   ];
 
@@ -4342,41 +4777,45 @@ window.OOO.Dungeons = (function () {
 
 
 // ===== src/world.js =====
-// Open World Land of Ooo + Unclimbable Mountains + Southern Ocean + Founders' Island
+// Much Larger Open World Land of Ooo + High/Moving SM64 Platforms + Distant Ocean + Islands Archipelago + Elemental Ooo!
 window.OOO = window.OOO || {};
 
 window.OOO.World = (function () {
-  const WORLD_HALF = 155; // Playable land radius X: [-142, 142], Z: [-140, 152] before mountains / ocean
-  const SHORE_Z = 150;    // South shoreline where ocean begins!
-  const ISLAND_Z = 335;   // Founders' Island (Human Homeland) far across the Southern Ocean!
+  // Expanded Land of Ooo continent! (Nearly 2.5x larger area + vast distant Ocean!)
+  const WORLD_HALF = 235; // X: [-215, 215], Z: [-210, 232] before unclimbable mountains / ocean
+  const SHORE_Z = 230;
+  const ISLAND_Z = 1245;  // Founders' Mainland far across the distant Ocean!
 
   const toon = (color, opts = {}) => new THREE.MeshToonMaterial({ color, ...opts });
 
-  // Deterministic terrain height across Ooo (gentle rolling hills, flat kingdoms, coastline sloping into ocean, and Founders' Island)
+  // Deterministic terrain height across Expanded Ooo + Distant Islands Archipelago!
   function getHeight(x, z) {
-    // Southern Ocean
-    if (z > SHORE_Z && z < ISLAND_Z - 42) {
+    // Distant Ocean & Islands Archipelago
+    if (z > SHORE_Z + 2) {
+      const I = window.OOO.Islands;
+      if (I) {
+        // Deserted Dr. Gross Mutant Island
+        const dMut = Math.hypot(x, z - I.Z_MUTANT_ISL);
+        if (dMut < 55) return dMut < 48 ? 1.0 + Math.sin(x * 0.08) * Math.cos(z * 0.08) * 0.35 : 0.1;
+        // Better Reality VR Hub Island
+        const dVr = Math.hypot(x, z - I.Z_VR_HUB);
+        if (dVr < 44) return dVr < 39 ? 1.0 : 0.1;
+        // Founders' Mainland (Minerva Campbell's Human Homeland!)
+        const dMain = Math.hypot(x, z - I.Z_MAINLAND);
+        if (dMain < 60) return dMain < 54 ? 1.0 + Math.sin(x * 0.05) * 0.3 : 0.1;
+      }
       return -1.8;
-    }
-    // Founders' Island (Human Homeland)
-    if (z >= ISLAND_Z - 42) {
-      const dist = Math.hypot(x, z - ISLAND_Z);
-      if (dist > 44) return -1.8;
-      if (dist > 36) return ((44 - dist) / 8) * 1.4 - 1.4;
-      return 0.6 + Math.sin(x * 0.08) * Math.cos(z * 0.08) * 0.45;
     }
 
     // Shoreline transition
     let shoreFactor = 1;
-    if (z > SHORE_Z - 14) {
-      shoreFactor = Math.max(0, (SHORE_Z - z) / 14);
+    if (z > SHORE_Z - 16) {
+      shoreFactor = Math.max(0, (SHORE_Z - z) / 16);
     }
 
-    // Gentle Adventure Time rolling grassland hills
-    let h = (Math.sin(x * 0.032) * Math.cos(z * 0.032) * 2.2 + Math.sin(x * 0.07 + z * 0.05) * 0.8) * shoreFactor;
+    let h = (Math.sin(x * 0.024) * Math.cos(z * 0.024) * 2.6 + Math.sin(x * 0.06 + z * 0.045) * 0.9) * shoreFactor;
 
-    // Flatten around Tree Fort (0, 0), Candy Kingdom (-40, -40), Dock (0, 146)
-    const flatSpots = [[0, 0, 22], [-42, -42, 24], [0, 144, 18], [98, -26, 20], [10, -108, 22], [-96, 18, 18]];
+    const flatSpots = [[0, 0, 26], [-46, -46, 28], [0, SHORE_Z - 6, 22], [108, -26, 26], [10, -112, 26], [-106, 14, 24]];
     for (const [fx, fz, fr] of flatSpots) {
       const d = Math.hypot(x - fx, z - fz);
       if (d < fr) h *= (d / fr) * 0.4;
@@ -4385,59 +4824,87 @@ window.OOO.World = (function () {
     return Math.max(-0.2, h) * shoreFactor + (shoreFactor < 1 ? (shoreFactor - 1) * 1.5 : 0);
   }
 
-  function getZoneName(x, z, inDungeon, oceanUnlocked) {
+  function getZoneName(x, z, inDungeon, oceanUnlocked, elementsActive, inVrWorld) {
+    if (inVrWorld) return 'Better Reality — Neon VR World';
     if (inDungeon) return `Dungeon ${inDungeon.num}: ${inDungeon.name}`;
-    if (z > ISLAND_Z - 46) return 'Founders\' Island — Human Homeland (The Lich\'s Citadel)';
-    if (z > SHORE_Z + 4) return 'The Great Southern Ocean — Sailing to Founders\' Island';
-    if (z > 112) return 'Beautopia Coast & Southern Harbor (Susan Strong)';
-    if (z < -78 && x > -55 && x < 75) return 'The Ice Kingdom — Unclimbable Frost Peaks';
-    if (x > 66 && z < 20) return 'The Fire Kingdom — Obsidian Volcanoes';
-    if (x < -64 && z > -15) return 'Earldom of Lemongrab & Apple Orchard';
-    if (x < -62 && z <= -15) return 'Lumpy Forest & Nightosphere Chasm';
-    if (x < -12 && z < -12 && x > -72 && z > -75) return 'The Candy Kingdom';
-    if (x > 55 && z >= 20) return 'Eastern Mushroom Wastes';
-    return 'Central Grasslands — Finn & Jake\'s Tree Fort';
+    const I = window.OOO.Islands;
+    if (I) {
+      if (z > I.Z_MAINLAND - 65) return 'Founders\' Mainland — Minerva Campbell\'s Human Homeland';
+      if (z > I.Z_SUB_START - 5) return 'Deep Ocean Trench — Underwater Submersible Corridor';
+      if (z > I.Z_VR_HUB - 55) return 'Better Reality VR Island Hub';
+      if (z > I.Z_MUTANT_ISL - 68) return 'Deserted Mutant Island — Dr. Gross\'s Experiments';
+      if (z > I.Z_COLOSSUS - 75) return 'Colossus Waters — Danger Zone!';
+      if (z > SHORE_Z + 8) return 'The Great Distant Ocean — S.S. Ooo Voyage';
+    }
+    const prefix = elementsActive ? '⚡ ELEMENTAL ' : '';
+    if (z > 165) return prefix + 'Beautopia Coast & Southern Harbor (Susan Strong)';
+    if (z < -105 && x > -85 && x < 105) return prefix + 'The Ice Kingdom — Unclimbable Frost Peaks';
+    if (x > 88 && z < 45) return prefix + 'The Fire Kingdom — Obsidian Volcanoes';
+    if (x < -85 && z > -15) return prefix + (elementsActive ? 'Elemental Slime & Lemongrab Wastes' : 'Earldom of Lemongrab & Apple Orchard');
+    if (x < -85 && z <= -15) return prefix + 'Lumpy Forest & Nightosphere Chasm';
+    if (x < -14 && z < -14 && x > -95 && z > -105) return prefix + 'The Candy Kingdom';
+    if (x > 75 && z >= 45) return prefix + 'Eastern Mushroom Crater & Sky Highlands';
+    return prefix + 'Central Grasslands — Finn & Jake\'s Tree Fort';
   }
 
-  // Enforce boundaries: unclimbable mountains (West/North/East) and ocean (South until Susan unlocks it!)
-  function clampOverworldPosition(x, z, oceanUnlocked, sailing) {
+  // Enforce boundaries: unclimbable mountains (W/N/E), vast ocean (S until Susan unlocks it!)
+  function clampOverworldPosition(x, z, oceanUnlocked, sailing, subDriving) {
     let blockedMsg = null;
 
-    // Unclimbable Mountain Ring on West, East, and North
-    if (x < -134) { x = -134; blockedMsg = 'Unclimbable Western Mountains block the way!'; }
-    if (x > 134)  { x = 134;  blockedMsg = 'Unclimbable Eastern Volcanic Mountains block the way!'; }
-    if (z < -134) { z = -134; blockedMsg = 'Unclimbable Ice Kingdom Mountains tower ahead!'; }
+    if (z <= SHORE_Z + 4) {
+      if (x < -212) { x = -212; blockedMsg = 'Unclimbable Western Mountains block the way!'; }
+      if (x > 212)  { x = 212;  blockedMsg = 'Unclimbable Eastern Volcanic Mountains block the way!'; }
+      if (z < -208) { z = -208; blockedMsg = 'Unclimbable Ice Kingdom Mountains tower ahead!'; }
+    }
 
     if (!oceanUnlocked) {
-      // Cannot cross Southern Ocean until Susan draws the map!
       if (z > SHORE_Z - 2) {
         z = SHORE_Z - 2;
-        blockedMsg = 'Wild Ocean! Clear all 10 Dungeons so Susan Strong can draw the map to the Human Homeland!';
+        blockedMsg = 'Wild Distant Ocean! Conquer all 10 Dungeons so Susan Strong can draw the map to the Human Homeland!';
       }
     } else {
-      // Ocean is unlocked!
-      if (!sailing && z > SHORE_Z + 2 && z < ISLAND_Z - 42) {
-        // Auto-snap onto sailing boat or keep near dock
-        z = SHORE_Z + 2;
-        blockedMsg = 'Board the S.S. Ooo at Susan\'s Dock (Y / F) to sail across the Ocean!';
-      }
-      if (z > ISLAND_Z + 38) { z = ISLAND_Z + 38; }
-      if (z > SHORE_Z + 4 && z < ISLAND_Z - 40) {
-        // Sailing corridor width
-        if (x < -70) x = -70;
-        if (x > 70) x = 70;
+      const I = window.OOO.Islands;
+      if (!sailing && !subDriving && z > SHORE_Z + 2) {
+        // Keep player strictly on whichever island they are currently standing on!
+        const islands = [
+          { cz: I.Z_MUTANT_ISL, r: 52 },
+          { cz: I.Z_VR_HUB,     r: 41 },
+          { cz: I.Z_MAINLAND,   r: 56 }
+        ];
+        let onAny = false;
+        for (const isl of islands) {
+          const d = Math.hypot(x, z - isl.cz);
+          if (d < isl.r + 12) {
+            onAny = true;
+            if (d > isl.r) {
+              x *= isl.r / d;
+              z = isl.cz + (z - isl.cz) * (isl.r / d);
+            }
+            break;
+          }
+        }
+        if (!onAny) {
+          z = SHORE_Z + 2;
+          blockedMsg = 'Board the S.S. Ooo at Susan\'s Dock (Y / F) to set sail across the distant ocean!';
+        }
+      } else if (sailing || subDriving) {
+        if (x < -90) x = -90;
+        if (x > 90)  x = 90;
+        if (z > I.Z_MAINLAND + 50) z = I.Z_MAINLAND + 50;
       }
     }
     return { x, z, blockedMsg };
   }
 
-  function buildOverworld(scene) {
+  function buildOverworld(scene, chosenHeroId) {
     const group = new THREE.Group();
-    const obstacles = []; // { x, z, r }
+    const obstacles = [];
+    const platforms = []; // Static high platforms & moving SM64 platforms!
+    const sideStars = []; // Collectible Sky-Stars for the 10 Side Missions!
 
-    // 1. Vertex-colored stylized Terrain Mesh for Land of Ooo!
-    const segs = 96;
-    const planeGeo = new THREE.PlaneGeometry(340, 340, segs, segs);
+    // 1. Vast Expanded Stylized Terrain Mesh (520 x 520!)
+    const segs = 112;
+    const planeGeo = new THREE.PlaneGeometry(500, 500, segs, segs);
     planeGeo.rotateX(-Math.PI / 2);
     const pos = planeGeo.attributes.position;
     const colors = [];
@@ -4445,110 +4912,72 @@ window.OOO.World = (function () {
 
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i);
-      const vz = pos.getZ(i) - 5; // center slightly north
+      const vz = pos.getZ(i) - 5;
       pos.setZ(i, vz);
       const vy = getHeight(vx, vz);
       pos.setY(i, vy);
 
-      // Vibrant biome coloring matching Adventure Time!
-      if (vz > SHORE_Z - 8) {
-        c.setHex(0xf2d996); // Sandy beach
-      } else if (vz < -75 && vx > -58 && vx < 76) {
-        c.setHex(0xd8f3ff); // Ice Kingdom snow
-      } else if (vx > 68 && vz < 24) {
-        c.setHex(0x6b3a2e); // Fire Kingdom volcanic rock
-      } else if (vx < -14 && vz < -14 && vx > -72 && vz > -76) {
-        c.setHex(0xffb5e5); // Candy Kingdom pink frosting ground!
-      } else if (vx < -68 && vz > -12) {
-        c.setHex(0xd6cc5e); // Lemongrab sour plains
-      } else if (vx < -68 && vz <= -12) {
-        c.setHex(0x8864b8); // Lumpy Forest purple grass
-      } else if (vx > 58 && vz >= 24) {
-        c.setHex(0x6c874b); // Mushroom Wastes
+      if (vz > SHORE_Z - 12) {
+        c.setHex(0xf2d996);
+      } else if (vz < -105 && vx > -88 && vx < 108) {
+        c.setHex(0xd8f3ff);
+      } else if (vx > 92 && vz < 48) {
+        c.setHex(0x6b3a2e);
+      } else if (vx < -14 && vz < -14 && vx > -96 && vz > -106) {
+        c.setHex(0xffb5e5);
+      } else if (vx < -92 && vz > -12) {
+        c.setHex(0xd6cc5e);
+      } else if (vx < -92 && vz <= -12) {
+        c.setHex(0x8864b8);
+      } else if (vx > 80 && vz >= 48) {
+        c.setHex(0x6c874b);
       } else {
-        // Lush bright Ooo Grasslands!
-        c.setHex((Math.sin(vx * 0.1) + Math.cos(vz * 0.1)) > 0 ? 0x5fd959 : 0x4cc44b);
+        c.setHex((Math.sin(vx * 0.08) + Math.cos(vz * 0.08)) > 0 ? 0x5fd959 : 0x4cc44b);
       }
       colors.push(c.r, c.g, c.b);
     }
     planeGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     planeGeo.computeVertexNormals();
-    const terrain = new THREE.Mesh(
-      planeGeo,
-      new THREE.MeshToonMaterial({ vertexColors: true })
-    );
+    const terrain = new THREE.Mesh(planeGeo, new THREE.MeshToonMaterial({ vertexColors: true }));
     terrain.receiveShadow = true;
     group.add(terrain);
 
-    // 2. Vast Shimmering Southern Ocean (stretching past Founders' Island!)
-    const oceanGeo = new THREE.PlaneGeometry(680, 420, 32, 32);
+    // 2. Massive Distant Southern Ocean stretching 1,250 units south!
+    const oceanGeo = new THREE.PlaneGeometry(900, 1280, 36, 36);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMesh = new THREE.Mesh(
       oceanGeo,
-      new THREE.MeshToonMaterial({ color: 0x1d88d4, transparent: true, opacity: 0.90 })
+      new THREE.MeshToonMaterial({ color: 0x1982cf, transparent: true, opacity: 0.90 })
     );
-    oceanMesh.position.set(0, -0.75, SHORE_Z + 170);
+    oceanMesh.position.set(0, -0.75, SHORE_Z + 560);
     group.add(oceanMesh);
 
-    // 3. FOUNDERS' ISLAND (Human Homeland across the Ocean!)
-    const islandGeo = new THREE.CylinderGeometry(42, 48, 3.2, 28);
-    const islandMesh = new THREE.Mesh(islandGeo, toon(0x527a58));
-    islandMesh.position.set(0, -0.6, ISLAND_Z);
-    islandMesh.receiveShadow = true;
-    group.add(islandMesh);
-
-    // Futuristic domed Human Homeland arches + The Lich's Dark Green Citadel on Founders' Island!
-    const domeRing = new THREE.Mesh(
-      new THREE.TorusGeometry(28, 1.4, 8, 28, Math.PI),
-      toon(0x9be3ff, { emissive: 0x0e3b4f })
-    );
-    domeRing.position.set(0, 1, ISLAND_Z - 12);
-    group.add(domeRing);
-
-    // Lich's Well of Power Throne / Horned Monolith on Founders' Island
-    const throneBase = new THREE.Mesh(new THREE.CylinderGeometry(9, 12, 2.2, 8), toon(0x223322));
-    throneBase.position.set(0, 1.2, ISLAND_Z + 10);
-    const wellGlow = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.5, 5.5, 0.4, 18),
-      new THREE.MeshBasicMaterial({ color: 0x9aff3b })
-    );
-    wellGlow.position.set(0, 2.35, ISLAND_Z + 10);
-    group.add(throneBase, wellGlow);
-
-    // 4. MASSIVE UNCLIMBABLE MOUNTAIN WALL RING (West, North, East)
+    // 3. MASSIVE UNCLIMBABLE MOUNTAIN RING around Expanded Ooo (N/W/E)
     function addMountain(x, z, radius, height, color) {
       const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 7), toon(color));
       cone.position.set(x, height * 0.45 - 2, z);
       cone.rotation.y = (x + z) * 0.1;
-      cone.castShadow = true;
       group.add(cone);
-      // Snow cap on northern/tall peaks
-      if (height > 28) {
+      if (height > 36) {
         const cap = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.36, height * 0.34, 7), toon(0xf2faff));
         cap.position.set(x, height * 0.78 - 2, z);
         cap.rotation.y = cone.rotation.y;
         group.add(cap);
       }
     }
-
-    // North Ice Mountain Range (z = -146..-162)
-    for (let mx = -155; mx <= 155; mx += 16) {
-      const col = mx > 55 ? 0x5c2b22 : (mx < -65 ? 0x52466e : 0x62a9d6);
-      addMountain(mx, -148 - (Math.abs(mx * 7) % 14), 17 + (Math.abs(mx) % 9), 34 + (Math.abs(mx * 3) % 24), col);
+    for (let mx = -232; mx <= 232; mx += 20) {
+      const col = mx > 85 ? 0x5c2b22 : (mx < -95 ? 0x52466e : 0x62a9d6);
+      addMountain(mx, -226 - (Math.abs(mx * 7) % 16), 21 + (Math.abs(mx) % 10), 44 + (Math.abs(mx * 3) % 26), col);
     }
-    // West Unclimbable Cliffs (x = -148..-160)
-    for (let mz = -135; mz <= 140; mz += 16) {
-      const col = mz < -20 ? 0x5d447d : 0x736c47;
-      addMountain(-148 - (Math.abs(mz * 5) % 12), mz, 16 + (Math.abs(mz) % 8), 32 + (Math.abs(mz * 7) % 22), col);
-    }
-    // East Volcanic Unclimbable Mountains (x = 148..160)
-    for (let mz = -135; mz <= 140; mz += 16) {
-      const col = mz < 45 ? 0x59261e : 0x4b593c;
-      addMountain(148 + (Math.abs(mz * 5) % 12), mz, 16 + (Math.abs(mz) % 8), 34 + (Math.abs(mz * 9) % 24), col);
+    for (let mz = -210; mz <= 215; mz += 20) {
+      const colW = mz < -20 ? 0x5d447d : 0x736c47;
+      addMountain(-228 - (Math.abs(mz * 5) % 14), mz, 20 + (Math.abs(mz) % 9), 42 + (Math.abs(mz * 7) % 24), colW);
+      const colE = mz < 55 ? 0x59261e : 0x4b593c;
+      addMountain(228 + (Math.abs(mz * 5) % 14), mz, 20 + (Math.abs(mz) % 9), 44 + (Math.abs(mz * 9) % 24), colE);
     }
 
-    // 5. ICONIC OOO LANDMARKS!
-    // A) FINN & JAKE'S TREE FORT (Center of Ooo: 0, -4)
+    // 4. ICONIC OOO LANDMARKS
+    // Tree Fort (0, -4)
     const treeFort = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 5.2, 16, 12), toon(0x7d4c24));
     trunk.position.y = 8;
@@ -4558,21 +4987,14 @@ window.OOO.World = (function () {
     roof.position.y = 19.2;
     const canopy1 = new THREE.Mesh(new THREE.SphereGeometry(8.5, 14, 12), toon(0x3ba83c));
     canopy1.position.set(0, 22, 0);
-    const canopy2 = new THREE.Mesh(new THREE.SphereGeometry(5.8, 12, 10), toon(0x52cc4b));
-    canopy2.position.set(5.5, 19.5, 2.5);
-    const canopy3 = new THREE.Mesh(new THREE.SphereGeometry(5.5, 12, 10), toon(0x47bd43));
-    canopy3.position.set(-5.5, 19.5, -2);
     const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 0.5), toon(0x4a2910));
     door.position.set(0, 1.6, 4.9);
-    const lookout = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 5, 8), toon(0xb57b42));
-    lookout.position.set(4.8, 11.5, 2.2);
-    treeFort.add(trunk, houseMid, roof, canopy1, canopy2, canopy3, door, lookout);
+    treeFort.add(trunk, houseMid, roof, canopy1, door);
     treeFort.position.set(0, getHeight(0, -4), -4);
-    treeFort.traverse(m => { if (m.isMesh) m.castShadow = true; });
     group.add(treeFort);
     obstacles.push({ x: 0, z: -4, r: 5.8 });
 
-    // B) CANDY KINGDOM CASTLE (-44, -44)
+    // Candy Kingdom Castle (-46, -46)
     const candyCastle = new THREE.Group();
     const spire = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 5.2, 22, 14), toon(0xff7ad9));
     spire.position.y = 11;
@@ -4580,43 +5002,34 @@ window.OOO.World = (function () {
     candyTop.position.y = 25.5;
     const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 11.2, 5.5, 16), toon(0xffb5e8));
     wallRing.position.y = 2.75;
-    // Gumdrop towers
-    [[8, 6], [-8, 6], [8, -6], [-8, -6]].forEach(([tx, tz], idx) => {
-      const tCol = [0x48e5ff, 0x5cf28c, 0xffd447, 0xff5e9c][idx];
-      const tw = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.1, 10, 10), toon(0xffe0f5));
-      tw.position.set(tx, 5, tz);
-      const gum = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 10), toon(tCol));
-      gum.position.set(tx, 10.6, tz);
-      candyCastle.add(tw, gum);
-    });
     candyCastle.add(spire, candyTop, wallRing);
-    candyCastle.position.set(-44, getHeight(-44, -44), -44);
+    candyCastle.position.set(-46, getHeight(-46, -46), -46);
     group.add(candyCastle);
-    obstacles.push({ x: -44, z: -44, r: 11.4 });
+    obstacles.push({ x: -46, z: -46, r: 11.4 });
 
-    // C) ICE KINGDOM CITADEL (10, -112)
+    // Ice Kingdom Citadel (10, -112)
     const iceCastle = new THREE.Group();
-    [[-4, 14], [0, 22], [4.5, 16], [0, 11]].forEach(([ox, h], i) => {
-      const peak = new THREE.Mesh(new THREE.ConeGeometry(4.2 - i * 0.4, h, 6), toon(0x88e6ff, { emissive: 0x0b3650 }));
-      peak.position.set(ox, h / 2, i === 3 ? 4 : 0);
+    [[-4, 16], [0, 25], [4.5, 18]].forEach(([ox, h]) => {
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(4.4, h, 6), toon(0x88e6ff, { emissive: 0x0b3650 }));
+      peak.position.set(ox, h / 2, 0);
       iceCastle.add(peak);
     });
     iceCastle.position.set(10, getHeight(10, -112), -112);
     group.add(iceCastle);
     obstacles.push({ x: 10, z: -112, r: 7.5 });
 
-    // D) FIRE KINGDOM VOLCANO PALACE (106, -24)
+    // Fire Kingdom Volcano (108, -26)
     const firePalace = new THREE.Group();
-    const vol = new THREE.Mesh(new THREE.ConeGeometry(10.5, 19, 8), toon(0x451a14));
-    vol.position.y = 9.5;
-    const lavaGlow = new THREE.Mesh(new THREE.SphereGeometry(3.8, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff621f }));
-    lavaGlow.position.y = 18.8;
+    const vol = new THREE.Mesh(new THREE.ConeGeometry(11.5, 21, 8), toon(0x451a14));
+    vol.position.y = 10.5;
+    const lavaGlow = new THREE.Mesh(new THREE.SphereGeometry(4.0, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff621f }));
+    lavaGlow.position.y = 20.8;
     firePalace.add(vol, lavaGlow);
-    firePalace.position.set(106, getHeight(106, -24), -24);
+    firePalace.position.set(108, getHeight(108, -26), -26);
     group.add(firePalace);
-    obstacles.push({ x: 106, z: -24, r: 9.8 });
+    obstacles.push({ x: 108, z: -26, r: 10.2 });
 
-    // E) CASTLE LEMONGRAB (-106, 14)
+    // Castle Lemongrab (-106, 14)
     const lemonCastle = new THREE.Group();
     const lBox = new THREE.Mesh(new THREE.BoxGeometry(10, 12, 10), toon(0xd4cc3b));
     lBox.position.y = 6;
@@ -4627,110 +5040,206 @@ window.OOO.World = (function () {
     group.add(lemonCastle);
     obstacles.push({ x: -106, z: 14, r: 6.5 });
 
-    // F) SOUTHERN HARBOR DOCK & S.S. OOO BOAT (0, 151)
-    const dock = new THREE.Mesh(new THREE.BoxGeometry(8, 1.0, 14), toon(0x8c5930));
+    // 5. SUPER MARIO 64 HIGH PLATFORMS & MOVING PLATFORM CHAINS ACROSS EXPANDED OOO!
+    function addPlatform(cfg) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, 1.2, cfg.d), toon(cfg.color, { emissive: cfg.emissive || 0x000000 }));
+      m.position.set(cfg.x, cfg.y - 0.6, cfg.z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      // Glowing trim edge so platforms read crisply during jumps!
+      const rim = new THREE.Mesh(
+        new THREE.BoxGeometry(cfg.w + 0.12, 0.22, cfg.d + 0.12),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 })
+      );
+      rim.position.y = 0.52;
+      m.add(rim);
+      group.add(m);
+      platforms.push({ ...cfg, baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z, mesh: m, phase: cfg.phase || 0 });
+    }
+
+    // Tree Fort Sky-Star Tower (Double/Triple Jump + Moving Shuttle!)
+    addPlatform({ x: 16, y: 4.0,  z: -12, w: 6, d: 6, color: 0x8bc34a });
+    addPlatform({ x: 24, y: 8.2,  z: -12, w: 6, d: 6, color: 0xffd447, moveAxis: 'z', moveAmp: 6, moveSpeed: 1.4 });
+    addPlatform({ x: 24, y: 12.2, z: -24, w: 6, d: 6, color: 0x48e5ff, moveAxis: 'y', moveAmp: 2.8, moveSpeed: 1.5 });
+    addPlatform({ x: 24, y: 16.0, z: -24, w: 8, d: 8, color: 0xffae24 });
+
+    // Ice Kingdom Moving Glacier Shuttles (for Side Mission 3!)
+    addPlatform({ x: 16, y: 4.2,  z: -142, w: 7, d: 7, color: 0x7ef2ff });
+    addPlatform({ x: 16, y: 8.8,  z: -154, w: 7, d: 7, color: 0x48e5ff, moveAxis: 'x', moveAmp: 9, moveSpeed: 1.6 });
+    addPlatform({ x: 16, y: 14.0, z: -165, w: 9, d: 9, color: 0xbef7ff });
+
+    // Fire Kingdom Moving Lava Platforms (for Side Mission 4!)
+    addPlatform({ x: 138, y: 4.5,  z: -36, w: 7, d: 7, color: 0xff6224 });
+    addPlatform({ x: 148, y: 9.2,  z: -36, w: 7, d: 7, color: 0xff9b24, moveAxis: 'z', moveAmp: 8, moveSpeed: 1.7 });
+    addPlatform({ x: 158, y: 15.0, z: -36, w: 9, d: 9, color: 0xffd447 });
+
+    // Lumpy Forest Purple Sky-Towers (Side Mission 6)
+    addPlatform({ x: -148, y: 4.5,  z: -78, w: 7, d: 7, color: 0xb04cff });
+    addPlatform({ x: -156, y: 10.0, z: -78, w: 7, d: 7, color: 0xd48aff, moveAxis: 'y', moveAmp: 3.2, moveSpeed: 1.6 });
+    addPlatform({ x: -165, y: 16.0, z: -78, w: 9, d: 9, color: 0xc78cff });
+
+    // Castle Lemongrab Moving Elevators (Side Mission 7)
+    addPlatform({ x: -152, y: 4.5,  z: 42, w: 7, d: 7, color: 0xdfd128 });
+    addPlatform({ x: -160, y: 9.5,  z: 42, w: 7, d: 7, color: 0xfff03b, moveAxis: 'y', moveAmp: 3.5, moveSpeed: 1.5 });
+    addPlatform({ x: -168, y: 15.0, z: 42, w: 9, d: 9, color: 0xffe44d });
+
+    // Apple Orchard Floating Clouds (Side Mission 8)
+    addPlatform({ x: -106, y: 4.2,  z: 95, w: 7, d: 7, color: 0xf4f9ff });
+    addPlatform({ x: -113, y: 9.0,  z: 95, w: 7, d: 7, color: 0xdff24b, moveAxis: 'z', moveAmp: 7, moveSpeed: 1.4 });
+    addPlatform({ x: -120, y: 14.0, z: 95, w: 9, d: 9, color: 0xf4f9ff });
+
+    // Eastern Crater Long-Jump Shuttles (Side Mission 9)
+    addPlatform({ x: 132, y: 4.5,  z: 108, w: 7, d: 7, color: 0x74d14c });
+    addPlatform({ x: 142, y: 9.5,  z: 108, w: 7, d: 7, color: 0x9aff3b, moveAxis: 'x', moveAmp: 8, moveSpeed: 1.6 });
+    addPlatform({ x: 152, y: 15.0, z: 108, w: 9, d: 9, color: 0xffd447 });
+
+    // Beautopia Coast High Cliff Platform (Side Mission 5)
+    addPlatform({ x: -55, y: 5.5,  z: 174, w: 7, d: 7, color: 0x48e5ff, moveAxis: 'y', moveAmp: 3.0, moveSpeed: 1.4 });
+    addPlatform({ x: -55, y: 12.0, z: 185, w: 9, d: 9, color: 0x52ffc9 });
+
+    // Collectible SM64 Power Stars perched atop each Side Mission high platform!
+    if (window.OOO.Islands) {
+      window.OOO.Islands.SIDE_MISSIONS.forEach(sm => {
+        if (sm.kind !== 'star') return;
+        const starMesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(1.15),
+          new THREE.MeshBasicMaterial({ color: 0xffdf38 })
+        );
+        starMesh.position.set(sm.x, sm.targetY + 1.8, sm.z);
+        group.add(starMesh);
+        sideStars.push({ ...sm, mesh: starMesh, collected: false });
+      });
+    }
+
+    // 6. SOUTHERN HARBOR DOCK & S.S. OOO BOAT WITH FULL CREW (Finn, Jake, BMO & Susan!)
+    const dock = new THREE.Mesh(new THREE.BoxGeometry(9, 1.1, 16), toon(0x8c5930));
     dock.position.set(0, 0.2, SHORE_Z - 1);
     group.add(dock);
 
     const boat = new THREE.Group();
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.8, 9.2), toon(0xa6632e));
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.0, 10.6), toon(0xa6632e));
     hull.position.y = 0.6;
-    const bow = new THREE.Mesh(new THREE.ConeGeometry(2.6, 3.6, 4), toon(0xa6632e));
-    bow.rotation.x = Math.PI / 2;
-    bow.rotation.y = Math.PI / 4;
-    bow.position.set(0, 0.6, 6.2);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 8.5, 8), toon(0x6b3d1a));
-    mast.position.set(0, 4.8, 0.4);
-    const sail = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.2), toon(0xfff7dc, { side: THREE.DoubleSide }));
-    sail.position.set(0, 5.6, 0.7);
-    const flag = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 0.1), toon(0xff4d6d));
-    flag.position.set(0.9, 8.7, 0.4);
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(3.0, 4.0, 4), toon(0xa6632e));
+    bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 0.6, 7.2);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 9.5, 8), toon(0x6b3d1a));
+    mast.position.set(0, 5.2, 0.4);
+    const sail = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 5.6), toon(0xfff7dc, { side: THREE.DoubleSide }));
+    sail.position.set(0, 6.0, 0.7);
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.75, 0.1), toon(0xff4d6d));
+    flag.position.set(1.0, 9.6, 0.4);
     boat.add(hull, bow, mast, sail, flag);
-    boat.position.set(0, -0.35, SHORE_Z + 8);
+    if (window.OOO.Islands) {
+      const crewMeshes = window.OOO.Islands.buildBoatCrewMeshes(chosenHeroId);
+      boat.add(crewMeshes);
+      boat.userData.crewMeshes = crewMeshes;
+    }
+    boat.position.set(0, -0.35, SHORE_Z + 9);
     group.add(boat);
 
-    // 6. Stylized Trees, Candy Trees, Crystals & Rocks scattered around Ooo
+    // 7. Build Distant Islands Archipelago (Mutant Island, Underwater Tube, VR Hub, Submarine & Founders' Mainland!)
+    const archipelago = window.OOO.Islands
+      ? window.OOO.Islands.buildIslandsArchipelago(group, platforms, chosenHeroId)
+      : { interactables: [], subGroup: null, skyShip: null };
+
+    // 8. Act III Elemental Ooo Chaos Group (hidden until returning from Founders' Mainland!)
+    const elementsGroup = new THREE.Group();
+    elementsGroup.visible = false;
+    // Giant towering Elemental crystals, candy spires, fire geysers & slime bubbles across all 4 quadrants!
+    const elemProps = [
+      [-65, -75, 0xff62cf, 28], [-115, -65, 0xff8ce8, 22], // Candy Quadrant
+      [45, -145, 0x62d9ff, 30], [-25, -155, 0x9ef7ff, 24], // Ice Quadrant
+      [145, -55, 0xff5214, 28], [135, 15, 0xff8a24, 22],   // Fire Quadrant
+      [-140, 55, 0x7eff3b, 26], [-115, 115, 0x5cf28c, 22]  // Slime Quadrant
+    ];
+    elemProps.forEach(([ex, ez, col, h]) => {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(4.5, h, 6), toon(col, { emissive: col, emissiveIntensity: 0.25 }));
+      sp.position.set(ex, h * 0.45, ez);
+      elementsGroup.add(sp);
+    });
+    group.add(elementsGroup);
+
+    // 9. Trees, Candy Trees, Ice Crystals & Lava Rocks
     const treeCoords = [
-      [18, 12], [-18, 18], [26, 34], [-28, 38], [52, 8], [46, -42], [-16, -24],
-      [-58, -14], [-34, -74], [-72, -52], [74, 42], [62, 86], [-26, 86], [28, 96],
-      [-82, 68], [84, 88], [-112, -54], [42, -72], [-66, 42], [16, 54], [64, -56]
+      [18, 12], [-18, 18], [32, 40], [-34, 44], [58, 12], [52, -48], [-18, -28],
+      [-64, -18], [-38, -82], [-86, -62], [86, 48], [72, 108], [-36, 108], [36, 126],
+      [-98, 78], [102, 118], [-142, -64], [52, -88], [-78, 52], [22, 68], [78, -68],
+      [142, 74], [-148, 125], [128, -108], [-128, -128], [4, -172]
     ];
     treeCoords.forEach(([tx, tz]) => {
-      const isCandy = tx < -14 && tz < -14 && tx > -75 && tz > -75;
-      const isIce = tz < -74 && tx > -50 && tx < 70;
-      const isFire = tx > 68 && tz < 20;
+      const isCandy = tx < -14 && tz < -14 && tx > -96 && tz > -105;
+      const isIce = tz < -105 && tx > -85 && tx < 105;
+      const isFire = tx > 92 && tz < 45;
       const tGroup = new THREE.Group();
       if (isIce) {
-        const crys = new THREE.Mesh(new THREE.ConeGeometry(1.4, 6.5, 5), toon(0x7ef2ff));
-        crys.position.y = 3.2;
+        const crys = new THREE.Mesh(new THREE.ConeGeometry(1.6, 7.5, 5), toon(0x7ef2ff));
+        crys.position.y = 3.7;
         tGroup.add(crys);
       } else if (isFire) {
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 0), toon(0x3d1912));
-        rock.position.y = 1.6;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(2.5, 0), toon(0x3d1912));
+        rock.position.y = 1.8;
         tGroup.add(rock);
       } else {
-        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.75, 4.2, 8), toon(isCandy ? 0xffffff : 0x7d4c24));
-        tr.position.y = 2.1;
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(2.5, 10, 8), toon(isCandy ? 0xff70d9 : 0x3ec449));
-        leaf.position.y = 5.0;
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.8, 4.4, 8), toon(isCandy ? 0xffffff : 0x7d4c24));
+        tr.position.y = 2.2;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(2.7, 10, 8), toon(isCandy ? 0xff70d9 : 0x3ec449));
+        leaf.position.y = 5.2;
         tGroup.add(tr, leaf);
       }
       tGroup.position.set(tx, getHeight(tx, tz), tz);
       group.add(tGroup);
-      obstacles.push({ x: tx, z: tz, r: 1.5 });
+      obstacles.push({ x: tx, z: tz, r: 1.6 });
     });
 
-    // 7. 10 DUNGEON PORTAL ARCHWAYS across the Land of Ooo!
+    // 10. ALL 20 DUNGEON PORTALS (1-10 Act I visible immediately; 11-20 Act III Elemental appear when Act III starts!)
     const dungeonPortals = [];
     window.OOO.Dungeons.DUNGEON_LIST.forEach(d => {
       const pGroup = new THREE.Group();
       const pillarMat = toon(d.theme.wall);
-      const glowMat = new THREE.MeshBasicMaterial({ color: d.theme.accent, transparent: true, opacity: 0.75, side: THREE.DoubleSide });
-      const arch = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.52, 8, 18, Math.PI), pillarMat);
+      const glowMat = new THREE.MeshBasicMaterial({ color: d.theme.accent, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.54, 8, 18, Math.PI), pillarMat);
       arch.position.y = 0.2;
-      const portal = new THREE.Mesh(new THREE.CircleGeometry(2.65, 18), glowMat);
+      const portal = new THREE.Mesh(new THREE.CircleGeometry(2.7, 18), glowMat);
       portal.position.y = 1.8;
-      // Tall glowing beacon beam so players can spot dungeons across open-world Ooo!
       const beacon = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.35, 0.8, 22, 8, 1, true),
-        new THREE.MeshBasicMaterial({ color: d.theme.accent, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+        new THREE.CylinderGeometry(0.38, 0.85, 26, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: d.theme.accent, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
       );
-      beacon.position.y = 11;
-      // Floating numbered badge
-      const signTex = window.OOO.Characters.makeFaceTexture('#141d34', (ctx) => {
-        ctx.strokeStyle = '#ffd447';
+      beacon.position.y = 13;
+      const signTex = window.OOO.Characters.makeFaceTexture(d.act3 ? '#2c1042' : '#141d34', (ctx) => {
+        ctx.strokeStyle = d.act3 ? '#9aff3b' : '#ffd447';
         ctx.lineWidth = 14;
         ctx.strokeRect(8, 8, 240, 240);
-        ctx.fillStyle = '#ffd447';
-        ctx.font = 'bold 96px sans-serif';
+        ctx.fillStyle = d.act3 ? '#9aff3b' : '#ffd447';
+        ctx.font = 'bold 88px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('D' + d.num, 128, 152);
       });
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
-      sign.position.y = 4.9;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.5), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
+      sign.position.y = 5.0;
       pGroup.add(arch, portal, beacon, sign);
       pGroup.position.set(d.x, getHeight(d.x, d.z), d.z);
+      if (d.act3) pGroup.visible = false; // Unlocks in Act III Elemental Ooo!
       group.add(pGroup);
       dungeonPortals.push({ dungeon: d, mesh: pGroup, portal, beacon, x: d.x, z: d.z });
     });
 
-    // 8. 15 HIDDEN BOXES / TREASURE CHESTS tucked around Ooo (+ 20 inside the 10 Dungeons = 35 total!)
+    // 11. 15 Hidden Overworld Boxes across Expanded Ooo
     const overworldChestSpots = [
       { id: 'ow_1',  x: 11,   z: -14,  hint: 'Behind the Tree Fort' },
-      { id: 'ow_2',  x: -55,  z: -36,  hint: 'Candy Kingdom Spire' },
-      { id: 'ow_3',  x: -26,  z: -62,  hint: 'Candy North Wall' },
-      { id: 'ow_4',  x: 24,   z: -112, hint: 'Ice Kingdom Glaciers' },
-      { id: 'ow_5',  x: -8,   z: -124, hint: 'Behind Ice Castle' },
-      { id: 'ow_6',  x: 118,  z: -12,  hint: 'Fire Kingdom Lava Ridge' },
-      { id: 'ow_7',  x: 92,   z: -58,  hint: 'Volcanic Foothills' },
-      { id: 'ow_8',  x: -116, z: 26,   hint: 'Behind Castle Lemongrab' },
-      { id: 'ow_9',  x: -84,  z: 48,   hint: 'Tree Trunks\' Orchard' },
-      { id: 'ow_10', x: -108, z: -48,  hint: 'Deep Lumpy Forest' },
-      { id: 'ow_11', x: -74,  z: -98,  hint: 'Nightosphere Rim' },
-      { id: 'ow_12', x: 76,   z: 78,   hint: 'Mushroom Crater Edge' },
-      { id: 'ow_13', x: -24,  z: 132,  hint: 'Beautopia Driftwood' },
-      { id: 'ow_14', x: 46,   z: 126,  hint: 'Eastern Beach Cove' },
-      { id: 'ow_15', x: 52,   z: -32,  hint: 'Grasslands Boulder' }
+      { id: 'ow_2',  x: -58,  z: -36,  hint: 'Candy Kingdom Spire' },
+      { id: 'ow_3',  x: -28,  z: -74,  hint: 'Candy North Wall' },
+      { id: 'ow_4',  x: 26,   z: -124, hint: 'Ice Kingdom Glaciers' },
+      { id: 'ow_5',  x: -10,  z: -158, hint: 'Deep Ice Peaks' },
+      { id: 'ow_6',  x: 132,  z: -14,  hint: 'Fire Kingdom Lava Ridge' },
+      { id: 'ow_7',  x: 112,  z: -78,  hint: 'Volcanic Foothills' },
+      { id: 'ow_8',  x: -136, z: 26,   hint: 'Behind Castle Lemongrab' },
+      { id: 'ow_9',  x: -98,  z: 58,   hint: 'Tree Trunks\' Orchard' },
+      { id: 'ow_10', x: -138, z: -58,  hint: 'Deep Lumpy Forest' },
+      { id: 'ow_11', x: -86,  z: -118, hint: 'Nightosphere Rim' },
+      { id: 'ow_12', x: 106,  z: 98,   hint: 'Mushroom Crater Edge' },
+      { id: 'ow_13', x: -34,  z: 196,  hint: 'Beautopia Driftwood' },
+      { id: 'ow_14', x: 64,   z: 186,  hint: 'Eastern Beach Cove' },
+      { id: 'ow_15', x: 66,   z: -38,  hint: 'Grasslands Boulder' }
     ];
 
     const chests = overworldChestSpots.map(spot => {
@@ -4740,16 +5249,16 @@ window.OOO.World = (function () {
       return { ...spot, mesh: m, opened: false };
     });
 
-    // Stylized floating Adventure Time clouds (inside overworld.group so they vanish inside underground dungeons!)
+    // Stylized floating clouds inside overworld.group
     const cloudMat = toon(0xffffff);
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 22; i++) {
       const cg = new THREE.Group();
       for (let j = 0; j < 3; j++) {
-        const puff = new THREE.Mesh(new THREE.SphereGeometry(5 + j * 1.4, 10, 8), cloudMat);
-        puff.position.set((j - 1) * 5.2, (j % 2) * 1.4, 0);
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(6 + j * 1.6, 10, 8), cloudMat);
+        puff.position.set((j - 1) * 5.8, (j % 2) * 1.6, 0);
         cg.add(puff);
       }
-      cg.position.set((Math.random() - 0.5) * 320, 58 + Math.random() * 18, (Math.random() - 0.5) * 320);
+      cg.position.set((Math.random() - 0.5) * 440, 62 + Math.random() * 20, (Math.random() - 0.5) * 440);
       group.add(cg);
     }
 
@@ -4757,11 +5266,15 @@ window.OOO.World = (function () {
     return {
       group,
       obstacles,
+      platforms,
+      sideStars,
       dungeonPortals,
       chests,
       boat,
       oceanMesh,
-      dockPos: { x: 0, z: SHORE_Z - 3 }
+      elementsGroup,
+      archipelago,
+      dockPos: { x: 0, z: SHORE_Z - 4 }
     };
   }
 
@@ -4773,6 +5286,366 @@ window.OOO.World = (function () {
     getZoneName,
     clampOverworldPosition,
     buildOverworld
+  };
+})();
+
+
+// ===== src/islands.js =====
+// Act II: Adventure Time "Islands" Storyline Arc (Crew, Annoying Dragon, Guardian Colossus, Dr. Gross Mutant Island,
+// Underwater Tube, Better Reality VR World, Submarine Flight, Minerva Campbell Clones) + Act III "Elements" & 10 Side Missions!
+window.OOO = window.OOO || {};
+
+window.OOO.Islands = (function () {
+  const toon = (color, opts = {}) => new THREE.MeshToonMaterial({ color, ...opts });
+
+  // Coordinates along the Vast Distant Southern Ocean!
+  const Z_DRAGON     = 410;
+  const Z_COLOSSUS   = 595;
+  const Z_MUTANT_ISL = 785;
+  const Z_VR_HUB     = 995;
+  const Z_SUB_START  = 1042;
+  const Z_MAINLAND   = 1245;
+
+  const CHAPTERS = [
+    { stage: 1, title: '1. Set Sail with Finn, Jake, BMO & Susan Strong', desc: 'Board the S.S. Ooo at the Southern Harbor and sail far into the distant ocean.' },
+    { stage: 2, title: '2. Survive the Annoying Sea Dragon & Guardian Colossus', desc: 'Battle past the Annoying Dragon, get blown into the Colossus\'s zone, and survive being dumped into the waves!' },
+    { stage: 3, title: '3. Deserted Dr. Gross Mutant Island', desc: 'Wash up alone without your friends! Navigate giant mutants & high platforms, gather 3 clues, and find Jake (and Finn).' },
+    { stage: 4, title: '4. Underwater Tube → Better Reality VR World', desc: 'Ride the Underwater Glass Tube to the VR Dome and enter the neon VR Game to rescue BMO (or meet PB if you are BMO!).' },
+    { stage: 5, title: '5. Underwater Craft → Susan Pilots to Founders\' Mainland', desc: 'Meet Susan at the Submarine Dock (auto-skipped if playing as Susan!) and pilot the underwater craft through deep-sea mines.' },
+    { stage: 6, title: '6. Founders\' Mainland: Minerva Campbell & The Lich', desc: 'Meet Minerva Campbell\'s nurse helper clones, learn Finn\'s origin, and defeat The Lich on Founders\' Mainland!' },
+    { stage: 7, title: '7. Act III: Return to Elemental Ooo!', desc: 'Return to Ooo gone crazy with Elemental chaos! Conquer 10 MORE Elemental Dungeons (11-20) & 10 Side Missions!' }
+  ];
+
+  // 10 Dedicated Side Missions across Expanded Land of Ooo (with SM64 platforming, exploding enemies & Elements lore!)
+  const SIDE_MISSIONS = [
+    { id: 'sm_1',  icon: '⭐', title: 'Tree Fort Sky-Star Tower',      region: 'Central Grasslands',  x: 24,   z: -24,  reward: 65,  desc: 'Use Double Jump, Triple Jump & moving platforms to reach the Sky-Star perched high above the Tree Fort!', kind: 'star', targetY: 16 },
+    { id: 'sm_2',  icon: '💣', title: 'Defuse the Candy Bombers',      region: 'Candy Kingdom',       x: -68,  z: -62,  reward: 75,  desc: 'Clear 3 Exploding Pop-Rock Bombers threatening the Candy Spire using Long Jumps & Ground Pounds!', kind: 'kill_bombers' },
+    { id: 'sm_3',  icon: '🐧', title: 'Ice King\'s Sky-Platform Run',   region: 'Ice Kingdom',         x: 16,   z: -165, reward: 80,  desc: 'Ride the moving Glacier Shuttle Platforms across the high Ice Peaks to claim Gunter\'s Frozen Star!', kind: 'star', targetY: 14 },
+    { id: 'sm_4',  icon: '🔥', title: 'Magma Boomer Gauntlet',         region: 'Fire Kingdom',        x: 158,  z: -36,  reward: 85,  desc: 'Leap across the Fire Kingdom moving lava platforms and grab the Obsidian Flame Star!', kind: 'star', targetY: 15 },
+    { id: 'sm_5',  icon: '🧬', title: 'Dr. Gross Escaped Mutants',     region: 'Beautopia Coast',     x: -55,  z: 185,  reward: 90,  desc: 'Track down the escaped Dr. Gross genetic mutant near Beautopia Coast and collect its Bio-Star!', kind: 'star', targetY: 12 },
+    { id: 'sm_6',  icon: '🎸', title: 'Marceline\'s Shadow Spire',      region: 'Lumpy Forest',        x: -165, z: -78,  reward: 80,  desc: 'Backflip & Wall-Kick up the tall purple Lumpy Towers to recover Marceline\'s Lost Bass Star!', kind: 'star', targetY: 16 },
+    { id: 'sm_7',  icon: '🍋', title: 'Lemongrab\'s Unacceptable Peak', region: 'Earldom of Lemongrab',x: -168, z: 42,   reward: 75,  desc: 'Scale the moving Lemon Elevators above Castle Lemongrab to grab the Sour Crown Star!', kind: 'star', targetY: 15 },
+    { id: 'sm_8',  icon: '🍎', title: 'Tree Trunks\' Orchard Sky-Pie',  region: 'Apple Orchard',       x: -120, z: 95,   reward: 70,  desc: 'Triple-jump across the floating Orchard Cloud Platforms for the Golden Apple Star!', kind: 'star', targetY: 14 },
+    { id: 'sm_9',  icon: '🍄', title: 'Mushroom Crater Bomber Ring',   region: 'Eastern Wastes',      x: 152,  z: 108,  reward: 95,  desc: 'Long-jump across the Eastern Crater moving shuttles and grab the Catalyst Star!', kind: 'star', targetY: 15 },
+    { id: 'sm_10', icon: '🟣', title: 'LSP\'s Anti-Elemental Reset',    region: 'Elemental Ooo Finale',x: -96,  z: -22,  reward: 200, desc: 'In Act III, clear at least 5 Elemental Dungeons (11-20) and activate LSP\'s Anti-Elemental Lump Star to restore peace to Ooo!', kind: 'lsp_reset' }
+  ];
+
+  // Build Minerva Campbell robotic Nurse-Helper Clone 3D model!
+  function buildMinervaCloneMesh() {
+    const g = new THREE.Group();
+    const white = toon(0xf4f8ff);
+    const teal = toon(0x42c2d6);
+    const blonde = toon(0xffe066);
+    const skin = toon(0xf9d8ba);
+
+    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 1.35, 14), white);
+    coat.position.y = 0.85;
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.08), toon(0xff3b5c));
+    crossV.position.set(0, 1.25, 0.36);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.08), toon(0xff3b5c));
+    crossH.position.set(0, 1.25, 0.36);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), skin);
+    head.position.y = 1.88;
+    // Blonde hair bun + nurse cap with glowing blue AI monitor screen visor
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.41, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), blonde);
+    hair.position.set(0, 1.94, -0.05);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.18), teal);
+    visor.position.set(0, 1.90, 0.32);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.24), white);
+    cap.position.set(0, 2.34, 0.05);
+    g.add(coat, crossV, crossH, head, hair, visor, cap);
+    return g;
+  }
+
+  // Mount Finn, Jake, BMO & Susan Strong right on the S.S. Ooo deck!
+  // (Always shows the core 4 crew; whoever the player is playing is omitted from passengers since they're steering!)
+  function buildBoatCrewMeshes(chosenHeroId) {
+    const crewGroup = new THREE.Group();
+    const coreFour = ['finn', 'jake', 'bmo', 'susan'];
+    const deckSpots = [
+      [-1.35, 0.9, -2.2],
+      [ 1.35, 0.9, -2.2],
+      [-1.35, 0.9,  2.2],
+      [ 1.35, 0.9,  2.2]
+    ];
+    let idx = 0;
+    coreFour.forEach(hid => {
+      if (hid === chosenHeroId) return;
+      const m = window.OOO.Characters.buildHeroMesh(hid);
+      m.scale.setScalar(0.72);
+      const sp = deckSpots[idx % deckSpots.length];
+      m.position.set(sp[0], sp[1], sp[2]);
+      crewGroup.add(m);
+      idx++;
+    });
+    return crewGroup;
+  }
+
+  // Build all distant Act II Islands World Geometry (Deserted Mutant Island, Underwater Tube, VR Hub, Submarine & Founders' Mainland!)
+  function buildIslandsArchipelago(group, platforms, chosenHeroId) {
+    const interactables = [];
+    const crewOnIslands = {};
+
+    // ===== 1. DESERTED MUTANT ISLAND (Dr. Gross's Genetic Experiments, z = Z_MUTANT_ISL) =====
+    const mutBase = new THREE.Mesh(new THREE.CylinderGeometry(52, 60, 4.5, 28), toon(0x4c8c4a));
+    mutBase.position.set(0, -1.2, Z_MUTANT_ISL);
+    mutBase.receiveShadow = true;
+    group.add(mutBase);
+
+    // Sandy beach ring
+    const mutBeach = new THREE.Mesh(new THREE.CylinderGeometry(58, 62, 1.4, 28), toon(0xeed28b));
+    mutBeach.position.set(0, -0.8, Z_MUTANT_ISL);
+    group.add(mutBeach);
+
+    // Dr. Gross's Abandoned Bio-Dome Lab + Giant Genetic Experiment Tubes!
+    const labDome = new THREE.Mesh(
+      new THREE.SphereGeometry(11, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      toon(0x52e0ff, { transparent: true, opacity: 0.48 })
+    );
+    labDome.position.set(-18, 1.0, Z_MUTANT_ISL - 8);
+    const labBase = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12, 1.5, 18), toon(0x3a4a5e));
+    labBase.position.set(-18, 0.5, Z_MUTANT_ISL - 8);
+    group.add(labDome, labBase);
+
+    // High SM64 Platforming Ridge on Mutant Island leading up to Rescued Friend(s)!
+    const mutPlats = [
+      { x: 14, y: 4.0,  z: Z_MUTANT_ISL - 16, w: 8, d: 8, color: 0x62a856 },
+      { x: 24, y: 7.5,  z: Z_MUTANT_ISL - 4,  w: 8, d: 8, color: 0x62a856, moveAxis: 'y', moveAmp: 2.5, moveSpeed: 1.4 },
+      { x: 16, y: 11.2, z: Z_MUTANT_ISL + 14, w: 12, d: 12, color: 0x7acc6a }
+    ];
+    mutPlats.forEach(p => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 1.2, p.d), toon(p.color));
+      m.position.set(p.x, p.y - 0.6, p.z);
+      group.add(m);
+      platforms.push({ ...p, baseX: p.x, baseY: p.y, baseZ: p.z, mesh: m, phase: Math.random() * 6 });
+    });
+
+    // 3 Clue Terminals on Mutant Island
+    const clues = [
+      { id: 'clue1', x: -6,  y: 1.0, z: Z_MUTANT_ISL - 28, title: 'Clue #1: Stretched Tracks', text: 'Huge stretchy golden pawprints lead past Dr. Gross\'s abandoned genetic lab! Your friends washed up nearby!' },
+      { id: 'clue2', x: -18, y: 1.3, z: Z_MUTANT_ISL + 6,  title: 'Clue #2: Dr. Gross Lab Log', text: 'Dr. Gross\'s terminal reads: "Hybrid wildlife loose across the island! Emergency Underwater Glass Tube at the South Pier leads straight to Better Reality VR Hub!"' },
+      { id: 'clue3', x: 14,  y: 4.0, z: Z_MUTANT_ISL - 16, title: 'Clue #3: Radio Chatter', text: 'Crackling radio from the summit ridge: "Hey buddy! Up here on the high cliff! Use Double Jump or Triple Jump onto the moving lift!"' }
+    ];
+    clues.forEach(cl => {
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.85), new THREE.MeshBasicMaterial({ color: 0xffd447 }));
+      m.position.set(cl.x, cl.y + 1.8, cl.z);
+      group.add(m);
+      interactables.push({ kind: 'island_clue', ...cl, mesh: m, inspected: false });
+    });
+
+    // Friend(s) waiting to be rescued atop Mutant Island Summit (x: 16, y: 11.2, z: Z_MUTANT_ISL + 14)
+    // Rule: Find Jake (and Finn if player is not Finn; if player IS Jake, find Finn!)
+    const rescueGroup = new THREE.Group();
+    const rescuedIds = chosenHeroId === 'finn' ? ['jake'] : (chosenHeroId === 'jake' ? ['finn'] : ['jake', 'finn']);
+    rescuedIds.forEach((rid, i) => {
+      const rm = window.OOO.Characters.buildHeroMesh(rid);
+      rm.position.set(i * 2.2 - (rescuedIds.length > 1 ? 1.1 : 0), 0, 0);
+      rescueGroup.add(rm);
+    });
+    rescueGroup.position.set(16, 11.2, Z_MUTANT_ISL + 14);
+    group.add(rescueGroup);
+    crewOnIslands.mutantRescue = rescueGroup;
+    interactables.push({
+      kind: 'rescue_mutant_friends',
+      x: 16, y: 11.2, z: Z_MUTANT_ISL + 14,
+      rescuedIds,
+      label: `Reunite with ${rescuedIds.map(r => r === 'finn' ? 'Finn' : 'Jake').join(' & ')}!`
+    });
+
+    // Glowing Underwater Glass Transit Tube Terminal (South Pier of Mutant Island -> Better Reality VR Hub!)
+    const tubeArch = new THREE.Mesh(
+      new THREE.TorusGeometry(3.2, 0.45, 10, 22, Math.PI),
+      toon(0x48e5ff, { emissive: 0x0e5c77 })
+    );
+    tubeArch.position.set(0, 1.0, Z_MUTANT_ISL + 44);
+    const tubePipe = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.4, 2.4, Z_VR_HUB - Z_MUTANT_ISL - 70, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x48e5ff, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+    );
+    tubePipe.rotation.x = Math.PI / 2;
+    tubePipe.position.set(0, -1.5, (Z_MUTANT_ISL + Z_VR_HUB) / 2);
+    group.add(tubeArch, tubePipe);
+    interactables.push({
+      kind: 'enter_tube',
+      x: 0, y: 1.0, z: Z_MUTANT_ISL + 44,
+      label: 'Ride Underwater Glass Tube to Better Reality VR Hub!'
+    });
+
+    // ===== 2. BETTER REALITY VR HUB ISLAND (z = Z_VR_HUB) =====
+    const vrIsland = new THREE.Mesh(new THREE.CylinderGeometry(42, 46, 3.6, 26), toon(0x2d3559));
+    vrIsland.position.set(0, -0.8, Z_VR_HUB);
+    vrIsland.receiveShadow = true;
+    group.add(vrIsland);
+
+    // Giant Glowing VR Dome + VR Headset Pod!
+    const vrDome = new THREE.Mesh(
+      new THREE.SphereGeometry(14, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xd48aff, wireframe: true, transparent: true, opacity: 0.55 })
+    );
+    vrDome.position.set(0, 1.0, Z_VR_HUB);
+    const vrPod = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 2.2, 12), toon(0x48e5ff, { emissive: 0x165577 }));
+    vrPod.position.set(0, 2.1, Z_VR_HUB - 4);
+    group.add(vrDome, vrPod);
+    interactables.push({
+      kind: 'enter_vr',
+      x: 0, y: 1.0, z: Z_VR_HUB - 4,
+      label: chosenHeroId === 'bmo'
+        ? 'Enter Better Reality VR World (Find Princess Bubblegum!)'
+        : 'Enter Better Reality VR World (Rescue BMO!)'
+    });
+
+    // Underwater Submersible Craft parked at South Dock of VR Hub (z = Z_SUB_START)!
+    const subGroup = new THREE.Group();
+    const subHull = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 7.5, 16), toon(0xffd447, { emissive: 0x332200 }));
+    subHull.rotation.x = Math.PI / 2;
+    const subNose = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 12), toon(0x48e5ff, { transparent: true, opacity: 0.72 }));
+    subNose.position.z = 3.6;
+    const subFin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.4, 2.6), toon(0xff5268));
+    subFin.position.set(0, 2.2, -0.5);
+    subGroup.add(subHull, subNose, subFin);
+    subGroup.position.set(0, 0.8, Z_SUB_START);
+    group.add(subGroup);
+
+    // Glowing Underwater Boost Rings leading from VR Hub to Founders' Mainland!
+    for (let r = 0; r < 5; r++) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(6.5, 0.45, 8, 22),
+        new THREE.MeshBasicMaterial({ color: 0x48e5ff })
+      );
+      ring.position.set(Math.sin(r * 1.1) * 14, 2.5, Z_SUB_START + 30 + r * 30);
+      group.add(ring);
+    }
+
+    interactables.push({
+      kind: 'board_sub',
+      x: 0, y: 1.0, z: Z_VR_HUB + 36,
+      label: 'Board Underwater Craft to Founders\' Mainland!'
+    });
+
+    // ===== 3. FOUNDERS' MAINLAND — MINERVA CAMPBELL'S HUMAN CITY (z = Z_MAINLAND) =====
+    const mainBase = new THREE.Mesh(new THREE.CylinderGeometry(58, 66, 4.0, 30), toon(0x528263));
+    mainBase.position.set(0, -1.0, Z_MAINLAND);
+    mainBase.receiveShadow = true;
+    group.add(mainBase);
+
+    // Futuristic Glass Bio-Domes & Hospital Towers of Founders' Mainland!
+    [[-24, -18], [24, -18], [-26, 16], [26, 16]].forEach(([dx, dz]) => {
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 5.5, 16, 14), toon(0xdff4ff));
+      tower.position.set(dx, 9, Z_MAINLAND + dz);
+      const topDome = new THREE.Mesh(new THREE.SphereGeometry(4.8, 14, 10), toon(0x48e5ff, { emissive: 0x0c3d55 }));
+      topDome.position.set(dx, 17, Z_MAINLAND + dz);
+      group.add(tower, topDome);
+    });
+
+    // Multiple Minerva Campbell Robotic Nurse-Helper Clones greeting you on arrival!
+    const minervaPositions = [[-8, Z_MAINLAND - 24], [0, Z_MAINLAND - 20], [8, Z_MAINLAND - 24]];
+    minervaPositions.forEach(([mx, mz]) => {
+      const clone = buildMinervaCloneMesh();
+      clone.position.set(mx, 1.0, mz);
+      group.add(clone);
+    });
+    interactables.push({
+      kind: 'talk_minerva',
+      x: 0, y: 1.0, z: Z_MAINLAND - 20,
+      label: 'Speak to Minerva Campbell (Helper Clones)'
+    });
+
+    // Return Sky-Ship back to Elemental Ooo (activates once The Lich is defeated on Founders' Mainland!)
+    const skyShip = new THREE.Mesh(
+      new THREE.OctahedronGeometry(3.2),
+      new THREE.MeshBasicMaterial({ color: 0x5cf28c, wireframe: true })
+    );
+    skyShip.position.set(-20, 4.0, Z_MAINLAND - 4);
+    skyShip.visible = false;
+    group.add(skyShip);
+    interactables.push({
+      kind: 'return_to_elements_ooo',
+      x: -20, y: 1.0, z: Z_MAINLAND - 4,
+      mesh: skyShip,
+      label: 'Board Minerva\'s Sky-Ship Back to Land of Ooo (Act III: Elements!)'
+    });
+
+    // Lich's Hijacked Core Throne on Founders' Mainland!
+    const throneBase = new THREE.Mesh(new THREE.CylinderGeometry(10, 13, 2.2, 8), toon(0x223322));
+    throneBase.position.set(0, 2.0, Z_MAINLAND + 18);
+    const wellGlow = new THREE.Mesh(
+      new THREE.CylinderGeometry(6.0, 6.0, 0.4, 18),
+      new THREE.MeshBasicMaterial({ color: 0x9aff3b })
+    );
+    wellGlow.position.set(0, 3.2, Z_MAINLAND + 18);
+    group.add(throneBase, wellGlow);
+
+    return {
+      interactables,
+      subGroup,
+      skyShip,
+      crewOnIslands
+    };
+  }
+
+  // Build Neon-Grid 3D Better Reality VR World Arena!
+  function buildVrWorldArena(chosenHeroId) {
+    const group = new THREE.Group();
+    const platforms = [];
+
+    // Neon synthwave floor & grid
+    const floor = new THREE.Mesh(
+      new THREE.BoxGeometry(64, 1.4, 90),
+      new THREE.MeshToonMaterial({ color: 0x160c30 })
+    );
+    floor.position.set(0, -0.7, -10);
+    group.add(floor);
+
+    const grid = new THREE.GridHelper(84, 28, 0x48e5ff, 0x9b4dff);
+    grid.position.set(0, 0.05, -10);
+    group.add(grid);
+
+    // Floating Neon VR SM64 Jumping Platforms leading to BMO (or Princess Bubblegum if player is BMO!)
+    const vrPlats = [
+      { x: 0,  y: 3.5, z: 10,  w: 8, d: 8, color: 0x48e5ff },
+      { x: -9, y: 6.8, z: -2,  w: 7, d: 7, color: 0xff62cf, moveAxis: 'x', moveAmp: 6, moveSpeed: 1.5 },
+      { x: 9,  y: 10.0,z: -15, w: 7, d: 7, color: 0x5cf28c, moveAxis: 'y', moveAmp: 2.2, moveSpeed: 1.6 },
+      { x: 0,  y: 13.0,z: -30, w: 14, d: 14, color: 0xd48aff }
+    ];
+    vrPlats.forEach(p => {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(p.w, 1.1, p.d),
+        new THREE.MeshBasicMaterial({ color: p.color })
+      );
+      m.position.set(p.x, p.y - 0.55, p.z);
+      group.add(m);
+      platforms.push({ ...p, baseX: p.x, baseY: p.y, baseZ: p.z, mesh: m, phase: 0 });
+    });
+
+    // Target friend in VR: BMO (or Princess Bubblegum if the player IS BMO!)
+    const targetHeroId = chosenHeroId === 'bmo' ? 'pb' : 'bmo';
+    const targetMesh = window.OOO.Characters.buildHeroMesh(targetHeroId);
+    targetMesh.position.set(0, 13.0, -30);
+    group.add(targetMesh);
+
+    return {
+      group,
+      platforms,
+      targetHeroId,
+      targetPos: { x: 0, y: 13.0, z: -30 },
+      spawnPos: { x: 0, y: 0, z: 24 },
+      exitPos: { x: 0, y: 0, z: 28 }
+    };
+  }
+
+  return {
+    Z_DRAGON,
+    Z_COLOSSUS,
+    Z_MUTANT_ISL,
+    Z_VR_HUB,
+    Z_SUB_START,
+    Z_MAINLAND,
+    CHAPTERS,
+    SIDE_MISSIONS,
+    buildBoatCrewMeshes,
+    buildIslandsArchipelago,
+    buildVrWorldArena,
+    buildMinervaCloneMesh
   };
 })();
 
@@ -4895,7 +5768,8 @@ window.OOO.Combat = (function () {
         bmo: 0x52ffc9,
         pb: 0xff70e0,
         marceline: 0xff3068,
-        fp: 0xffa724
+        fp: 0xffa724,
+        susan: 0x6ce38a
       };
       const col = magicColors[hero.id] || 0xd48aff;
       spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), col, 9, 0.55);
@@ -5155,6 +6029,46 @@ window.OOO.Combat = (function () {
         enemies.forEach(e => {
           if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 11.5) {
             onDamageEnemy(e, Math.round(52 * dmgMult), 0xff2b5c, 1.4);
+          }
+        });
+      }
+    } else if (hero.id === 'susan') {
+      if (slot === 0) {
+        sfx.sword();
+        player.swingTimer = 0.28;
+        spawnRing(scene, new THREE.Vector3(player.x + fx * 2.4, player.y + 0.9, player.z + fz * 2.4), 0x6ce38a, 5.2, 0.24);
+        enemies.forEach(e => {
+          if (!e.dead && Math.hypot(e.x - (player.x + fx * 2.4), e.z - (player.z + fz * 2.4)) < 5.0) {
+            onDamageEnemy(e, Math.round(28 * dmgMult), 0x6ce38a);
+          }
+        });
+        spawnProjectile(scene, {
+          fromPlayer: true, x: pPos.x + fx, y: pPos.y, z: pPos.z + fz,
+          vx: fx * 32, vz: fz * 32, dmg: Math.round(20 * dmgMult), radius: 0.65, life: 0.85, color: 0x6ce38a
+        });
+      } else if (slot === 1) {
+        sfx.morph();
+        player.dashVx = fx * 32;
+        player.dashVz = fz * 32;
+        player.invulnTimer = 0.6;
+        spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x48e5ff, 7.5, 0.4);
+        enemies.forEach(e => {
+          if (!e.dead && Math.hypot(e.x - (player.x + fx * 3.5), e.z - (player.z + fz * 3.5)) < 7.2) {
+            onDamageEnemy(e, Math.round(36 * dmgMult), 0x48e5ff, 1.0);
+          }
+        });
+      } else if (slot === 2) {
+        sfx.stretch();
+        spawnProjectile(scene, {
+          fromPlayer: true, x: pPos.x + fx, y: pPos.y, z: pPos.z + fz,
+          vx: fx * 34, vz: fz * 34, dmg: Math.round(38 * dmgMult), radius: 0.8, life: 1.5, aoe: 5.0, stun: 1.8, color: 0x48e5ff, shape: 'box'
+        });
+      } else if (slot === 3) {
+        sfx.groundPound();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x48e5ff, 13.0, 0.55);
+        enemies.forEach(e => {
+          if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 12.0) {
+            onDamageEnemy(e, Math.round(58 * dmgMult), 0x48e5ff, 1.6);
           }
         });
       }
@@ -5502,6 +6416,7 @@ window.OOO.Backend = (function () {
     return null;
   }
 
+  // EXACT match to original Pick Me fingerprint (Canvas + WebGL + Hardware + Languages + TZ) so prior button-game visitors match!
   async function computeFingerprint() {
     const parts = [];
     try {
@@ -5512,11 +6427,26 @@ window.OOO.Backend = (function () {
       ctx.fillStyle = '#069'; ctx.fillText('PickMe!✨2026', 2, 15);
       parts.push(c.toDataURL());
     } catch (e) { parts.push('no-canvas'); }
+
+    try {
+      const gl = document.createElement('canvas').getContext('webgl');
+      if (gl) {
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        if (ext) {
+          parts.push(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL));
+          parts.push(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+        }
+      }
+    } catch (e) {}
+
     parts.push(screen.width + 'x' + screen.height + 'x' + screen.colorDepth + '@' + (window.devicePixelRatio || 1));
     parts.push(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
     parts.push(navigator.language || '');
+    parts.push((navigator.languages || []).join(','));
     parts.push(navigator.platform || '');
     parts.push(String(navigator.hardwareConcurrency || ''));
+    parts.push(String(navigator.deviceMemory || ''));
+
     const raw = parts.join('|');
     try {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
@@ -5528,24 +6458,64 @@ window.OOO.Backend = (function () {
     }
   }
 
+  // Reliable 3-provider IP Geolocation chain (ipwho.is -> ipapi.co -> geojs.io)
+  async function fetchWithTimeout(url, ms) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+      return r;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
   async function fetchGeo() {
     const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
     const base = {
       ip: 'unknown', country: 'Unknown', countryCode: 'XX', region: '', city: '',
       lat: '', lng: '', isp: '', ipTz: '', browserTz, userAgent: navigator.userAgent || ''
     };
+    // Provider 1: ipwho.is
     try {
-      const ctrl = new AbortController();
-      setTimeout(() => ctrl.abort(), 3200);
-      const r = await fetch('https://ipwho.is/', { cache: 'no-store', signal: ctrl.signal });
+      const r = await fetchWithTimeout('https://ipwho.is/', 5500);
       if (r.ok) {
         const d = await r.json();
-        if (d && d.success !== false) {
+        if (d && d.success !== false && d.ip) {
           return Object.assign(base, {
             ip: d.ip || 'unknown', country: d.country || 'Unknown', countryCode: d.country_code || 'XX',
             region: d.region || '', city: d.city || '', lat: d.latitude ?? '', lng: d.longitude ?? '',
             isp: (d.connection && (d.connection.isp || d.connection.org)) || '',
             ipTz: (d.timezone && d.timezone.id) || ''
+          });
+        }
+      }
+    } catch (e) {}
+    // Provider 2: ipapi.co
+    try {
+      const r2 = await fetchWithTimeout('https://ipapi.co/json/', 5500);
+      if (r2.ok) {
+        const d = await r2.json();
+        if (d && !d.error && d.ip) {
+          return Object.assign(base, {
+            ip: d.ip || 'unknown', country: d.country_name || 'Unknown', countryCode: d.country_code || 'XX',
+            region: d.region || '', city: d.city || '', lat: d.latitude ?? '', lng: d.longitude ?? '',
+            isp: d.org || '', ipTz: d.timezone || ''
+          });
+        }
+      }
+    } catch (e) {}
+    // Provider 3: get.geojs.io (very reliable CORS + free)
+    try {
+      const r3 = await fetchWithTimeout('https://get.geojs.io/v1/ip/geo.json', 5500);
+      if (r3.ok) {
+        const d = await r3.json();
+        if (d && d.ip) {
+          return Object.assign(base, {
+            ip: d.ip || 'unknown', country: d.country || 'Unknown', countryCode: d.country_code || 'XX',
+            region: d.region || '', city: d.city || '',
+            lat: d.latitude ? Number(d.latitude) : '', lng: d.longitude ? Number(d.longitude) : '',
+            isp: d.organization_name || d.organization || '', ipTz: d.timezone || ''
           });
         }
       }
@@ -5599,27 +6569,39 @@ window.OOO.Backend = (function () {
     const refSource = urlParams.get('ref') || urlParams.get('utm_source') || '';
 
     try {
-      const res = await callApi({
-        action: 'claim',
+      // Step 1: Check existing visitor first (matches token, exact Pick Me SHA-256 fingerprint, OR IP) without logging a false repeat attempt!
+      let res = await callApi({
+        action: 'getPublicState',
         token: cachedToken,
         fingerprint: cachedFingerprint,
         ip: cachedGeo.ip,
-        country: cachedGeo.country,
-        countryCode: cachedGeo.countryCode,
-        region: cachedGeo.region,
-        city: cachedGeo.city,
-        lat: cachedGeo.lat,
-        lng: cachedGeo.lng,
-        isp: cachedGeo.isp,
-        browserTz: cachedGeo.browserTz,
-        ipTz: cachedGeo.ipTz,
-        userAgent: cachedGeo.userAgent,
-        browserLang: navigator.language || '',
-        tzOffsetMin: new Date().getTimezoneOffset(),
-        timeToClickMs: Math.round(performance.now() - pageLoadMs),
-        referrer: document.referrer || '',
-        source: refSource
+        isVisit: true
       });
+
+      // Step 2: Only claim a brand-new #Number / Color / Name if not already registered!
+      if (!res || !res.ok || !res.alreadyClaimed || !res.claim) {
+        res = await callApi({
+          action: 'claim',
+          token: cachedToken,
+          fingerprint: cachedFingerprint,
+          ip: cachedGeo.ip,
+          country: cachedGeo.country,
+          countryCode: cachedGeo.countryCode,
+          region: cachedGeo.region,
+          city: cachedGeo.city,
+          lat: cachedGeo.lat,
+          lng: cachedGeo.lng,
+          isp: cachedGeo.isp,
+          browserTz: cachedGeo.browserTz,
+          ipTz: cachedGeo.ipTz,
+          userAgent: cachedGeo.userAgent,
+          browserLang: navigator.language || '',
+          tzOffsetMin: new Date().getTimezoneOffset(),
+          timeToClickMs: Math.round(performance.now() - pageLoadMs),
+          referrer: document.referrer || '',
+          source: refSource
+        });
+      }
 
       if (res && res.ok && res.claim) {
         totalRegistered = Number(res.count || 0);
@@ -5784,8 +6766,29 @@ window.OOO.UI = (function () {
     $('btn-open-controls-title').addEventListener('click', () => openControlsModal());
     $('btn-controls-hud').addEventListener('click', () => openControlsModal());
     $('btn-close-controls').addEventListener('click', () => closeControlsModal());
+    $('btn-home-from-controls').addEventListener('click', () => {
+      closeControlsModal();
+      if (callbacks.onReturnTitle) callbacks.onReturnTitle();
+    });
     $('btn-journal').addEventListener('click', () => toggleJournalModal());
     $('btn-close-journal').addEventListener('click', () => closeJournalModal());
+    $('btn-home-from-journal').addEventListener('click', () => {
+      closeJournalModal();
+      if (callbacks.onReturnTitle) callbacks.onReturnTitle();
+    });
+
+    // Journal tabs (Dungeons / Story & Islands / 10 Side Missions)
+    document.querySelectorAll('.j-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.j-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const target = tab.dataset.jtab;
+        ['dungeons', 'story', 'sides'].forEach(p => {
+          const el = $('journal-pane-' + p);
+          if (el) el.classList.toggle('hidden', p !== target);
+        });
+      });
+    });
     $('btn-mute').addEventListener('click', () => {
       const m = window.OOO.Audio.toggleMute();
       $('btn-mute').textContent = m ? '🔇' : '🔊';
@@ -5952,6 +6955,8 @@ window.OOO.UI = (function () {
     $('hud-weapon-tier').textContent = `Weapon ${tiers[Math.min(3, state.weaponTier - 1)]}`;
     $('hud-gems').textContent = state.gems;
     $('hud-dungeons').textContent = state.dungeonsCleared.length;
+    const dTotEl = $('hud-dungeons-total');
+    if (dTotEl) dTotEl.textContent = state.elementsActive ? 20 : 10;
     $('hud-chests').textContent = state.chestsOpened.length;
     $('hud-chests-total').textContent = 35;
     $('hud-riddles').textContent = state.riddlesSolved.length;
@@ -5961,18 +6966,32 @@ window.OOO.UI = (function () {
     let obj = '';
     if (player.inDungeon && dungeonHint) {
       obj = dungeonHint;
+    } else if (player.inVrWorld) {
+      obj = state.heroId === 'bmo'
+        ? 'NEON VR WORLD: Jump across the floating platforms to talk to Princess Bubblegum!'
+        : 'NEON VR WORLD: Jump across the floating platforms to find BMO and convince them to join you!';
+    } else if (state.elementsResetDone) {
+      obj = 'Ooo is saved from both The Lich AND the Elemental Crisis! Keep exploring high platforms, side missions & hidden boxes!';
+    } else if (state.elementsActive) {
+      const elemDone = state.dungeonsCleared.filter(n => n > 10).length;
+      obj = `ACT III (ELEMENTS GONE CRAZY!): Conquer the 10 Elemental Dungeons (${elemDone}/10) & 10 Side Missions (${(state.sideMissionsCompleted || []).length}/10), then visit LSP!`;
     } else if (state.lichDefeated) {
-      obj = 'The Lich is defeated! Continue exploring Ooo, opening hidden boxes, and visiting your friends!';
+      obj = 'THE LICH IS DEFEATED! Board Minerva Campbell\'s green Sky-Ship on Founders\' Mainland to return to Ooo (Act III: Elements!)';
     } else if (state.oceanUnlocked) {
-      obj = player.z > 300
-        ? 'FINAL BATTLE: Defeat THE LICH on Founders\' Island!'
-        : 'Susan drew the map! Board the S.S. Ooo at the Southern Dock and sail South to Founders\' Island!';
-    } else if (state.dungeonsCleared.length >= 10) {
-      obj = 'ALL 10 DUNGEONS CLEARED! Speak to Susan Strong at the Southern Coast (South) to unlock the Ocean Map!';
+      const stg = state.islandsStage || 0;
+      if (stg <= 1) obj = 'Board S.S. Ooo at the Southern Harbor with Finn, Jake, BMO & Susan and sail South past the Annoying Sea Dragon!';
+      else if (stg === 2) obj = 'ESCAPE THE GUARDIAN COLOSSUS! Steer south toward Mutant Island!';
+      else if (stg === 3) obj = 'MUTANT ISLAND: Explore Dr. Gross\'s lab, inspect clues & climb the high platforms to rescue your friends!';
+      else if (stg === 4) obj = 'Ride the Underwater Glass Tube to Better Reality VR Hub & enter the VR World!';
+      else if (stg === 5) obj = 'Board the Underwater Submersible Craft at the South Dock of the VR Hub to fly to Founders\' Mainland!';
+      else if (stg === 6) obj = 'PILOT SUBMARINE: Fly South through the deep-sea boost rings & exploding mines to Founders\' Mainland!';
+      else obj = 'FOUNDERS\' MAINLAND: Speak with Minerva Campbell\'s clones & defeat THE LICH!';
+    } else if (state.dungeonsCleared.filter(n => n <= 10).length >= 10) {
+      obj = 'ALL 10 ACT I DUNGEONS CLEARED! Speak to Susan Strong at the Southern Coast (South) to draw the Ocean Map!';
     } else if (!state.magicUnlocked) {
       obj = `Conquer Dungeons (${state.dungeonsCleared.length}/10). Reach Dungeon 5 (Enchiridion Sanctum) to awaken your auto-homing Magic Power!`;
     } else {
-      obj = `Magic Awakened! Conquer remaining Dungeons (${state.dungeonsCleared.length}/10) so Susan Strong remembers the Human Homeland map!`;
+      obj = `Magic Awakened! Conquer remaining Act I Dungeons (${state.dungeonsCleared.length}/10) so Susan charts the Ocean Map!`;
     }
     $('hud-objective').textContent = obj;
 
@@ -6122,46 +7141,44 @@ window.OOO.UI = (function () {
       return;
     }
 
-    // Overworld Land of Ooo Map!
-    // Ocean bottom, Mountains top/left/right
+    // Overworld Land of Ooo Map (Expanded 470x470 continent + Distant Islands!)
     ctx.fillStyle = '#1b78bd';
     ctx.fillRect(0, 0, w, h);
 
-    const toX = (x) => ((x + 155) / 310) * w;
-    const toY = (z) => ((z + 155) / (state.oceanUnlocked ? 540 : 340)) * h;
+    const toX = (x) => ((x + 235) / 470) * w;
+    const toY = (z) => ((z + 235) / (state.oceanUnlocked && player.z > 240 ? 1560 : 510)) * h;
 
     // Main continent of Ooo
-    ctx.fillStyle = '#53bd4f';
-    ctx.fillRect(toX(-142), toY(-142), toX(142) - toX(-142), toY(150) - toY(-142));
+    ctx.fillStyle = state.elementsActive ? '#7059a8' : '#53bd4f';
+    ctx.fillRect(toX(-218), toY(-218), toX(218) - toX(-218), toY(230) - toY(-218));
 
     // Biome regions
     ctx.fillStyle = '#c8f0ff'; // Ice Kingdom
-    ctx.fillRect(toX(-55), toY(-140), toX(70) - toX(-55), toY(-76) - toY(-140));
+    ctx.fillRect(toX(-85), toY(-215), toX(105) - toX(-85), toY(-105) - toY(-215));
     ctx.fillStyle = '#ff9ee0'; // Candy Kingdom
-    ctx.fillRect(toX(-70), toY(-74), toX(-14) - toX(-70), toY(-14) - toY(-74));
+    ctx.fillRect(toX(-95), toY(-105), toX(-14) - toX(-95), toY(-14) - toY(-105));
     ctx.fillStyle = '#8c3f2b'; // Fire Kingdom
-    ctx.fillRect(toX(68), toY(-76), toX(140) - toX(68), toY(22) - toY(-76));
+    ctx.fillRect(toX(90), toY(-105), toX(215) - toX(90), toY(45) - toY(-105));
 
     // Mountain rim indicator
     ctx.strokeStyle = '#6c7a89';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(toX(-142), toY(150));
-    ctx.lineTo(toX(-142), toY(-142));
-    ctx.lineTo(toX(142), toY(-142));
-    ctx.lineTo(toX(142), toY(150));
+    ctx.moveTo(toX(-218), toY(230));
+    ctx.lineTo(toX(-218), toY(-218));
+    ctx.lineTo(toX(218), toY(-218));
+    ctx.lineTo(toX(218), toY(230));
     ctx.stroke();
 
-    // Founders' Island (visible once Susan draws the map!)
-    if (state.oceanUnlocked) {
-      ctx.fillStyle = '#58825d';
-      ctx.beginPath();
-      ctx.arc(toX(0), toY(335), 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#9aff3b';
-      ctx.beginPath();
-      ctx.arc(toX(0), toY(340), 4, 0, Math.PI * 2);
-      ctx.fill();
+    // Distant Islands Archipelago (visible when sailing across the distant ocean!)
+    if (state.oceanUnlocked && player.z > 240 && window.OOO.Islands) {
+      const I = window.OOO.Islands;
+      [[I.Z_MUTANT_ISL, '#52a854'], [I.Z_VR_HUB, '#9b5cff'], [I.Z_MAINLAND, '#5cf28c']].forEach(([iz, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(toX(0), toY(iz), 7, 0, Math.PI * 2);
+        ctx.fill();
+      });
     }
 
     // Unopened hidden boxes (tiny gold dots)
@@ -6172,19 +7189,20 @@ window.OOO.UI = (function () {
       }
     });
 
-    // 10 Dungeon markers
+    // 20 Dungeon markers (1-10 Act I, 11-20 Act III Elemental)
     window.OOO.Dungeons.DUNGEON_LIST.forEach(d => {
+      if (d.act3 && !state.elementsActive) return;
       const cleared = state.dungeonsCleared.includes(d.num);
-      ctx.fillStyle = cleared ? '#4ef27c' : '#ff4d6d';
+      ctx.fillStyle = cleared ? '#4ef27c' : (d.act3 ? '#d48aff' : '#ff4d6d');
       ctx.beginPath();
-      ctx.arc(toX(d.x), toY(d.z), 3.6, 0, Math.PI * 2);
+      ctx.arc(toX(d.x), toY(d.z), 3.4, 0, Math.PI * 2);
       ctx.fill();
     });
 
     // Susan Strong's Harbor (cyan star dot)
     ctx.fillStyle = '#48e5ff';
     ctx.beginPath();
-    ctx.arc(toX(4), toY(146), 4.2, 0, Math.PI * 2);
+    ctx.arc(toX(4), toY(224), 4.2, 0, Math.PI * 2);
     ctx.fill();
 
     // Player arrow
@@ -6380,26 +7398,41 @@ window.OOO.UI = (function () {
 
   function populateJournal(state, npcs) {
     const dList = $('journal-dungeons');
+    const eList = $('journal-elem-dungeons');
     dList.innerHTML = '';
+    if (eList) eList.innerHTML = '';
+
+    const totD = state.elementsActive ? 20 : 10;
+    const dCnt = $('jtab-d-count');
+    if (dCnt) dCnt.textContent = `${state.dungeonsCleared.length}/${totD}`;
+    const sCnt = $('jtab-s-count');
+    if (sCnt) sCnt.textContent = `${(state.sideMissionsCompleted || []).length}/10`;
+
     window.OOO.Dungeons.DUNGEON_LIST.forEach(d => {
       const done = state.dungeonsCleared.includes(d.num);
+      const locked = d.act3 && !state.elementsActive;
       const item = document.createElement('div');
       item.className = 'j-item' + (done ? ' done' : '');
+      if (locked) item.style.opacity = '0.5';
       item.innerHTML = `
         <div>
           <div class="j-title">Dungeon ${d.num}: ${d.name}</div>
-          <div class="j-sub">${d.region} — ${d.rewardLabel}</div>
+          <div class="j-sub">${d.region} — ${locked ? 'Unlocks in Act III (Return from Founders\' Mainland!)' : d.rewardLabel}</div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button class="btn-ghost" style="padding:4px 9px;font-size:11px;">Travel</button>
-          <span class="j-badge">${done ? 'CLEARED ✓' : 'OPEN'}</span>
+          ${locked ? '' : '<button class="btn-ghost" style="padding:4px 9px;font-size:11px;">Travel</button>'}
+          <span class="j-badge">${done ? 'CLEARED ✓' : (locked ? 'ACT III' : 'OPEN')}</span>
         </div>
       `;
-      item.querySelector('button').addEventListener('click', () => {
-        closeJournalModal();
-        if (onFastTravelCb) onFastTravelCb(d.x, d.z + 7, `Fast-traveled near Dungeon ${d.num}: ${d.name}!`);
-      });
-      dList.appendChild(item);
+      const btn = item.querySelector('button');
+      if (btn) {
+        btn.addEventListener('click', () => {
+          closeJournalModal();
+          if (onFastTravelCb) onFastTravelCb(d.x, d.z + 7, `Fast-traveled near Dungeon ${d.num}: ${d.name}!`);
+        });
+      }
+      if (d.act3 && eList) eList.appendChild(item);
+      else dList.appendChild(item);
     });
 
     const mList = $('journal-missions');
@@ -6425,14 +7458,69 @@ window.OOO.UI = (function () {
       mList.appendChild(item);
     });
 
+    const act1Done = state.dungeonsCleared.filter(n => n <= 10).length;
+    const act3Done = state.dungeonsCleared.filter(n => n > 10).length;
     $('susan-progress-card').innerHTML = `
-      <strong style="color:#ffd447">⛵ SUSAN STRONG'S OCEAN VOYAGE</strong><br/>
-      Dungeons Conquered: <b>${state.dungeonsCleared.length} / 10</b><br/>
-      Riddles Solved: <b>${state.riddlesSolved.length}</b> &nbsp;|&nbsp; Hidden Boxes: <b>${state.chestsOpened.length} / 35</b><br/>
-      Status: ${state.oceanUnlocked
-        ? '<b style="color:#5cf28c">MAP DRAWN! Board the S.S. Ooo at the Southern Harbor to sail to Founders\' Island & defeat The Lich!</b>'
-        : 'Conquer all 10 Dungeons so Susan remembers the Human Homeland and draws the ocean map!'}
+      <strong style="color:#ffd447">⛵ ISLANDS VOYAGE &amp; ELEMENTS CAMPAIGN</strong><br/>
+      Act I Dungeons: <b>${act1Done} / 10</b> &nbsp;|&nbsp; Act III Elemental Dungeons: <b>${act3Done} / 10</b><br/>
+      Hidden Boxes: <b>${state.chestsOpened.length}</b> &nbsp;|&nbsp; Side Missions: <b>${(state.sideMissionsCompleted || []).length} / 10</b><br/>
+      Status: ${state.elementsActive
+        ? '<b style="color:#d48aff">ACT III: OOO ELEMENTS GONE CRAZY! Conquer 10 Elemental Dungeons & 10 Side Missions!</b>'
+        : (state.oceanUnlocked
+          ? '<b style="color:#5cf28c">OCEAN OPEN! Sail S.S. Ooo with Finn, Jake, BMO & Susan across the distant sea!</b>'
+          : 'Conquer all 10 Act I Dungeons so Susan remembers the Human Homeland map!')}
     `;
+
+    const chapList = $('islands-chapters-list');
+    if (chapList && window.OOO.Islands) {
+      chapList.innerHTML = '';
+      const stg = state.islandsStage || 0;
+      window.OOO.Islands.CHAPTERS.forEach(ch => {
+        const done = stg > ch.stage || (ch.stage === 7 && state.elementsActive);
+        const item = document.createElement('div');
+        item.className = 'j-item' + (done ? ' done' : '');
+        item.innerHTML = `
+          <div><div class="j-title">${ch.title}</div><div class="j-sub">${ch.desc}</div></div>
+          <span class="j-badge">${done ? 'DONE ✓' : (stg === ch.stage ? 'ACTIVE' : 'LOCKED')}</span>
+        `;
+        chapList.appendChild(item);
+      });
+    }
+
+    const smList = $('journal-side-missions');
+    if (smList && window.OOO.Islands) {
+      smList.innerHTML = '';
+      window.OOO.Islands.SIDE_MISSIONS.forEach(sm => {
+        const done = (state.sideMissionsCompleted || []).includes(sm.id);
+        const item = document.createElement('div');
+        item.className = 'j-item' + (done ? ' done' : '');
+        item.innerHTML = `
+          <div>
+            <div class="j-title">${sm.icon} ${sm.title}</div>
+            <div class="j-sub">${sm.region} (+${sm.reward} Gems) — ${sm.desc}</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn-ghost" style="padding:4px 9px;font-size:11px;">Go</button>
+            <span class="j-badge">${done ? 'DONE ✓' : 'OPEN'}</span>
+          </div>
+        `;
+        item.querySelector('button').addEventListener('click', () => {
+          closeJournalModal();
+          if (onFastTravelCb) onFastTravelCb(sm.x - 14, sm.z + 10, `Traveled near Side Mission: ${sm.title}!`);
+        });
+        smList.appendChild(item);
+      });
+    }
+  }
+
+  let jumpComboTimer = null;
+  function showJumpCombo(label) {
+    const el = $('jump-combo-pill');
+    if (!el) return;
+    el.textContent = label;
+    el.classList.remove('hidden');
+    clearTimeout(jumpComboTimer);
+    jumpComboTimer = setTimeout(() => el.classList.add('hidden'), 850);
   }
 
   function updateVisitorBanner(profile, totalCount) {
@@ -6527,6 +7615,7 @@ window.OOO.UI = (function () {
     closeProfileModal,
     isProfileOpen,
     showLiveModBanner,
+    showJumpCombo,
     showEndModal
   };
 })();
@@ -6548,11 +7637,14 @@ window.OOO = window.OOO || {};
   // Game world references
   let overworld = null;
   let dungeonArena = null;
+  let vrArena = null;
   let currentDungeonDef = null;
   let npcObjects = [];
   let overworldEnemies = [];
   let activeEnemies = [];
   let lichBoss = null;
+  let seaDragonBoss = null;
+  let colossusBoss = null;
 
   // Mode & Hero State
   let gameMode = 'title'; // title | playing
@@ -6580,7 +7672,18 @@ window.OOO = window.OOO || {};
       missionsCompleted: [],
       oceanUnlocked: false,
       lichDefeated: false,
-      shieldsBlocked: 0
+      shieldsBlocked: 0,
+      islandsStage: 0,
+      mutantCluesFound: [],
+      mutantFriendsRescued: false,
+      vrFriendDone: false,
+      susanPilotJoined: false,
+      minervaMet: false,
+      elementsActive: false,
+      elementsResetDone: false,
+      sideMissionsCompleted: [],
+      bombersDefused: 0,
+      jumpBoost: 1.0
     };
   }
 
@@ -6599,12 +7702,21 @@ window.OOO = window.OOO || {};
     x: 0, y: 0, z: 14,
     vy: 0,
     onGround: true,
+    jumpCombo: 0,
+    landTimer: 0,
+    groundPounding: false,
+    jumpSpinTimer: 0,
+    jumpSpinMode: 'none',
+    prevMoveX: 0,
+    prevMoveZ: 0,
     yaw: Math.PI, // facing north toward Tree Fort
     ducking: false,
     running: false,
     shieldOn: false,
     shieldSuppressTimer: 0,
     sailing: false,
+    subDriving: false,
+    inVrWorld: false,
     inDungeon: false,
     savedOverworldPos: { x: 0, z: 14 },
     dashVx: 0, dashVz: 0,
@@ -6722,6 +7834,7 @@ window.OOO = window.OOO || {};
     window.OOO.Combat.clearAll(scene);
     if (overworld) { scene.remove(overworld.group); overworld = null; }
     if (dungeonArena) { scene.remove(dungeonArena.group); dungeonArena = null; }
+    if (vrArena) { scene.remove(vrArena.group); vrArena = null; }
     npcObjects.forEach(n => scene.remove(n.mesh));
     npcObjects = [];
     overworldEnemies.forEach(e => scene.remove(e.mesh));
@@ -6729,6 +7842,8 @@ window.OOO = window.OOO || {};
     activeEnemies.forEach(e => scene.remove(e.mesh));
     activeEnemies = [];
     lichBoss = null;
+    seaDragonBoss = null;
+    colossusBoss = null;
     if (player.mesh) { scene.remove(player.mesh); player.mesh = null; }
   }
 
@@ -6744,13 +7859,23 @@ window.OOO = window.OOO || {};
     }
     currentHero = window.OOO.Characters.getHeroById(state.heroId);
 
-    // Build Overworld Land of Ooo
-    overworld = window.OOO.World.buildOverworld(scene);
+    // Build Expanded Overworld Land of Ooo + Distant Islands Archipelago
+    overworld = window.OOO.World.buildOverworld(scene, state.heroId);
 
-    // Sync already opened overworld chests
+    // Sync already opened overworld chests & collected side-mission stars
     overworld.chests.forEach(c => {
       if (state.chestsOpened.includes(c.id)) markChestOpenedVisual(c);
     });
+    overworld.sideStars.forEach(st => {
+      if ((state.sideMissionsCompleted || []).includes(st.id)) {
+        st.collected = true;
+        st.mesh.visible = false;
+      }
+    });
+    applyAct3ElementsVisuals();
+    if (state.lichDefeated && overworld.archipelago && overworld.archipelago.skyShip) {
+      overworld.archipelago.skyShip.visible = true;
+    }
 
     // Spawn Player
     player.mesh = window.OOO.Characters.buildHeroMesh(state.heroId);
@@ -6760,8 +7885,13 @@ window.OOO = window.OOO || {};
     player.y = window.OOO.World.getHeight(player.x, player.z);
     player.vy = 0;
     player.onGround = true;
+    player.jumpCombo = 0;
+    player.landTimer = 0;
+    player.groundPounding = false;
     player.inDungeon = false;
+    player.inVrWorld = false;
     player.sailing = false;
+    player.subDriving = false;
     player.ducking = false;
     player.running = false;
     player.shieldOn = false;
@@ -6782,9 +7912,9 @@ window.OOO = window.OOO || {};
     // Spawn roaming Overworld antagonists across the regions of Ooo!
     spawnOverworldAntagonists();
 
-    // Spawn Final Boss THE LICH on Founders' Island (Human Homeland across the Ocean!)
+    // Spawn Final Boss THE LICH on Founders' Mainland!
     if (!state.lichDefeated) {
-      lichBoss = window.OOO.Enemies.spawnEnemy(scene, 'lich', 0, window.OOO.World.ISLAND_Z + 8, window.OOO.World.getHeight, 1.0);
+      lichBoss = window.OOO.Enemies.spawnEnemy(scene, 'lich', 0, window.OOO.World.ISLAND_Z + 18, window.OOO.World.getHeight, 1.0);
       overworldEnemies.push(lichBoss);
     }
 
@@ -6809,19 +7939,42 @@ window.OOO = window.OOO || {};
     }
   }
 
+  function applyAct3ElementsVisuals() {
+    if (!overworld) return;
+    if (overworld.elementsGroup) overworld.elementsGroup.visible = Boolean(state.elementsActive && !state.elementsResetDone);
+    overworld.dungeonPortals.forEach(p => {
+      if (p.dungeon.act3) p.mesh.visible = Boolean(state.elementsActive);
+    });
+    if (state.elementsActive && !state.elementsResetDone && !player.inDungeon && !player.inVrWorld) {
+      scene.background = new THREE.Color(0x9b66c7);
+      scene.fog = new THREE.Fog(0x9b66c7, 120, 380);
+    }
+  }
+
   function spawnOverworldAntagonists() {
+    const I = window.OOO.Islands;
     const spots = [
-      ['goo', 26, -8], ['ghost', 40, -14], ['candyzombie', -30, -64],
-      ['icegolem', 24, -96], ['icegolem', -6, -110],
-      ['fireimp', 88, -8], ['fireimp', 112, -46],
-      ['lemonbeast', -92, 34], ['ghost', -84, -64],
-      ['demon', -76, -80], ['lubglub', -32, 98],
-      ['goo', 72, 54], ['demon', 84, 72],
-      // Sea Leviathan patrolling the Southern Ocean!
-      ['kraken', -18, 215], ['kraken', 22, 260]
+      ['goo', 28, -8], ['ghost', 46, -18], ['candyzombie', -34, -68],
+      ['candy_bomber', -64, -56], ['candy_bomber', -72, -66], ['candy_bomber', -58, -72],
+      ['bomber', 32, 34], ['bomber', -44, 48], ['bomber', 82, 52],
+      ['icegolem', 28, -116], ['icegolem', -12, -138],
+      ['fireimp', 112, -12], ['magma_bomber', 132, -46], ['magma_bomber', 148, -24],
+      ['lemonbeast', -118, 38], ['ghost', -108, -72],
+      ['demon', -96, -102], ['lubglub', -42, 148],
+      ['goo', 92, 68], ['demon', 114, 88], ['gross_mutant', -52, 178],
+      ['sea_dragon', 0, I ? I.Z_DRAGON : 410],
+      ['colossus', 0, I ? I.Z_COLOSSUS : 595],
+      ['gross_mutant', -14, I ? I.Z_MUTANT_ISL - 14 : 770],
+      ['gross_mutant', 18, I ? I.Z_MUTANT_ISL - 8 : 777],
+      ['bomber', 4, I ? I.Z_MUTANT_ISL + 6 : 791],
+      ['sea_mine', -12, I ? I.Z_SUB_START + 42 : 1084],
+      ['sea_mine', 14, I ? I.Z_SUB_START + 84 : 1126],
+      ['sea_mine', -6, I ? I.Z_SUB_START + 126 : 1168]
     ];
     spots.forEach(([type, x, z]) => {
       const e = window.OOO.Enemies.spawnEnemy(scene, type, x, z, window.OOO.World.getHeight, 1.0);
+      if (type === 'sea_dragon') seaDragonBoss = e;
+      if (type === 'colossus') colossusBoss = e;
       overworldEnemies.push(e);
     });
   }
@@ -7072,6 +8225,11 @@ window.OOO = window.OOO || {};
       } else if (d.rewardType === 'relic_magic') {
         state.maxHp += 25; state.hp = state.maxHp;
         state.mpRegenBonus = 1.6;
+      } else if (d.rewardType === 'elem_gem') {
+        state.maxHp += 15; state.hp = state.maxHp; state.gems += 100;
+        if (d.num === 18) state.jumpBoost = 1.12;
+      } else if (d.rewardType === 'elements_final') {
+        state.maxHp += 30; state.hp = state.maxHp; state.gems += 200;
       }
 
       saveGame();
@@ -7111,12 +8269,31 @@ window.OOO = window.OOO || {};
       state.gems += enemy.gems;
       state.mp = Math.min(state.maxMp, state.mp + 14);
 
+      if (enemy.type === 'candy_bomber' || enemy.type === 'bomber' || enemy.type === 'magma_bomber') {
+        state.bombersDefused = (state.bombersDefused || 0) + 1;
+        if (state.bombersDefused >= 3 && !(state.sideMissionsCompleted || []).includes('sm_2')) {
+          state.sideMissionsCompleted.push('sm_2');
+          state.gems += 75;
+          window.OOO.UI.toast('⭐ Side Mission Complete: Defuse the Candy Bombers! (+75 Gems)', 'good');
+          saveGame();
+        }
+      }
+
       if (enemy.type === 'lich') {
-        // VICTORY AGAINST THE ULTIMATE SUPER VILLAIN!
         state.lichDefeated = true;
+        state.islandsStage = Math.max(state.islandsStage || 0, 7);
+        if (overworld && overworld.archipelago && overworld.archipelago.skyShip) {
+          overworld.archipelago.skyShip.visible = true;
+        }
         saveGame();
         window.OOO.Audio.sfx.victory();
-        window.OOO.UI.showEndModal(true, state, currentHero);
+        window.OOO.UI.openDialogue({
+          speaker: 'Minerva Campbell',
+          role: 'Founders\' Mainland — The Lich Vanquished!',
+          color: '#5cf28c',
+          text: 'You defeated The Lich and saved Founders\' Mainland!! Now I truly understand why Ooo needs a hero like you.\n\nWait—our long-range scanners are flashing red! While you were crossing the ocean, Patience St. Pim\'s ELEMENTAL POWERS went completely haywire across the Land of Ooo!\n\nBoard my green Sky-Ship right beside the Hospital Dome to fly back to Ooo and begin ACT III: 10 NEW ELEMENTAL DUNGEONS + 10 SIDE MISSIONS!',
+          choices: []
+        });
       } else if (player.inDungeon) {
         checkDungeonCleared();
       }
@@ -7231,6 +8408,18 @@ window.OOO = window.OOO || {};
     let bestInteract = null;
     let bestNpc = null;
 
+    if (player.inVrWorld && vrArena) {
+      if (Math.hypot(player.x - vrArena.targetPos.x, player.z - vrArena.targetPos.z) < 4.8 && Math.abs(player.y - vrArena.targetPos.y) < 3.0) {
+        bestInteract = {
+          type: 'vr_talk_target',
+          label: vrArena.targetHeroId === 'pb' ? 'Talk to Princess Bubblegum in VR!' : 'Talk to BMO in VR!'
+        };
+      } else if (Math.hypot(player.x - vrArena.exitPos.x, player.z - vrArena.exitPos.z) < 4.5) {
+        bestInteract = { type: 'exit_vr', label: 'Unplug & Exit Better Reality VR World' };
+      }
+      return { bestInteract, bestNpc };
+    }
+
     if (player.inDungeon && dungeonArena) {
       // 1. Unique Exit Ascent Shaft (after activating Exit Switch!)
       if (dungeonArena.unlockedZone >= 2 && Math.hypot(player.x - dungeonArena.exitPos.x, player.z - dungeonArena.exitPos.z) < 5.5) {
@@ -7284,25 +8473,36 @@ window.OOO = window.OOO || {};
         }
       }
     } else if (overworld) {
-      // Sailing boat at Southern Dock OR disembark on Founders' Island
-      if (!player.sailing) {
+      // Act II Islands Archipelago Interactables (Clues, Mutant Rescue, Underwater Tube, VR Pod, Submarine, Minerva, Sky-Ship!)
+      if (!bestInteract && !player.sailing && !player.subDriving && overworld.archipelago) {
+        for (const it of overworld.archipelago.interactables) {
+          if (it.kind === 'return_to_elements_ooo' && !state.lichDefeated) continue;
+          if (Math.hypot(player.x - it.x, player.z - it.z) < 5.8 && Math.abs(player.y - it.y) < 4.5) {
+            bestInteract = { type: 'archipelago_item', item: it, label: it.label || it.title };
+            break;
+          }
+        }
+      }
+
+      if (!bestInteract && player.subDriving && window.OOO.Islands && player.z > window.OOO.Islands.Z_MAINLAND - 72) {
+        bestInteract = { type: 'land_mainland', label: 'Surface & Land on Founders\' Mainland (Minerva Campbell)!' };
+      }
+
+      if (!bestInteract && !player.sailing && !player.subDriving) {
         if (Math.hypot(player.x - overworld.boat.position.x, player.z - overworld.boat.position.z) < 11.5 ||
             Math.hypot(player.x - overworld.dockPos.x, player.z - overworld.dockPos.z) < 7.0) {
           bestInteract = {
             type: 'board_boat',
-            label: state.oceanUnlocked ? 'Board S.S. Ooo & Set Sail for Human Homeland!' : 'S.S. Ooo (Speak to Susan Strong after 10 Dungeons!)'
+            label: state.oceanUnlocked ? 'Board S.S. Ooo (Finn, Jake, BMO & Susan) & Set Sail!' : 'S.S. Ooo (Speak to Susan Strong after 10 Dungeons!)'
           };
         }
-      } else {
-        if (player.z > window.OOO.World.ISLAND_Z - 48) {
-          bestInteract = { type: 'land_island', label: 'Disembark onto Founders\' Island (Human Homeland)!' };
-        } else if (player.z < window.OOO.World.SHORE_Z + 14) {
+      } else if (!bestInteract && player.sailing) {
+        if (player.z < window.OOO.World.SHORE_Z + 14) {
           bestInteract = { type: 'dock_ooo', label: 'Dock back at Southern Ooo Harbor' };
         }
       }
 
-      // Overworld Hidden Boxes
-      if (!bestInteract && !player.sailing) {
+      if (!bestInteract && !player.sailing && !player.subDriving) {
         for (const c of overworld.chests) {
           if (!c.opened && Math.hypot(player.x - c.x, player.z - c.z) < 3.8) {
             bestInteract = { type: 'chest', chest: c, label: `Open Hidden Box (${c.hint})` };
@@ -7311,10 +8511,10 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // 10 Dungeon Portals
-      if (!bestInteract && !player.sailing) {
+      if (!bestInteract && !player.sailing && !player.subDriving) {
         for (const p of overworld.dungeonPortals) {
-          if (Math.hypot(player.x - p.x, player.z - p.z) < 5.0) {
+          if (!p.mesh.visible) continue;
+          if (Math.hypot(player.x - p.x, player.z - p.z) < 5.2) {
             const cleared = state.dungeonsCleared.includes(p.dungeon.num);
             bestInteract = {
               type: 'enter_dungeon',
@@ -7326,9 +8526,8 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // NPCs to speak with (Y on Controller / V or Enter on Keyboard)
-      if (!player.sailing) {
-        let minD = 5.2;
+      if (!player.sailing && !player.subDriving) {
+        let minD = 5.4;
         for (const n of npcObjects) {
           const d = Math.hypot(player.x - n.x, player.z - n.z);
           if (d < minD) { minD = d; bestNpc = n; }
@@ -7435,34 +8634,182 @@ window.OOO = window.OOO || {};
       }
     } else if (item.type === 'board_boat') {
       if (!state.oceanUnlocked) {
-        window.OOO.UI.toast('Speak to Susan Strong! Clear all 10 Dungeons first so she remembers the Human Homeland map!', 'lich');
+        window.OOO.UI.toast('Speak to Susan Strong! Clear all 10 Act I Dungeons first so she remembers the Human Homeland map!', 'lich');
       } else {
         player.sailing = true;
+        state.islandsStage = Math.max(state.islandsStage || 0, 1);
         player.x = overworld.boat.position.x;
-        player.z = Math.max(window.OOO.World.SHORE_Z + 10, overworld.boat.position.z);
+        player.z = Math.max(window.OOO.World.SHORE_Z + 11, overworld.boat.position.z);
         window.OOO.Audio.setMode('ocean');
-        window.OOO.UI.toast('⛵ SET SAIL ON THE S.S. OOO! Steer South across the Great Ocean to Founders\' Island!', 'good');
+        const extraCrew = !['finn', 'jake', 'bmo', 'susan'].includes(state.heroId)
+          ? `${currentHero.shortName} joins Finn, Jake, BMO & Susan Strong aboard the S.S. Ooo!`
+          : 'Finn, Jake, BMO & Susan Strong are all aboard the S.S. Ooo!';
+        window.OOO.UI.openDialogue({
+          speaker: 'S.S. Ooo — Setting Sail!',
+          role: 'Act II: Islands Voyage',
+          color: '#48e5ff',
+          text: `${extraCrew}\n\nSail far South into the distant ocean! Watch out for the Annoying Sea Dragon and the towering Guardian Colossus guarding the Human Islands!`,
+          choices: []
+        });
       }
-    } else if (item.type === 'land_island') {
-      player.sailing = false;
+    } else if (item.type === 'archipelago_item') {
+      const it = item.item;
+      const I = window.OOO.Islands;
+      if (it.kind === 'island_clue') {
+        if (!state.mutantCluesFound.includes(it.id)) state.mutantCluesFound.push(it.id);
+        window.OOO.Audio.sfx.riddleOk();
+        window.OOO.UI.openDialogue({
+          speaker: it.title,
+          role: `Mutant Island Clues (${state.mutantCluesFound.length}/3)`,
+          color: '#ffd447',
+          text: it.text,
+          choices: []
+        });
+        saveGame();
+      } else if (it.kind === 'rescue_mutant_friends') {
+        state.mutantFriendsRescued = true;
+        state.islandsStage = Math.max(state.islandsStage || 0, 4);
+        window.OOO.Audio.sfx.victory();
+        const names = it.rescuedIds.map(r => r === 'finn' ? 'Finn' : 'Jake').join(' and ');
+        window.OOO.UI.openDialogue({
+          speaker: `${names} Found!`,
+          role: 'Deserted Dr. Gross Mutant Island',
+          color: '#ffae24',
+          text: `OH MAN, ARE WE GLAD TO SEE YOU!! Dr. Gross's genetic animal hybrids chased us all the way up these high platforms!\n\nWe spotted a glowing Underwater Glass Tube at the South Pier of this island—let's ride it together to find ${state.heroId === 'bmo' ? 'Princess Bubblegum' : 'BMO'}!`,
+          choices: []
+        });
+        saveGame();
+      } else if (it.kind === 'enter_tube') {
+        if (!state.mutantFriendsRescued) {
+          window.OOO.UI.toast('Climb the high platforms on Mutant Island and rescue Jake/Finn before taking the Underwater Tube!', 'magic');
+          return;
+        }
+        window.OOO.Audio.sfx.magic();
+        player.x = 0;
+        player.z = I.Z_VR_HUB - 24;
+        player.y = window.OOO.World.getHeight(player.x, player.z);
+        player.vy = 0; player.onGround = true;
+        window.OOO.UI.toast('🚇 Whooshed through the Underwater Glass Tube to Better Reality VR Hub!', 'good');
+      } else if (it.kind === 'enter_vr') {
+        window.OOO.Audio.sfx.magic();
+        player.inVrWorld = true;
+        overworld.group.visible = false;
+        npcObjects.forEach(n => n.mesh.visible = false);
+        overworldEnemies.forEach(e => e.mesh.visible = false);
+        vrArena = I.buildVrWorldArena(state.heroId);
+        scene.add(vrArena.group);
+        scene.background = new THREE.Color(0x0b0520);
+        scene.fog = new THREE.Fog(0x0b0520, 35, 110);
+        player.x = vrArena.spawnPos.x;
+        player.y = 0;
+        player.z = vrArena.spawnPos.z;
+        player.vy = 0; player.onGround = true;
+        window.OOO.UI.toast('🕶️ Entered Better Reality VR World! Jump across the neon moving platforms!', 'magic');
+      } else if (it.kind === 'board_sub') {
+        if (!state.vrFriendDone) {
+          window.OOO.UI.toast('Enter the Better Reality VR Pod first to check on your friend in the VR World!', 'magic');
+          return;
+        }
+        if (state.heroId !== 'susan' && !state.susanPilotJoined) {
+          state.susanPilotJoined = true;
+          window.OOO.Audio.sfx.victory();
+          window.OOO.UI.openDialogue({
+            speaker: 'Susan Strong (Just in Time!)',
+            role: 'Expert Submersible Pilot',
+            color: '#6ce38a',
+            text: 'WAIT UP!! Susan found you right at the last second!! My Seeker memories came rushing back—I know how to pilot this Underwater Craft! Hop in and let\'s fly straight to Founders\' Mainland!',
+            choices: []
+          });
+        }
+        state.islandsStage = Math.max(state.islandsStage || 0, 6);
+        player.subDriving = true;
+        player.x = 0;
+        player.z = I.Z_SUB_START + 8;
+        player.y = 1.6;
+        window.OOO.Audio.setMode('ocean');
+        window.OOO.UI.toast('🛸 Flying Underwater Craft! Steer South through the boost rings & dodge Deep Sea Mines!', 'good');
+        saveGame();
+      } else if (it.kind === 'talk_minerva') {
+        state.minervaMet = true;
+        window.OOO.Audio.sfx.ui();
+        window.OOO.UI.openDialogue({
+          speaker: 'Minerva Campbell (Helper Clones)',
+          role: 'Finn\'s Mom — Uploaded Nurse Network',
+          color: '#48e5ff',
+          text: '"Hello sweetie—please hold still for your wellness scan! I am Minerva Campbell, Finn\'s mother. After Dr. Gross\'s plague devastated Hub Island, I uploaded my consciousness into thousands of nurse Helper clones to keep every human safe inside these domes forever..."\n\n"Wait... because we\'re cloned across the network, it\'s hard to understand why you\'d EVER want to leave safety and go back out there—unless... look how bravely you help your friends! Prove your heroic heart: THE LICH just hijacked our Mainland Power Core behind us! Stop him, and I\'ll send you home to Ooo!"',
+          choices: []
+        });
+        saveGame();
+      } else if (it.kind === 'return_to_elements_ooo') {
+        state.elementsActive = true;
+        state.islandsStage = 8;
+        player.sailing = false;
+        player.subDriving = false;
+        player.x = 0;
+        player.z = 16;
+        player.y = window.OOO.World.getHeight(0, 16);
+        applyAct3ElementsVisuals();
+        window.OOO.Audio.setMode('overworld');
+        window.OOO.Audio.sfx.lich();
+        saveGame();
+        window.OOO.UI.openDialogue({
+          speaker: 'ACT III: ELEMENTS GONE CRAZY!',
+          role: 'Return to the Land of Ooo',
+          color: '#d48aff',
+          text: 'WHOA!! While you were on Founders\' Mainland with Minerva Campbell, Patience St. Pim\'s Elemental Spell went completely wild across the Land of Ooo!!\n\nCandy, Fire, Ice, and Slime powers have warped the entire continent!\n\nNEW CONTENT UNLOCKED:\n• 10 BRAND-NEW ELEMENTAL DUNGEONS (Dungeons 11–20)!\n• 10 SM64 Platforming, Exploding Bomber & Adventure SIDE MISSIONS (press M → Side Missions tab)!\n• Conquer Elemental Dungeons and visit Lumpy Space Princess (LSP) for her Anti-Elemental Reset!',
+          choices: []
+        });
+      }
+    } else if (item.type === 'vr_talk_target' && vrArena) {
+      state.vrFriendDone = true;
+      state.islandsStage = Math.max(state.islandsStage || 0, 5);
+      window.OOO.Audio.sfx.riddleOk();
+      if (vrArena.targetHeroId === 'pb') {
+        window.OOO.UI.openDialogue({
+          speaker: 'Princess Bubblegum (in VR)',
+          role: 'Better Reality Simulation',
+          color: '#ff7ad9',
+          text: '"You two!! I\'m having fun, leave me behind!!"\n\n(Bubblegum giggles and keeps building virtual candy galaxies. You decide to leave her enjoying Better Reality and head back down to the Underwater Craft dock!)',
+          choices: []
+        });
+      } else {
+        window.OOO.UI.openDialogue({
+          speaker: 'BMO (in VR)',
+          role: 'Better Reality Simulation',
+          color: '#52d6b6',
+          text: '"Whoa! I was king of Better Reality, where everyone plays video games forever! Wait—our real friends need BMO on Founders\' Mainland? Okay, unplug me! BMO is tagging along!!"',
+          choices: []
+        });
+      }
+      saveGame();
+    } else if (item.type === 'exit_vr' && vrArena) {
+      scene.remove(vrArena.group);
+      vrArena = null;
+      player.inVrWorld = false;
+      overworld.group.visible = true;
+      npcObjects.forEach(n => n.mesh.visible = true);
+      overworldEnemies.forEach(e => { if (!e.dead) e.mesh.visible = true; });
+      scene.background = new THREE.Color(0x6ecbff);
+      scene.fog = new THREE.Fog(0x6ecbff, 110, 340);
       player.x = 0;
-      player.z = window.OOO.World.ISLAND_Z - 30;
+      player.z = window.OOO.Islands.Z_VR_HUB + 12;
+      player.y = window.OOO.World.getHeight(player.x, player.z);
+      window.OOO.UI.toast('Exited VR! Head South to the Underwater Submersible Craft dock!', 'good');
+    } else if (item.type === 'land_mainland') {
+      player.subDriving = false;
+      state.islandsStage = Math.max(state.islandsStage || 0, 7);
+      player.x = 0;
+      player.z = window.OOO.Islands.Z_MAINLAND - 36;
       player.y = window.OOO.World.getHeight(player.x, player.z);
       window.OOO.Audio.setMode('boss');
-      window.OOO.Audio.sfx.lich();
-      window.OOO.UI.openDialogue({
-        speaker: 'THE LICH',
-        role: 'Horned Lord of Ruin — Final Boss',
-        color: '#9aff3b',
-        text: 'Welcome to the Human Homeland, little hero. You solved the riddles, survived my 10 Dungeons, and crossed the great ocean... only to witness the end of all life in Ooo!\n\nPREPARE FOR YOUR FINAL BATTLE!',
-        choices: []
-      });
+      window.OOO.UI.toast('🏙️ Arrived on Founders\' Mainland! Speak to Minerva Campbell\'s Helper Clones ahead!', 'good');
+      saveGame();
     } else if (item.type === 'dock_ooo') {
       player.sailing = false;
       player.x = 0;
       player.z = window.OOO.World.SHORE_Z - 6;
       player.y = window.OOO.World.getHeight(player.x, player.z);
-      overworld.boat.position.set(0, -0.35, window.OOO.World.SHORE_Z + 8);
+      overworld.boat.position.set(0, -0.35, window.OOO.World.SHORE_Z + 9);
       window.OOO.Audio.setMode('overworld');
     }
   }
@@ -7470,6 +8817,27 @@ window.OOO = window.OOO || {};
   function handleSpeak(npc) {
     if (!npc) return;
     window.OOO.Audio.sfx.ui();
+    if (npc.id === 'lsp' && state.elementsActive && !state.elementsResetDone) {
+      const elemDone = state.dungeonsCleared.filter(n => n > 10).length;
+      if (elemDone >= 5) {
+        state.elementsResetDone = true;
+        if (!(state.sideMissionsCompleted || []).includes('sm_10')) state.sideMissionsCompleted.push('sm_10');
+        state.gems += 200;
+        applyAct3ElementsVisuals();
+        scene.background = new THREE.Color(0x6ecbff);
+        scene.fog = new THREE.Fog(0x6ecbff, 110, 340);
+        window.OOO.Audio.sfx.victory();
+        saveGame();
+        window.OOO.UI.openDialogue({
+          speaker: 'Lumpy Space Princess — ANTI-ELEMENTAL RESET!',
+          role: 'Savior of the Land of Ooo',
+          color: '#c78cff',
+          text: '"OH MY GLOB, STAND BACK!! MY LUMPS ARE COMPLETELY IMMUNE TO ELEMENTAL MAGIC!!"\n\n*A massive purple wave of Pure Lumps sweeps across every corner of Ooo, snapping Candy, Ice, Fire, and Slime back to normal!!*\n\nCONGRATULATIONS!! You conquered Act I, survived the Islands Voyage, reunited with Minerva Campbell, defeated The Lich, AND saved Elemental Ooo!',
+          choices: []
+        });
+        return;
+      }
+    }
     if (npc.riddle && !state.riddlesSolved.includes(npc.questId)) {
       openRiddle(npc.questId, npc.name, npc.role, npc.color, npc.riddle, {
         questId: npc.questId,
@@ -7515,9 +8883,42 @@ window.OOO = window.OOO || {};
         e.mesh.userData.hpFill.position.x = -(1 - pct) * 0.76;
       }
 
-      // Spin Lich orbs
       if (e.mesh.userData.orbs) {
         e.mesh.userData.orbs[2].rotation.z += dt * 2.5;
+      }
+      if (e.mesh.userData.wings) {
+        const fl = Math.sin(Date.now() * 0.01) * 0.35;
+        e.mesh.userData.wings[0].rotation.z = 0.25 + fl;
+        e.mesh.userData.wings[1].rotation.z = -0.25 - fl;
+      }
+      if (e.mesh.userData.bomberKey) {
+        e.mesh.userData.bomberKey.rotation.x += dt * (e.lit ? 16 : 4);
+      }
+
+      if (e.explodes && e.lit) {
+        e.fuseTimer -= dt;
+        const pulse = 1 + Math.sin(Date.now() * 0.038) * 0.22;
+        e.mesh.scale.setScalar(pulse);
+        if (e.mesh.userData.bomberBody) {
+          e.mesh.userData.bomberBody.material.emissive.setHex(Math.floor(Date.now() / 80) % 2 === 0 ? 0xff2200 : 0xffffff);
+        }
+        if (e.fuseTimer <= 0) {
+          e.dead = true;
+          e.hp = 0;
+          window.OOO.Audio.sfx.explosion();
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(e.x, e.y + 0.5, e.z), 0xff6224, 12, 0.5);
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.2, e.z), 0xff9b24, 20, 0.35);
+          scene.remove(e.mesh);
+          if (Math.hypot(player.x - e.x, player.z - e.z) < 6.4 && Math.abs(player.y - e.y) < 4.5) {
+            onDamagePlayer(e.dmg);
+          }
+          activeEnemies.forEach(other => {
+            if (!other.dead && other !== e && Math.hypot(other.x - e.x, other.z - e.z) < 8.0) {
+              onDamageEnemy(other, 45, 0xff6224);
+            }
+          });
+          continue;
+        }
       }
 
       if (e.hitFlash > 0) {
@@ -7541,6 +8942,11 @@ window.OOO = window.OOO || {};
       const aggroRange = player.inDungeon ? (e.isBoss ? 26 : 20) : (e.type === 'lich' ? 52 : (e.type === 'kraken' ? 48 : 28));
 
       if (dist < aggroRange && dist > 0.1) {
+        if (e.explodes && !e.lit && dist < 9.5) {
+          e.lit = true;
+          e.fuseTimer = 1.75;
+          window.OOO.Audio.sfx.fuseTick();
+        }
         e.mesh.rotation.y = Math.atan2(dx, dz);
         const spd = e.speed * (e.slowTimer > 0 ? 0.45 : 1.0);
         const stopDist = e.shoots ? Math.min(11, e.range * 0.65) : 2.1;
@@ -7694,35 +9100,132 @@ window.OOO = window.OOO || {};
       let nextX = player.x + vx * dt;
       let nextZ = player.z + vz * dt;
 
-      // Jump (B on Logitech / Space on Keyboard)!
-      if (input.actions.jump && player.onGround && !player.sailing) {
-        player.vy = 14.5;
+      // ===== SUPER MARIO 64 JUMP & DIRECTIONAL COMBO SYSTEM! =====
+      if (player.onGround) {
+        if (player.landTimer > 0) {
+          player.landTimer -= dt;
+          if (player.landTimer <= 0) player.jumpCombo = 0;
+        }
+      }
+
+      if (input.actions.duck && !player.onGround && !player.groundPounding && !player.sailing && !player.subDriving && player.y > 1.8) {
+        player.groundPounding = true;
+        player.vy = -34;
+        player.dashVx = 0;
+        player.dashVz = 0;
+        window.OOO.UI.showJumpCombo('💥 GROUND POUND!');
+      }
+
+      if (input.actions.jump && player.onGround && !player.sailing && !player.subDriving) {
+        const jBoost = state.jumpBoost || 1.0;
+        const movingNow = wishLen > 0.2;
+        const curDirX = movingNow ? wishX / wishLen : 0;
+        const curDirZ = movingNow ? wishZ / wishLen : 0;
+        const dotReverse = (curDirX * player.prevMoveX + curDirZ * player.prevMoveZ);
+
+        if (player.ducking && movingNow) {
+          player.vy = 12.8 * jBoost;
+          player.dashVx = curDirX * 26.5;
+          player.dashVz = curDirZ * 26.5;
+          player.jumpCombo = 0;
+          player.jumpSpinMode = 'long';
+          player.jumpSpinTimer = 0.45;
+          window.OOO.Audio.sfx.longJump();
+          window.OOO.UI.showJumpCombo('🚀 LONG JUMP!');
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x48e5ff, 3.6, 0.28);
+        } else if (player.ducking && !movingNow) {
+          player.vy = 19.8 * jBoost;
+          player.dashVx = -Math.sin(player.yaw) * 9.5;
+          player.dashVz = -Math.cos(player.yaw) * 9.5;
+          player.jumpCombo = 0;
+          player.jumpSpinMode = 'back';
+          player.jumpSpinTimer = 0.65;
+          window.OOO.Audio.sfx.doubleJump();
+          window.OOO.UI.showJumpCombo('🔄 BACKFLIP!');
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xd48aff, 3.8, 0.3);
+        } else if (movingNow && dotReverse < -0.55 && (Math.hypot(player.prevMoveX, player.prevMoveZ) > 0.5)) {
+          player.vy = 20.2 * jBoost;
+          player.dashVx = curDirX * 11;
+          player.dashVz = curDirZ * 11;
+          player.jumpCombo = 0;
+          player.jumpSpinMode = 'side';
+          player.jumpSpinTimer = 0.6;
+          window.OOO.Audio.sfx.doubleJump();
+          window.OOO.UI.showJumpCombo('🌀 SIDE FLIP!');
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x5cf28c, 4.0, 0.3);
+        } else if (movingNow && player.landTimer > 0 && player.jumpCombo === 2) {
+          player.vy = 23.4 * jBoost;
+          player.dashVx = curDirX * 12;
+          player.dashVz = curDirZ * 12;
+          player.jumpCombo = 0;
+          player.jumpSpinMode = 'front';
+          player.jumpSpinTimer = 0.85;
+          window.OOO.Audio.sfx.tripleJump();
+          window.OOO.UI.showJumpCombo('⭐ TRIPLE JUMP!!');
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.5, player.z), 0xffd447, 14, 0.24);
+        } else if (movingNow && player.landTimer > 0 && player.jumpCombo === 1) {
+          player.vy = 18.2 * jBoost;
+          player.jumpCombo = 2;
+          player.jumpSpinMode = 'none';
+          window.OOO.Audio.sfx.doubleJump();
+          window.OOO.UI.showJumpCombo('✨ DOUBLE JUMP!');
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x48e5ff, 3.2, 0.25);
+        } else {
+          player.vy = 14.4 * jBoost;
+          player.jumpCombo = movingNow ? 1 : 0;
+          player.jumpSpinMode = 'none';
+          window.OOO.Audio.sfx.jump();
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffffff, 2.6, 0.24);
+        }
         player.onGround = false;
         player.ducking = false;
-        window.OOO.Audio.sfx.jump();
-        window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffffff, 2.6, 0.25);
+        player.landTimer = 0;
+      }
+
+      if (wishLen > 0.25) {
+        player.prevMoveX += (wishX / wishLen - player.prevMoveX) * Math.min(1, dt * 4.5);
+        player.prevMoveZ += (wishZ / wishLen - player.prevMoveZ) * Math.min(1, dt * 4.5);
+      } else {
+        player.prevMoveX *= Math.pow(0.05, dt);
+        player.prevMoveZ *= Math.pow(0.05, dt);
+      }
+
+      const activePlatforms = player.inVrWorld && vrArena ? vrArena.platforms : (!player.inDungeon && overworld ? overworld.platforms : []);
+      const tSec = Date.now() * 0.001;
+      for (const pl of activePlatforms) {
+        const oldX = pl.x, oldY = pl.y, oldZ = pl.z;
+        if (pl.moveAxis === 'x') pl.x = pl.baseX + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
+        else if (pl.moveAxis === 'y') pl.y = pl.baseY + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
+        else if (pl.moveAxis === 'z') pl.z = pl.baseZ + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
+        pl.dx = pl.x - oldX;
+        pl.dy = pl.y - oldY;
+        pl.dz = pl.z - oldZ;
+        pl.mesh.position.set(pl.x, pl.y - 0.6, pl.z);
       }
 
       // Collisions & World Boundaries
       let groundY = 0;
-      if (player.inDungeon && dungeonArena) {
+      if (player.inVrWorld && vrArena) {
+        player.x = Math.max(-29, Math.min(29, nextX));
+        player.z = Math.max(-52, Math.min(32, nextZ));
+        groundY = 0;
+      } else if (player.inDungeon && dungeonArena) {
         const clamped = window.OOO.Dungeons.clampToDungeonRooms(dungeonArena, nextX, nextZ, player.x, player.z);
         player.x = clamped.x;
         player.z = clamped.z;
         groundY = 0;
-        // Switch music to Boss theme when entering Boss Sanctum!
         if (dungeonArena.unlockedZone >= 1 && Math.hypot(player.x - dungeonArena.layout.bossCenter.x, player.z - dungeonArena.layout.bossCenter.z) < 26) {
           window.OOO.Audio.setMode('boss');
         }
       } else if (overworld) {
-        const clamped = window.OOO.World.clampOverworldPosition(nextX, nextZ, state.oceanUnlocked, player.sailing);
+        const clamped = window.OOO.World.clampOverworldPosition(nextX, nextZ, state.oceanUnlocked, player.sailing, player.subDriving);
         nextX = clamped.x;
         nextZ = clamped.z;
         if (clamped.blockedMsg && player.boundaryToastCd <= 0) {
           window.OOO.UI.toast(clamped.blockedMsg);
           player.boundaryToastCd = 2.8;
         }
-        if (!player.sailing) {
+        if (!player.sailing && !player.subDriving) {
           for (const ob of overworld.obstacles) {
             const dx = nextX - ob.x, dz = nextZ - ob.z;
             const d = Math.hypot(dx, dz);
@@ -7741,26 +9244,111 @@ window.OOO = window.OOO || {};
           player.onGround = true;
           overworld.boat.position.set(player.x, -0.35 + Math.sin(Date.now() * 0.004) * 0.16, player.z);
           overworld.boat.rotation.y = player.yaw;
+
+          const I = window.OOO.Islands;
+          if (I && state.islandsStage === 1 && player.z >= I.Z_DRAGON + 32) {
+            state.islandsStage = 2;
+            player.z = I.Z_COLOSSUS - 68;
+            overworld.boat.position.z = player.z;
+            window.OOO.Audio.sfx.lich();
+            window.OOO.UI.openDialogue({
+              speaker: 'The Annoying Sea Dragon',
+              role: 'Distant Ocean Hazard',
+              color: '#36c7a8',
+              text: '"HAHAHA! Nice boat, losers—WHOOOOSH!!"\n\n*The Annoying Dragon blasts a gigantic gale gust that blows the S.S. Ooo straight into the Guardian Colossus\'s restricted waters!! Try to steer past the giant Colossus toward land!*',
+              choices: []
+            });
+            saveGame();
+          } else if (I && state.islandsStage === 2 && player.z >= I.Z_COLOSSUS + 48) {
+            state.islandsStage = 3;
+            player.sailing = false;
+            player.x = 0;
+            player.z = I.Z_MUTANT_ISL - 42;
+            player.y = window.OOO.World.getHeight(player.x, player.z);
+            window.OOO.Audio.sfx.explosion();
+            window.OOO.Audio.setMode('overworld');
+            window.OOO.UI.openDialogue({
+              speaker: 'Shipwrecked Alone!',
+              role: 'Deserted Mutant Island (Dr. Gross\'s Lab)',
+              color: '#ffd447',
+              text: '*BOOM!!* The towering Guardian Colossus slams the ocean, capsizing the boat and dumping you into the waves!\n\nYou wash up ALONE on a deserted island without your friends! Giant animals and Dr. Gross\'s genetic experiment hybrids roam the cliffs—search for the 3 glowing Clues and use Double/Triple Jumps up the high platforms to find your friends!',
+              choices: []
+            });
+            saveGame();
+          }
+        } else if (player.subDriving && overworld.archipelago && overworld.archipelago.subGroup) {
+          groundY = 1.6 + Math.sin(Date.now() * 0.005) * 0.25;
+          player.y = groundY;
+          player.vy = 0;
+          player.onGround = true;
+          overworld.archipelago.subGroup.position.set(player.x, groundY - 0.5, player.z);
+          overworld.archipelago.subGroup.rotation.y = player.yaw;
         } else {
           groundY = window.OOO.World.getHeight(player.x, player.z);
         }
       }
 
-      // Vertical Jump & Gravity Integration
-      if (!player.sailing) {
-        if (!player.onGround || player.y > groundY + 0.02 || player.vy > 0) {
+      let ridingPlatform = null;
+      if (!player.sailing && !player.subDriving) {
+        for (const pl of activePlatforms) {
+          if (Math.abs(player.x - pl.x) <= pl.w / 2 + 0.55 && Math.abs(player.z - pl.z) <= pl.d / 2 + 0.55) {
+            if (player.y >= pl.y - 1.15 && player.vy <= 0.5) {
+              if (pl.y > groundY) {
+                groundY = pl.y;
+                ridingPlatform = pl;
+              }
+            }
+          }
+        }
+        if (ridingPlatform && player.y <= ridingPlatform.y + 0.35) {
+          player.x += ridingPlatform.dx || 0;
+          player.z += ridingPlatform.dz || 0;
+        }
+      }
+
+      if (!player.sailing && !player.subDriving) {
+        if (!player.onGround || player.y > groundY + 0.05 || player.vy > 0) {
           player.vy -= 34 * liveMods.gravityMult * dt;
           player.y += player.vy * dt;
           if (player.y <= groundY) {
             player.y = groundY;
+            const wasGroundPounding = player.groundPounding;
             player.vy = 0;
             player.onGround = true;
+            player.groundPounding = false;
+            player.landTimer = 0.34;
+            if (wasGroundPounding) {
+              window.OOO.Audio.sfx.groundPound();
+              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffae24, 9.5, 0.42);
+              activeEnemies.forEach(e => {
+                if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 8.5) {
+                  onDamageEnemy(e, 42, 0xffae24, 1.2);
+                }
+              });
+            }
           }
         } else {
           player.y = groundY;
           player.vy = 0;
           player.onGround = true;
         }
+      }
+
+      if (!player.inDungeon && !player.inVrWorld && overworld && overworld.sideStars) {
+        overworld.sideStars.forEach(st => {
+          if (st.collected) return;
+          st.mesh.rotation.y += dt * 2.4;
+          if (Math.hypot(player.x - st.x, player.z - st.z) < 2.6 && Math.abs(player.y - st.targetY) < 3.2) {
+            st.collected = true;
+            st.mesh.visible = false;
+            if (!state.sideMissionsCompleted.includes(st.id)) state.sideMissionsCompleted.push(st.id);
+            state.gems += st.reward;
+            window.OOO.Audio.sfx.victory();
+            window.OOO.Combat.spawnBurst(scene, st.mesh.position, 0xffdf38, 18, 0.28);
+            window.OOO.UI.toast(`⭐ Side Mission Star: ${st.title}! (+${st.reward} Gems — ${state.sideMissionsCompleted.length}/10)`, 'good');
+            saveGame();
+          }
+        });
       }
 
       // Animate player model (walking, ducking, flipping, Jake morphing, weapon swings!)
@@ -7778,13 +9366,19 @@ window.OOO = window.OOO || {};
         }
         player.mesh.scale.set(sx, sy, sz);
 
-        // Acrobatic flip animation (Finn & Flame Princess)
         if (player.flipTimer > 0) {
           player.flipTimer -= dt;
           player.mesh.rotation.x = player.flipTimer * 12;
           player.mesh.position.y += Math.sin((player.flipTimer / 0.55) * Math.PI) * 2.2;
+        } else if (player.jumpSpinTimer > 0 && !player.onGround) {
+          player.jumpSpinTimer -= dt;
+          if (player.jumpSpinMode === 'front') player.mesh.rotation.x = player.jumpSpinTimer * 14;
+          else if (player.jumpSpinMode === 'back') player.mesh.rotation.x = -player.jumpSpinTimer * 14;
+          else if (player.jumpSpinMode === 'side') player.mesh.rotation.z = player.jumpSpinTimer * 14;
+          else if (player.jumpSpinMode === 'long') player.mesh.rotation.x = 0.35;
         } else {
           player.mesh.rotation.x = 0;
+          player.mesh.rotation.z = 0;
         }
 
         // Jake morph ball visibility
@@ -8010,8 +9604,7 @@ window.OOO = window.OOO || {};
         });
       }
 
-      // Update HUD & Minimap
-      const zoneName = window.OOO.World.getZoneName(player.x, player.z, currentDungeonDef, state.oceanUnlocked);
+      const zoneName = window.OOO.World.getZoneName(player.x, player.z, currentDungeonDef, state.oceanUnlocked, state.elementsActive, player.inVrWorld);
       const dungeonHint = getDungeonHint();
       window.OOO.UI.updateHud(state, currentHero, player, input, zoneName, activeBoss, promptInfo, cooldowns, dungeonHint);
       window.OOO.UI.renderMinimap(player, state, npcObjects, overworld ? overworld.chests : [], player.inDungeon, dungeonArena, activeEnemies);
@@ -8164,6 +9757,16 @@ window.OOO = window.OOO || {};
       }
     },
     onReturnTitle() {
+      saveGame();
+      if (player.inDungeon) exitDungeon();
+      if (player.inVrWorld && vrArena) {
+        scene.remove(vrArena.group);
+        vrArena = null;
+        player.inVrWorld = false;
+      }
+      clearWorldObjects();
+      scene.background = new THREE.Color(0x6ecbff);
+      scene.fog = new THREE.Fog(0x6ecbff, 110, 320);
       if (titlePreviewGroup) titlePreviewGroup.visible = true;
       setupTitlePreview(selectedHeroId);
       gameMode = 'title';
