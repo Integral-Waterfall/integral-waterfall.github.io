@@ -2666,7 +2666,7 @@ window.OOO.Graphics = (function () {
 
 
 // ===== src/glb_loader.js =====
-// HD GLB Model Loader + Caching + AnimationMixer + Procedural Nintendo-Style Motion
+// HD GLB Model Loader + Exact Facing + Automatic THREE.SkinnedMesh Skeletal Rigging + AnimationMixer
 window.OOO = window.OOO || {};
 
 window.OOO.GLBLoader = (function () {
@@ -2684,8 +2684,84 @@ window.OOO.GLBLoader = (function () {
     morrow: './models/morrow.glb'
   };
 
-  const cache = new Map(); // modelId -> Promise<{ scene, animations } | null>
+  // Verified per-model facing rotation + normalized A-pose skeletal rig profiles
+  // Normalized coords: yn = vy / H in [0, 1], xn = vx / H (centered), zn = vz / H (centered, facing +Z)
+  const MODEL_PROFILES = {
+    finn: {
+      rotY: Math.PI, rig: 'biped', hasLegs: true,
+      torsoHalfW: 0.19, shoulderX: 0.20, shoulderY: 0.67,
+      armMinY: 0.36, armMaxY: 0.74, armMinZ: -0.10,
+      hipY: 0.44, hipX: 0.09, spineY: 0.50, neckY: 0.74,
+      restArmDrop: 0.16, twoHandCast: false
+    },
+    jake: {
+      rotY: Math.PI, rig: 'biped', hasLegs: true,
+      torsoHalfW: 0.25, shoulderX: 0.26, shoulderY: 0.58,
+      armMinY: 0.22, armMaxY: 0.67,
+      hipY: 0.29, hipX: 0.11, spineY: 0.38, neckY: 0.76,
+      restArmDrop: 0.14, twoHandCast: false
+    },
+    bmo: {
+      rotY: Math.PI, rig: 'biped', hasLegs: true,
+      torsoHalfW: 0.30, shoulderX: 0.30, shoulderY: 0.52,
+      armMinY: 0.25, armMaxY: 0.61,
+      hipY: 0.25, hipX: 0.13, spineY: 0.36, neckY: 1.05,
+      restArmDrop: 0.12, twoHandCast: true
+    },
+    pb: {
+      rotY: Math.PI, rig: 'biped', hasLegs: false, skirtSway: true,
+      torsoHalfW: 0.14, skirtFlare: 0.42, shoulderX: 0.13, shoulderY: 0.62,
+      armMinY: 0.36, armMaxY: 0.66,
+      hipY: 0.45, hipX: 0.08, spineY: 0.50, neckY: 0.70,
+      restArmDrop: 0.15, twoHandCast: true
+    },
+    fp: {
+      rotY: Math.PI, rig: 'biped', hasLegs: true, skirtSway: true,
+      torsoHalfW: 0.115, skirtFlare: 0.36, shoulderX: 0.11, shoulderY: 0.62,
+      armMinY: 0.37, armMaxY: 0.66,
+      hipY: 0.20, hipX: 0.06, spineY: 0.46, neckY: 0.67,
+      restArmDrop: 0.15, twoHandCast: true
+    },
+    lsp: {
+      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true,
+      torsoHalfW: 0.42, shoulderX: 0.42, shoulderY: 0.40,
+      armMinY: 0.18, armMaxY: 0.48,
+      hipY: 0.34, hipX: 0.15, spineY: 0.42, neckY: 1.05,
+      restArmDrop: 0.08, twoHandCast: true
+    },
+    iceking: {
+      rotY: Math.PI, rig: 'biped', hasLegs: false, skirtSway: true,
+      torsoHalfW: 0.26, skirtFlare: 0.30, shoulderX: 0.25, shoulderY: 0.62,
+      armMinY: 0.28, armMaxY: 0.68,
+      hipY: 0.35, hipX: 0.12, spineY: 0.48, neckY: 0.74,
+      restArmDrop: 0.10, twoHandCast: true
+    },
+    lich: {
+      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
+      hipY: 0.32, spineY: 0.50, neckY: 0.74,
+      restArmDrop: 0, twoHandCast: true
+    },
+    lich_phantom: {
+      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
+      hipY: 0.32, spineY: 0.50, neckY: 0.74,
+      restArmDrop: 0, twoHandCast: true
+    },
+    morrow: {
+      rotY: Math.PI, rig: 'wings'
+    },
+    lady_rainicorn: {
+      rotY: -Math.PI / 2, rig: 'serpent'
+    }
+  };
+
+  const cache = new Map(); // modelId -> Promise<{ scene, animations, rawBox } | null>
   let loaderInstance = null;
+
+  function smoothstep(edge0, edge1, x) {
+    if (edge0 === edge1) return x < edge0 ? 0 : 1;
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  }
 
   function getLoader() {
     if (loaderInstance) return loaderInstance;
@@ -2712,7 +2788,7 @@ window.OOO.GLBLoader = (function () {
             resolve(null);
             return;
           }
-          // Pre-compute raw bounding box once for consistent scaling
+          gltf.scene.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(gltf.scene);
           const size = new THREE.Vector3();
           const center = new THREE.Vector3();
@@ -2726,7 +2802,7 @@ window.OOO.GLBLoader = (function () {
         },
         undefined,
         () => {
-          // Missing model (404) or offline file:// -> keep procedural fallback silently with zero console noise!
+          // Missing model (404) or offline file:// -> keep procedural fallback silently
           resolve(null);
         }
       );
@@ -2735,7 +2811,18 @@ window.OOO.GLBLoader = (function () {
     return prom;
   }
 
-  // Deep-clone a GLTF scene safely (keeping materials/textures intact)
+  function cloneMaterialList(mat) {
+    const srcArr = Array.isArray(mat) ? mat : [mat];
+    const cloned = srcArr.map((m) => {
+      const mc = m.clone();
+      if (mc.map && THREE.sRGBEncoding) mc.map.encoding = THREE.sRGBEncoding;
+      mc.skinning = true;
+      mc.needsUpdate = true;
+      return mc;
+    });
+    return Array.isArray(mat) ? cloned : cloned[0];
+  }
+
   function cloneGltfScene(src) {
     const cloned = src.clone(true);
     cloned.traverse((obj) => {
@@ -2743,21 +2830,291 @@ window.OOO.GLBLoader = (function () {
         obj.castShadow = true;
         obj.receiveShadow = true;
         if (obj.material) {
-          obj.material = Array.isArray(obj.material)
-            ? obj.material.map((m) => m.clone())
-            : obj.material.clone();
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          const mats = Array.isArray(obj.material) ? obj.material.map((m) => m.clone()) : [obj.material.clone()];
           mats.forEach((m) => {
             if (m.map && THREE.sRGBEncoding) m.map.encoding = THREE.sRGBEncoding;
             m.needsUpdate = true;
           });
+          obj.material = Array.isArray(obj.material) ? mats : mats[0];
         }
       }
     });
     return cloned;
   }
 
-  // Keep functional overlays (shield, HP bar, boss shield bubble, quest halo, morph ball) visible when hiding fallback primitives
+  // Bake all template meshes into normalized character-local space (y in [0, H], centered X/Z, facing +Z)
+  function collectBakedMeshes(tpl, scale, rotY) {
+    tpl.scene.updateMatrixWorld(true);
+    const bakeMat = new THREE.Matrix4();
+    const tCenter = new THREE.Matrix4().makeTranslation(
+      -tpl.rawBox.center.x,
+      -tpl.rawBox.minY,
+      -tpl.rawBox.center.z
+    );
+    const mScale = new THREE.Matrix4().makeScale(scale, scale, scale);
+    const mRot = new THREE.Matrix4().makeRotationY(rotY || 0);
+    bakeMat.multiplyMatrices(mRot, mScale).multiply(tCenter);
+
+    const baked = [];
+    tpl.scene.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry) return;
+      const geo = obj.geometry.clone();
+      const meshMat = new THREE.Matrix4().multiplyMatrices(bakeMat, obj.matrixWorld);
+      geo.applyMatrix4(meshMat);
+      geo.computeBoundingBox();
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      baked.push({ geo, material: cloneMaterialList(obj.material) });
+    });
+    return baked;
+  }
+
+  // Write top-4 normalized skin weights into a geometry
+  function applyWeightsToGeometry(geo, computeWeightFn) {
+    const pos = geo.attributes.position;
+    const count = pos.count;
+    const indices = new Uint16Array(count * 4);
+    const weights = new Float32Array(count * 4);
+
+    for (let i = 0; i < count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const pairs = computeWeightFn(vx, vy, vz); // [[boneIdx, w], ...]
+      // Keep up to 4 largest non-zero weights
+      pairs.sort((a, b) => b[1] - a[1]);
+      let sum = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = (k < pairs.length && pairs[k][1] > 0.0001) ? pairs[k][1] : 0;
+        indices[i * 4 + k] = (k < pairs.length && w > 0) ? pairs[k][0] : 0;
+        weights[i * 4 + k] = w;
+        sum += w;
+      }
+      if (sum > 0.00001) {
+        const inv = 1 / sum;
+        for (let k = 0; k < 4; k++) weights[i * 4 + k] *= inv;
+      } else {
+        indices[i * 4] = 0;
+        weights[i * 4] = 1;
+      }
+    }
+
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(indices, 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4));
+  }
+
+  // Automatically construct a real THREE.SkinnedMesh + THREE.Skeleton directly from an A-pose GLB!
+  function buildAutoRiggedModel(tpl, modelId, targetHeight, opts) {
+    const profile = MODEL_PROFILES[modelId] || { rotY: Math.PI, rig: 'biped', hasLegs: true };
+    const rawH = Math.max(0.001, tpl.rawBox.size.y);
+    const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
+    const scale = opts.fitMax ? (targetHeight / rawMax) : (targetHeight / rawH);
+    const rotY = opts.rotY !== undefined ? opts.rotY : (profile.rotY || 0);
+
+    const baked = collectBakedMeshes(tpl, scale, rotY);
+    if (baked.length === 0) return null;
+
+    // Measure actual baked character bounds (facing +Z, resting at y=0)
+    const overallBox = new THREE.Box3();
+    baked.forEach((b) => overallBox.union(b.geo.boundingBox));
+    const H = Math.max(0.01, overallBox.max.y - overallBox.min.y);
+    const minZ = overallBox.min.z;
+    const maxZ = overallBox.max.z;
+    const spanZ = Math.max(0.01, maxZ - minZ);
+
+    const rigRoot = new THREE.Group();
+    let bones = [];
+    let boneMap = {};
+    let weightFn = null;
+
+    if (profile.rig === 'wings') {
+      // 3-bone flapping sky-hawk rig (The Morrow)
+      const root = new THREE.Bone();
+      root.name = 'root';
+      root.position.set(0, 0.50 * H, 0);
+
+      const wingL = new THREE.Bone();
+      wingL.name = 'wingL';
+      wingL.position.set(0.18 * H, 0.05 * H, 0);
+      root.add(wingL);
+
+      const wingR = new THREE.Bone();
+      wingR.name = 'wingR';
+      wingR.position.set(-0.18 * H, 0.05 * H, 0);
+      root.add(wingR);
+
+      bones = [root, wingL, wingR];
+      boneMap = { root, wingL, wingR };
+
+      weightFn = (vx, vy, vz) => {
+        const xn = vx / H;
+        const wWing = smoothstep(0.15, 0.28, Math.abs(xn));
+        if (xn >= 0) return [[0, 1 - wWing], [1, wWing]];
+        return [[0, 1 - wWing], [2, wWing]];
+      };
+    } else if (profile.rig === 'serpent') {
+      // 5-bone undulating rainbow spine rig (Lady Rainicorn, head at +Z, tail at -Z)
+      const segs = [];
+      const zCenters = [];
+      for (let i = 0; i < 5; i++) {
+        const b = new THREE.Bone();
+        b.name = 'seg' + i;
+        const zWorld = maxZ - (i / 4) * spanZ;
+        zCenters.push(zWorld);
+        if (i === 0) {
+          b.position.set(0, 0.45 * H, zWorld);
+        } else {
+          b.position.set(0, 0, zWorld - zCenters[i - 1]);
+          segs[i - 1].add(b);
+        }
+        segs.push(b);
+      }
+      bones = segs;
+      boneMap = { segs };
+      const sigma = spanZ / 3.8;
+      const inv2s2 = 1 / (2 * sigma * sigma);
+
+      weightFn = (vx, vy, vz) => {
+        const list = [];
+        for (let i = 0; i < 5; i++) {
+          const dz = vz - zCenters[i];
+          list.push([i, Math.exp(-(dz * dz) * inv2s2)]);
+        }
+        return list;
+      };
+    } else {
+      // 7-bone articulated biped / gown / floating cloud rig
+      const hipY = profile.hipY !== undefined ? profile.hipY : 0.42;
+      const spineY = profile.spineY !== undefined ? profile.spineY : 0.50;
+      const neckY = profile.neckY !== undefined ? profile.neckY : 0.72;
+      const shoulderX = profile.shoulderX !== undefined ? profile.shoulderX : 0.20;
+      const shoulderY = profile.shoulderY !== undefined ? profile.shoulderY : 0.64;
+      const hipX = profile.hipX !== undefined ? profile.hipX : 0.09;
+
+      const root = new THREE.Bone();
+      root.name = 'root';
+      root.position.set(0, hipY * H, 0);
+
+      const spine = new THREE.Bone();
+      spine.name = 'spine';
+      spine.position.set(0, (spineY - hipY) * H, 0);
+      root.add(spine);
+
+      const head = new THREE.Bone();
+      head.name = 'head';
+      head.position.set(0, (neckY - spineY) * H, 0);
+      spine.add(head);
+
+      const armL = new THREE.Bone();
+      armL.name = 'armL';
+      armL.position.set(shoulderX * H, (shoulderY - spineY) * H, 0);
+      spine.add(armL);
+
+      const armR = new THREE.Bone();
+      armR.name = 'armR';
+      armR.position.set(-shoulderX * H, (shoulderY - spineY) * H, 0);
+      spine.add(armR);
+
+      const legL = new THREE.Bone();
+      legL.name = 'legL';
+      legL.position.set(hipX * H, 0, 0);
+      root.add(legL);
+
+      const legR = new THREE.Bone();
+      legR.name = 'legR';
+      legR.position.set(-hipX * H, 0, 0);
+      root.add(legR);
+
+      bones = [root, spine, head, armL, armR, legL, legR];
+      boneMap = { root, spine, head, armL, armR, legL, legR };
+
+      const torsoHalfW = profile.torsoHalfW !== undefined ? profile.torsoHalfW : 0.19;
+      const skirtFlare = profile.skirtFlare || 0;
+      const armMinY = profile.armMinY !== undefined ? profile.armMinY : 0.30;
+      const armMaxY = profile.armMaxY !== undefined ? profile.armMaxY : 0.72;
+      const armMinZ = profile.armMinZ !== undefined ? profile.armMinZ : -99;
+      const hasLegs = Boolean(profile.hasLegs);
+      const noArmRig = Boolean(profile.noArmRig);
+
+      weightFn = (vx, vy, vz) => {
+        const xn = vx / H;
+        const yn = vy / H;
+        const zn = vz / H;
+        const ax = Math.abs(xn);
+
+        // 1. Arm weight (with skirt flare protection + optional backpack Z guard)
+        let wArm = 0;
+        if (!noArmRig) {
+          const effTorsoW = torsoHalfW + Math.max(0, 0.48 - yn) * skirtFlare;
+          const outMask = smoothstep(effTorsoW - 0.025, effTorsoW + 0.055, ax);
+          const yBand = smoothstep(armMinY - 0.03, armMinY + 0.03, yn) *
+                        smoothstep(armMaxY + 0.03, armMaxY - 0.03, yn);
+          const zGuard = armMinZ > -10 ? smoothstep(armMinZ - 0.03, armMinZ + 0.03, zn) : 1.0;
+          wArm = outMask * yBand * zGuard;
+        }
+        const remAfterArm = Math.max(0, 1 - wArm);
+
+        // 2. Leg weight (smooth split across X = 0)
+        let wLegL = 0, wLegR = 0;
+        if (hasLegs) {
+          const wLeg = remAfterArm * smoothstep(hipY + 0.05, hipY - 0.05, yn);
+          const sideL = smoothstep(-0.02, 0.02, xn);
+          wLegL = wLeg * sideL;
+          wLegR = wLeg * (1 - sideL);
+        }
+
+        // 3. Head weight (smooth blend across neckY, excluding arms)
+        let wHead = 0;
+        if (neckY < 1.0) {
+          wHead = remAfterArm * smoothstep(neckY - 0.04, neckY + 0.06, yn);
+        }
+
+        // 4. Remainder split cleanly between spine (upper) and root (lower)
+        const rem = Math.max(0, 1 - wArm - wLegL - wLegR - wHead);
+        const wSpine = rem * smoothstep(hipY - 0.06, spineY + 0.06, yn);
+        const wRoot = Math.max(0, rem - wSpine);
+
+        return [
+          [0, wRoot],
+          [1, wSpine],
+          [2, wHead],
+          [3, xn >= 0 ? wArm : 0],
+          [4, xn < 0 ? wArm : 0],
+          [5, wLegL],
+          [6, wLegR]
+        ];
+      };
+    }
+
+    // Add root bone(s) and update world matrices BEFORE creating Skeleton bind matrices!
+    rigRoot.add(bones[0]);
+    rigRoot.updateMatrixWorld(true);
+    const skeleton = new THREE.Skeleton(bones);
+
+    const skinnedMeshes = [];
+    baked.forEach(({ geo, material }) => {
+      applyWeightsToGeometry(geo, weightFn);
+      const sm = new THREE.SkinnedMesh(geo, material);
+      sm.castShadow = true;
+      sm.receiveShadow = true;
+      sm.frustumCulled = false;
+      rigRoot.add(sm);
+      sm.bind(skeleton);
+      skinnedMeshes.push(sm);
+    });
+
+    return {
+      rigRoot,
+      rigType: profile.rig || 'biped',
+      profile,
+      bones,
+      boneMap,
+      skeleton,
+      skinnedMeshes,
+      restBonePos: bones.map((b) => b.position.clone())
+    };
+  }
+
+  // Keep functional overlays (shield, HP bar, boss shield bubble, quest halo, morph ball) visible
   function shouldKeepVisible(obj, rootGroup) {
     const p = rootGroup.userData.parts || {};
     const keepSet = new Set([
@@ -2778,7 +3135,8 @@ window.OOO.GLBLoader = (function () {
 
   /**
    * Asynchronously loads and mounts an HD .glb inside rootGroup.
-   * Fallback procedural geometry stays visible until the .glb loads cleanly.
+   * Automatically rigs unrigged A-pose GLBs as THREE.SkinnedMesh so limbs animate naturally!
+   * If a GLB already contains skeletal animation clips (e.g. from Mixamo / Blender), uses AnimationMixer automatically.
    */
   function attachGlbToRoot(rootGroup, modelId, targetHeight = 2.5, opts = {}) {
     if (!rootGroup || !MODEL_PATHS[modelId]) return;
@@ -2787,30 +3145,36 @@ window.OOO.GLBLoader = (function () {
 
     loadTemplate(modelId).then((tpl) => {
       if (!tpl || !rootGroup) return;
-      // Avoid double-mounting
       if (rootGroup.userData.glbPivot) return;
 
-      const clone = cloneGltfScene(tpl.scene);
-      const rawH = Math.max(0.001, tpl.rawBox.size.y);
-      const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
-      const scale = opts.fitMax
-        ? (targetHeight / rawMax)
-        : (targetHeight / rawH);
-
-      clone.scale.setScalar(scale);
-      // Center X/Z and place bottom cleanly at y = 0
-      clone.position.set(
-        -tpl.rawBox.center.x * scale,
-        -tpl.rawBox.minY * scale,
-        -tpl.rawBox.center.z * scale
-      );
-
-      // Default facing: TRELLIS / SF3D models face +Z toward camera; allow override via opts.rotY
-      if (opts.rotY) clone.rotation.y = opts.rotY;
-
+      const profile = MODEL_PROFILES[modelId] || { rotY: Math.PI, rig: 'biped' };
+      const rotY = opts.rotY !== undefined ? opts.rotY : (profile.rotY || 0);
       const glbPivot = new THREE.Group();
-      glbPivot.add(clone);
       if (opts.offsetY) glbPivot.position.y = opts.offsetY;
+
+      const hasBakedAnims = tpl.animations && tpl.animations.length > 0;
+      if (hasBakedAnims) {
+        const clone = cloneGltfScene(tpl.scene);
+        const rawH = Math.max(0.001, tpl.rawBox.size.y);
+        const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
+        const scale = opts.fitMax ? (targetHeight / rawMax) : (targetHeight / rawH);
+        clone.scale.setScalar(scale);
+        clone.rotation.y = rotY;
+        const cOff = tpl.rawBox.center.clone().multiplyScalar(scale);
+        cOff.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+        clone.position.set(-cOff.x, -tpl.rawBox.minY * scale, -cOff.z);
+        glbPivot.add(clone);
+
+        const mixer = new THREE.AnimationMixer(clone);
+        const action = mixer.clipAction(tpl.animations[0]);
+        action.play();
+        rootGroup.userData.glbMixer = mixer;
+      } else {
+        const rig = buildAutoRiggedModel(tpl, modelId, targetHeight, opts);
+        if (!rig) return;
+        glbPivot.add(rig.rigRoot);
+        rootGroup.userData.glbRig = rig;
+      }
 
       // Hide fallback procedural meshes while preserving functional overlays
       rootGroup.children.forEach((child) => {
@@ -2827,20 +3191,16 @@ window.OOO.GLBLoader = (function () {
       rootGroup.userData.glbPhase = Math.random() * Math.PI * 2;
       rootGroup.userData.glbPrevGround = true;
       rootGroup.userData.glbSquash = 0;
-
-      // Wire AnimationMixer automatically if the .glb includes skeletal clips (e.g. from Mixamo / Tripo)!
-      if (tpl.animations && tpl.animations.length > 0) {
-        const mixer = new THREE.AnimationMixer(clone);
-        const action = mixer.clipAction(tpl.animations[0]);
-        action.play();
-        rootGroup.userData.glbMixer = mixer;
-      }
     });
   }
 
+  function damp(cur, target, rate, dt) {
+    return cur + (target - cur) * Math.min(1, dt * rate);
+  }
+
   /**
-   * Drives lively procedural Nintendo-style motion (breathing bob, walk waddle, sprint lean,
-   * jump stretch / landing squash, attack lunge-spin, and flight glide tilt) on HD .glb models!
+   * Drives smooth skeletal limb animation (arms, legs, torso twist, head look, wing flaps, rainbow undulation)
+   * AND Nintendo-style squash-and-stretch motion on HD .glb models!
    */
   function updateGlbMotion(rootGroup, dt, animState = {}) {
     if (!rootGroup) return;
@@ -2860,73 +3220,178 @@ window.OOO.GLBLoader = (function () {
     const swinging = Boolean(animState.swinging);
     const preview = Boolean(animState.preview);
 
-    // Detect landing moment for squash-and-stretch punch!
-    if (onGround && !rootGroup.userData.glbPrevGround && !flying) {
-      rootGroup.userData.glbSquash = 0.28;
-    }
-    rootGroup.userData.glbPrevGround = onGround;
-    if (rootGroup.userData.glbSquash > 0) {
-      rootGroup.userData.glbSquash = Math.max(0, rootGroup.userData.glbSquash - dt * 1.9);
-    }
-    const sq = rootGroup.userData.glbSquash || 0;
+    const rig = rootGroup.userData.glbRig;
+    const rRate = 14;
 
-    let posY = baseY;
-    let rotX = 0;
-    let rotZ = 0;
-    let sx = 1 + sq * 0.55;
-    let sy = 1 - sq * 0.45;
-    let sz = 1 + sq * 0.55;
+    if (rig) {
+      if (rig.rigType === 'wings') {
+        // The Morrow: lively wing flapping (wider & faster while flying!)
+        const freq = flying ? 13.5 : 3.2;
+        const amp = flying ? 0.62 : 0.16;
+        const flap = Math.sin(t * freq) * amp;
+        rig.boneMap.wingL.rotation.z = damp(rig.boneMap.wingL.rotation.z, flap + (flying ? 0.08 : 0), rRate, dt);
+        rig.boneMap.wingR.rotation.z = damp(rig.boneMap.wingR.rotation.z, -flap - (flying ? 0.08 : 0), rRate, dt);
+        pivot.position.y = baseY + Math.sin(t * (flying ? 6.5 : 2.6)) * (flying ? 0.22 : 0.08);
+        pivot.rotation.x = damp(pivot.rotation.x, flying ? (moving ? 0.22 : 0.08) : 0, 10, dt);
+        pivot.rotation.z = damp(pivot.rotation.z, flying ? (animState.moveX || 0) * -0.22 : 0, 10, dt);
+        return;
+      }
 
-    if (preview) {
-      posY += Math.sin(t * 2.3) * 0.06;
-      sy *= 1 + Math.sin(t * 2.3) * 0.025;
-      rotZ = Math.sin(t * 1.4) * 0.03;
-    } else if (flying) {
-      posY += Math.sin(t * 4.5) * 0.14;
-      rotX = moving ? 0.36 : 0.12;
-      rotZ = (animState.moveX || 0) * -0.22;
-    } else if (!onGround) {
-      const vy = animState.vy || 0;
-      sy *= vy > 1 ? 1.1 : 0.96;
-      sx *= vy > 1 ? 0.92 : 1.03;
-      sz *= vy > 1 ? 0.92 : 1.03;
-      rotX = Math.max(-0.22, Math.min(0.24, -vy * 0.012));
-    } else if (ducking) {
-      sy *= 0.62;
-      sx *= 1.22;
-      sz *= 1.22;
-    } else if (moving) {
-      const freq = running ? 15.5 : 10.5;
-      const bounce = Math.abs(Math.sin(t * freq));
-      posY += bounce * (running ? 0.24 : 0.14);
-      rotZ = Math.sin(t * freq * 0.5) * (running ? 0.14 : 0.085);
-      rotX = running ? 0.22 : 0.09;
-      sy *= 1 + (bounce - 0.5) * 0.08;
-    } else {
-      // Gentle alive idle breathing
-      const br = Math.sin(t * 2.5);
-      posY += br * 0.025;
-      sy *= 1 + br * 0.028;
-      sx *= 1 - br * 0.015;
+      if (rig.rigType === 'serpent') {
+        // Lady Rainicorn: undulating sine wave traveling head -> tail!
+        const speed = flying ? 7.5 : 3.6;
+        const amp = flying ? 0.24 : 0.11;
+        rig.boneMap.segs.forEach((b, i) => {
+          const rest = rig.restBonePos[i];
+          const w = Math.sin(t * speed - i * 0.95);
+          b.position.y = rest.y + w * amp * (0.4 + i * 0.18);
+          b.rotation.x = w * (flying ? 0.20 : 0.09);
+        });
+        pivot.position.y = baseY + Math.sin(t * (flying ? 5.0 : 2.4)) * (flying ? 0.18 : 0.09);
+        pivot.rotation.z = damp(pivot.rotation.z, flying ? (animState.moveX || 0) * -0.18 : 0, 10, dt);
+        return;
+      }
+
+      // Articulated biped / skirted / floating cloud rig
+      const { spine, head, armL, armR, legL, legR } = rig.boneMap;
+      const p = rig.profile || {};
+      const drop = p.restArmDrop || 0.14;
+      const hasLegs = Boolean(p.hasLegs);
+      const floats = Boolean(p.floats);
+
+      let sRotX = 0, sRotY = 0, sScaleY = 1;
+      let hRotY = 0, hRotX = 0;
+      let aLX = 0, aLZ = -drop;
+      let aRX = 0, aRZ = drop;
+      let lLX = 0, lRX = 0;
+
+      if (preview) {
+        // Lively showcase pose on Character Select pedestal
+        const br = Math.sin(t * 2.4);
+        sScaleY = 1 + br * 0.024;
+        aLX = Math.sin(t * 2.1) * 0.14;
+        aRX = -Math.sin(t * 2.1) * 0.14;
+        aLZ = -drop + Math.sin(t * 1.7) * 0.05;
+        aRZ = drop - Math.sin(t * 1.7) * 0.05;
+        hRotY = Math.sin(t * 1.15) * 0.16;
+        sRotY = Math.sin(t * 0.9) * 0.07;
+      } else if (flying) {
+        aLX = -0.85; aRX = -0.85;
+        aLZ = 0.25; aRZ = -0.25;
+        lLX = 0.35; lRX = 0.18;
+        sRotX = moving ? 0.26 : 0.08;
+      } else if (!onGround) {
+        // Jumping / Airborne action pose!
+        aLX = -0.95; aRX = -0.95;
+        aLZ = 0.42; aRZ = -0.42;
+        lLX = -0.35; lRX = 0.28;
+        hRotX = -0.08;
+      } else if (ducking) {
+        sRotX = 0.28;
+        aLX = -0.55; aRX = -0.55;
+        lLX = -0.45; lRX = -0.45;
+      } else if (moving) {
+        // Opposite arm/leg walk & sprint stride! (-rotation.x swings limb FORWARD toward +Z)
+        const phase = animState.walkPhase !== undefined ? animState.walkPhase : (t * (running ? 14 : 9.5));
+        const amp = running ? 0.82 : 0.58;
+        const stride = Math.sin(phase) * amp;
+        if (hasLegs) {
+          lLX = stride;
+          lRX = -stride;
+        }
+        aLX = -stride * 0.92;
+        aRX = stride * 0.92;
+        aLZ = -drop + Math.abs(Math.sin(phase)) * 0.06;
+        aRZ = drop - Math.abs(Math.sin(phase)) * 0.06;
+        sRotY = stride * 0.16;
+        sRotX = running ? 0.14 : 0.06;
+        hRotY = -stride * 0.10;
+      } else {
+        // Alive idle breathing + gentle arm sway + subtle head look
+        const br = Math.sin(t * 2.4);
+        sScaleY = 1 + br * 0.02;
+        aLX = Math.sin(t * 2.1) * 0.10;
+        aRX = -Math.sin(t * 2.1) * 0.10;
+        hRotY = Math.sin(t * 1.1) * 0.14;
+      }
+
+      if (swinging) {
+        if (p.twoHandCast) {
+          aLX = -1.25 + Math.sin(t * 26) * 0.18;
+          aRX = -1.25 - Math.sin(t * 26) * 0.18;
+          aLZ = -0.10;
+          aRZ = 0.10;
+          sRotX += 0.10;
+        } else {
+          aRX = -1.45 + Math.sin(t * 28) * 0.45;
+          aLX = -0.55;
+          sRotY = 0.28;
+        }
+      }
+
+      // Smoothly interpolate skeletal bones
+      spine.rotation.x = damp(spine.rotation.x, sRotX, rRate, dt);
+      spine.rotation.y = damp(spine.rotation.y, sRotY, rRate, dt);
+      spine.scale.y = damp(spine.scale.y, sScaleY, 12, dt);
+
+      head.rotation.x = damp(head.rotation.x, hRotX, rRate, dt);
+      head.rotation.y = damp(head.rotation.y, hRotY, rRate, dt);
+
+      armL.rotation.x = damp(armL.rotation.x, aLX, swinging ? 24 : rRate, dt);
+      armL.rotation.z = damp(armL.rotation.z, aLZ, rRate, dt);
+      armR.rotation.x = damp(armR.rotation.x, aRX, swinging ? 24 : rRate, dt);
+      armR.rotation.z = damp(armR.rotation.z, aRZ, rRate, dt);
+
+      legL.rotation.x = damp(legL.rotation.x, lLX, rRate, dt);
+      legR.rotation.x = damp(legR.rotation.x, lRX, rRate, dt);
+
+      // Subtle whole-body bounce / float / squash-and-stretch complementing the skeleton
+      if (onGround && !rootGroup.userData.glbPrevGround && !flying) {
+        rootGroup.userData.glbSquash = 0.24;
+      }
+      rootGroup.userData.glbPrevGround = onGround;
+      if (rootGroup.userData.glbSquash > 0) {
+        rootGroup.userData.glbSquash = Math.max(0, rootGroup.userData.glbSquash - dt * 2.0);
+      }
+      const sq = rootGroup.userData.glbSquash || 0;
+      let posY = baseY;
+      let sx = 1 + sq * 0.42;
+      let sy = 1 - sq * 0.34;
+      let sz = 1 + sq * 0.42;
+
+      if (floats) {
+        posY += 0.16 + Math.sin(t * 3.1) * 0.16;
+      } else if (moving && onGround && !ducking) {
+        const phase = animState.walkPhase !== undefined ? animState.walkPhase : (t * (running ? 14 : 9.5));
+        posY += Math.abs(Math.sin(phase)) * (running ? 0.16 : 0.09);
+      } else if (ducking) {
+        sy *= 0.72;
+        sx *= 1.12;
+        sz *= 1.12;
+      } else if (preview) {
+        posY += Math.sin(t * 2.3) * 0.04;
+      }
+
+      pivot.position.y = posY;
+      pivot.rotation.x = damp(pivot.rotation.x, flying && moving ? 0.22 : 0, 12, dt);
+      pivot.rotation.z = damp(pivot.rotation.z, floats && moving ? Math.sin(t * 6) * 0.07 : (p.skirtSway && moving ? Math.sin(t * 10) * 0.05 : 0), 12, dt);
+      pivot.scale.set(
+        damp(pivot.scale.x, sx, 16, dt),
+        damp(pivot.scale.y, sy, 16, dt),
+        damp(pivot.scale.z, sz, 16, dt)
+      );
+      return;
     }
 
-    if (swinging) {
-      rotX += 0.28;
-      rotZ += Math.sin(t * 26) * 0.22;
-    }
-
-    pivot.position.y = posY;
-    pivot.rotation.x += (rotX - pivot.rotation.x) * Math.min(1, dt * 14);
-    pivot.rotation.z += (rotZ - pivot.rotation.z) * Math.min(1, dt * 14);
-    pivot.scale.set(
-      pivot.scale.x + (sx - pivot.scale.x) * Math.min(1, dt * 16),
-      pivot.scale.y + (sy - pivot.scale.y) * Math.min(1, dt * 16),
-      pivot.scale.z + (sz - pivot.scale.z) * Math.min(1, dt * 16)
-    );
+    // Fallback motion for GLBs that already include baked AnimationMixer clips
+    const br = Math.sin(t * 2.5);
+    pivot.position.y = baseY + (preview ? br * 0.05 : 0);
+    pivot.scale.set(1, 1 + (ducking ? -0.35 : 0), 1);
   }
 
   return {
     MODEL_PATHS,
+    MODEL_PROFILES,
     loadTemplate,
     attachGlbToRoot,
     updateGlbMotion
@@ -3056,28 +3521,28 @@ window.OOO.Characters = (function () {
       }
     },
     {
-      id: 'marceline',
-      name: 'Marceline',
-      shortName: 'Marceline',
-      icon: '🎸',
-      color: '#b04cff',
-      tagline: 'Vampire Queen of Ooo — Axe-Bass & Shadow Powers',
-      story: 'A thousand years in Ooo, and The Lich still won\'t stay buried! Grabbing her family heirloom Axe-Bass, Marceline floats into battle against demons, ghosts, and her dad\'s Nightosphere rifts—ready to shred the Lich and help Susan cross the great ocean!',
-      introLine: 'Ugh, The Lich is ruining the vibe across Ooo. Good thing my Axe-Bass is tuned for monster smashing!',
-      baseHp: 120,
-      speed: 14.3,
+      id: 'lsp',
+      name: 'Lumpy Space Princess',
+      shortName: 'LSP',
+      icon: '⭐',
+      color: '#c78cff',
+      tagline: 'Anti-Elemental Royalty — Lumpy Space Cosmic Powers',
+      story: 'OH MY GLOB! The Lich is totally ruining everyone\'s vibe across the Land of Ooo—and LSP\'s pure Lumpy Space energy is literally the only power immune to Elemental corruption! Floating out of Lumpy Forest with cosmic star-blasts and unstoppable drama, LSP joins the quest to conquer the dungeons, cross the ocean, and save Ooo!',
+      introLine: 'OH MY GLOB, whatever! I guess I have to save the whole Land of Ooo myself! Let\'s blast these Lich creeps with my totally legendary Lumpy Powers!',
+      baseHp: 125,
+      speed: 13.8,
       powers: [
-        { slot: 0, name: 'Axe-Bass Rift', icon: '🎸', cooldown: 0.34, unlocked: true, desc: 'Fires piercing crimson soundwave chords from her battle-axe bass!' },
-        { slot: 1, name: 'Vampire Bat Dash', icon: '🦇', cooldown: 1.6, unlocked: true, desc: 'Morphs into a shadowy bat swarm that dashes through foes & drains HP!' },
-        { slot: 2, name: 'Shadow Claws', icon: '🐾', cooldown: 2.1, unlocked: false, unlockDungeon: 1, desc: 'Unleashes sweeping dark Nightosphere claw waves.' },
-        { slot: 3, name: 'Rock Feedback', icon: '🔊', cooldown: 3.6, unlocked: false, unlockDungeon: 4, desc: 'Massive sonic bass drop shaking every enemy in a wide radius!' }
+        { slot: 0, name: 'Lumpy Star-Blast', icon: '⭐', cooldown: 0.28, unlocked: true, desc: 'Launches sparkling purple-gold cosmic star bolts straight from LSP!' },
+        { slot: 1, name: 'Drama Tantrum Dash', icon: '💜', cooldown: 1.55, unlocked: true, desc: 'Floating tantrum spin-dash knocking back foes in a dramatic purple wave!' },
+        { slot: 2, name: 'Anti-Elemental Wave', icon: '🌀', cooldown: 2.35, unlocked: false, unlockDungeon: 1, desc: 'Projects a purifying anti-elemental beam that stuns demons & ghosts.' },
+        { slot: 3, name: 'Lumpy Space Shockwave', icon: '💫', cooldown: 3.6, unlocked: false, unlockDungeon: 4, desc: 'Massive 360° lumpy cosmic shockwave blasting every nearby monster!' }
       ],
       magic: {
-        name: 'Nightosphere Bats',
-        icon: '🌙',
+        name: 'OH MY GLOB! Supernova',
+        icon: '✨',
         cooldown: 6.2,
         cost: 35,
-        desc: 'Releases spectral crimson bats that automatically hunt distant enemies & heal Marcy!'
+        desc: 'Unleashes auto-homing starlight bursts that lock onto distant foes & restore LSP\'s HP!'
       }
     },
     {
@@ -3103,31 +3568,6 @@ window.OOO.Characters = (function () {
         cooldown: 6.5,
         cost: 35,
         desc: 'Launches homing golden phoenix fireballs that lock onto distant enemies automatically!'
-      }
-    },
-    {
-      id: 'susan',
-      name: 'Susan Strong',
-      shortName: 'Susan',
-      icon: '🐱',
-      color: '#6ce38a',
-      tagline: 'Seeker of the Human Homeland — Super-Strength & Pilot',
-      story: 'Once known as Kara on Founders\' Island, Susan Strong awakens her Seeker instincts! With unstoppable strength, cyber-implant leaps, and expert submarine piloting skills, Susan leads Finn, Jake, and BMO through Ooo\'s dungeons, across the distant ocean, and back to Minerva Campbell!',
-      introLine: 'Susan is ready! Let\'s conquer the 10 Dungeons, recover my Hyooman chip in Beautopia, sail with Finn, Jake & BMO across the great ocean, and save Ooo!',
-      baseHp: 145,
-      speed: 13.8,
-      powers: [
-        { slot: 0, name: 'Hyooman Smash', icon: '💪', cooldown: 0.36, unlocked: true, desc: 'Crushing super-strength punch & shockwave arc!' },
-        { slot: 1, name: 'Seeker Bull Rush', icon: '⚡', cooldown: 1.5, unlocked: true, desc: 'Armored charge dash knocking back monsters & bombers!' },
-        { slot: 2, name: 'Anchor Harpoon', icon: '⚓', cooldown: 2.3, unlocked: false, unlockDungeon: 1, desc: 'Hurls a heavy coastal anchor that stuns demons & bosses.' },
-        { slot: 3, name: 'Beautopia Quake', icon: '🌊', cooldown: 3.6, unlocked: false, unlockDungeon: 4, desc: 'Massive ground slam unleashing a tidal shockwave ring!' }
-      ],
-      magic: {
-        name: 'Seeker Overdrive',
-        icon: '💠',
-        cooldown: 6.2,
-        cost: 35,
-        desc: 'Auto-locks distant enemies with glowing blue Seeker cyber-energy bolts!'
       }
     }
   ];
@@ -3448,6 +3888,33 @@ window.OOO.Characters = (function () {
         head, faceMesh, hairCap, sideLockL, sideLockR, hairBackTop, hairBackLow, hairCurlL, hairCurlR,
         crownGroup, parts.leftLeg, parts.rightLeg, parts.leftArm, parts.rightArm
       );
+    } else if (heroId === 'lsp') {
+      // Lumpy Space Princess fallback procedural mesh (upgrades automatically to models/lsp.glb!)
+      const purple = toon(0xc78cff);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.76, 14, 12), purple);
+      core.position.y = 1.45;
+      [[-0.5, 1.7, 0], [0.5, 1.7, 0], [-0.55, 1.15, 0], [0.55, 1.15, 0], [0, 2.0, 0], [0, 0.95, 0]].forEach(([x, y, z]) => {
+        const lump = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), purple);
+        lump.position.set(x, y, z);
+        root.add(lump);
+      });
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), toon(0xffea38, { emissive: 0x554400 }));
+      star.position.set(0, 1.88, 0.65);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.62), new THREE.MeshToonMaterial({
+        map: makeFaceTexture('#c78cff', (ctx) => {
+          ctx.fillStyle = '#111';
+          ctx.beginPath(); ctx.arc(90, 105, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(166, 105, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#5a103a';
+          ctx.beginPath(); ctx.ellipse(128, 165, 34, 28, 0, 0, Math.PI * 2); ctx.fill();
+        })
+      }));
+      face.position.set(0, 1.36, 0.72);
+      parts.leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.55, 8), purple);
+      parts.leftArm.position.set(-0.92, 1.25, 0);
+      parts.rightArm = parts.leftArm.clone();
+      parts.rightArm.position.x = 0.92;
+      root.add(core, star, face, parts.leftArm, parts.rightArm);
     } else if (heroId === 'marceline') {
       const paleMat = toon(0xc8d8db);
       const hairMat = toon(0x161924);
@@ -3703,7 +4170,7 @@ window.OOO.Characters = (function () {
     root.userData.parts = parts;
     root.userData.heroId = heroId;
     if (window.OOO.GLBLoader) {
-      const heroHeights = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65 };
+      const heroHeights = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65, lsp: 2.25 };
       if (heroHeights[heroId]) {
         window.OOO.GLBLoader.attachGlbToRoot(root, heroId, heroHeights[heroId]);
       }
@@ -3726,7 +4193,7 @@ window.OOO.NPCs = (function () {
   function buildNpcMesh(type) {
     const g = new THREE.Group();
 
-    if (['finn', 'jake', 'bmo', 'pb', 'marceline', 'fp', 'susan'].includes(type)) {
+    if (['finn', 'jake', 'bmo', 'pb', 'fp', 'lsp', 'susan'].includes(type)) {
       return window.OOO.Characters.buildHeroMesh(type);
     }
 
@@ -4012,8 +4479,8 @@ window.OOO.NPCs = (function () {
       {
         id: 'lsp',
         type: 'lsp',
-        name: 'Lumpy Space Princess',
-        role: 'Drama Royalty of Lumpy Forest',
+        name: chosenHeroId === 'lsp' ? 'Melissa (Lumpy Space Bestie)' : 'Lumpy Space Princess',
+        role: chosenHeroId === 'lsp' ? 'Bestie of Lumpy Forest' : 'Drama Royalty of Lumpy Forest',
         color: '#c78cff',
         x: -96, z: -22,
         questId: 'lsp_riddle',
@@ -4147,12 +4614,11 @@ window.OOO.NPCs = (function () {
 
     // Add the OTHER 5 playable heroes as interactive friends standing around Ooo!
     const companionSpots = {
-      finn:      { x: 10,  z: 8,   role: 'Hero of the Tree Fort', line: 'Hey buddy! Ready to bash some Lich monsters? Remember: Dungeon 1 unlocks your RB/R power, Dungeon 4 unlocks LB/T, and Dungeon 5 unlocks your awesome Magic Power!' },
-      jake:      { x: -9,  z: 10,  role: 'Stretchy Tree Fort Buddy', line: 'Yo! Making bacon pancakes right here by the Tree Fort! Duck with A (or C) to dodge low enemy fire, and smash every Hidden Box you find!' },
-      bmo:       { x: 4,   z: 14,  role: 'Tree Fort Game Console', line: 'Beep boop! If you plug in a USB Logitech controller, press Select (or Tab on keyboard) anytime to calibrate your sticks and remap any button! BMO loves custom controls!' },
-      pb:        { x: -46, z: -42, role: 'Princess of the Candy Kingdom', line: 'Welcome to the Candy Kingdom! I\'ve upgraded your field scanner—check the top-right minimap to spot all 10 Dungeon portals, Susan Strong\'s dock, and nearby hidden chests!' },
-      marceline: { x: -64, z: -74, role: 'Vampire Queen of the Cavern', line: 'The Nightosphere Rift (Dungeon 7) is crawling with my dad\'s demons. Watch out—The Lich is pulling everyone\'s strings from beyond the ocean!' },
-      fp:        { x: 100, z: -18, role: 'Ruler of the Fire Kingdom', line: 'The volcanic mountains behind my kingdom are completely unclimbable! Clear the Fire Kingdom Caldera (Dungeon 6) to drive back The Lich\'s fiery avatar!' }
+      finn: { x: 10,  z: 8,   role: 'Hero of the Tree Fort', line: 'Hey buddy! Ready to bash some Lich monsters? Remember: Dungeon 1 unlocks your RB/R power, Dungeon 4 unlocks LB/T, and Dungeon 5 unlocks your awesome Magic Power!' },
+      jake: { x: -9,  z: 10,  role: 'Stretchy Tree Fort Buddy', line: 'Yo! Making bacon pancakes right here by the Tree Fort! Duck with A (or C) to dodge low enemy fire, and smash every Hidden Box you find!' },
+      bmo:  { x: 4,   z: 14,  role: 'Tree Fort Game Console', line: 'Beep boop! If you plug in a USB Logitech controller, press Select (or Tab on keyboard) anytime to calibrate your sticks and remap any button! BMO loves custom controls!' },
+      pb:   { x: -46, z: -42, role: 'Princess of the Candy Kingdom', line: 'Welcome to the Candy Kingdom! I\'ve upgraded your field scanner—check the top-right minimap to spot all 10 Dungeon portals, Susan Strong\'s dock, and nearby hidden chests!' },
+      fp:   { x: 100, z: -18, role: 'Ruler of the Fire Kingdom', line: 'The volcanic mountains behind my kingdom are completely unclimbable! Clear the Fire Kingdom Caldera (Dungeon 6) to drive back The Lich\'s fiery avatar!' }
     };
 
     Object.keys(companionSpots).forEach(hid => {
@@ -8042,9 +8508,8 @@ window.OOO.Combat = (function () {
         jake: 0x5c8eff,
         bmo: 0x52ffc9,
         pb: 0xff70e0,
-        marceline: 0xff3068,
-        fp: 0xffa724,
-        susan: 0x6ce38a
+        lsp: 0xc78cff,
+        fp: 0xffa724
       };
       const col = magicColors[hero.id] || 0xd48aff;
       spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), col, 9, 0.55);
@@ -8067,7 +8532,7 @@ window.OOO.Combat = (function () {
           radius: 0.55,
           life: 3.4,
           aoe: 3.5,
-          healOnHit: hero.id === 'marceline' ? 5 : 0,
+          healOnHit: hero.id === 'lsp' ? 4 : 0,
           homingTarget: target,
           color: col
         });
@@ -8180,6 +8645,7 @@ window.OOO.Combat = (function () {
         });
       }
     } else if (hero.id === 'bmo') {
+      player.swingTimer = 0.24;
       if (slot === 0) {
         // Rapid 8-bit Pixel Laser!
         sfx.laser();
@@ -8221,6 +8687,7 @@ window.OOO.Combat = (function () {
         onToast('🤖 Mini-MO Drone deployed for 8s!', 'good');
       }
     } else if (hero.id === 'pb') {
+      player.swingTimer = 0.26;
       if (slot === 0) {
         // SHOOT JELLYBEANS FROM HER HANDS! (Twin multicolored explosive jellybeans!)
         sfx.jellybean();
@@ -8265,6 +8732,54 @@ window.OOO.Combat = (function () {
         enemies.forEach(e => {
           if (!e.dead && Math.hypot(e.x - tx, e.z - tz) < 8.5) {
             onDamageEnemy(e, Math.round(58 * dmgMult), 0xff70e0, 1.2);
+          }
+        });
+      }
+    } else if (hero.id === 'lsp') {
+      player.swingTimer = 0.28;
+      if (slot === 0) {
+        // Lumpy Star-Blast!
+        sfx.magic();
+        [-0.25, 0.25].forEach((side) => {
+          const rx = -fz * side, rz = fx * side;
+          spawnProjectile(scene, {
+            fromPlayer: true,
+            x: pPos.x + rx + fx * 0.6, y: pPos.y + 0.2, z: pPos.z + rz + fz * 0.6,
+            vx: fx * 38, vz: fz * 38, dmg: Math.round(14 * dmgMult), radius: 0.40, life: 1.35, color: 0xffe44d, shape: 'box'
+          });
+        });
+      } else if (slot === 1) {
+        // Drama Tantrum Dash!
+        sfx.flip();
+        player.flipTimer = 0.45;
+        player.dashVx = fx * 31;
+        player.dashVz = fz * 31;
+        player.invulnTimer = 0.55;
+        spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xc78cff, 8.0, 0.42);
+        enemies.forEach(e => {
+          if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 7.4) {
+            onDamageEnemy(e, Math.round(33 * dmgMult), 0xc78cff, 0.9);
+          }
+        });
+      } else if (slot === 2) {
+        // Anti-Elemental Wave (wide purifying stun beam!)
+        sfx.laser();
+        [-0.24, 0, 0.24].forEach(off => {
+          const ca = Math.cos(off), sa = Math.sin(off);
+          const dx = fx * ca - fz * sa, dz = fx * sa + fz * ca;
+          spawnProjectile(scene, {
+            fromPlayer: true, x: pPos.x + dx, y: pPos.y + 0.1, z: pPos.z + dz,
+            vx: dx * 34, vz: dz * 34, dmg: Math.round(28 * dmgMult), radius: 0.56, life: 1.25, stun: 1.4, color: 0xd48aff
+          });
+        });
+      } else if (slot === 3) {
+        // Lumpy Space Shockwave (360° blast!)
+        sfx.groundPound();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xc78cff, 13.0, 0.55);
+        spawnBurst(scene, pPos, 0xffe44d, 16, 0.28);
+        enemies.forEach(e => {
+          if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 11.8) {
+            onDamageEnemy(e, Math.round(54 * dmgMult), 0xc78cff, 1.5);
           }
         });
       }
@@ -8349,6 +8864,7 @@ window.OOO.Combat = (function () {
       }
     } else {
       // Flame Princess
+      player.swingTimer = 0.26;
       if (slot === 0) {
         sfx.fire();
         spawnProjectile(scene, {
@@ -10184,6 +10700,7 @@ window.OOO = window.OOO || {};
     merged.hp = Math.min(merged.maxHp, Math.max(merged.hp, merged.maxHp));
 
     state = merged;
+    state.heroId = window.OOO.Characters.getHeroById(state.heroId).id;
     saveGame(true); // persist under Visitor #Number locally without looping back to cloud!
 
     if (gameMode === 'playing') {
@@ -10444,10 +10961,12 @@ window.OOO = window.OOO || {};
     clearWorldObjects();
 
     if (loadedData && loadedData.state) {
-      const chosenId = loadedData.overrideHeroId || loadedData.state.heroId || selectedHeroId;
+      const rawId = loadedData.overrideHeroId || loadedData.state.heroId || selectedHeroId;
+      const chosenId = window.OOO.Characters.getHeroById(rawId).id;
       state = { ...createFreshState(chosenId), ...loadedData.state, heroId: chosenId };
       selectedHeroId = state.heroId;
     } else {
+      selectedHeroId = window.OOO.Characters.getHeroById(selectedHeroId).id;
       state = createFreshState(selectedHeroId);
     }
     currentHero = window.OOO.Characters.getHeroById(state.heroId);
@@ -11607,6 +12126,14 @@ window.OOO = window.OOO || {};
       if (e.mesh.userData.bomberKey) {
         e.mesh.userData.bomberKey.rotation.x += dt * (e.lit ? 16 : 4);
       }
+      if (window.OOO.GLBLoader && e.mesh.userData.glbPivot) {
+        const pDist = Math.hypot(player.x - e.x, player.z - e.z);
+        window.OOO.GLBLoader.updateGlbMotion(e.mesh, dt, {
+          moving: pDist < 32 && pDist > 2.2,
+          onGround: true,
+          swinging: e.attackCd > 0 && e.attackCd < 0.35
+        });
+      }
 
       if (e.explodes && e.lit) {
         e.fuseTimer -= dt;
@@ -12611,6 +13138,13 @@ window.OOO = window.OOO || {};
                 seg.position.y = 1.85 + Math.sin(tR - idx * 0.7) * 0.28;
               });
             }
+            if (window.OOO.GLBLoader) {
+              window.OOO.GLBLoader.updateGlbMotion(mt.mesh, dt, {
+                moving: wishLen > 0.08,
+                flying: true,
+                moveX: input.moveX
+              });
+            }
           }
         } else if (!player.sailing && !player.subDriving) {
           const zeroGrav = liveMods.gravityDisabled || liveMods.gravityMult === 0;
@@ -12691,6 +13225,7 @@ window.OOO = window.OOO || {};
             flying: isFlying,
             ducking: player.ducking,
             swinging: player.swingTimer > 0,
+            walkPhase: player.walkPhase,
             moveX: input.moveX
           });
         }
@@ -12827,11 +13362,15 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // Animate NPCs halos & ocean shimmer
+      // Animate NPCs halos, HD GLB idle breathing/arm sway & ocean shimmer
       npcObjects.forEach((n, idx) => {
-        if (n.mesh.visible && n.mesh.userData.halo) {
+        if (!n.mesh.visible) return;
+        if (n.mesh.userData.halo) {
           n.mesh.userData.halo.position.y = 3.25 + Math.sin(Date.now() * 0.004 + idx) * 0.16;
           n.mesh.userData.halo.rotation.z += dt * 1.4;
+        }
+        if (window.OOO.GLBLoader && n.mesh.userData.glbPivot) {
+          window.OOO.GLBLoader.updateGlbMotion(n.mesh, dt, { moving: false, onGround: true });
         }
       });
       if (dungeonArena) {
@@ -12973,6 +13512,9 @@ window.OOO = window.OOO || {};
           mt.mesh.userData.rainbowSegs.forEach((seg, sIdx) => {
             seg.position.y = 1.85 + Math.sin(tR - sIdx * 0.6) * 0.16;
           });
+        }
+        if (window.OOO.GLBLoader && mt.mesh.userData.glbPivot) {
+          window.OOO.GLBLoader.updateGlbMotion(mt.mesh, dt, { moving: false, flying: false });
         }
       });
 
