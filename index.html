@@ -3686,6 +3686,85 @@ window.OOO.Enemies = (function () {
       ring.rotation.x = Math.PI / 2; ring.position.y = 2.0;
       g.add(body, crown, ring);
       g.scale.setScalar(1.45);
+    } else if (type === 'iron_knight') {
+      // Ocarina of Time Iron Knuckle / Darknut: Heavy Armored Knight with Tower Shield & Giant Axe!
+      const steel = toon(0x7c8aa1);
+      const gold = toon(0xffc93b);
+      const dark = toon(0x1f2533);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.9, 1.05), steel);
+      body.position.y = 1.65;
+      const armorPlate = new THREE.Mesh(new THREE.BoxGeometry(1.68, 1.45, 1.18), gold);
+      armorPlate.position.y = 1.7;
+      const helm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 0.95), steel);
+      helm.position.y = 3.05;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.18, 0.1), new THREE.MeshBasicMaterial({ color: 0xff2b47 }));
+      visor.position.set(0, 3.08, 0.48);
+      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 6), toon(0xd92638));
+      plume.position.set(0, 3.85, -0.1);
+      const shield = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.85, 0.24), gold);
+      shield.position.set(-0.98, 1.65, 0.62);
+      const axeHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 8), dark);
+      axeHandle.position.set(1.05, 1.85, 0.52); axeHandle.rotation.x = 0.35;
+      const axeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.05, 0.92), steel);
+      axeBlade.position.set(1.05, 2.75, 0.95);
+      g.add(body, armorPlate, helm, visor, plume, shield, axeHandle, axeBlade);
+      g.userData.armorPlate = armorPlate;
+      g.userData.frontShield = shield;
+      g.scale.setScalar(1.18);
+    } else if (type === 'redead') {
+      // Ocarina of Time ReDead / Necro-Shrieker: Wooden Mask & Paralyzing Shriek Aura!
+      const clay = toon(0x6e5440);
+      const maskMat = toon(0xc9b489);
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 1.65, 8), clay);
+      torso.position.y = 1.35;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10), clay);
+      head.position.y = 2.45;
+      const mask = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.82, 0.18), maskMat);
+      mask.position.set(0, 2.44, 0.38);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff2b47 }));
+      eyeL.position.set(-0.16, 2.55, 0.48);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.16;
+      const shriekRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.8, 7.5, 24),
+        new THREE.MeshBasicMaterial({ color: 0xff2b5c, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+      );
+      shriekRing.rotation.x = -Math.PI / 2;
+      shriekRing.position.y = 0.12;
+      shriekRing.visible = false;
+      g.add(torso, head, mask, eyeL, eyeR, shriekRing);
+      g.userData.shriekRing = shriekRing;
+    } else if (type === 'stalfos') {
+      // Ocarina of Time Stalfos Skeletal Duelist: Bone Guard Shield & Sword!
+      const bone = toon(0xebe6d5);
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.15, 0.48), bone);
+      rib.position.y = 1.45;
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 10), bone);
+      skull.position.y = 2.38;
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffc83b }));
+      eyeL.position.set(-0.16, 2.42, 0.36);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.16;
+      const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.14, 8), toon(0x6b4728));
+      shield.rotation.x = Math.PI / 2; shield.position.set(-0.68, 1.55, 0.48);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.45, 0.08), toon(0xdbeafe));
+      blade.position.set(0.68, 1.65, 0.42); blade.rotation.x = 0.45;
+      g.add(rib, skull, eyeL, eyeR, shield, blade);
+      g.userData.guardShield = shield;
+    } else if (type === 'bully') {
+      // Super Mario 64 Magma Bully: Horned Metallic Sphere-Brute that SHOVES you off ledges!
+      const dark = toon(0x222633);
+      const hornMat = toon(0xfff1a8);
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(1.02, 16, 14), dark);
+      sphere.position.y = 1.25;
+      const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.92, 8), hornMat);
+      hornL.position.set(-0.78, 2.15, 0.2); hornL.rotation.z = 0.65;
+      const hornR = hornL.clone(); hornR.position.x = 0.78; hornR.rotation.z = -0.65;
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe63b }));
+      eyeL.position.set(-0.34, 1.45, 0.88);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.34;
+      const footL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.62), toon(0x36c770));
+      footL.position.set(-0.46, 0.18, 0.1);
+      const footR = footL.clone(); footR.position.x = 0.46;
+      g.add(sphere, hornL, hornR, eyeL, eyeR, footL, footR);
     } else {
       // Goo Monster / Candy Zombie / Skeleton Monster
       const colorMap = {
@@ -3767,6 +3846,10 @@ window.OOO.Enemies = (function () {
     feral_flame:   { name: 'Feral Flame Dragon',               hp: 480, speed: 7.4, dmg: 26, range: 26, shoots: true, projColor: 0xff5214, gems: 130, isBoss: true },
     candy_titan:   { name: 'Elemental Candy Entity',           hp: 500, speed: 5.6, dmg: 25, range: 26, shoots: true, projColor: 0xff62cf, gems: 135, isBoss: true },
     kraken:        { name: 'Lich Sea Leviathan',    hp: 220, speed: 5.5, dmg: 16, range: 26, shoots: true,  projColor: 0x9aff3b, gems: 50, isBoss: false },
+    iron_knight:   { name: 'Iron Knuckle Guardian', hp: 165, speed: 4.4, dmg: 24, range: 3.8,shoots: false, projColor: 0xffc93b, gems: 38, armoredFront: true },
+    redead:        { name: 'Necro ReDead Shrieker', hp: 95,  speed: 4.2, dmg: 18, range: 8.0,shoots: false, projColor: 0xff2b5c, gems: 26, shrieks: true },
+    stalfos:       { name: 'Stalfos Bone Duelist',  hp: 105, speed: 6.8, dmg: 16, range: 3.5,shoots: false, projColor: 0xebe6d5, gems: 25, blocksOften: true },
+    bully:         { name: 'Horned Magma Bully',    hp: 110, speed: 7.2, dmg: 15, range: 3.4,shoots: false, projColor: 0xff9b24, gems: 24, shoves: true },
     lich:          { name: 'THE LICH — Horned Lord of Ruin', hp: 780, speed: 6.4, dmg: 24, range: 32, shoots: true, projColor: 0x9aff3b, gems: 300, isBoss: true }
   };
 
@@ -3795,6 +3878,16 @@ window.OOO.Enemies = (function () {
       gems: base.gems,
       isBoss: !!base.isBoss,
       explodes: !!base.explodes,
+      armoredFront: !!base.armoredFront,
+      armorBroken: false,
+      shrieks: !!base.shrieks,
+      shriekCd: 2.8,
+      shriekWindup: 0,
+      blocksOften: !!base.blocksOften,
+      guardTimer: 0,
+      guarding: false,
+      shoves: !!base.shoves,
+      shockwaveCd: 5.5,
       fuseTimer: 0,
       lit: false,
       attackCd: 1.0 + Math.random() * 1.2,
@@ -3843,8 +3936,8 @@ window.OOO.Dungeons = (function () {
         name: 'Crypt Spiral Ascent',
         wayOutPuzzle: 'Pull the Sunlit Crypt Pulley to raise the mossy staircase back up to the Grasslands!'
       },
-      vanguard: ['ghost', 'goo'],
-      deepGuards: ['ghost', 'goo', 'ghost']
+      vanguard: ['stalfos', 'ghost'],
+      deepGuards: ['redead', 'ghost', 'stalfos']
     },
     {
       num: 2,
@@ -3874,8 +3967,8 @@ window.OOO.Dungeons = (function () {
         name: 'Gumdrop Pneumatic Elevator',
         wayOutPuzzle: 'Engage the Bubblegum Pressure Lever to launch the pneumatic elevator back up to the Candy Kingdom!'
       },
-      vanguard: ['candyzombie', 'goo'],
-      deepGuards: ['candyzombie', 'ghost', 'candyzombie']
+      vanguard: ['candyzombie', 'bully'],
+      deepGuards: ['candyzombie', 'stalfos', 'candyzombie']
     },
     {
       num: 3,
@@ -3900,8 +3993,8 @@ window.OOO.Dungeons = (function () {
         name: 'Glacier Geyser Lift',
         wayOutPuzzle: 'Release the Warm Thermal Vent Valve to ride the frozen geyser shaft back up to the Ice Kingdom!'
       },
-      vanguard: ['icegolem', 'ghost'],
-      deepGuards: ['icegolem', 'icegolem']
+      vanguard: ['icegolem', 'bully'],
+      deepGuards: ['icegolem', 'iron_knight']
     },
     {
       num: 4,
@@ -3931,8 +4024,8 @@ window.OOO.Dungeons = (function () {
         name: 'Earl\'s Secret Escape Chute',
         wayOutPuzzle: 'Unlock the Acceptable Exit Hatch to climb the secret ramp out of Castle Lemongrab!'
       },
-      vanguard: ['lemonbeast', 'lemonbeast'],
-      deepGuards: ['lemonbeast', 'ghost', 'lemonbeast']
+      vanguard: ['lemonbeast', 'stalfos'],
+      deepGuards: ['lemonbeast', 'redead', 'lemonbeast']
     },
     {
       num: 5,
@@ -3959,8 +4052,8 @@ window.OOO.Dungeons = (function () {
         name: 'Enchiridion Starbeam Ascent',
         wayOutPuzzle: 'Activate the Enchiridion Sunbeam Pedestal to ascend on a beam of starlight back up to Ooo!'
       },
-      vanguard: ['ghost', 'demon'],
-      deepGuards: ['goo', 'demon', 'ghost']
+      vanguard: ['stalfos', 'redead'],
+      deepGuards: ['iron_knight', 'demon', 'ghost']
     },
     {
       num: 6,
@@ -3985,8 +4078,8 @@ window.OOO.Dungeons = (function () {
         name: 'Volcanic Magma Lift',
         wayOutPuzzle: 'Trigger the Basalt Counterweight Lever to ride the obsidian lift back up to the Fire Kingdom!'
       },
-      vanguard: ['fireimp', 'fireimp'],
-      deepGuards: ['fireimp', 'demon', 'fireimp']
+      vanguard: ['fireimp', 'bully'],
+      deepGuards: ['iron_knight', 'fireimp', 'bully']
     },
     {
       num: 7,
@@ -4016,8 +4109,8 @@ window.OOO.Dungeons = (function () {
         name: 'Banishment Rift Anchor',
         wayOutPuzzle: 'Channel Marceline\'s Banishment Seal to tear open an upward exit portal back to the Shadow Chasm!'
       },
-      vanguard: ['demon', 'ghost'],
-      deepGuards: ['demon', 'demon', 'ghost']
+      vanguard: ['demon', 'redead'],
+      deepGuards: ['iron_knight', 'demon', 'redead']
     },
     {
       num: 8,
@@ -4044,8 +4137,8 @@ window.OOO.Dungeons = (function () {
         name: 'Sunken Hyooman Lift Hatch',
         wayOutPuzzle: 'Power the Hyooman Emergency Lift to ride the rusted elevator back up to Beautopia Coast!'
       },
-      vanguard: ['lubglub', 'ghost'],
-      deepGuards: ['lubglub', 'lubglub', 'demon']
+      vanguard: ['lubglub', 'stalfos'],
+      deepGuards: ['iron_knight', 'lubglub', 'redead']
     },
     {
       num: 9,
@@ -4075,8 +4168,8 @@ window.OOO.Dungeons = (function () {
         name: 'Crater Sky-Ladder Shaft',
         wayOutPuzzle: 'Unseal the Blast-Door Sky Shaft to climb out of the Mushroom Crater back into Ooo!'
       },
-      vanguard: ['goo', 'fireimp'],
-      deepGuards: ['demon', 'goo', 'fireimp']
+      vanguard: ['redead', 'fireimp'],
+      deepGuards: ['iron_knight', 'bully', 'fireimp']
     },
     {
       num: 10,
@@ -4103,8 +4196,8 @@ window.OOO.Dungeons = (function () {
         name: 'Grand Sunlit Ascension Stairs',
         wayOutPuzzle: 'Activate the Master Keystone to open the sunlit staircase leading back to Ooo—Susan Strong is waiting!'
       },
-      vanguard: ['demon', 'lubglub'],
-      deepGuards: ['demon', 'ghost', 'hunson_warden']
+      vanguard: ['iron_knight', 'redead'],
+      deepGuards: ['iron_knight', 'stalfos', 'hunson_warden']
     },
     // ===== ACT III: 10 MORE ELEMENTAL DUNGEONS (Unlocked after returning from Founders' Mainland!) =====
     {
@@ -4511,6 +4604,192 @@ window.OOO.Dungeons = (function () {
     return g;
   }
 
+  /* ==================== SM64 & OCARINA OF TIME 3D TRAPS & HAZARDS ==================== */
+
+  function buildThwomp(x, z, opts = {}) {
+    const g = new THREE.Group();
+    const hMax = opts.hoverY || 7.6;
+    const stoneMat = new THREE.MeshToonMaterial({ color: opts.color || 0x4b5568 });
+    const darkMat = new THREE.MeshToonMaterial({ color: 0x1e2433 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2b47 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.6, 2.6), stoneMat);
+    // Spikes around edges (classic SM64 Thwomp!)
+    for (let sx of [-1.85, 1.85]) {
+      for (let sy of [-1.1, 0, 1.1]) {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.7, 4), darkMat);
+        sp.position.set(sx, sy, 0);
+        sp.rotation.z = sx < 0 ? Math.PI / 2 : -Math.PI / 2;
+        body.add(sp);
+      }
+    }
+    // Angry glowing eyes & frown on front & back
+    for (let fz of [1.33, -1.33]) {
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.34, 0.08), eyeMat);
+      eyeL.position.set(-0.7, 0.55, fz);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.7;
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.38, 0.08), darkMat);
+      mouth.position.set(0, -0.65, fz);
+      body.add(eyeL, eyeR, mouth);
+    }
+    body.position.y = hMax;
+    // Glowing danger shadow ring on the floor directly beneath the Thwomp!
+    const shadow = new THREE.Mesh(
+      new THREE.RingGeometry(0.6, 2.2, 20),
+      new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.08;
+    g.add(body, shadow);
+    g.position.set(x, opts.baseY || 0, z);
+    return {
+      kind: 'thwomp',
+      mesh: g, body, shadow, eyeMat,
+      x, z, baseY: opts.baseY || 0,
+      hoverY: hMax,
+      curY: hMax,
+      radius: 2.1,
+      phase: opts.phase || Math.random() * 4,
+      cycleDur: opts.cycleDur || 4.2,
+      slammed: false,
+      stunTimer: 0,
+      zone: opts.zone !== undefined ? opts.zone : 0
+    };
+  }
+
+  function buildBeamos(x, z, opts = {}) {
+    const g = new THREE.Group();
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.25, 2.1, 6), new THREE.MeshToonMaterial({ color: 0x3a4052 }));
+    ped.position.y = 1.05;
+    const headPivot = new THREE.Group();
+    headPivot.position.y = 2.45;
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.82, 1.05, 8), new THREE.MeshToonMaterial({ color: 0x566078 }));
+    const eyeMat = new THREE.MeshBasicMaterial({ color: opts.color || 0xff2644 });
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 10), eyeMat);
+    eye.position.set(0, 0.05, 0.62);
+    const beamLen = opts.beamLen || 11.5;
+    const beamMat = new THREE.MeshBasicMaterial({ color: opts.color || 0xff2644, transparent: true, opacity: 0.78 });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, beamLen, 8), beamMat);
+    beam.rotation.x = Math.PI / 2;
+    beam.position.set(0, -1.15, beamLen / 2 + 0.6); // Sweeps at knee/waist height so player can JUMP OVER it!
+    headPivot.add(turret, eye, beam);
+    g.add(ped, headPivot);
+    g.position.set(x, opts.baseY || 0, z);
+    return {
+      kind: 'beamos',
+      mesh: g, headPivot, eyeMat, beam,
+      x, z, baseY: opts.baseY || 0,
+      angle: opts.startAngle || 0,
+      rotSpeed: opts.rotSpeed || 0.85,
+      beamLen,
+      stunTimer: 0,
+      hitCd: 0,
+      zone: opts.zone !== undefined ? opts.zone : 0
+    };
+  }
+
+  function buildBoulder(sx, sz, ex, ez, opts = {}) {
+    const g = new THREE.Group();
+    const r = opts.radius || 1.65;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), new THREE.MeshToonMaterial({ color: opts.color || 0x6b6058 }));
+    const band = new THREE.Mesh(new THREE.TorusGeometry(r * 0.92, 0.16, 6, 12), new THREE.MeshToonMaterial({ color: 0x302b28 }));
+    rock.add(band);
+    g.add(rock);
+    g.position.set(sx, (opts.baseY || 0) + r, sz);
+    return {
+      kind: 'boulder',
+      mesh: g, rock,
+      sx, sz, ex, ez,
+      x: sx, z: sz,
+      baseY: opts.baseY || 0,
+      radius: r,
+      speed: opts.speed || 13.5,
+      t: opts.startT || 0,
+      getHeightFn: opts.getHeightFn || null,
+      zone: opts.zone !== undefined ? opts.zone : 0
+    };
+  }
+
+  function buildFirebar(x, z, opts = {}) {
+    const g = new THREE.Group();
+    const hub = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.MeshToonMaterial({ color: 0x3a2e38 }));
+    hub.position.y = 0.75;
+    const arm = new THREE.Group();
+    arm.position.y = 1.05;
+    const count = opts.count || 5;
+    const spacing = opts.spacing || 1.55;
+    const col = opts.color || 0xff621f;
+    const orbMat = new THREE.MeshBasicMaterial({ color: col });
+    for (let i = 1; i <= count; i++) {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.46, 10, 10), orbMat);
+      orb.position.z = i * spacing;
+      arm.add(orb);
+      if (opts.doubleSided) {
+        const orb2 = orb.clone();
+        orb2.position.z = -i * spacing;
+        arm.add(orb2);
+      }
+    }
+    g.add(hub, arm);
+    g.position.set(x, opts.baseY || 0, z);
+    return {
+      kind: 'firebar',
+      mesh: g, arm,
+      x, z, baseY: opts.baseY || 0,
+      angle: opts.startAngle || 0,
+      rotSpeed: opts.rotSpeed || 1.35,
+      count, spacing,
+      doubleSided: !!opts.doubleSided,
+      zone: opts.zone !== undefined ? opts.zone : 0
+    };
+  }
+
+  function buildHazardPool(x, z, w, d, kind, baseY = 0) {
+    const colors = {
+      lava:   { col: 0xff4d14, em: 0xff2200, op: 0.92 },
+      poison: { col: 0x52e024, em: 0x268a0c, op: 0.88 },
+      ice:    { col: 0x9cf2ff, em: 0x1e6c8c, op: 0.82 },
+      spikes: { col: 0x3b4252, em: 0x151822, op: 0.95 },
+      wind:   { col: 0x7ef2ff, em: 0x38bdf8, op: 0.22 }
+    };
+    const c = colors[kind] || colors.lava;
+    const g = new THREE.Group();
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(w, 0.16, d),
+      new THREE.MeshToonMaterial({ color: c.col, emissive: c.em, emissiveIntensity: 0.45, transparent: true, opacity: c.op })
+    );
+    slab.position.y = 0.08;
+    g.add(slab);
+    if (kind === 'spikes') {
+      const spMat = new THREE.MeshToonMaterial({ color: 0xcbd5e1 });
+      const nx = Math.max(2, Math.floor(w / 1.8));
+      const nz = Math.max(2, Math.floor(d / 1.8));
+      for (let ix = 0; ix < nx; ix++) {
+        for (let iz = 0; iz < nz; iz++) {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.95, 5), spMat);
+          sp.position.set(-w / 2 + (ix + 0.5) * (w / nx), 0.52, -d / 2 + (iz + 0.5) * (d / nz));
+          g.add(sp);
+        }
+      }
+    }
+    g.position.set(x, baseY, z);
+    return {
+      kind,
+      mesh: g,
+      slab,
+      x, z, w, d, baseY,
+      windVx: kind === 'wind' ? 11.5 : 0,
+      windVz: 0
+    };
+  }
+
+  function getDungeonHazardKind(num) {
+    if ([3, 11, 15].includes(num)) return 'ice';
+    if ([6, 14, 18].includes(num)) return 'lava';
+    if ([4, 7, 9, 13, 17, 19].includes(num)) return 'poison';
+    if ([2, 12].includes(num)) return 'lava';
+    return 'spikes';
+  }
+
   // Build full enclosed 3D Multi-Chamber Tunnel Dungeon!
   function buildDungeonArena(dungeonDef) {
     const group = new THREE.Group();
@@ -4769,16 +5048,148 @@ window.OOO.Dungeons = (function () {
     backPortal.position.set(layout.backDoor.x, 0.2, layout.backDoor.z);
     group.add(backPortal);
 
-    // 6. 2 Hidden Dungeon Boxes tucked in side alcoves!
+    // 6. 2 Hidden Dungeon Boxes in side alcoves (chest2 is an OoT Ambush Chest in D2+!) + 3rd High Balcony Secret Chest!
     const chests = [
-      { id: `d${dungeonDef.num}_c1`, x: layout.chest1.x, z: layout.chest1.z },
-      { id: `d${dungeonDef.num}_c2`, x: layout.chest2.x, z: layout.chest2.z }
+      { id: `d${dungeonDef.num}_c1`, x: layout.chest1.x, z: layout.chest1.z, y: 0, ambush: false },
+      { id: `d${dungeonDef.num}_c2`, x: layout.chest2.x, z: layout.chest2.z, y: 0, ambush: dungeonDef.num >= 2 }
     ].map(cc => {
       const cMesh = buildChestMesh(false);
-      cMesh.position.set(cc.x, 0, cc.z);
+      cMesh.position.set(cc.x, cc.y, cc.z);
       group.add(cMesh);
       return { ...cc, mesh: cMesh, opened: false, inDungeon: dungeonDef.num };
     });
+
+    // 7. SM64 & OCARINA OF TIME TRAPS, MOVING DUNGEON PLATFORMS, COVER PILLARS, FLOOR HAZARDS & PRESSURE PLATE!
+    const traps = [];
+    const hazards = [];
+    const platforms = [];
+    const num = dungeonDef.num;
+    const hKind = getDungeonHazardKind(num);
+
+    // Helper to add a rideable moving/static SM64 platform inside the dungeon
+    function addDungeonPlatform(cfg) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(cfg.w, 1.0, cfg.d),
+        new THREE.MeshToonMaterial({ color: cfg.color || t.accent, emissive: t.accent, emissiveIntensity: 0.18 })
+      );
+      m.position.set(cfg.x, cfg.y - 0.5, cfg.z);
+      group.add(m);
+      platforms.push({ ...cfg, baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z, mesh: m, phase: cfg.phase || 0 });
+    }
+
+    // (a) Tunnel 1 Trap: SM64 Crushing Thwomp OR Dodongo Rolling Boulder!
+    const tun1 = rooms.find(r => r.id === 'tun1' || r.id === 'tun1a');
+    if (tun1) {
+      const tx = (tun1.x1 + tun1.x2) / 2;
+      const tz = (tun1.z1 + tun1.z2) / 2;
+      if (num % 2 === 1) {
+        const thw = buildThwomp(tx, tz, { hoverY: 7.4, cycleDur: Math.max(3.0, 4.4 - num * 0.06), zone: 0 });
+        group.add(thw.mesh);
+        traps.push(thw);
+      } else {
+        const bld = buildBoulder(tx, tun1.z1 + 2.5, tx, tun1.z2 - 2.5, { speed: 12.5 + Math.min(5, num * 0.35), zone: 0 });
+        group.add(bld.mesh);
+        traps.push(bld);
+      }
+    }
+
+    // (b) Puzzle Hall: OoT Rotating Laser Beamos + Trap-Stun Floor Pressure Plate!
+    const puzRoom = rooms.find(r => r.id === 'puzHall');
+    let pressurePlate = null;
+    if (puzRoom) {
+      const bx = (puzRoom.x1 + puzRoom.x2) / 2 + (dungeonDef.layout === 'zig_west' ? -4.5 : 4.5);
+      const bz = (puzRoom.z1 + puzRoom.z2) / 2 + 2.5;
+      const beamos = buildBeamos(bx, bz, { beamLen: 10.5, rotSpeed: 0.72 + Math.min(0.55, num * 0.03), color: t.accent, zone: 0 });
+      group.add(beamos.mesh);
+      traps.push(beamos);
+
+      // OoT Glowing Floor Weight Plate (stepping on it stuns dungeon traps for 12s!)
+      const px = (puzRoom.x1 + puzRoom.x2) / 2 - (dungeonDef.layout === 'zig_west' ? -5.0 : 5.0);
+      const pz = puzRoom.z2 - 3.2;
+      const plateMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.45, 1.65, 0.28, 12),
+        new THREE.MeshBasicMaterial({ color: 0x5cf28c })
+      );
+      plateMesh.position.set(px, 0.14, pz);
+      group.add(plateMesh);
+      pressurePlate = { x: px, z: pz, mesh: plateMesh, cooldown: 0 };
+    }
+
+    // (c) Deep Tunnel 2: Environmental Hazard Floor Pit (Lava/Poison/Ice/Spikes) + Moving SM64 Stepping Platforms + Thwomp!
+    const tun2 = rooms.find(r => r.id === 'tun2b' || r.id === 'tun2');
+    if (tun2) {
+      const tcx = (tun2.x1 + tun2.x2) / 2;
+      const tcz = (tun2.z1 + tun2.z2) / 2;
+      const tw = (tun2.x2 - tun2.x1) - 1.2;
+      const td = Math.min(18, (tun2.z2 - tun2.z1) - 6);
+      if (td >= 8) {
+        const hz = buildHazardPool(tcx, tcz, tw, td, hKind, 0);
+        group.add(hz.mesh);
+        hazards.push(hz);
+
+        // Two moving/hovering SM64 stone platforms spanning the hazard pit!
+        addDungeonPlatform({ x: tcx, y: 1.65, z: tcz + td * 0.26, w: 4.4, d: 4.4, moveAxis: 'x', moveAmp: 1.8, moveSpeed: 1.4, phase: 0 });
+        addDungeonPlatform({ x: tcx, y: 2.35, z: tcz - td * 0.24, w: 4.4, d: 4.4, moveAxis: 'x', moveAmp: 1.8, moveSpeed: 1.5, phase: Math.PI });
+      }
+      const thw2 = buildThwomp(tcx, tcz, { hoverY: 7.8, cycleDur: Math.max(2.9, 4.1 - num * 0.05), phase: 1.7, zone: 1 });
+      group.add(thw2.mesh);
+      traps.push(thw2);
+    }
+
+    // (d) Boss Sanctum: Spinning Bowser/Fire-Temple Firebar + Stone Cover Pillars + High Secret Treasure Balcony!
+    const bc = layout.bossCenter;
+    const fbar = buildFirebar(bc.x, bc.z, {
+      count: num >= 11 ? 6 : 5,
+      spacing: 1.65,
+      rotSpeed: (num % 2 === 0 ? 1 : -1) * (0.95 + Math.min(0.65, num * 0.03)),
+      color: t.accent,
+      doubleSided: num >= 6,
+      zone: 1
+    });
+    group.add(fbar.mesh);
+    traps.push(fbar);
+
+    // 2 Ocarina of Time stone cover pillars inside Boss Sanctum (also added to wallMeshes!)
+    const bossRoom = rooms.find(r => r.id === 'boss');
+    if (bossRoom) {
+      [[-8.5, 8.5], [8.5, 8.5]].forEach(([ox, oz]) => {
+        const pil = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.55, bossRoom.ceilingH, 8), wallMat);
+        pil.position.set(bc.x + ox, bossRoom.ceilingH / 2, bc.z + oz);
+        pil.castShadow = true;
+        group.add(pil);
+        wallMeshes.push(pil);
+      });
+
+      // Elevated SM64 Secret Balcony inside Boss Sanctum with a 3rd Golden Treasure Chest!
+      const balX = bossRoom.x2 - 4.2;
+      const balZ = bossRoom.z2 - 5.2;
+      addDungeonPlatform({ x: balX - 4.8, y: 3.1, z: balZ, w: 3.8, d: 3.8, moveAxis: 'y', moveAmp: 1.9, moveSpeed: 1.4, color: 0xffd447 });
+      addDungeonPlatform({ x: balX, y: 5.4, z: balZ, w: 5.4, d: 5.4, color: 0xffd447 });
+      const hiChestMesh = buildChestMesh(false);
+      hiChestMesh.position.set(balX, 5.4, balZ);
+      group.add(hiChestMesh);
+      chests.push({ id: `d${num}_c3`, x: balX, z: balZ, y: 5.4, mesh: hiChestMesh, opened: false, inDungeon: num, bonusSky: true });
+    }
+
+    // (e) OoT Wallmaster Shadow Hand Stalker in spooky & late-game dungeons!
+    const hasWallmaster = [1, 7, 8, 9, 10, 15, 16, 17, 19, 20].includes(num);
+    let wallmaster = null;
+    if (hasWallmaster) {
+      const wmRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.4, 2.4, 24),
+        new THREE.MeshBasicMaterial({ color: 0x9b3bff, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+      );
+      wmRing.rotation.x = -Math.PI / 2;
+      wmRing.position.y = 0.1;
+      wmRing.visible = false;
+      const wmHand = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.4, 0),
+        new THREE.MeshToonMaterial({ color: 0x1a0b2e, emissive: 0x6b21a8, emissiveIntensity: 0.5 })
+      );
+      wmHand.visible = false;
+      group.add(wmRing, wmHand);
+      wallmaster = { ring: wmRing, hand: wmHand, timer: 9.0, state: 'idle', targetX: 0, targetZ: 0 };
+    }
 
     return {
       group,
@@ -4798,7 +5209,13 @@ window.OOO.Dungeons = (function () {
       exitPos: layout.exitPortal,
       exitShaft: { sunbeam, ring: exitPortalRing },
       backDoorPos: layout.backDoor,
-      chests
+      chests,
+      traps,
+      hazards,
+      platforms,
+      pressurePlate,
+      wallmaster,
+      hazardKind: hKind
     };
   }
 
@@ -4857,6 +5274,11 @@ window.OOO.Dungeons = (function () {
     DUNGEON_LIST,
     buildDungeonArena,
     buildChestMesh,
+    buildThwomp,
+    buildBeamos,
+    buildBoulder,
+    buildFirebar,
+    buildHazardPool,
     clampToDungeonRooms,
     getCeilingHeight
   };
@@ -4868,8 +5290,8 @@ window.OOO.Dungeons = (function () {
 window.OOO = window.OOO || {};
 
 window.OOO.World = (function () {
-  // Expanded Land of Ooo continent! (Nearly 2.5x larger area + vast distant Ocean!)
-  const WORLD_HALF = 235; // X: [-215, 215], Z: [-210, 232] before unclimbable mountains / ocean
+  // Expanded Hyrule-scale Land of Ooo continent! (~580x580 landmass + vast distant Ocean!)
+  const WORLD_HALF = 275; // X: [-248, 248], Z: [-242, 232] before unclimbable mountains / ocean
   const SHORE_Z = 230;
   const ISLAND_Z = 1245;  // Founders' Mainland far across the distant Ocean!
 
@@ -4939,9 +5361,9 @@ window.OOO.World = (function () {
     let blockedMsg = null;
 
     if (z <= SHORE_Z + 4) {
-      if (x < -212) { x = -212; blockedMsg = 'Unclimbable Western Mountains block the way!'; }
-      if (x > 212)  { x = 212;  blockedMsg = 'Unclimbable Eastern Volcanic Mountains block the way!'; }
-      if (z < -208) { z = -208; blockedMsg = 'Unclimbable Ice Kingdom Mountains tower ahead!'; }
+      if (x < -248) { x = -248; blockedMsg = 'Unclimbable Western Mountains block the way!'; }
+      if (x > 248)  { x = 248;  blockedMsg = 'Unclimbable Eastern Volcanic Mountains block the way!'; }
+      if (z < -242) { z = -242; blockedMsg = 'Unclimbable Ice Kingdom Mountains tower ahead!'; }
     }
 
     if (!oceanUnlocked) {
@@ -4993,10 +5415,12 @@ window.OOO.World = (function () {
     const obstacles = [];
     const platforms = []; // Static high platforms & moving SM64 platforms!
     const sideStars = []; // Collectible Sky-Stars for the 10 Side Missions!
+    const traps = [];     // Overworld Thwomps, Beamos, Rolling Boulders & Firebars!
+    const hazards = [];   // Overworld Lava Pools, Slippery Ice Lakes, Poison Swamps & Wind Bridges!
 
-    // 1. Vast Expanded Stylized Terrain Mesh (520 x 520!)
-    const segs = 112;
-    const planeGeo = new THREE.PlaneGeometry(500, 500, segs, segs);
+    // 1. Vast Expanded Hyrule-Scale Terrain Mesh (580 x 580!)
+    const segs = 124;
+    const planeGeo = new THREE.PlaneGeometry(580, 580, segs, segs);
     planeGeo.rotateX(-Math.PI / 2);
     const pos = planeGeo.attributes.position;
     const colors = [];
@@ -5004,14 +5428,14 @@ window.OOO.World = (function () {
 
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i);
-      const vz = pos.getZ(i) - 5;
+      const vz = pos.getZ(i) - 18;
       pos.setZ(i, vz);
       const vy = getHeight(vx, vz);
       pos.setY(i, vy);
 
       if (vz > SHORE_Z - 12) {
         c.setHex(0xf2d996);
-      } else if (vz < -105 && vx > -88 && vx < 108) {
+      } else if (vz < -105 && vx > -96 && vx < 118) {
         c.setHex(0xd8f3ff);
       } else if (vx > 92 && vz < 48) {
         c.setHex(0x6b3a2e);
@@ -5035,7 +5459,7 @@ window.OOO.World = (function () {
     group.add(terrain);
 
     // 2. Massive Distant Southern Ocean stretching 1,250 units south!
-    const oceanGeo = new THREE.PlaneGeometry(900, 1280, 36, 36);
+    const oceanGeo = new THREE.PlaneGeometry(1000, 1280, 36, 36);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMesh = new THREE.Mesh(
       oceanGeo,
@@ -5057,15 +5481,15 @@ window.OOO.World = (function () {
         group.add(cap);
       }
     }
-    for (let mx = -232; mx <= 232; mx += 20) {
-      const col = mx > 85 ? 0x5c2b22 : (mx < -95 ? 0x52466e : 0x62a9d6);
-      addMountain(mx, -226 - (Math.abs(mx * 7) % 16), 21 + (Math.abs(mx) % 10), 44 + (Math.abs(mx * 3) % 26), col);
+    for (let mx = -268; mx <= 268; mx += 22) {
+      const col = mx > 90 ? 0x5c2b22 : (mx < -100 ? 0x52466e : 0x62a9d6);
+      addMountain(mx, -260 - (Math.abs(mx * 7) % 16), 23 + (Math.abs(mx) % 10), 48 + (Math.abs(mx * 3) % 28), col);
     }
-    for (let mz = -210; mz <= 215; mz += 20) {
+    for (let mz = -248; mz <= 220; mz += 22) {
       const colW = mz < -20 ? 0x5d447d : 0x736c47;
-      addMountain(-228 - (Math.abs(mz * 5) % 14), mz, 20 + (Math.abs(mz) % 9), 42 + (Math.abs(mz * 7) % 24), colW);
+      addMountain(-266 - (Math.abs(mz * 5) % 14), mz, 22 + (Math.abs(mz) % 9), 46 + (Math.abs(mz * 7) % 26), colW);
       const colE = mz < 55 ? 0x59261e : 0x4b593c;
-      addMountain(228 + (Math.abs(mz * 5) % 14), mz, 20 + (Math.abs(mz) % 9), 44 + (Math.abs(mz * 9) % 24), colE);
+      addMountain(266 + (Math.abs(mz * 5) % 14), mz, 22 + (Math.abs(mz) % 9), 48 + (Math.abs(mz * 9) % 26), colE);
     }
 
     // 4. ICONIC OOO LANDMARKS
@@ -5315,7 +5739,7 @@ window.OOO.World = (function () {
       dungeonPortals.push({ dungeon: d, mesh: pGroup, portal, beacon, x: d.x, z: d.z });
     });
 
-    // 11. 15 Hidden Overworld Boxes across Expanded Ooo
+    // 11. 21 Hidden Overworld Boxes across Expanded Ooo (including 6 NEW Hyrule/SM64 Danger Shrine & Summit Chests!)
     const overworldChestSpots = [
       { id: 'ow_1',  x: 11,   z: -14,  hint: 'Behind the Tree Fort' },
       { id: 'ow_2',  x: -58,  z: -36,  hint: 'Candy Kingdom Spire' },
@@ -5331,26 +5755,143 @@ window.OOO.World = (function () {
       { id: 'ow_12', x: 106,  z: 98,   hint: 'Mushroom Crater Edge' },
       { id: 'ow_13', x: -34,  z: 196,  hint: 'Beautopia Driftwood' },
       { id: 'ow_14', x: 64,   z: 186,  hint: 'Eastern Beach Cove' },
-      { id: 'ow_15', x: 66,   z: -38,  hint: 'Grasslands Boulder' }
+      { id: 'ow_15', x: 66,   z: -38,  hint: 'Grasslands Boulder' },
+      { id: 'ow_16', x: 182,  z: 134,  yOverride: 21.0, hint: 'Spiral Sky-Peak Summit Shrine!' },
+      { id: 'ow_17', x: 68,   z: 62,   hint: 'Ancient Hyrule Ruins Altar (Beamos Guarded!)' },
+      { id: 'ow_18', x: -195, z: -135, hint: 'Thwomp Frontier Gauntlet Vault' },
+      { id: 'ow_19', x: -36,  z: -146, hint: 'Frozen Glacier Lake Center' },
+      { id: 'ow_20', x: 162,  z: 6,    yOverride: 2.2,  hint: 'Molten Magma Island Chest' },
+      { id: 'ow_21', x: 134,  z: 74,   yOverride: 1.8,  hint: 'Poison Crater Pad Vault' }
     ];
 
     const chests = overworldChestSpots.map(spot => {
       const m = window.OOO.Dungeons.buildChestMesh(false);
-      m.position.set(spot.x, getHeight(spot.x, spot.z), spot.z);
+      const cy = spot.yOverride !== undefined ? spot.yOverride : getHeight(spot.x, spot.z);
+      m.position.set(spot.x, cy, spot.z);
       group.add(m);
-      return { ...spot, mesh: m, opened: false };
+      return { ...spot, y: cy, mesh: m, opened: false };
     });
+
+    // 12. HYRULE FIELD & SM64 OPEN-WORLD LANDSCAPE, RIVERS, BRIDGES, SPIRAL PEAK, RUINS & DANGER ZONES!
+    const D = window.OOO.Dungeons;
+
+    // (a) Winding Great Ooo River + Northern Glacier Waterfall + 3 Arched Bridges!
+    const riverMat = new THREE.MeshToonMaterial({ color: 0x2299e6, transparent: true, opacity: 0.86 });
+    const riverPoints = [
+      [44, -180], [48, -140], [52, -96], [42, -52], [38, -6], [44, 42], [36, 94], [24, 152], [18, 212]
+    ];
+    for (let i = 0; i < riverPoints.length - 1; i++) {
+      const [x1, z1] = riverPoints[i], [x2, z2] = riverPoints[i + 1];
+      const len = Math.hypot(x2 - x1, z2 - z1);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.25, len + 2.5), riverMat);
+      seg.position.set((x1 + x2) / 2, getHeight((x1 + x2) / 2, (z1 + z2) / 2) + 0.08, (z1 + z2) / 2);
+      seg.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+      group.add(seg);
+    }
+    // Northern Glacier Waterfall cascading down the Ice Mountains!
+    const waterfall = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 34, 2.2),
+      new THREE.MeshBasicMaterial({ color: 0x7ef2ff, transparent: true, opacity: 0.72 })
+    );
+    waterfall.position.set(44, 15, -222);
+    group.add(waterfall);
+
+    // 3 Arched Wooden/Stone Bridges spanning the Great Ooo River!
+    [[42, -52], [41, 18], [30, 122]].forEach(([bx, bz]) => {
+      const by = getHeight(bx, bz) + 1.35;
+      addPlatform({ x: bx, y: by, z: bz, w: 14.5, d: 6.5, color: 0x9c6633 });
+      [-3.1, 3.1].forEach(rz => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(14.5, 1.1, 0.35), toon(0x6b3e19));
+        rail.position.set(bx, by + 0.55, bz + rz);
+        group.add(rail);
+      });
+    });
+
+    // (b) SM64 Bob-omb Battlefield / Whomp's Fortress inspired SPIRAL SKY-PEAK (x: 182, z: 134)!
+    const peakBase = new THREE.Mesh(new THREE.ConeGeometry(28, 22, 9), toon(0x637352));
+    peakBase.position.set(182, 10, 134);
+    group.add(peakBase);
+    // Ascending spiral stone ledges wrapping up to the 21m Summit Shrine!
+    addPlatform({ x: 158, y: 4.0,  z: 134, w: 7, d: 7, color: 0x94a3b8 });
+    addPlatform({ x: 164, y: 8.2,  z: 118, w: 7, d: 7, color: 0x94a3b8 });
+    addPlatform({ x: 182, y: 12.2, z: 112, w: 7, d: 7, color: 0xffd447, moveAxis: 'x', moveAmp: 5.5, moveSpeed: 1.4 });
+    addPlatform({ x: 198, y: 16.5, z: 124, w: 7, d: 7, color: 0x48e5ff, moveAxis: 'y', moveAmp: 2.2, moveSpeed: 1.5 });
+    addPlatform({ x: 182, y: 21.0, z: 134, w: 11, d: 11, color: 0xffd447 });
+    // Rolling Boulders tumbling off Spiral Peak's western approach!
+    const peakBoulder = D.buildBoulder(170, 126, 136, 136, { speed: 14.0, getHeightFn: getHeight });
+    group.add(peakBoulder.mesh);
+    traps.push(peakBoulder);
+
+    // (c) Hyrule-Style Ancient Stone Ruins Arena (x: 68, z: 62) with Beamos Laser + Spinning Firebar!
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const rx = 68 + Math.cos(a) * 14, rz = 62 + Math.sin(a) * 14;
+      const colH = 6 + (i % 3) * 2.5;
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.35, colH, 8), toon(0x7c8696));
+      col.position.set(rx, getHeight(rx, rz) + colH / 2, rz);
+      group.add(col);
+      obstacles.push({ x: rx, z: rz, r: 1.5 });
+    }
+    const ruinsBeamos = D.buildBeamos(68, 55, { beamLen: 12.5, rotSpeed: 0.9, baseY: getHeight(68, 55) });
+    const ruinsFirebar = D.buildFirebar(68, 68, { count: 5, spacing: 1.6, rotSpeed: -1.15, baseY: getHeight(68, 68), color: 0xffd447 });
+    group.add(ruinsBeamos.mesh, ruinsFirebar.mesh);
+    traps.push(ruinsBeamos, ruinsFirebar);
+
+    // (d) Western Frontier Thwomp Gauntlet Canyon (x: -175..-195, z: -135) guarding Vault Chest ow_18!
+    const thwA = D.buildThwomp(-174, -135, { hoverY: 8.0, cycleDur: 3.6, phase: 0, baseY: getHeight(-174, -135) });
+    const thwB = D.buildThwomp(-185, -135, { hoverY: 8.0, cycleDur: 3.6, phase: 1.8, baseY: getHeight(-185, -135) });
+    group.add(thwA.mesh, thwB.mesh);
+    traps.push(thwA, thwB);
+
+    // (e) Overworld Environmental Danger Zones (Slippery Ice Lake, Bubbling Lava River, Toxic Poison Swamp, Gusting Wind Bridge)!
+    const iceLake = D.buildHazardPool(-36, -146, 36, 30, 'ice', getHeight(-36, -146) + 0.05);
+    const lavaRiver = D.buildHazardPool(162, 6, 36, 30, 'lava', getHeight(162, 6) + 0.05);
+    const poisonSwamp = D.buildHazardPool(134, 74, 34, 28, 'poison', getHeight(134, 74) + 0.05);
+    const windBridgeZone = D.buildHazardPool(-156, -16, 18, 34, 'wind', 5.2);
+    group.add(iceLake.mesh, lavaRiver.mesh, poisonSwamp.mesh, windBridgeZone.mesh);
+    hazards.push(iceLake, lavaRiver, poisonSwamp, windBridgeZone);
+
+    // Stepping stones across Fire Kingdom Lava & Crater Poison Swamp + High Wind Bridge platforms!
+    addPlatform({ x: 148, y: 1.8, z: 6, w: 5.5, d: 5.5, color: 0x3b2824 });
+    addPlatform({ x: 155, y: 2.0, z: 6, w: 5.0, d: 5.0, color: 0xff7b24, moveAxis: 'z', moveAmp: 4.5, moveSpeed: 1.4 });
+    addPlatform({ x: 162, y: 2.2, z: 6, w: 6.5, d: 6.5, color: 0x452c26 });
+
+    addPlatform({ x: 121, y: 1.5, z: 74, w: 5.5, d: 5.5, color: 0x4f7836 });
+    addPlatform({ x: 128, y: 1.7, z: 74, w: 5.0, d: 5.0, color: 0x8be048, moveAxis: 'z', moveAmp: 4.5, moveSpeed: 1.3 });
+    addPlatform({ x: 134, y: 1.8, z: 74, w: 6.5, d: 6.5, color: 0x4f7836 });
+
+    // Lumpy Forest Gusting Wind Sky-Bridge!
+    addPlatform({ x: -156, y: 5.2, z: -2,  w: 6.5, d: 8, color: 0xb878ff });
+    addPlatform({ x: -156, y: 5.2, z: -16, w: 6.5, d: 14, color: 0xd48aff });
+    addPlatform({ x: -156, y: 5.2, z: -30, w: 6.5, d: 8, color: 0xb878ff });
+
+    // (f) Ocarina of Time Dynamic Sun, Moon & Night Stars Sky Rig!
+    const skyRig = new THREE.Group();
+    const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(14, 14, 12), new THREE.MeshBasicMaterial({ color: 0xfff08a }));
+    const moonOrb = new THREE.Mesh(new THREE.SphereGeometry(11, 14, 12), new THREE.MeshBasicMaterial({ color: 0xd8ecff }));
+    const starGroup = new THREE.Group();
+    const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
+    const starGeo = new THREE.OctahedronGeometry(0.9);
+    for (let s = 0; s < 65; s++) {
+      const st = new THREE.Mesh(starGeo, starMat);
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 180 + Math.random() * 140;
+      st.position.set(Math.cos(ang) * rad, 95 + Math.random() * 90, Math.sin(ang) * rad);
+      starGroup.add(st);
+    }
+    skyRig.add(sunOrb, moonOrb, starGroup);
+    group.add(skyRig);
 
     // Stylized floating clouds inside overworld.group
     const cloudMat = toon(0xffffff);
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 28; i++) {
       const cg = new THREE.Group();
       for (let j = 0; j < 3; j++) {
         const puff = new THREE.Mesh(new THREE.SphereGeometry(6 + j * 1.6, 10, 8), cloudMat);
         puff.position.set((j - 1) * 5.8, (j % 2) * 1.6, 0);
         cg.add(puff);
       }
-      cg.position.set((Math.random() - 0.5) * 440, 62 + Math.random() * 20, (Math.random() - 0.5) * 440);
+      cg.position.set((Math.random() - 0.5) * 520, 62 + Math.random() * 24, (Math.random() - 0.5) * 520);
       group.add(cg);
     }
 
@@ -5360,6 +5901,9 @@ window.OOO.World = (function () {
       obstacles,
       platforms,
       sideStars,
+      traps,
+      hazards,
+      skyRig: { group: skyRig, sunOrb, moonOrb, starMat },
       dungeonPortals,
       chests,
       boat,
@@ -7919,9 +8463,19 @@ window.OOO = window.OOO || {};
     morphTimer: 0,
     giantTimer: 0,
     invulnTimer: 0,
+    freezeTimer: 0,
+    onIce: false,
+    iceVx: 0,
+    iceVz: 0,
+    poisonSlow: false,
+    poisonTick: 0,
     walkPhase: 0,
     boundaryToastCd: 0
   };
+
+  let bossShockwaves = [];
+  let dayNightTime = 0.24; // 0..1 continuous OoT Hyrule Field Day -> Sunset -> Starry Night cycle!
+  let customSkyActive = false;
 
   // Smooth third-person orbit camera
   const camRig = {
@@ -8229,6 +8783,11 @@ window.OOO = window.OOO || {};
       ['lemonbeast', -118, 38], ['ghost', -108, -72],
       ['demon', -96, -102], ['lubglub', -42, 148],
       ['goo', 92, 68], ['demon', 114, 88], ['gross_mutant', -52, 178],
+      // NEW SM64 & Ocarina of Time Tactical Overworld Guardians (Bridges, Ruins, Spiral Peak, Frontier!)
+      ['bully', 41, 18], ['bully', 42, -52], ['bully', 152, -16], ['bully', 164, 128],
+      ['stalfos', 30, 122], ['stalfos', 60, 62], ['stalfos', -168, -135], ['stalfos', 76, 62],
+      ['iron_knight', 68, 72], ['iron_knight', 180, 122], ['iron_knight', -190, -135],
+      ['redead', -124, -92], ['redead', 124, 74], ['redead', -156, -24],
       ['sea_dragon', 0, I ? I.Z_DRAGON : 410],
       ['colossus', 0, I ? I.Z_COLOSSUS : 595],
       // Deserted Mutant Island: GIANT ANIMALS + Dr. Gross's Genetic Experiment Hybrids right on shore & hills!
@@ -8351,6 +8910,8 @@ window.OOO = window.OOO || {};
     npcObjects.forEach(n => n.mesh.visible = false);
     overworldEnemies.forEach(e => e.mesh.visible = false);
     window.OOO.Combat.clearAll(scene);
+    bossShockwaves.forEach(sw => scene.remove(sw.mesh));
+    bossShockwaves = [];
 
     // Build enclosed multi-chamber 3D tunnel dungeon
     dungeonArena = window.OOO.Dungeons.buildDungeonArena(dungeonDef);
@@ -8425,6 +8986,8 @@ window.OOO = window.OOO || {};
   function exitDungeon() {
     window.OOO.Audio.sfx.ui();
     window.OOO.Combat.clearAll(scene);
+    bossShockwaves.forEach(sw => scene.remove(sw.mesh));
+    bossShockwaves = [];
     activeEnemies.forEach(e => scene.remove(e.mesh));
     activeEnemies = overworldEnemies;
 
@@ -8527,6 +9090,46 @@ window.OOO = window.OOO || {};
         shieldToastCd = 2.6;
       }
       return;
+    }
+
+    // OoT Iron Knuckle Frontal Armor & Stalfos Guard Shield mechanics!
+    if (enemy.armoredFront && !enemy.armorBroken) {
+      const toPlayerX = player.x - enemy.x, toPlayerZ = player.z - enemy.z;
+      const len = Math.hypot(toPlayerX, toPlayerZ) || 1;
+      const facingX = Math.sin(enemy.mesh.rotation.y), facingZ = Math.cos(enemy.mesh.rotation.y);
+      const dotFront = (toPlayerX / len) * facingX + (toPlayerZ / len) * facingZ;
+      if (dotFront > 0.25 && dmg < 34) {
+        window.OOO.Audio.sfx.shieldBlock();
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(enemy.x, enemy.y + 1.8, enemy.z), 0xffd447, 7, 0.2);
+        if (shieldToastCd <= 0) {
+          window.OOO.UI.toast('🛡️ Iron Knuckle blocked! Flank BEHIND it or use Special / Magic / Ground Pound to shatter its armor!', 'magic');
+          shieldToastCd = 2.6;
+        }
+        return;
+      }
+      if (dmg >= 34 || dotFront <= 0.25) {
+        enemy.armorBroken = true;
+        enemy.speed *= 1.38;
+        if (enemy.mesh.userData.armorPlate) enemy.mesh.userData.armorPlate.visible = false;
+        if (enemy.mesh.userData.frontShield) enemy.mesh.userData.frontShield.visible = false;
+        window.OOO.Audio.sfx.explosion();
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(enemy.x, enemy.y + 1.8, enemy.z), 0xffd447, 16, 0.3);
+        window.OOO.UI.toast('💥 IRON KNUCKLE ARMOR SHATTERED! Watch out—it moves faster now!', 'good');
+      }
+    } else if (enemy.blocksOften && enemy.guarding && dmg < 30) {
+      window.OOO.Audio.sfx.shieldBlock();
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(enemy.x, enemy.y + 1.6, enemy.z), 0xebe6d5, 5, 0.18);
+      return;
+    }
+
+    // SM64 Magma Bully bounces backwards when hit!
+    if (enemy.shoves) {
+      const bx = enemy.x - player.x, bz = enemy.z - player.z;
+      const bl = Math.hypot(bx, bz) || 1;
+      enemy.x += (bx / bl) * 2.2;
+      enemy.z += (bz / bl) * 2.2;
+      enemy.mesh.position.x = enemy.x;
+      enemy.mesh.position.z = enemy.z;
     }
     enemy.hp -= Math.round(dmg * liveMods.damageMult);
     enemy.hitFlash = 0.14;
@@ -8764,11 +9367,12 @@ window.OOO = window.OOO || {};
           }
         }
       }
-      // 6. Dungeon Hidden Boxes
+      // 6. Dungeon Hidden Boxes (including elevated Boss Sanctum Secret Balcony Chest!)
       if (!bestInteract) {
         for (const c of dungeonArena.chests) {
-          if (!c.opened && Math.hypot(player.x - c.x, player.z - c.z) < 3.8) {
-            bestInteract = { type: 'chest', chest: c, label: 'Open Hidden Dungeon Box' };
+          const cy = c.y || 0;
+          if (!c.opened && Math.hypot(player.x - c.x, player.z - c.z) < 3.8 && Math.abs(player.y - cy) < 3.2) {
+            bestInteract = { type: 'chest', chest: c, label: c.bonusSky ? 'Open High Balcony Golden Chest!' : 'Open Hidden Dungeon Box' };
             break;
           }
         }
@@ -8805,7 +9409,8 @@ window.OOO = window.OOO || {};
 
       if (!bestInteract && !player.sailing && !player.subDriving) {
         for (const c of overworld.chests) {
-          if (!c.opened && Math.hypot(player.x - c.x, player.z - c.z) < 3.8) {
+          const cy = c.y !== undefined ? c.y : window.OOO.World.getHeight(c.x, c.z);
+          if (!c.opened && Math.hypot(player.x - c.x, player.z - c.z) < 3.8 && Math.abs(player.y - cy) < 3.5) {
             bestInteract = { type: 'chest', chest: c, label: `Open Hidden Box (${c.hint})` };
             break;
           }
@@ -8845,13 +9450,22 @@ window.OOO = window.OOO || {};
       const c = item.chest;
       markChestOpenedVisual(c);
       if (!state.chestsOpened.includes(c.id)) state.chestsOpened.push(c.id);
-      const gemGain = 25 + Math.floor(Math.random() * 20);
+      const gemGain = (c.bonusSky ? 55 : 25) + Math.floor(Math.random() * 20);
       state.gems += gemGain;
-      state.hp = Math.min(state.maxHp, state.hp + 30);
-      state.mp = Math.min(state.maxMp, state.mp + 30);
+      state.hp = Math.min(state.maxHp, state.hp + 35);
+      state.mp = Math.min(state.maxMp, state.mp + 35);
       window.OOO.Audio.sfx.chest();
-      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(c.x, c.mesh.position.y + 1.2, c.z), 0xffd447, 14, 0.25);
-      window.OOO.UI.toast(`📦 Hidden Box Opened! +${gemGain} Gems & +30 HP (${state.chestsOpened.length}/35)`, 'good');
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(c.x, c.mesh.position.y + 1.2, c.z), 0xffd447, 16, 0.26);
+      if (c.ambush && player.inDungeon && dungeonArena) {
+        const ambType = Math.random() < 0.5 ? 'stalfos' : 'redead';
+        const amb = window.OOO.Enemies.spawnEnemy(scene, ambType, c.x + (c.x > 0 ? -3.2 : 3.2), c.z, () => 0, 1.0);
+        amb.dungeonZone = dungeonArena.unlockedZone;
+        activeEnemies.push(amb);
+        window.OOO.Audio.sfx.lich();
+        window.OOO.UI.toast(`⚠️ AMBUSH CHEST! +${gemGain} Gems — a ${amb.name} sprang from the shadows!`, 'lich');
+      } else {
+        window.OOO.UI.toast(`📦 ${c.bonusSky ? 'Secret Balcony Treasure' : 'Hidden Box'} Opened! +${gemGain} Gems & +35 HP (${state.chestsOpened.length} found)`, 'good');
+      }
       saveGame();
     } else if (item.type === 'enter_dungeon') {
       enterDungeon(item.dungeon);
@@ -9257,6 +9871,64 @@ window.OOO = window.OOO || {};
           e.mesh.position.z = e.z;
         }
 
+        // OoT Stalfos Guard Shield & Sideways Evade Hop!
+        if (e.blocksOften) {
+          e.guardTimer -= dt;
+          if (e.guardTimer <= 0) {
+            e.guarding = !e.guarding;
+            e.guardTimer = e.guarding ? 1.5 : 2.2;
+            if (e.mesh.userData.guardShield) {
+              e.mesh.userData.guardShield.position.x = e.guarding ? -0.15 : -0.68;
+              e.mesh.userData.guardShield.position.z = e.guarding ? 0.72 : 0.48;
+            }
+          }
+        }
+
+        // OoT ReDead Paralyzing Shriek Telegraph (block with Shield L3/Z or dodge outside ring!)
+        if (e.shrieks) {
+          e.shriekCd -= dt;
+          if (e.shriekWindup > 0) {
+            e.shriekWindup -= dt;
+            if (e.mesh.userData.shriekRing) {
+              e.mesh.userData.shriekRing.visible = true;
+              e.mesh.userData.shriekRing.rotation.z += dt * 4;
+            }
+            if (e.shriekWindup <= 0) {
+              if (e.mesh.userData.shriekRing) e.mesh.userData.shriekRing.visible = false;
+              if (dist < 7.6 && Math.abs(player.y - e.y) < 3.5) {
+                if (player.shieldOn && player.shieldSuppressTimer <= 0) {
+                  window.OOO.Audio.sfx.shieldBlock();
+                  window.OOO.UI.toast('🛡️ Shield blocked the ReDead\'s Paralyzing Shriek!', 'good');
+                } else {
+                  player.freezeTimer = 1.55;
+                  window.OOO.Audio.sfx.lich();
+                  window.OOO.UI.toast('😱 PARALYZED by ReDead Shriek! Raise Shield (L3 / Z) next time!', 'lich');
+                }
+              }
+            }
+          } else if (e.shriekCd <= 0 && dist < 8.5) {
+            e.shriekWindup = 1.1;
+            e.shriekCd = 5.4;
+          }
+        }
+
+        // Multi-Phase Boss Expanding Ground Shockwave Ring (JUMP OVER IT!)
+        if (e.isBoss && !e.shielded && e.type !== 'colossus' && e.type !== 'sea_dragon') {
+          e.shockwaveCd -= dt;
+          if (e.shockwaveCd <= 0 && dist < 24) {
+            e.shockwaveCd = e.hp < e.maxHp * 0.5 ? 4.2 : 6.4;
+            const ringMesh = new THREE.Mesh(
+              new THREE.RingGeometry(0.8, 1.55, 28),
+              new THREE.MeshBasicMaterial({ color: e.projColor || 0xff4d6d, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+            );
+            ringMesh.rotation.x = -Math.PI / 2;
+            ringMesh.position.set(e.x, e.y + 0.25, e.z);
+            scene.add(ringMesh);
+            bossShockwaves.push({ mesh: ringMesh, x: e.x, y: e.y, z: e.z, r: 1.4, maxR: 19, speed: 12.5, dmg: Math.round(e.dmg * 0.85), hit: false });
+            window.OOO.Audio.sfx.groundPound();
+          }
+        }
+
         // Attack logic
         e.attackCd -= dt;
         if (e.attackCd <= 0) {
@@ -9278,14 +9950,266 @@ window.OOO = window.OOO || {};
                 color: e.projColor
               });
             }
-          } else if (!e.shoots && dist < 3.0) {
-            e.attackCd = 1.15;
+          } else if (!e.shoots && dist < (e.armoredFront ? 3.7 : 3.0)) {
+            e.attackCd = e.armoredFront ? 1.45 : 1.15;
+            if (e.shoves) {
+              // SM64 Magma Bully SHOVE! Launches hero backward!
+              const sx = dx / (dist || 1), sz = dz / (dist || 1);
+              player.dashVx = sx * 24;
+              player.dashVz = sz * 24;
+              player.vy = Math.max(player.vy, 7.5);
+              player.onGround = false;
+              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.6, player.z), 0xffae24, 3.6, 0.25);
+            }
             onDamagePlayer(e.dmg);
           }
         }
       }
     }
+
+    // Update Boss Expanding Ground Shockwave Rings (Jump over them to dodge!)
+    for (let i = bossShockwaves.length - 1; i >= 0; i--) {
+      const sw = bossShockwaves[i];
+      sw.r += sw.speed * dt;
+      sw.mesh.scale.setScalar(sw.r / 1.4);
+      sw.mesh.material.opacity = Math.max(0, 0.85 * (1 - sw.r / sw.maxR));
+      const pDist = Math.hypot(player.x - sw.x, player.z - sw.z);
+      if (!sw.hit && Math.abs(pDist - sw.r) < 1.35 && player.y < sw.y + 1.35) {
+        sw.hit = true;
+        onDamagePlayer(sw.dmg);
+      }
+      if (sw.r >= sw.maxR) {
+        scene.remove(sw.mesh);
+        bossShockwaves.splice(i, 1);
+      }
+    }
     return bossCandidate;
+  }
+
+  // Update SM64 & Ocarina of Time Traps (Thwomp, Beamos Laser, Rolling Boulder, Spinning Firebar, Wallmaster) & Environmental Hazards!
+  function distPointToSeg2D(px, pz, x1, z1, x2, z2) {
+    const vx = x2 - x1, vz = z2 - z1;
+    const l2 = vx * vx + vz * vz;
+    if (l2 < 0.0001) return Math.hypot(px - x1, pz - z1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * vx + (pz - z1) * vz) / l2));
+    return Math.hypot(px - (x1 + t * vx), pz - (z1 + t * vz));
+  }
+
+  function updateTrapsAndHazards(dt, isFlying) {
+    const traps = player.inDungeon && dungeonArena ? (dungeonArena.traps || []) : (!player.inVrWorld && overworld ? (overworld.traps || []) : []);
+    const hazards = player.inDungeon && dungeonArena ? (dungeonArena.hazards || []) : (!player.inVrWorld && overworld ? (overworld.hazards || []) : []);
+
+    // 1. OoT Floor Pressure Plate in Dungeon Puzzle Hall (stuns traps for 12 seconds!)
+    if (player.inDungeon && dungeonArena && dungeonArena.pressurePlate) {
+      const pp = dungeonArena.pressurePlate;
+      if (pp.cooldown > 0) pp.cooldown -= dt;
+      if (pp.cooldown <= 0 && Math.hypot(player.x - pp.x, player.z - pp.z) < 1.8 && player.y < 1.2) {
+        pp.cooldown = 14.0;
+        pp.mesh.material.color.setHex(0x48e5ff);
+        traps.forEach(tr => { if (tr.kind === 'thwomp' || tr.kind === 'beamos') tr.stunTimer = 12.0; });
+        window.OOO.Audio.sfx.riddleOk();
+        window.OOO.Combat.spawnRing(scene, new THREE.Vector3(pp.x, 0.3, pp.z), 0x5cf28c, 8, 0.45);
+        window.OOO.UI.toast('🟢 FLOOR WEIGHT SWITCH PRESSED! Dungeon Thwomps & Beamos Lasers stunned for 12 seconds!', 'good');
+      } else if (pp.cooldown <= 0) {
+        pp.mesh.material.color.setHex(0x5cf28c);
+      }
+    }
+
+    // 2. Traps: Thwomps, Laser Beamos, Rolling Boulders & Spinning Firebars!
+    for (const tr of traps) {
+      if (player.inDungeon && dungeonArena && tr.zone > dungeonArena.unlockedZone) continue;
+      if (tr.stunTimer > 0) {
+        tr.stunTimer -= dt;
+        if (tr.kind === 'beamos') { tr.beam.visible = false; tr.eyeMat.color.setHex(0x475569); }
+        if (tr.kind === 'thwomp') { tr.body.position.y = tr.hoverY; tr.eyeMat.color.setHex(0x48e5ff); }
+        continue;
+      }
+
+      if (tr.kind === 'thwomp') {
+        tr.phase = (tr.phase + dt) % tr.cycleDur;
+        const p = tr.phase / tr.cycleDur;
+        if (p < 0.45) {
+          tr.curY = tr.hoverY;
+          tr.slammed = false;
+          tr.body.position.set(0, tr.curY, 0);
+          tr.eyeMat.color.setHex(0xff5252);
+          tr.shadow.material.opacity = 0.25;
+        } else if (p < 0.60) {
+          // Violent shake & red telegraph right before slamming!
+          tr.body.position.set((Math.random() - 0.5) * 0.32, tr.hoverY - 0.2, (Math.random() - 0.5) * 0.32);
+          tr.eyeMat.color.setHex(0xffffff);
+          tr.shadow.material.opacity = 0.78;
+        } else if (p < 0.74) {
+          tr.curY = Math.max(1.85, tr.curY - 42 * dt);
+          tr.body.position.set(0, tr.curY, 0);
+          if (tr.curY <= 1.9 && !tr.slammed) {
+            tr.slammed = true;
+            if (Math.hypot(player.x - tr.x, player.z - tr.z) < 34) {
+              window.OOO.Audio.sfx.groundPound();
+              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(tr.x, tr.baseY + 0.2, tr.z), 0xff4d6d, 5.2, 0.32);
+            }
+          }
+          if (Math.hypot(player.x - tr.x, player.z - tr.z) < tr.radius + 0.55 && player.y < tr.baseY + tr.curY + 1.2) {
+            onDamagePlayer(22);
+            const kx = player.x - tr.x, kz = player.z - tr.z;
+            const kl = Math.hypot(kx, kz) || 1;
+            player.dashVx = (kx / kl) * 18;
+            player.dashVz = (kz / kl) * 18;
+          }
+        } else {
+          tr.curY = Math.min(tr.hoverY, tr.curY + 9.5 * dt);
+          tr.body.position.set(0, tr.curY, 0);
+          tr.shadow.material.opacity = 0.3;
+        }
+      } else if (tr.kind === 'beamos') {
+        tr.beam.visible = true;
+        tr.eyeMat.color.setHex(0xff2644);
+        tr.angle += tr.rotSpeed * dt;
+        tr.headPivot.rotation.y = tr.angle;
+        const bx2 = tr.x + Math.sin(tr.angle) * tr.beamLen;
+        const bz2 = tr.z + Math.cos(tr.angle) * tr.beamLen;
+        // Player can JUMP OVER the sweeping laser beam!
+        if (player.y < tr.baseY + 1.85 && player.y > tr.baseY - 1.5) {
+          const dBeam = distPointToSeg2D(player.x, player.z, tr.x, tr.z, bx2, bz2);
+          if (dBeam < 0.78 && Math.hypot(player.x - tr.x, player.z - tr.z) > 0.9) {
+            onDamagePlayer(14);
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.0, player.z), 0xff2644, 8, 0.2);
+          }
+        }
+        // Stun Beamos if player attacks right next to it!
+        if (player.swingTimer > 0 && Math.hypot(player.x - tr.x, player.z - tr.z) < 4.2) {
+          tr.stunTimer = 6.0;
+          window.OOO.Audio.sfx.riddleOk();
+          window.OOO.UI.toast('⚡ Beamos Laser Eye stunned for 6 seconds!', 'good');
+        }
+      } else if (tr.kind === 'boulder') {
+        const totalLen = Math.hypot(tr.ex - tr.sx, tr.ez - tr.sz) || 1;
+        tr.t += (tr.speed / totalLen) * dt;
+        if (tr.t >= 1) tr.t = 0;
+        tr.x = tr.sx + (tr.ex - tr.sx) * tr.t;
+        tr.z = tr.sz + (tr.ez - tr.sz) * tr.t;
+        const gy = tr.getHeightFn ? tr.getHeightFn(tr.x, tr.z) : tr.baseY;
+        tr.mesh.position.set(tr.x, gy + tr.radius, tr.z);
+        tr.rock.rotation.x += tr.speed * dt * 0.7;
+        if (Math.hypot(player.x - tr.x, player.z - tr.z) < tr.radius + 0.65 && player.y < gy + tr.radius * 1.45) {
+          onDamagePlayer(20);
+          player.vy = 10;
+          player.onGround = false;
+        }
+      } else if (tr.kind === 'firebar') {
+        tr.angle += tr.rotSpeed * dt;
+        tr.arm.rotation.y = tr.angle;
+        if (player.y < tr.baseY + 1.85 && player.y > tr.baseY - 1.0) {
+          const maxLen = tr.count * tr.spacing;
+          const x2 = tr.x + Math.sin(tr.angle) * maxLen;
+          const z2 = tr.z + Math.cos(tr.angle) * maxLen;
+          const x1 = tr.doubleSided ? (tr.x - Math.sin(tr.angle) * maxLen) : tr.x;
+          const z1 = tr.doubleSided ? (tr.z - Math.cos(tr.angle) * maxLen) : tr.z;
+          if (distPointToSeg2D(player.x, player.z, x1, z1, x2, z2) < 0.85 && Math.hypot(player.x - tr.x, player.z - tr.z) > 0.9) {
+            onDamagePlayer(14);
+            player.vy = 11;
+            player.onGround = false;
+          }
+        }
+      }
+    }
+
+    // 3. OoT Wallmaster Shadow Hand Stalker (spooky dungeons!)
+    if (player.inDungeon && dungeonArena && dungeonArena.wallmaster && !isFlying) {
+      const wm = dungeonArena.wallmaster;
+      wm.timer -= dt;
+      if (wm.state === 'idle' && wm.timer <= 0) {
+        wm.state = 'warning';
+        wm.timer = 2.2;
+        wm.targetX = player.x;
+        wm.targetZ = player.z;
+        wm.ring.position.set(wm.targetX, 0.12, wm.targetZ);
+        wm.ring.visible = true;
+        window.OOO.UI.toast('👁️ SHADOW WALLMASTER ABOVE! Move out of the purple ring!', 'lich');
+      } else if (wm.state === 'warning') {
+        const s = 0.5 + (1 - wm.timer / 2.2) * 1.1;
+        wm.ring.scale.setScalar(s);
+        wm.hand.visible = true;
+        wm.hand.position.set(wm.targetX, 2.0 + wm.timer * 4.5, wm.targetZ);
+        if (wm.timer <= 0) {
+          wm.state = 'idle';
+          wm.timer = 11.5;
+          wm.ring.visible = false;
+          wm.hand.visible = false;
+          window.OOO.Audio.sfx.groundPound();
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(wm.targetX, 0.2, wm.targetZ), 0x9b3bff, 6, 0.4);
+          if (Math.hypot(player.x - wm.targetX, player.z - wm.targetZ) < 3.1 && player.y < 3.2) {
+            onDamagePlayer(20);
+          }
+        }
+      }
+    }
+
+    // 4. Environmental Floor Hazards: SM64 Lava Hop, Slippery Ice, Poison Swamp, Floor Spikes & Wind Gusts!
+    player.onIce = false;
+    player.poisonSlow = false;
+    if (!player.sailing && !player.subDriving && !isFlying) {
+      for (const h of hazards) {
+        const inX = Math.abs(player.x - h.x) <= h.w / 2;
+        const inZ = Math.abs(player.z - h.z) <= h.d / 2;
+        if (!inX || !inZ) continue;
+        if (h.kind === 'wind' && player.y >= h.baseY - 1.2 && player.y <= h.baseY + 8) {
+          player.x += h.windVx * dt;
+          continue;
+        }
+        if (player.y > h.baseY + 0.72) continue; // Safely above hazard on stepping platform or jumping!
+        if (h.kind === 'lava') {
+          onDamagePlayer(14);
+          player.vy = 18.5; // Classic SM64 fiery lava hop!
+          player.onGround = false;
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.4, player.z), 0xff621f, 12, 0.25);
+        } else if (h.kind === 'spikes') {
+          onDamagePlayer(15);
+          player.vy = 13.5;
+          player.onGround = false;
+        } else if (h.kind === 'poison') {
+          player.poisonSlow = true;
+          player.poisonTick -= dt;
+          if (player.poisonTick <= 0) {
+            player.poisonTick = 1.1;
+            onDamagePlayer(8);
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.6, player.z), 0x52e024, 6, 0.2);
+          }
+        } else if (h.kind === 'ice') {
+          player.onIce = true;
+        }
+      }
+    }
+  }
+
+  // Ocarina of Time Dynamic Day -> Golden Sunset -> Starry Night Overworld Cycle!
+  function updateDayNightCycle(dt) {
+    if (!overworld || !overworld.skyRig || player.inDungeon || player.inVrWorld || customSkyActive || (state.elementsActive && !state.elementsResetDone)) return;
+    dayNightTime = (dayNightTime + dt / 260) % 1; // ~4.3 min full OoT day/night cycle
+    const angle = dayNightTime * Math.PI * 2;
+    const sunElev = Math.sin(angle); // 1 = noon, 0 = dawn/sunset, -1 = midnight
+    const rig = overworld.skyRig;
+    const cx = player.x, cz = player.z;
+    rig.sunOrb.position.set(cx + Math.cos(angle) * 260, sunElev * 220, cz - 80);
+    rig.moonOrb.position.set(cx - Math.cos(angle) * 260, -sunElev * 220, cz - 80);
+    rig.starMat.opacity = sunElev < -0.1 ? Math.min(0.9, (-sunElev - 0.1) * 1.4) : 0;
+
+    const dayCol = new THREE.Color(0x6ecbff);
+    const sunsetCol = new THREE.Color(0xff8e53);
+    const nightCol = new THREE.Color(0x131d3b);
+    let skyCol;
+    if (sunElev >= 0.25) {
+      skyCol = dayCol;
+    } else if (sunElev >= -0.15) {
+      const f = (sunElev + 0.15) / 0.40;
+      skyCol = f > 0.5 ? sunsetCol.clone().lerp(dayCol, (f - 0.5) * 2) : nightCol.clone().lerp(sunsetCol, f * 2);
+    } else {
+      skyCol = nightCol;
+    }
+    scene.background = skyCol;
+    if (scene.fog) scene.fog.color.copy(skyCol);
+    if (dirLight) dirLight.intensity = Math.max(0.38, 0.62 + sunElev * 0.42);
+    if (hemiLight) hemiLight.intensity = Math.max(0.45, 0.70 + sunElev * 0.22);
   }
 
   // Main Animation & Simulation Loop
@@ -9520,16 +10444,31 @@ window.OOO = window.OOO || {};
       }
       const isFlying = !!(fl.enabled && fl.active && !player.sailing && !player.subDriving);
 
+      if (player.freezeTimer > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt);
+      const isFrozen = player.freezeTimer > 0;
+      const poisonMult = player.poisonSlow ? 0.55 : 1.0;
+
       player.ducking = !player.sailing && !isFlying && !!input.actionsHeld.duck;
       const runMult = (player.running && !player.ducking) ? (isFlying ? 1.65 : 1.48) : 1.0;
-      const baseSpeed = (isFlying ? fl.speed : (player.sailing ? 24.0 : currentHero.speed)) * state.speedBonus * liveMods.speedMult * runMult * (player.ducking ? 0.58 : 1.0);
+      const baseSpeed = (isFlying ? fl.speed : (player.sailing ? 24.0 : currentHero.speed)) * state.speedBonus * liveMods.speedMult * runMult * poisonMult * (player.ducking ? 0.58 : 1.0);
 
       let vx = 0, vz = 0;
-      if (wishLen > 0.05) {
+      if (!isFrozen && wishLen > 0.05) {
         vx = (wishX / wishLen) * baseSpeed * Math.min(1, wishLen);
         vz = (wishZ / wishLen) * baseSpeed * Math.min(1, wishLen);
         player.yaw = Math.atan2(vx, vz);
         player.walkPhase += dt * (player.ducking ? 6 : (player.running ? 16 : 11));
+      }
+
+      // SM64 Slippery Ice Momentum Physics!
+      if (player.onIce && !isFlying && !player.sailing) {
+        player.iceVx += (vx - player.iceVx) * Math.min(1, dt * 1.9);
+        player.iceVz += (vz - player.iceVz) * Math.min(1, dt * 1.9);
+        vx = player.iceVx;
+        vz = player.iceVz;
+      } else {
+        player.iceVx = vx;
+        player.iceVz = vz;
       }
 
       // Apply dash impulses (Finn flip, Jake wrecking ball, BMO rocket, Marcy bat dash)
@@ -9632,7 +10571,7 @@ window.OOO = window.OOO || {};
           player.prevMoveZ *= Math.pow(0.05, dt);
         }
 
-        const activePlatforms = player.inVrWorld && vrArena ? vrArena.platforms : (!player.inDungeon && overworld ? overworld.platforms : []);
+        const activePlatforms = player.inVrWorld && vrArena ? vrArena.platforms : (player.inDungeon && dungeonArena ? (dungeonArena.platforms || []) : (overworld ? overworld.platforms : []));
         const tSec = Date.now() * 0.001;
         for (const pl of activePlatforms) {
           const oldX = pl.x, oldY = pl.y, oldZ = pl.z;
@@ -10032,7 +10971,9 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // 5. Update Enemies & Combat Projectiles (including wall collision & Boss Pylon hits!)
+      // 5. Update SM64/OoT Traps, Hazards, Day/Night Cycle, Enemies & Combat Projectiles!
+      updateTrapsAndHazards(dt, isFlying);
+      updateDayNightCycle(dt);
       const activeBoss = updateEnemies(dt);
       window.OOO.Combat.update(dt, scene, player, state, activeEnemies, onDamageEnemy, onDamagePlayer, dungeonArena, disableBossPylon);
 
@@ -10178,6 +11119,7 @@ window.OOO = window.OOO || {};
     // --- Environment & Weather ---
     setSkyColor(hex) {
       if (player.inDungeon) return;
+      customSkyActive = true;
       const col = new THREE.Color(hex);
       scene.background = col;
       scene.fog = new THREE.Fog(col, 100, 340);
@@ -10395,6 +11337,7 @@ window.OOO = window.OOO || {};
       liveMods.flight.descendGroundTime = 0;
 
       clearWeather();
+      customSkyActive = false;
       if (!player.inDungeon) {
         scene.background = new THREE.Color(0x6ecbff);
         scene.fog = new THREE.Fog(0x6ecbff, 110, 320);
