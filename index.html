@@ -2096,6 +2096,573 @@ window.OOO.Controls = (function () {
 })();
 
 
+// ===== src/graphics.js =====
+// Procedural HD Cel-Shading, Surface Textures, Cartoon Ink Outlines, Sky Dome & Living Foliage Engine
+window.OOO = window.OOO || {};
+
+window.OOO.Graphics = (function () {
+  const texCache = {};
+  let toonGrad = null;
+  let glowTexCache = {};
+  const animatedTextures = [];
+
+  // 4-step crisp Wind Waker / Adventure Time cel-shading gradient map!
+  function getToonGradient() {
+    if (toonGrad) return toonGrad;
+    const steps = [72, 148, 218, 255];
+    const data = new Uint8Array(steps.length * 4);
+    for (let i = 0; i < steps.length; i++) {
+      data[i * 4 + 0] = steps[i];
+      data[i * 4 + 1] = steps[i];
+      data[i * 4 + 2] = steps[i];
+      data[i * 4 + 3] = 255;
+    }
+    toonGrad = new THREE.DataTexture(data, steps.length, 1, THREE.RGBAFormat);
+    toonGrad.minFilter = THREE.NearestFilter;
+    toonGrad.magFilter = THREE.NearestFilter;
+    toonGrad.generateMipmaps = false;
+    toonGrad.needsUpdate = true;
+    return toonGrad;
+  }
+
+  // Enhanced cel-shaded Toon material factory
+  function toon(color, opts = {}) {
+    return new THREE.MeshToonMaterial(Object.assign({
+      color,
+      gradientMap: getToonGradient()
+    }, opts));
+  }
+
+  function makeCanvasTex(key, size, drawFn, repeatX = 1, repeatY = 1, isColor = true) {
+    const fullKey = `${key}_${repeatX}_${repeatY}`;
+    if (texCache[fullKey]) return texCache[fullKey];
+    let baseCanvas = texCache['_cv_' + key];
+    if (!baseCanvas) {
+      baseCanvas = document.createElement('canvas');
+      baseCanvas.width = size;
+      baseCanvas.height = size;
+      drawFn(baseCanvas.getContext('2d'), size);
+      texCache['_cv_' + key] = baseCanvas;
+    }
+    const tex = new THREE.CanvasTexture(baseCanvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = 4;
+    if (isColor && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    texCache[fullKey] = tex;
+    return tex;
+  }
+
+  // Deterministic pseudo-random for crisp repeatable procedural textures
+  function seededRng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  // 1. Painterly Overworld Terrain Texture (multiplies cleanly with biome vertex colors!)
+  function getTerrainMaps(rep = 42) {
+    const map = makeCanvasTex('terrain_col', 256, (ctx, S) => {
+      const rng = seededRng(101);
+      ctx.fillStyle = '#e8ece6';
+      ctx.fillRect(0, 0, S, S);
+      // Soft painterly sunlit blotches
+      for (let i = 0; i < 60; i++) {
+        const x = rng() * S, y = rng() * S, r = 14 + rng() * 34;
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(255,255,245,0.16)' : 'rgba(130,150,130,0.13)';
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      // Crisp stylized grass/pebble strokes
+      for (let i = 0; i < 420; i++) {
+        const x = rng() * S, y = rng() * S;
+        ctx.strokeStyle = rng() > 0.45 ? 'rgba(255,255,255,0.28)' : 'rgba(60,90,65,0.22)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (rng() - 0.5) * 6, y - 4 - rng() * 6);
+        ctx.stroke();
+      }
+    }, rep, rep, true);
+
+    const bump = makeCanvasTex('terrain_bump', 256, (ctx, S) => {
+      const rng = seededRng(102);
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 240; i++) {
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(220,220,220,0.22)' : 'rgba(50,50,50,0.22)';
+        ctx.beginPath(); ctx.arc(rng() * S, rng() * S, 3 + rng() * 11, 0, Math.PI * 2); ctx.fill();
+      }
+    }, rep, rep, false);
+    return { map, bump };
+  }
+
+  // 2. Ancient Zelda Dungeon Stone Masonry Wall Texture + Deep Mortar Bump!
+  function getStoneWallMaps(repX = 3, repY = 2) {
+    const map = makeCanvasTex('stone_wall_col', 256, (ctx, S) => {
+      const rng = seededRng(202);
+      ctx.fillStyle = '#7c828c';
+      ctx.fillRect(0, 0, S, S);
+      const rows = 6, cols = 4;
+      const bh = S / rows, bw = S / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (bw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * bw + off, y = r * bh;
+          const v = Math.floor(175 + (rng() - 0.5) * 58);
+          ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+          ctx.fillRect(x + 3, y + 3, bw - 6, bh - 6);
+          // Top bevel highlight
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fillRect(x + 3, y + 3, bw - 6, 4);
+          // Bottom shadow lip
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillRect(x + 3, y + bh - 6, bw - 6, 3);
+          // Subtle crack
+          if (rng() > 0.65) {
+            ctx.strokeStyle = 'rgba(20,24,32,0.35)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(x + 10 + rng() * (bw - 20), y + 4);
+            ctx.lineTo(x + 10 + rng() * (bw - 20), y + bh - 6);
+            ctx.stroke();
+          }
+        }
+      }
+    }, repX, repY, true);
+
+    const bump = makeCanvasTex('stone_wall_bump', 256, (ctx, S) => {
+      ctx.fillStyle = '#202020';
+      ctx.fillRect(0, 0, S, S);
+      const rows = 6, cols = 4;
+      const bh = S / rows, bw = S / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (bw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          ctx.fillStyle = '#dcdcdc';
+          ctx.fillRect(c * bw + off + 4, r * bh + 4, bw - 8, bh - 8);
+        }
+      }
+    }, repX, repY, false);
+    return { map, bump };
+  }
+
+  // 3. Dungeon Flagstone Tile Floor Texture + Bump
+  function getStoneFloorMaps(repX = 4, repY = 4) {
+    const map = makeCanvasTex('stone_floor_col', 256, (ctx, S) => {
+      const rng = seededRng(303);
+      ctx.fillStyle = '#5e6470';
+      ctx.fillRect(0, 0, S, S);
+      const n = 4, sz = S / n;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const v = Math.floor(185 + (rng() - 0.5) * 44);
+          ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+          ctx.fillRect(c * sz + 3, r * sz + 3, sz - 6, sz - 6);
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(c * sz + 5, r * sz + 5, sz - 10, sz - 10);
+        }
+      }
+    }, repX, repY, true);
+
+    const bump = makeCanvasTex('stone_floor_bump', 256, (ctx, S) => {
+      ctx.fillStyle = '#252525';
+      ctx.fillRect(0, 0, S, S);
+      const n = 4, sz = S / n;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          ctx.fillStyle = '#dadada';
+          ctx.fillRect(c * sz + 4, r * sz + 4, sz - 8, sz - 8);
+        }
+      }
+    }, repX, repY, false);
+    return { map, bump };
+  }
+
+  // 4. Wood Planks & Tree Bark Texture + Bump
+  function getWoodMaps(repX = 2, repY = 2) {
+    const map = makeCanvasTex('wood_col', 256, (ctx, S) => {
+      const rng = seededRng(404);
+      ctx.fillStyle = '#d4b48c';
+      ctx.fillRect(0, 0, S, S);
+      const planks = 6, ph = S / planks;
+      for (let p = 0; p < planks; p++) {
+        const shade = Math.floor(205 + (rng() - 0.5) * 36);
+        ctx.fillStyle = `rgb(${shade},${Math.floor(shade * 0.88)},${Math.floor(shade * 0.72)})`;
+        ctx.fillRect(0, p * ph + 2, S, ph - 3);
+        ctx.fillStyle = 'rgba(40,20,5,0.35)';
+        ctx.fillRect(0, p * ph, S, 2.5);
+        for (let g = 0; g < 16; g++) {
+          ctx.strokeStyle = 'rgba(70,35,10,0.18)';
+          ctx.lineWidth = 1.2;
+          const gy = p * ph + 4 + rng() * (ph - 8);
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.bezierCurveTo(S * 0.33, gy + (rng() - 0.5) * 6, S * 0.66, gy + (rng() - 0.5) * 6, S, gy); ctx.stroke();
+        }
+      }
+    }, repX, repY, true);
+    const bump = makeCanvasTex('wood_bump', 256, (ctx, S) => {
+      ctx.fillStyle = '#c8c8c8';
+      ctx.fillRect(0, 0, S, S);
+      const ph = S / 6;
+      for (let p = 0; p < 6; p++) {
+        ctx.fillStyle = '#2a2a2a';
+        ctx.fillRect(0, p * ph, S, 3);
+      }
+    }, repX, repY, false);
+    return { map, bump };
+  }
+
+  // 5. Wind Waker Stylized Water Foam & Caustic Ripples (animated!)
+  function getWaterMap(repX = 24, repY = 30) {
+    const tex = makeCanvasTex('water_ripples', 256, (ctx, S) => {
+      const rng = seededRng(505);
+      ctx.fillStyle = '#2596e8';
+      ctx.fillRect(0, 0, S, S);
+      // Stylized caustic rings & wave crests (Wind Waker feel!)
+      for (let i = 0; i < 42; i++) {
+        const x = rng() * S, y = rng() * S, r = 10 + rng() * 24;
+        ctx.strokeStyle = 'rgba(185,242,255,0.42)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(x, y, r * 1.35, r * 0.65, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let i = 0; i < 32; i++) {
+        const x = rng() * S, y = rng() * S;
+        ctx.strokeStyle = 'rgba(255,255,255,0.52)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(x, y, 5 + rng() * 9, 0.2, 1.4); ctx.stroke();
+      }
+    }, repX, repY, true);
+    if (!animatedTextures.some(a => a.tex === tex)) {
+      animatedTextures.push({ tex, vx: 0.035, vy: 0.055 });
+    }
+    return tex;
+  }
+
+  // 6. Glowing Molten Lava Texture (animated!)
+  function getLavaMap(repX = 3, repY = 3) {
+    const tex = makeCanvasTex('lava_magma', 256, (ctx, S) => {
+      const rng = seededRng(606);
+      ctx.fillStyle = '#ff4408';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 45; i++) {
+        ctx.fillStyle = rng() > 0.45 ? 'rgba(255,215,50,0.55)' : 'rgba(95,18,5,0.52)';
+        ctx.beginPath(); ctx.ellipse(rng() * S, rng() * S, 10 + rng() * 26, 7 + rng() * 18, rng() * 3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,250,150,0.72)';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 18; i++) {
+        ctx.beginPath(); ctx.moveTo(rng() * S, rng() * S); ctx.lineTo(rng() * S, rng() * S); ctx.stroke();
+      }
+    }, repX, repY, true);
+    if (!animatedTextures.some(a => a.tex === tex)) {
+      animatedTextures.push({ tex, vx: 0.04, vy: -0.025 });
+    }
+    return tex;
+  }
+
+  // 7. Bubbling Toxic Poison Ooze Texture (animated!)
+  function getPoisonMap(repX = 3, repY = 3) {
+    const tex = makeCanvasTex('poison_ooze', 256, (ctx, S) => {
+      const rng = seededRng(707);
+      ctx.fillStyle = '#33b814';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 48; i++) {
+        const x = rng() * S, y = rng() * S, r = 6 + rng() * 18;
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(170,255,70,0.48)' : 'rgba(18,75,8,0.45)';
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(220,255,130,0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(x, y, r * 0.7, 0, Math.PI * 1.4); ctx.stroke();
+      }
+    }, repX, repY, true);
+    if (!animatedTextures.some(a => a.tex === tex)) {
+      animatedTextures.push({ tex, vx: -0.025, vy: 0.03 });
+    }
+    return tex;
+  }
+
+  // 8. Faceted Glacial Ice Texture + Frost Bump
+  function getIceMaps(repX = 3, repY = 3) {
+    const map = makeCanvasTex('ice_crystal', 256, (ctx, S) => {
+      const rng = seededRng(808);
+      ctx.fillStyle = '#c4f4ff';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 36; i++) {
+        ctx.strokeStyle = rng() > 0.4 ? 'rgba(255,255,255,0.75)' : 'rgba(55,150,210,0.42)';
+        ctx.lineWidth = 1.5 + rng() * 2;
+        const x = rng() * S, y = rng() * S;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rng() - 0.5) * 90, y + (rng() - 0.5) * 90); ctx.stroke();
+      }
+    }, repX, repY, true);
+    return { map, bump: map };
+  }
+
+  // 9. Candy Kingdom Frosted Swirl & Sprinkles Texture
+  function getCandyMap(repX = 3, repY = 3) {
+    return makeCanvasTex('candy_frost', 256, (ctx, S) => {
+      const rng = seededRng(909);
+      ctx.fillStyle = '#ffd1f0';
+      ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 12;
+      for (let i = -S; i < S * 2; i += 36) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + S, S); ctx.stroke();
+      }
+      const cols = ['#ff4d88', '#ffd447', '#48e5ff', '#5cf28c', '#b04cff'];
+      for (let i = 0; i < 65; i++) {
+        ctx.save();
+        ctx.translate(rng() * S, rng() * S);
+        ctx.rotate(rng() * Math.PI);
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.fillRect(-6, -2, 12, 4);
+        ctx.restore();
+      }
+    }, repX, repY, true);
+  }
+
+  // 10. Crisp Cartoon Ink Outlines (Inverted Hull BackSide Shell — Adventure Time / Wind Waker style!)
+  function addCartoonOutlines(group, opts = {}) {
+    if (!group) return;
+    const scale = opts.scale || 1.055;
+    const color = opts.color !== undefined ? opts.color : 0x10131e;
+    const mat = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+    const toOutline = [];
+    group.traverse((obj) => {
+      if (!obj.isMesh || obj.userData._isOutline || obj.userData._noOutline) return;
+      if (!obj.geometry || !obj.material) return;
+      if (obj.material.transparent || obj.material.wireframe) return;
+      const gType = obj.geometry.type || '';
+      if (gType === 'PlaneGeometry' || gType === 'RingGeometry' || gType === 'CircleGeometry') return;
+      // Skip tiny eye dots & HP bars
+      if (obj === group.userData.hpBg || obj === group.userData.hpFill || obj === group.userData.shieldBubble) return;
+      if (obj.geometry.boundingSphere === null) obj.geometry.computeBoundingSphere();
+      if (obj.geometry.boundingSphere && obj.geometry.boundingSphere.radius < 0.16) return;
+      toOutline.push(obj);
+    });
+    toOutline.forEach((m) => {
+      const outline = new THREE.Mesh(m.geometry, mat);
+      outline.scale.setScalar(scale);
+      outline.userData._isOutline = true;
+      outline.castShadow = false;
+      outline.receiveShadow = false;
+      m.add(outline);
+    });
+  }
+
+  // 11. Soft Radial Glow Halo Sprite (for Torches, Portals, Sun & Magic!)
+  function makeGlowSprite(colorHex, size = 3.2, opacity = 0.65) {
+    const key = String(colorHex);
+    if (!glowTexCache[key]) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const col = new THREE.Color(colorHex);
+      const r = Math.round(col.r * 255), g = Math.round(col.g * 255), b = Math.round(col.b * 255);
+      const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      grad.addColorStop(0, `rgba(255,255,255,0.95)`);
+      grad.addColorStop(0.28, `rgba(${r},${g},${b},0.75)`);
+      grad.addColorStop(0.65, `rgba(${r},${g},${b},0.22)`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c);
+      glowTexCache[key] = t;
+    }
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexCache[key],
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    sp.scale.set(size, size, 1);
+    return sp;
+  }
+
+  // 12. Painted Gradient Sky Dome Shader (syncs live with Day -> Sunset -> Night!)
+  function buildSkyDome() {
+    const uniforms = {
+      topColor:    { value: new THREE.Color(0x2884e8) },
+      midColor:    { value: new THREE.Color(0x6ecbff) },
+      bottomColor: { value: new THREE.Color(0xdcf4ff) }
+    };
+    const mat = new THREE.ShaderMaterial({
+      uniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: [
+        'varying vec3 vWorldPos;',
+        'void main() {',
+        '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+        '  vWorldPos = position;',
+        '  gl_Position = projectionMatrix * viewMatrix * wp;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 topColor;',
+        'uniform vec3 midColor;',
+        'uniform vec3 bottomColor;',
+        'varying vec3 vWorldPos;',
+        'void main() {',
+        '  float h = normalize(vWorldPos).y;',
+        '  vec3 col = h > 0.15 ? mix(midColor, topColor, smoothstep(0.15, 0.85, h)) : mix(bottomColor, midColor, smoothstep(-0.08, 0.18, h));',
+        '  gl_FragColor = vec4(col, 1.0);',
+        '}'
+      ].join('\n')
+    });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(460, 24, 16), mat);
+    return { mesh, uniforms };
+  }
+
+  // 13. Living World Foliage (2,100+ Instanced Grass Tufts, Wildflowers, Rocks & Glowing Mushrooms in 4 GPU Draw Calls!)
+  function buildLivingFoliage(parentGroup, getHeight, SHORE_Z) {
+    const rng = seededRng(1337);
+    const dummy = new THREE.Object3D();
+
+    // (a) 1,350 Stylized Grass Tufts across Grasslands, Orchards & Foothills
+    const grassGeo = new THREE.ConeGeometry(0.32, 1.15, 4);
+    grassGeo.translate(0, 0.52, 0);
+    const grassMat = toon(0xffffff);
+    const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, 1350);
+    let gCount = 0;
+    const gCol = new THREE.Color();
+    for (let i = 0; i < 2400 && gCount < 1350; i++) {
+      const x = (rng() - 0.5) * 440;
+      const z = -185 + rng() * (SHORE_Z + 165);
+      // Skip Candy/Ice/Fire cores & immediate Tree Fort doorway
+      if (Math.hypot(x, z - 6) < 13) continue;
+      if (z < -105 && x > -92 && x < 112) continue; // Ice
+      if (x > 92 && z < 48) continue; // Fire
+      if (z > SHORE_Z - 14) continue; // Beach
+      const y = getHeight(x, z);
+      dummy.position.set(x, y - 0.05, z);
+      dummy.rotation.set((rng() - 0.5) * 0.25, rng() * Math.PI * 2, (rng() - 0.5) * 0.25);
+      const s = 0.7 + rng() * 0.9;
+      dummy.scale.set(s, s * (0.85 + rng() * 0.55), s);
+      dummy.updateMatrix();
+      grassInst.setMatrixAt(gCount, dummy.matrix);
+      if (x < -14 && z < -14 && x > -96 && z > -106) gCol.setHex(rng() > 0.5 ? 0xff8ce8 : 0x7ef2ff); // Candy grass
+      else if (x < -92 && z <= -12) gCol.setHex(0xa876e8); // Lumpy grass
+      else if (x < -92 && z > -12) gCol.setHex(0xc9c442); // Lemongrab grass
+      else gCol.setHex(rng() > 0.5 ? 0x3ec449 : 0x6ce352);
+      grassInst.setColorAt(gCount, gCol);
+      gCount++;
+    }
+    grassInst.count = gCount;
+    grassInst.instanceMatrix.needsUpdate = true;
+    if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
+    parentGroup.add(grassInst);
+
+    // (b) 360 Colorful Wildflowers & Candy Blooms
+    const flGeo = new THREE.OctahedronGeometry(0.32);
+    const flMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const flInst = new THREE.InstancedMesh(flGeo, flMat, 360);
+    const flCols = [0xff5c8a, 0xffe047, 0x5ae6ff, 0xffffff, 0xff9e3b, 0xd48aff];
+    let fCount = 0;
+    for (let i = 0; i < 800 && fCount < 360; i++) {
+      const x = (rng() - 0.5) * 390;
+      const z = -100 + rng() * (SHORE_Z + 75);
+      if (x > 92 && z < 48) continue;
+      const y = getHeight(x, z);
+      dummy.position.set(x, y + 0.55, z);
+      dummy.rotation.set(0, rng() * Math.PI * 2, 0);
+      dummy.scale.setScalar(0.65 + rng() * 0.75);
+      dummy.updateMatrix();
+      flInst.setMatrixAt(fCount, dummy.matrix);
+      flInst.setColorAt(fCount, new THREE.Color(flCols[fCount % flCols.length]));
+      fCount++;
+    }
+    flInst.count = fCount;
+    flInst.instanceMatrix.needsUpdate = true;
+    if (flInst.instanceColor) flInst.instanceColor.needsUpdate = true;
+    parentGroup.add(flInst);
+
+    // (c) 260 Sculpted Biome Boulders, Ice Crystals & Volcanic Rocks
+    const rkGeo = new THREE.DodecahedronGeometry(0.95, 0);
+    const rkMat = toon(0xffffff);
+    const rkInst = new THREE.InstancedMesh(rkGeo, rkMat, 260);
+    let rCount = 0;
+    for (let i = 0; i < 500 && rCount < 260; i++) {
+      const x = (rng() - 0.5) * 450;
+      const z = -205 + rng() * (SHORE_Z + 190);
+      if (Math.hypot(x, z) < 22) continue;
+      const y = getHeight(x, z);
+      dummy.position.set(x, y + 0.35, z);
+      dummy.rotation.set(rng() * 3, rng() * 3, rng() * 3);
+      dummy.scale.set(0.7 + rng() * 1.3, 0.5 + rng() * 0.9, 0.7 + rng() * 1.3);
+      dummy.updateMatrix();
+      rkInst.setMatrixAt(rCount, dummy.matrix);
+      if (z < -105 && x > -92 && x < 112) gCol.setHex(0x88e6ff);
+      else if (x > 92 && z < 48) gCol.setHex(0x47211a);
+      else gCol.setHex(0x7c8794);
+      rkInst.setColorAt(rCount, gCol);
+      rCount++;
+    }
+    rkInst.count = rCount;
+    rkInst.instanceMatrix.needsUpdate = true;
+    if (rkInst.instanceColor) rkInst.instanceColor.needsUpdate = true;
+    parentGroup.add(rkInst);
+
+    // (d) 160 Glowing Mushrooms in Lumpy Forest, Nightosphere & Mushroom Crater!
+    const shGeo = new THREE.ConeGeometry(0.65, 0.65, 8);
+    shGeo.translate(0, 0.75, 0);
+    const shMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const shInst = new THREE.InstancedMesh(shGeo, shMat, 160);
+    let sCount = 0;
+    for (let i = 0; i < 360 && sCount < 160; i++) {
+      const isEast = i % 2 === 0;
+      const x = isEast ? (85 + rng() * 135) : (-225 + rng() * 130);
+      const z = isEast ? (50 + rng() * 135) : (-165 + rng() * 150);
+      const y = getHeight(x, z);
+      dummy.position.set(x, y + 0.05, z);
+      dummy.rotation.set(0, rng() * Math.PI * 2, 0);
+      dummy.scale.setScalar(0.65 + rng() * 1.0);
+      dummy.updateMatrix();
+      shInst.setMatrixAt(sCount, dummy.matrix);
+      shInst.setColorAt(sCount, new THREE.Color(isEast ? 0x9aff3b : 0xd48aff));
+      sCount++;
+    }
+    shInst.count = sCount;
+    shInst.instanceMatrix.needsUpdate = true;
+    if (shInst.instanceColor) shInst.instanceColor.needsUpdate = true;
+    parentGroup.add(shInst);
+
+    return { grassInst, flInst, rkInst, shInst };
+  }
+
+  // Animate scrolling water, river, lava, and poison textures every frame!
+  function update(dt) {
+    for (const a of animatedTextures) {
+      a.tex.offset.x = (a.tex.offset.x + a.vx * dt) % 1;
+      a.tex.offset.y = (a.tex.offset.y + a.vy * dt) % 1;
+    }
+  }
+
+  return {
+    getToonGradient,
+    toon,
+    getTerrainMaps,
+    getStoneWallMaps,
+    getStoneFloorMaps,
+    getWoodMaps,
+    getWaterMap,
+    getLavaMap,
+    getPoisonMap,
+    getIceMaps,
+    getCandyMap,
+    addCartoonOutlines,
+    makeGlowSprite,
+    buildSkyDome,
+    buildLivingFoliage,
+    update
+  };
+})();
+
+
 // ===== src/characters.js =====
 // 6 Playable Heroes Inspired by the Land of Ooo + Procedural 3D Models & Power Kits
 window.OOO = window.OOO || {};
@@ -2111,6 +2678,7 @@ window.OOO.Characters = (function () {
     ctx.fillRect(0, 0, 256, 256);
     drawFn(ctx);
     const tex = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
     tex.needsUpdate = true;
     return tex;
   }
@@ -2301,7 +2869,7 @@ window.OOO.Characters = (function () {
   function buildHeroMesh(heroId) {
     const root = new THREE.Group();
     const parts = {};
-    const toon = (color, opts = {}) => new THREE.MeshToonMaterial({ color, ...opts });
+    const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
 
     if (heroId === 'finn') {
       // Legs & black shoes
@@ -2848,12 +3416,18 @@ window.OOO.Characters = (function () {
     shieldGroup.add(shieldDisc, shieldRim);
     shieldGroup.position.set(0, 1.35, 1.05);
     shieldGroup.visible = false;
+    shieldDisc.userData._noOutline = true;
+    shieldRim.userData._noOutline = true;
     root.add(shieldGroup);
     parts.shieldGroup = shieldGroup;
     parts.shieldMat = shieldMat;
 
+    if (parts.flameTongues) parts.flameTongues.forEach(t => { t.userData._noOutline = true; });
+    if (parts.morphBall) parts.morphBall.userData._noOutline = true;
+    if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(root, { scale: 1.052, color: 0x11131d });
+
     root.traverse(obj => {
-      if (obj.isMesh && obj !== shieldDisc && obj !== shieldRim) { obj.castShadow = true; obj.receiveShadow = true; }
+      if (obj.isMesh && !obj.userData._isOutline && obj !== shieldDisc && obj !== shieldRim) { obj.castShadow = true; obj.receiveShadow = true; }
     });
     root.userData.parts = parts;
     root.userData.heroId = heroId;
@@ -2869,7 +3443,7 @@ window.OOO.Characters = (function () {
 window.OOO = window.OOO || {};
 
 window.OOO.NPCs = (function () {
-  const toon = (color, opts = {}) => new THREE.MeshToonMaterial({ color, ...opts });
+  const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
 
   // Build stylized 3D models for iconic Ooo NPCs!
   function buildNpcMesh(type) {
@@ -3059,10 +3633,12 @@ window.OOO.NPCs = (function () {
     );
     halo.rotation.x = Math.PI / 2;
     halo.position.y = 3.25;
+    halo.userData._noOutline = true;
     g.add(halo);
     g.userData.halo = halo;
 
-    g.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
+    if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.052, color: 0x11131d });
+    g.traverse(obj => { if (obj.isMesh && !obj.userData._isOutline) obj.castShadow = true; });
     return g;
   }
 
@@ -3326,7 +3902,7 @@ window.OOO.NPCs = (function () {
 window.OOO = window.OOO || {};
 
 window.OOO.Enemies = (function () {
-  const toon = (color, opts = {}) => new THREE.MeshToonMaterial({ color, ...opts });
+  const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
 
   // Build expressive 3D enemy models including The Lich (matching uploaded reference art!)
   function buildEnemyMesh(type) {
@@ -3811,7 +4387,11 @@ window.OOO.Enemies = (function () {
     g.userData.hpBg = hpBg;
     g.userData.hpFill = hpFill;
     g.userData.shieldBubble = shieldBubble;
-    g.traverse(obj => { if (obj.isMesh && obj !== hpBg && obj !== hpFill && obj !== shieldBubble) obj.castShadow = true; });
+    hpBg.userData._noOutline = true;
+    hpFill.userData._noOutline = true;
+    shieldBubble.userData._noOutline = true;
+    if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.05, color: 0x0d0f18 });
+    g.traverse(obj => { if (obj.isMesh && !obj.userData._isOutline && obj !== hpBg && obj !== hpFill && obj !== shieldBubble) obj.castShadow = true; });
     return g;
   }
 
@@ -4607,9 +5187,11 @@ window.OOO.Dungeons = (function () {
   /* ==================== SM64 & OCARINA OF TIME 3D TRAPS & HAZARDS ==================== */
 
   function buildThwomp(x, z, opts = {}) {
+    const G = window.OOO.Graphics;
     const g = new THREE.Group();
     const hMax = opts.hoverY || 7.6;
-    const stoneMat = new THREE.MeshToonMaterial({ color: opts.color || 0x4b5568 });
+    const stoneMaps = G ? G.getStoneWallMaps(1, 1) : null;
+    const stoneMat = G ? G.toon(opts.color || 0x5c687d, stoneMaps ? { map: stoneMaps.map, bumpMap: stoneMaps.bump, bumpScale: 0.14 } : {}) : new THREE.MeshToonMaterial({ color: opts.color || 0x4b5568 });
     const darkMat = new THREE.MeshToonMaterial({ color: 0x1e2433 });
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2b47 });
     const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.6, 2.6), stoneMat);
@@ -4640,6 +5222,8 @@ window.OOO.Dungeons = (function () {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.08;
     g.add(body, shadow);
+    shadow.userData._noOutline = true;
+    if (G) G.addCartoonOutlines(g, { scale: 1.045, color: 0x0b0d14 });
     g.position.set(x, opts.baseY || 0, z);
     return {
       kind: 'thwomp',
@@ -4744,18 +5328,28 @@ window.OOO.Dungeons = (function () {
   }
 
   function buildHazardPool(x, z, w, d, kind, baseY = 0) {
+    const G = window.OOO.Graphics;
     const colors = {
-      lava:   { col: 0xff4d14, em: 0xff2200, op: 0.92 },
-      poison: { col: 0x52e024, em: 0x268a0c, op: 0.88 },
-      ice:    { col: 0x9cf2ff, em: 0x1e6c8c, op: 0.82 },
-      spikes: { col: 0x3b4252, em: 0x151822, op: 0.95 },
+      lava:   { col: 0xff5a1f, em: 0xff2200, op: 0.94 },
+      poison: { col: 0x62e830, em: 0x22800a, op: 0.90 },
+      ice:    { col: 0xbcf6ff, em: 0x1e6c8c, op: 0.86 },
+      spikes: { col: 0x465064, em: 0x151822, op: 0.96 },
       wind:   { col: 0x7ef2ff, em: 0x38bdf8, op: 0.22 }
     };
     const c = colors[kind] || colors.lava;
     const g = new THREE.Group();
+    const repX = Math.max(1, Math.round(w / 6));
+    const repZ = Math.max(1, Math.round(d / 6));
+    const matOpts = { color: c.col, emissive: c.em, emissiveIntensity: kind === 'lava' ? 0.65 : 0.4, transparent: true, opacity: c.op };
+    if (G) {
+      if (kind === 'lava') matOpts.map = G.getLavaMap(repX, repZ);
+      else if (kind === 'poison') matOpts.map = G.getPoisonMap(repX, repZ);
+      else if (kind === 'ice') { const im = G.getIceMaps(repX, repZ); matOpts.map = im.map; matOpts.bumpMap = im.bump; matOpts.bumpScale = 0.08; }
+      else if (kind === 'spikes') { const sm = G.getStoneFloorMaps(repX, repZ); matOpts.map = sm.map; matOpts.bumpMap = sm.bump; matOpts.bumpScale = 0.1; }
+    }
     const slab = new THREE.Mesh(
       new THREE.BoxGeometry(w, 0.16, d),
-      new THREE.MeshToonMaterial({ color: c.col, emissive: c.em, emissiveIntensity: 0.45, transparent: true, opacity: c.op })
+      G ? G.toon(c.col, matOpts) : new THREE.MeshToonMaterial(matOpts)
     );
     slab.position.y = 0.08;
     g.add(slab);
@@ -4797,10 +5391,13 @@ window.OOO.Dungeons = (function () {
     const layout = generateLayout(dungeonDef.layout);
     const rooms = layout.rooms;
 
+    const G = window.OOO.Graphics;
     const wallMeshes = []; // ALL opaque walls, ceilings & closed gates for Camera Raycast Prevention!
-    const floorMat = new THREE.MeshToonMaterial({ color: t.floor, side: THREE.DoubleSide });
-    const wallMat = new THREE.MeshToonMaterial({ color: t.wall, side: THREE.DoubleSide });
-    const ceilMat = new THREE.MeshToonMaterial({ color: t.ceil, side: THREE.DoubleSide });
+    const flMaps = G ? G.getStoneFloorMaps(4, 4) : null;
+    const wlMaps = G ? G.getStoneWallMaps(3, 2) : null;
+    const floorMat = G ? G.toon(t.floor, { side: THREE.DoubleSide, map: flMaps.map, bumpMap: flMaps.bump, bumpScale: 0.12 }) : new THREE.MeshToonMaterial({ color: t.floor, side: THREE.DoubleSide });
+    const wallMat = G ? G.toon(t.wall, { side: THREE.DoubleSide, map: wlMaps.map, bumpMap: wlMaps.bump, bumpScale: 0.18 }) : new THREE.MeshToonMaterial({ color: t.wall, side: THREE.DoubleSide });
+    const ceilMat = G ? G.toon(t.ceil, { side: THREE.DoubleSide, map: flMaps.map }) : new THREE.MeshToonMaterial({ color: t.ceil, side: THREE.DoubleSide });
     const trimMat = new THREE.MeshBasicMaterial({ color: t.accent });
     const WALL_T = 2.4;
 
@@ -4903,6 +5500,11 @@ window.OOO.Dungeons = (function () {
           const sconce = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), trimMat);
           sconce.position.set(tx, r.yFloor + 4.8, tz);
           group.add(sconce);
+          if (G) {
+            const halo = G.makeGlowSprite(t.accent, 3.6, 0.58);
+            halo.position.set(tx, r.yFloor + 4.8, tz);
+            group.add(halo);
+          }
         }
       });
 
@@ -5295,7 +5897,7 @@ window.OOO.World = (function () {
   const SHORE_Z = 230;
   const ISLAND_Z = 1245;  // Founders' Mainland far across the distant Ocean!
 
-  const toon = (color, opts = {}) => new THREE.MeshToonMaterial({ color, ...opts });
+  const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
 
   // Deterministic terrain height across Expanded Ooo + Distant Islands Archipelago!
   function getHeight(x, z) {
@@ -5454,16 +6056,21 @@ window.OOO.World = (function () {
     }
     planeGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     planeGeo.computeVertexNormals();
-    const terrain = new THREE.Mesh(planeGeo, new THREE.MeshToonMaterial({ vertexColors: true }));
+    const G = window.OOO.Graphics;
+    const tMaps = G ? G.getTerrainMaps(46) : null;
+    const terrain = new THREE.Mesh(
+      planeGeo,
+      G ? G.toon(0xffffff, { vertexColors: true, map: tMaps.map, bumpMap: tMaps.bump, bumpScale: 0.22 }) : new THREE.MeshToonMaterial({ vertexColors: true })
+    );
     terrain.receiveShadow = true;
     group.add(terrain);
 
-    // 2. Massive Distant Southern Ocean stretching 1,250 units south!
+    // 2. Massive Distant Southern Ocean stretching 1,250 units south with Wind Waker animated wave foam!
     const oceanGeo = new THREE.PlaneGeometry(1000, 1280, 36, 36);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMesh = new THREE.Mesh(
       oceanGeo,
-      new THREE.MeshToonMaterial({ color: 0x1982cf, transparent: true, opacity: 0.90 })
+      G ? G.toon(0x3ba8f5, { map: G.getWaterMap(28, 36), transparent: true, opacity: 0.92 }) : new THREE.MeshToonMaterial({ color: 0x1982cf, transparent: true, opacity: 0.90 })
     );
     oceanMesh.position.set(0, -0.75, SHORE_Z + 560);
     group.add(oceanMesh);
@@ -5492,16 +6099,24 @@ window.OOO.World = (function () {
       addMountain(266 + (Math.abs(mz * 5) % 14), mz, 22 + (Math.abs(mz) % 9), 48 + (Math.abs(mz * 9) % 26), colE);
     }
 
-    // 4. ICONIC OOO LANDMARKS
+    // 4. ICONIC OOO LANDMARKS (Upgraded with Procedural Wood, Candy Frosting, Glacial Ice & Stone Textures!)
+    const woodMaps = G ? G.getWoodMaps(2, 2) : null;
+    const woodMat = woodMaps ? toon(0x9e6331, { map: woodMaps.map, bumpMap: woodMaps.bump, bumpScale: 0.16 }) : toon(0x9e6331);
+    const barkMat = woodMaps ? toon(0x7d4c24, { map: woodMaps.map, bumpMap: woodMaps.bump, bumpScale: 0.22 }) : toon(0x7d4c24);
+    const candyTex = G ? G.getCandyMap(3, 3) : null;
+    const iceMaps = G ? G.getIceMaps(2, 3) : null;
+    const lavaTex = G ? G.getLavaMap(2, 2) : null;
+    const stoneMaps = G ? G.getStoneWallMaps(2, 2) : null;
+
     // Tree Fort (0, -4)
     const treeFort = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 5.2, 16, 12), toon(0x7d4c24));
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 5.2, 16, 18), barkMat);
     trunk.position.y = 8;
-    const houseMid = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.5, 8.5), toon(0x9e6331));
+    const houseMid = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.5, 8.5), woodMat);
     houseMid.position.y = 14;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 5.5, 6), toon(0x4cb848));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 5.5, 8), toon(0x4cb848));
     roof.position.y = 19.2;
-    const canopy1 = new THREE.Mesh(new THREE.SphereGeometry(8.5, 14, 12), toon(0x3ba83c));
+    const canopy1 = new THREE.Mesh(new THREE.SphereGeometry(8.5, 20, 16), toon(0x3ba83c));
     canopy1.position.set(0, 22, 0);
     const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 0.5), toon(0x4a2910));
     door.position.set(0, 1.6, 4.9);
@@ -5512,11 +6127,11 @@ window.OOO.World = (function () {
 
     // Candy Kingdom Castle (-46, -46)
     const candyCastle = new THREE.Group();
-    const spire = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 5.2, 22, 14), toon(0xff7ad9));
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 5.2, 22, 20), toon(0xffa6e6, candyTex ? { map: candyTex } : {}));
     spire.position.y = 11;
-    const candyTop = new THREE.Mesh(new THREE.ConeGeometry(4.2, 7.5, 12), toon(0xffd447));
+    const candyTop = new THREE.Mesh(new THREE.ConeGeometry(4.2, 7.5, 16), toon(0xffd447));
     candyTop.position.y = 25.5;
-    const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 11.2, 5.5, 16), toon(0xffb5e8));
+    const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 11.2, 5.5, 24), toon(0xffc9ee, candyTex ? { map: candyTex } : {}));
     wallRing.position.y = 2.75;
     candyCastle.add(spire, candyTop, wallRing);
     candyCastle.position.set(-46, getHeight(-46, -46), -46);
@@ -5525,8 +6140,9 @@ window.OOO.World = (function () {
 
     // Ice Kingdom Citadel (10, -112)
     const iceCastle = new THREE.Group();
+    const iceCastleMat = toon(0xa8f0ff, iceMaps ? { map: iceMaps.map, bumpMap: iceMaps.bump, bumpScale: 0.14, emissive: 0x0b3650 } : { emissive: 0x0b3650 });
     [[-4, 16], [0, 25], [4.5, 18]].forEach(([ox, h]) => {
-      const peak = new THREE.Mesh(new THREE.ConeGeometry(4.4, h, 6), toon(0x88e6ff, { emissive: 0x0b3650 }));
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(4.4, h, 8), iceCastleMat);
       peak.position.set(ox, h / 2, 0);
       iceCastle.add(peak);
     });
@@ -5536,20 +6152,25 @@ window.OOO.World = (function () {
 
     // Fire Kingdom Volcano (108, -26)
     const firePalace = new THREE.Group();
-    const vol = new THREE.Mesh(new THREE.ConeGeometry(11.5, 21, 8), toon(0x451a14));
+    const vol = new THREE.Mesh(new THREE.ConeGeometry(11.5, 21, 12), toon(0x4f2018, stoneMaps ? { map: stoneMaps.map, bumpMap: stoneMaps.bump, bumpScale: 0.2 } : {}));
     vol.position.y = 10.5;
-    const lavaGlow = new THREE.Mesh(new THREE.SphereGeometry(4.0, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff621f }));
+    const lavaGlow = new THREE.Mesh(new THREE.SphereGeometry(4.0, 16, 14), new THREE.MeshBasicMaterial({ color: 0xff7b24, map: lavaTex || null }));
     lavaGlow.position.y = 20.8;
     firePalace.add(vol, lavaGlow);
+    if (G) {
+      const volGlow = G.makeGlowSprite(0xff621f, 22, 0.55);
+      volGlow.position.y = 22.5;
+      firePalace.add(volGlow);
+    }
     firePalace.position.set(108, getHeight(108, -26), -26);
     group.add(firePalace);
     obstacles.push({ x: 108, z: -26, r: 10.2 });
 
     // Castle Lemongrab (-106, 14)
     const lemonCastle = new THREE.Group();
-    const lBox = new THREE.Mesh(new THREE.BoxGeometry(10, 12, 10), toon(0xd4cc3b));
+    const lBox = new THREE.Mesh(new THREE.BoxGeometry(10, 12, 10), toon(0xd4cc3b, stoneMaps ? { map: stoneMaps.map, bumpMap: stoneMaps.bump, bumpScale: 0.14 } : {}));
     lBox.position.y = 6;
-    const lSpire = new THREE.Mesh(new THREE.ConeGeometry(4, 8, 4), toon(0x9e9722));
+    const lSpire = new THREE.Mesh(new THREE.ConeGeometry(4, 8, 6), toon(0x9e9722));
     lSpire.position.y = 16;
     lemonCastle.add(lBox, lSpire);
     lemonCastle.position.set(-106, getHeight(-106, 14), 14);
@@ -5776,7 +6397,7 @@ window.OOO.World = (function () {
     const D = window.OOO.Dungeons;
 
     // (a) Winding Great Ooo River + Northern Glacier Waterfall + 3 Arched Bridges!
-    const riverMat = new THREE.MeshToonMaterial({ color: 0x2299e6, transparent: true, opacity: 0.86 });
+    const riverMat = G ? G.toon(0x3ba8f5, { map: G.getWaterMap(2, 10), transparent: true, opacity: 0.90 }) : new THREE.MeshToonMaterial({ color: 0x2299e6, transparent: true, opacity: 0.86 });
     const riverPoints = [
       [44, -180], [48, -140], [52, -96], [42, -52], [38, -6], [44, 42], [36, 94], [24, 152], [18, 212]
     ];
@@ -5865,10 +6486,14 @@ window.OOO.World = (function () {
     addPlatform({ x: -156, y: 5.2, z: -16, w: 6.5, d: 14, color: 0xd48aff });
     addPlatform({ x: -156, y: 5.2, z: -30, w: 6.5, d: 8, color: 0xb878ff });
 
-    // (f) Ocarina of Time Dynamic Sun, Moon & Night Stars Sky Rig!
+    // (f) Ocarina of Time Painted Gradient Sky Dome + Sun, Moon & Night Stars Sky Rig!
+    const skyDome = G ? G.buildSkyDome() : null;
+    if (skyDome) group.add(skyDome.mesh);
     const skyRig = new THREE.Group();
-    const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(14, 14, 12), new THREE.MeshBasicMaterial({ color: 0xfff08a }));
-    const moonOrb = new THREE.Mesh(new THREE.SphereGeometry(11, 14, 12), new THREE.MeshBasicMaterial({ color: 0xd8ecff }));
+    const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(14, 16, 14), new THREE.MeshBasicMaterial({ color: 0xfff49c }));
+    if (G) sunOrb.add(G.makeGlowSprite(0xffe066, 72, 0.72));
+    const moonOrb = new THREE.Mesh(new THREE.SphereGeometry(11, 16, 14), new THREE.MeshBasicMaterial({ color: 0xd8ecff }));
+    if (G) moonOrb.add(G.makeGlowSprite(0x9bd6ff, 48, 0.55));
     const starGroup = new THREE.Group();
     const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
     const starGeo = new THREE.OctahedronGeometry(0.9);
@@ -5881,6 +6506,9 @@ window.OOO.World = (function () {
     }
     skyRig.add(sunOrb, moonOrb, starGroup);
     group.add(skyRig);
+
+    // (g) 2,100+ Instanced Living World Grass Tufts, Wildflowers, Rocks & Glowing Mushrooms!
+    const foliage = G ? G.buildLivingFoliage(group, getHeight, SHORE_Z) : null;
 
     // Stylized floating clouds inside overworld.group
     const cloudMat = toon(0xffffff);
@@ -5903,7 +6531,8 @@ window.OOO.World = (function () {
       sideStars,
       traps,
       hazards,
-      skyRig: { group: skyRig, sunOrb, moonOrb, starMat },
+      skyRig: { group: skyRig, sunOrb, moonOrb, starMat, skyDome },
+      foliage,
       dungeonPortals,
       chests,
       boat,
@@ -8586,30 +9215,41 @@ window.OOO = window.OOO || {};
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+    if (THREE.ACESFilmicToneMapping) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.04;
+    }
     container.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x6ecbff);
-    scene.fog = new THREE.Fog(0x6ecbff, 110, 320);
+    scene.fog = new THREE.Fog(0x6ecbff, 125, 360);
 
-    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.15, 650);
+    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.15, 780);
 
-    hemiLight = new THREE.HemisphereLight(0xfff9e6, 0x3b6e4c, 0.85);
+    hemiLight = new THREE.HemisphereLight(0xfff9e6, 0x3b6e4c, 0.92);
     scene.add(hemiLight);
 
-    dirLight = new THREE.DirectionalLight(0xfff4d6, 0.95);
+    dirLight = new THREE.DirectionalLight(0xfff4d6, 1.05);
     dirLight.position.set(60, 110, 50);
     dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.bias = -0.0005;
     dirLight.shadow.camera.near = 10;
-    dirLight.shadow.camera.far = 300;
-    const d = 110;
+    dirLight.shadow.camera.far = 320;
+    const d = 120;
     dirLight.shadow.camera.left = -d;
     dirLight.shadow.camera.right = d;
     dirLight.shadow.camera.top = d;
     dirLight.shadow.camera.bottom = -d;
     scene.add(dirLight);
+
+    // Soft cool Rim Light behind the scene so cel-shaded silhouettes & cartoon outlines pop!
+    const rimLight = new THREE.DirectionalLight(0x88d8ff, 0.35);
+    rimLight.position.set(-70, 55, -80);
+    scene.add(rimLight);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -10208,8 +10848,15 @@ window.OOO = window.OOO || {};
     }
     scene.background = skyCol;
     if (scene.fog) scene.fog.color.copy(skyCol);
-    if (dirLight) dirLight.intensity = Math.max(0.38, 0.62 + sunElev * 0.42);
-    if (hemiLight) hemiLight.intensity = Math.max(0.45, 0.70 + sunElev * 0.22);
+    if (rig.skyDome) {
+      rig.skyDome.mesh.position.set(cx, 0, cz);
+      const u = rig.skyDome.uniforms;
+      u.midColor.value.copy(skyCol);
+      u.topColor.value.copy(skyCol).multiplyScalar(sunElev > 0 ? 0.58 : 0.42);
+      u.bottomColor.value.copy(skyCol).lerp(new THREE.Color(sunElev > 0 ? 0xfff5dc : 0x2a325c), 0.45);
+    }
+    if (dirLight) dirLight.intensity = Math.max(0.42, 0.68 + sunElev * 0.44);
+    if (hemiLight) hemiLight.intensity = Math.max(0.48, 0.74 + sunElev * 0.24);
   }
 
   // Main Animation & Simulation Loop
@@ -10971,7 +11618,8 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // 5. Update SM64/OoT Traps, Hazards, Day/Night Cycle, Enemies & Combat Projectiles!
+      // 5. Update SM64/OoT Traps, Hazards, Day/Night Cycle, Animated Textures, Enemies & Combat Projectiles!
+      if (window.OOO.Graphics) window.OOO.Graphics.update(dt);
       updateTrapsAndHazards(dt, isFlying);
       updateDayNightCycle(dt);
       const activeBoss = updateEnemies(dt);
