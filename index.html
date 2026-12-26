@@ -3563,6 +3563,80 @@ window.OOO.Enemies = (function () {
       armL.position.set(-5.8, 12.5, 0.8);
       const armR = armL.clone(); armR.position.x = 5.8;
       g.add(legs, chest, head, visor, armL, armR);
+      g.userData.colossusArms = [armL, armR];
+    } else if (type === 'giant_bear') {
+      // Giant Grizzly Beast roaming Deserted Mutant Island!
+      const fur = toon(0x6b3e1e);
+      const snoutMat = toon(0xb58458);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.9, 3.1), fur);
+      body.position.y = 1.95;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 12), fur);
+      head.position.set(0, 2.75, 1.75);
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.52, 0.72), snoutMat);
+      snout.position.set(0, 2.52, 2.55);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), toon(0x111111));
+      nose.position.set(0, 2.66, 2.92);
+      const earL = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), fur);
+      earL.position.set(-0.68, 3.45, 1.55);
+      const earR = earL.clone(); earR.position.x = 0.68;
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffdf3b }));
+      eyeL.position.set(-0.36, 2.95, 2.52);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.36;
+      [[-0.8, 1.0], [0.8, 1.0], [-0.8, -1.0], [0.8, -1.0]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.3, 1.35, 10), fur);
+        leg.position.set(lx, 0.68, lz);
+        g.add(leg);
+      });
+      g.add(body, head, snout, nose, earL, earR, eyeL, eyeR);
+      g.scale.setScalar(1.38);
+    } else if (type === 'giant_boar') {
+      // Giant Tusked Warthog Beast!
+      const hide = toon(0x52413a);
+      const tuskMat = toon(0xfaf4dc);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(1.45, 14, 12), hide);
+      body.scale.set(1.0, 0.9, 1.45); body.position.y = 1.65;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.15, 1.4), hide);
+      head.position.set(0, 1.85, 2.05);
+      const tuskL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.95, 8), tuskMat);
+      tuskL.position.set(-0.55, 1.85, 2.85); tuskL.rotation.x = 0.8; tuskL.rotation.z = 0.35;
+      const tuskR = tuskL.clone(); tuskR.position.x = 0.55; tuskR.rotation.z = -0.35;
+      const mane = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.65, 2.4), toon(0x261d19));
+      mane.position.set(0, 2.85, 0.2);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff3b5c }));
+      eyeL.position.set(-0.46, 2.1, 2.65);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.46;
+      [[-0.68, 0.95], [0.68, 0.95], [-0.68, -0.95], [0.68, -0.95]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 1.15, 8), hide);
+        leg.position.set(lx, 0.58, lz);
+        g.add(leg);
+      });
+      g.add(body, head, tuskL, tuskR, mane, eyeL, eyeR);
+      g.scale.setScalar(1.32);
+    } else if (type === 'giant_spider') {
+      // Giant Mutant Jungle Spider!
+      const dark = toon(0x261a36);
+      const stripe = toon(0x9b3bff, { emissive: 0x26084a });
+      const abd = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 12), dark);
+      abd.position.set(0, 1.75, -0.95);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.16, 8, 18), stripe);
+      band.position.set(0, 1.75, -0.95);
+      const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10), dark);
+      thorax.position.set(0, 1.55, 0.75);
+      [-0.36, -0.14, 0.14, 0.36].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff2b47 }));
+        eye.position.set(ex, 1.78, 1.52);
+        g.add(eye);
+      });
+      for (let side of [-1, 1]) {
+        for (let l = 0; l < 4; l++) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 2.6, 6), dark);
+          leg.position.set(side * 1.45, 1.05, -0.7 + l * 0.55);
+          leg.rotation.z = side * 0.85;
+          g.add(leg);
+        }
+      }
+      g.add(abd, band, thorax);
+      g.scale.setScalar(1.28);
     } else if (type === 'gross_mutant') {
       // Dr. Gross's Giant Genetic Experiment Hybrid (cyber-tiger / giraffe-bear mutant!)
       const fur = toon(0xd98a2b);
@@ -3672,7 +3746,10 @@ window.OOO.Enemies = (function () {
     candy_bomber:  { name: 'Pop-Rock Bomber',       hp: 50,  speed: 7.8, dmg: 28, range: 3.4,shoots: false, projColor: 0xff52b8, gems: 20, explodes: true },
     magma_bomber:  { name: 'Magma Boomer',          hp: 55,  speed: 8.0, dmg: 30, range: 3.4,shoots: false, projColor: 0xff5214, gems: 22, explodes: true },
     sea_mine:      { name: 'Deep Sea Mine',         hp: 35,  speed: 2.5, dmg: 26, range: 4.5,shoots: false, projColor: 0xff3b5c, gems: 15, explodes: true },
-    gross_mutant:  { name: 'Dr. Gross Mutant',      hp: 135, speed: 6.6, dmg: 19, range: 16, shoots: true,  projColor: 0x5ae6ff, gems: 28 },
+    gross_mutant:  { name: 'Dr. Gross Cyber-Hybrid', hp: 135, speed: 6.6, dmg: 19, range: 16, shoots: true,  projColor: 0x5ae6ff, gems: 28 },
+    giant_bear:    { name: 'Giant Grizzly Beast',    hp: 165, speed: 6.2, dmg: 22, range: 4.0,shoots: false, projColor: 0xffae24, gems: 32 },
+    giant_boar:    { name: 'Giant Tusked Boar',      hp: 145, speed: 7.6, dmg: 20, range: 3.8,shoots: false, projColor: 0xff7b24, gems: 28 },
+    giant_spider:  { name: 'Giant Mutant Spider',    hp: 130, speed: 6.9, dmg: 18, range: 20, shoots: true,  projColor: 0xb85cff, gems: 30 },
     sea_dragon:    { name: 'The Annoying Sea Dragon', hp: 280, speed: 7.2, dmg: 16, range: 34, shoots: true, projColor: 0x52ffc9, gems: 60, isBoss: true },
     colossus:      { name: 'The Guardian Colossus', hp: 999, speed: 3.5, dmg: 22, range: 52, shoots: true,  projColor: 0xff3b5c, gems: 0, isBoss: true },
     patience:      { name: 'Patience St. Pim (Ice Elemental)', hp: 460, speed: 6.8, dmg: 24, range: 24, shoots: true, projColor: 0x62d9ff, gems: 120, isBoss: true },
@@ -5583,7 +5660,7 @@ window.OOO.Islands = (function () {
     };
   }
 
-  // Build Neon-Grid 3D Better Reality VR World Arena!
+  // Build Neon-Grid 3D Better Reality VR World Arena (reachable SM64 stepping platforms + side lift + instant exit!)
   function buildVrWorldArena(chosenHeroId) {
     const group = new THREE.Group();
     const platforms = [];
@@ -5600,12 +5677,17 @@ window.OOO.Islands = (function () {
     grid.position.set(0, 0.05, -10);
     group.add(grid);
 
-    // Floating Neon VR SM64 Jumping Platforms leading to BMO (or Princess Bubblegum if player is BMO!)
+    // Clean, fun, 100% reachable Neon VR SM64 Platforms + glowing vertical VR Elevator on left!
     const vrPlats = [
-      { x: 0,  y: 3.5, z: 10,  w: 8, d: 8, color: 0x48e5ff },
-      { x: -9, y: 6.8, z: -2,  w: 7, d: 7, color: 0xff62cf, moveAxis: 'x', moveAmp: 6, moveSpeed: 1.5 },
-      { x: 9,  y: 10.0,z: -15, w: 7, d: 7, color: 0x5cf28c, moveAxis: 'y', moveAmp: 2.2, moveSpeed: 1.6 },
-      { x: 0,  y: 13.0,z: -30, w: 14, d: 14, color: 0xd48aff }
+      { x: 0,   y: 2.8,  z: 14,  w: 9,  d: 9,  color: 0x48e5ff },
+      { x: 0,   y: 5.6,  z: 3,   w: 9,  d: 9,  color: 0xff62cf, moveAxis: 'x', moveAmp: 4.5, moveSpeed: 1.2 },
+      { x: 0,   y: 8.4,  z: -8,  w: 9,  d: 9,  color: 0x5cf28c },
+      { x: 0,   y: 10.8, z: -18, w: 9,  d: 8,  color: 0xffd447, moveAxis: 'y', moveAmp: 1.6, moveSpeed: 1.4 },
+      // Alternate smooth VR Elevator on the left side straight up to the top deck!
+      { x: -13, y: 6.5,  z: -10, w: 7,  d: 7,  color: 0x48e5ff, moveAxis: 'y', moveAmp: 6.2, moveSpeed: 0.9 },
+      { x: -11, y: 12.2, z: -22, w: 8,  d: 8,  color: 0x48e5ff },
+      // Top VR Sanctuary Deck where BMO (or Princess Bubblegum if player is BMO!) is playing VR!
+      { x: 0,   y: 12.2, z: -30, w: 16, d: 14, color: 0xd48aff }
     ];
     vrPlats.forEach(p => {
       const m = new THREE.Mesh(
@@ -5617,18 +5699,33 @@ window.OOO.Islands = (function () {
       platforms.push({ ...p, baseX: p.x, baseY: p.y, baseZ: p.z, mesh: m, phase: 0 });
     });
 
+    // Glowing VR Exit Portal Arch at spawn so you can always see the way out too!
+    const exitRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.6, 0.32, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0x48e5ff })
+    );
+    exitRing.position.set(0, 2.8, 28);
+    group.add(exitRing);
+
     // Target friend in VR: BMO (or Princess Bubblegum if the player IS BMO!)
     const targetHeroId = chosenHeroId === 'bmo' ? 'pb' : 'bmo';
     const targetMesh = window.OOO.Characters.buildHeroMesh(targetHeroId);
-    targetMesh.position.set(0, 13.0, -30);
-    group.add(targetMesh);
+    targetMesh.position.set(0, 12.2, -30);
+    // Floating glowing halo above BMO / PB so you spot them immediately!
+    const beacon = new THREE.Mesh(
+      new THREE.TorusGeometry(1.1, 0.12, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffd447 })
+    );
+    beacon.rotation.x = Math.PI / 2;
+    beacon.position.set(0, 15.8, -30);
+    group.add(targetMesh, beacon);
 
     return {
       group,
       platforms,
       targetHeroId,
-      targetPos: { x: 0, y: 13.0, z: -30 },
-      spawnPos: { x: 0, y: 0, z: 24 },
+      targetPos: { x: 0, y: 12.2, z: -30 },
+      spawnPos: { x: 0, y: 0, z: 22 },
       exitPos: { x: 0, y: 0, z: 28 }
     };
   }
@@ -7780,6 +7877,7 @@ window.OOO = window.OOO || {};
   let clock = new THREE.Clock();
   const camRaycaster = new THREE.Raycaster();
   let shieldToastCd = 0;
+  const colossusCutscene = { active: false, timer: 0, boatX: 0, boatZ: 0, slammed: false, splashed: false };
 
   function saveGame(skipCloud = false) {
     try {
@@ -8075,9 +8173,15 @@ window.OOO = window.OOO || {};
       ['goo', 92, 68], ['demon', 114, 88], ['gross_mutant', -52, 178],
       ['sea_dragon', 0, I ? I.Z_DRAGON : 410],
       ['colossus', 0, I ? I.Z_COLOSSUS : 595],
+      // Deserted Mutant Island: GIANT ANIMALS + Dr. Gross's Genetic Experiment Hybrids right on shore & hills!
+      ['giant_bear',   -16, I ? I.Z_MUTANT_ISL - 28 : 757],
+      ['giant_boar',    14, I ? I.Z_MUTANT_ISL - 24 : 761],
+      ['giant_spider',  -4, I ? I.Z_MUTANT_ISL - 8  : 777],
+      ['giant_bear',    22, I ? I.Z_MUTANT_ISL + 12 : 797],
+      ['giant_boar',   -22, I ? I.Z_MUTANT_ISL + 16 : 801],
       ['gross_mutant', -14, I ? I.Z_MUTANT_ISL - 14 : 770],
-      ['gross_mutant', 18, I ? I.Z_MUTANT_ISL - 8 : 777],
-      ['bomber', 4, I ? I.Z_MUTANT_ISL + 6 : 791],
+      ['gross_mutant',  18, I ? I.Z_MUTANT_ISL - 8  : 777],
+      ['bomber',         4, I ? I.Z_MUTANT_ISL + 6  : 791],
       ['sea_mine', -12, I ? I.Z_SUB_START + 42 : 1084],
       ['sea_mine', 14, I ? I.Z_SUB_START + 84 : 1126],
       ['sea_mine', -6, I ? I.Z_SUB_START + 126 : 1168]
@@ -8433,8 +8537,36 @@ window.OOO = window.OOO || {};
     }
   }
 
+  function exitVrToHub() {
+    if (!vrArena) return;
+    scene.remove(vrArena.group);
+    vrArena = null;
+    player.inVrWorld = false;
+    overworld.group.visible = true;
+    npcObjects.forEach(n => n.mesh.visible = true);
+    overworldEnemies.forEach(e => { if (!e.dead) e.mesh.visible = true; });
+    scene.background = new THREE.Color(0x6ecbff);
+    scene.fog = new THREE.Fog(0x6ecbff, 110, 340);
+    player.x = 0;
+    player.z = window.OOO.Islands.Z_VR_HUB + 14;
+    player.y = window.OOO.World.getHeight(player.x, player.z);
+    player.vy = 0;
+    player.onGround = true;
+    window.OOO.UI.toast(
+      state.heroId === 'bmo'
+        ? 'Exited VR (left Princess Bubblegum having fun)! Head South to the Underwater Craft dock!'
+        : '🎮 BMO unplugged and joined the squad! Head South to the Underwater Craft dock!',
+      'good'
+    );
+  }
+
   // Dialogue & Riddle Choice Resolution
   function handleDialogueChoice(choice) {
+    if (choice.action === 'exit_vr_now') {
+      window.OOO.UI.closeDialogue();
+      exitVrToHub();
+      return;
+    }
     if (choice.action === 'unlock_ocean') {
       state.oceanUnlocked = true;
       if (!state.missionsCompleted.includes('susan_voyage')) state.missionsCompleted.push('susan_voyage');
@@ -8520,12 +8652,12 @@ window.OOO = window.OOO || {};
     let bestNpc = null;
 
     if (player.inVrWorld && vrArena) {
-      if (Math.hypot(player.x - vrArena.targetPos.x, player.z - vrArena.targetPos.z) < 4.8 && Math.abs(player.y - vrArena.targetPos.y) < 3.0) {
+      if (Math.hypot(player.x - vrArena.targetPos.x, player.z - vrArena.targetPos.z) < 7.2 && Math.abs(player.y - vrArena.targetPos.y) < 4.5) {
         bestInteract = {
           type: 'vr_talk_target',
-          label: vrArena.targetHeroId === 'pb' ? 'Talk to Princess Bubblegum in VR!' : 'Talk to BMO in VR!'
+          label: vrArena.targetHeroId === 'pb' ? 'Talk to Princess Bubblegum in VR!' : 'Talk to BMO & Unplug from VR!'
         };
-      } else if (Math.hypot(player.x - vrArena.exitPos.x, player.z - vrArena.exitPos.z) < 4.5) {
+      } else if (Math.hypot(player.x - vrArena.exitPos.x, player.z - vrArena.exitPos.z) < 5.5) {
         bestInteract = { type: 'exit_vr', label: 'Unplug & Exit Better Reality VR World' };
       }
       return { bestInteract, bestNpc };
@@ -8874,14 +9006,15 @@ window.OOO = window.OOO || {};
     } else if (item.type === 'vr_talk_target' && vrArena) {
       state.vrFriendDone = true;
       state.islandsStage = Math.max(state.islandsStage || 0, 5);
-      window.OOO.Audio.sfx.riddleOk();
+      window.OOO.Audio.sfx.victory();
+      saveGame();
       if (vrArena.targetHeroId === 'pb') {
         window.OOO.UI.openDialogue({
           speaker: 'Princess Bubblegum (in VR)',
           role: 'Better Reality Simulation',
           color: '#ff7ad9',
-          text: '"You two!! I\'m having fun, leave me behind!!"\n\n(Bubblegum giggles and keeps building virtual candy galaxies. You decide to leave her enjoying Better Reality and head back down to the Underwater Craft dock!)',
-          choices: []
+          text: '"You two!! I\'m having fun, leave me behind!!"\n\n(Bubblegum giggles and keeps building virtual candy galaxies. You decide to leave her enjoying Better Reality and head straight to the Underwater Craft dock!)',
+          choices: [{ label: 'Leave PB Having Fun & Exit VR to the Submarine Dock!', action: 'exit_vr_now' }]
         });
       } else {
         window.OOO.UI.openDialogue({
@@ -8889,23 +9022,11 @@ window.OOO = window.OOO || {};
           role: 'Better Reality Simulation',
           color: '#52d6b6',
           text: '"Whoa! I was king of Better Reality, where everyone plays video games forever! Wait—our real friends need BMO on Founders\' Mainland? Okay, unplug me! BMO is tagging along!!"',
-          choices: []
+          choices: [{ label: 'Unplug BMO & Return to the Submarine Dock Together!', action: 'exit_vr_now' }]
         });
       }
-      saveGame();
     } else if (item.type === 'exit_vr' && vrArena) {
-      scene.remove(vrArena.group);
-      vrArena = null;
-      player.inVrWorld = false;
-      overworld.group.visible = true;
-      npcObjects.forEach(n => n.mesh.visible = true);
-      overworldEnemies.forEach(e => { if (!e.dead) e.mesh.visible = true; });
-      scene.background = new THREE.Color(0x6ecbff);
-      scene.fog = new THREE.Fog(0x6ecbff, 110, 340);
-      player.x = 0;
-      player.z = window.OOO.Islands.Z_VR_HUB + 12;
-      player.y = window.OOO.World.getHeight(player.x, player.z);
-      window.OOO.UI.toast('Exited VR! Head South to the Underwater Submersible Craft dock!', 'good');
+      exitVrToHub();
     } else if (item.type === 'land_mainland') {
       player.subDriving = false;
       state.islandsStage = Math.max(state.islandsStage || 0, 7);
@@ -9157,6 +9278,104 @@ window.OOO = window.OOO || {};
       return;
     }
 
+    // Live 3D Cutscene: WATCH THE GUARDIAN COLOSSUS SLAM & DUMP YOU INTO THE SEA!
+    if (colossusCutscene.active && overworld) {
+      colossusCutscene.timer += dt;
+      const t = colossusCutscene.timer;
+      const I = window.OOO.Islands;
+      const bx = colossusCutscene.boatX;
+      const bz = colossusCutscene.boatZ;
+
+      if (colossusBoss && colossusBoss.mesh) {
+        colossusBoss.mesh.position.set(bx, -2.2, bz + 15);
+        colossusBoss.mesh.lookAt(bx, 6, bz);
+        const arms = colossusBoss.mesh.userData.colossusArms;
+        if (arms) {
+          if (t < 1.35) {
+            // Raise giant metal arms high overhead!
+            const lift = Math.min(1, t / 1.15) * -2.6;
+            arms[0].rotation.x = lift;
+            arms[1].rotation.x = lift;
+          } else {
+            // SLAM both giant fists down into the ocean beside the boat!
+            const slam = Math.min(1, (t - 1.35) / 0.25);
+            arms[0].rotation.x = -2.6 + slam * 3.3;
+            arms[1].rotation.x = -2.6 + slam * 3.3;
+          }
+        }
+      }
+
+      if (t >= 1.4 && !colossusCutscene.slammed) {
+        colossusCutscene.slammed = true;
+        window.OOO.Audio.sfx.explosion();
+        window.OOO.Combat.spawnRing(scene, new THREE.Vector3(bx, 0.2, bz + 4), 0x7ef2ff, 22, 0.75);
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(bx, 1.5, bz + 2), 0xb8f4ff, 28, 0.45);
+        window.OOO.UI.toast('💥 THE GUARDIAN COLOSSUS CAPSIZED THE S.S. OOO!!', 'lich');
+      }
+
+      if (t >= 1.4) {
+        const dtSlam = t - 1.4;
+        // Visually capsize & sink the S.S. Ooo boat!
+        overworld.boat.rotation.z = Math.min(Math.PI * 0.92, dtSlam * 2.8);
+        overworld.boat.position.y = -0.35 - Math.min(2.6, dtSlam * 1.4);
+        // Visually fling the player hero high into the air and dump them into the ocean waves!
+        const arc = Math.max(-1.6, 13.5 * dtSlam - 11.5 * dtSlam * dtSlam);
+        player.x = bx + dtSlam * 5.5;
+        player.z = bz + dtSlam * 8.0;
+        player.y = 0.8 + arc;
+        if (player.mesh) {
+          player.mesh.visible = true;
+          player.mesh.position.set(player.x, player.y, player.z);
+          player.mesh.rotation.x = dtSlam * 11;
+          player.mesh.rotation.z = dtSlam * 8;
+        }
+        if (player.y <= -0.4 && !colossusCutscene.splashed) {
+          colossusCutscene.splashed = true;
+          window.OOO.Audio.sfx.groundPound();
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, -0.3, player.z), 0x48e5ff, 12, 0.6);
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, 0.2, player.z), 0xffffff, 22, 0.35);
+        }
+      }
+
+      // Dramatic side-angle cinematic camera framing BOTH the towering Colossus AND the capsizing boat/player!
+      camera.position.set(bx - 22, 11.5, bz - 16);
+      camera.lookAt(bx + 2, 5.5, bz + 7);
+      window.OOO.Combat.update(dt, scene, player, state, activeEnemies, onDamageEnemy, onDamagePlayer, null, null);
+      renderer.render(scene, camera);
+
+      if (t >= 3.8) {
+        // Cutscene complete -> wash up alone on the shore of Deserted Mutant Island with Giant Animals prowling ahead!
+        colossusCutscene.active = false;
+        overworld.boat.rotation.z = 0;
+        overworld.boat.position.set(0, -0.35, window.OOO.World.SHORE_Z + 9);
+        if (colossusBoss && colossusBoss.mesh) {
+          colossusBoss.mesh.position.set(0, -1.8, I.Z_COLOSSUS);
+          const arms = colossusBoss.mesh.userData.colossusArms;
+          if (arms) { arms[0].rotation.x = 0; arms[1].rotation.x = 0; }
+        }
+        state.islandsStage = 3;
+        player.sailing = false;
+        player.x = 0;
+        player.z = I.Z_MUTANT_ISL - 42;
+        player.y = window.OOO.World.getHeight(player.x, player.z);
+        if (player.mesh) {
+          player.mesh.rotation.x = 0;
+          player.mesh.rotation.z = 0;
+          player.mesh.position.set(player.x, player.y, player.z);
+        }
+        window.OOO.Audio.setMode('overworld');
+        window.OOO.UI.openDialogue({
+          speaker: 'Washed Up Alone on Mutant Island!',
+          role: 'Deserted Shore — Giant Animals & Dr. Gross\'s Hybrids',
+          color: '#ffd447',
+          text: 'The Guardian Colossus smashed the S.S. Ooo and dumped you straight into the sea!\n\nYou wash up ALONE on a deserted shore without your friends—and GIANT BEARS, GIANT TUSKED BOARS, GIANT SPIDERS, and Dr. Gross\'s genetic mutants are prowling right ahead!\n\nBattle past the giant beasts, inspect the 3 glowing Clues, and climb the high platforms to reunite with your friends!',
+          choices: []
+        });
+        saveGame();
+      }
+      return;
+    }
+
     // Pause gameplay movement while modal is open
     const paused = window.OOO.UI.isControlsOpen() || window.OOO.UI.isDialogueOpen() || window.OOO.UI.isJournalOpen() || window.OOO.UI.isProfileOpen() || !document.getElementById('end-modal').classList.contains('hidden');
 
@@ -9370,22 +9589,16 @@ window.OOO = window.OOO || {};
               choices: []
             });
             saveGame();
-          } else if (I && state.islandsStage === 2 && player.z >= I.Z_COLOSSUS + 48) {
-            state.islandsStage = 3;
-            player.sailing = false;
-            player.x = 0;
-            player.z = I.Z_MUTANT_ISL - 42;
-            player.y = window.OOO.World.getHeight(player.x, player.z);
-            window.OOO.Audio.sfx.explosion();
-            window.OOO.Audio.setMode('overworld');
-            window.OOO.UI.openDialogue({
-              speaker: 'Shipwrecked Alone!',
-              role: 'Deserted Mutant Island (Dr. Gross\'s Lab)',
-              color: '#ffd447',
-              text: '*BOOM!!* The towering Guardian Colossus slams the ocean, capsizing the boat and dumping you into the waves!\n\nYou wash up ALONE on a deserted island without your friends! Giant animals and Dr. Gross\'s genetic experiment hybrids roam the cliffs—search for the 3 glowing Clues and use Double/Triple Jumps up the high platforms to find your friends!',
-              choices: []
-            });
-            saveGame();
+          } else if (I && state.islandsStage === 2 && (player.z >= I.Z_COLOSSUS - 18 || (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 34))) {
+            // Trigger LIVE 3D Cutscene: WATCH THE GUARDIAN COLOSSUS SLAM THE BOAT & DUMP YOU INTO THE SEA!
+            colossusCutscene.active = true;
+            colossusCutscene.timer = 0;
+            colossusCutscene.boatX = player.x;
+            colossusCutscene.boatZ = player.z;
+            colossusCutscene.slammed = false;
+            colossusCutscene.splashed = false;
+            window.OOO.Audio.sfx.lich();
+            window.OOO.UI.toast('⚠️ THE GUARDIAN COLOSSUS IS LOOMING OVER THE BOAT!!', 'lich');
           }
         } else if (player.subDriving && overworld.archipelago && overworld.archipelago.subGroup) {
           groundY = 1.6 + Math.sin(Date.now() * 0.005) * 0.25;
