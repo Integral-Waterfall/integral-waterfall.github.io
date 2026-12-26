@@ -3751,7 +3751,7 @@ window.OOO.Enemies = (function () {
     giant_boar:    { name: 'Giant Tusked Boar',      hp: 145, speed: 7.6, dmg: 20, range: 3.8,shoots: false, projColor: 0xff7b24, gems: 28 },
     giant_spider:  { name: 'Giant Mutant Spider',    hp: 130, speed: 6.9, dmg: 18, range: 20, shoots: true,  projColor: 0xb85cff, gems: 30 },
     sea_dragon:    { name: 'The Annoying Sea Dragon', hp: 280, speed: 7.2, dmg: 16, range: 34, shoots: true, projColor: 0x52ffc9, gems: 60, isBoss: true },
-    colossus:      { name: 'The Guardian Colossus', hp: 999, speed: 3.5, dmg: 22, range: 52, shoots: true,  projColor: 0xff3b5c, gems: 0, isBoss: true },
+    colossus:      { name: 'The Guardian Colossus', hp: 9999, speed: 36.0, dmg: 22, range: 95, shoots: true, projColor: 0xff3b5c, gems: 0, isBoss: true },
     patience:      { name: 'Patience St. Pim (Ice Elemental)', hp: 460, speed: 6.8, dmg: 24, range: 24, shoots: true, projColor: 0x62d9ff, gems: 120, isBoss: true },
     slime_colossus:{ name: 'Elemental Slime Colossus',         hp: 440, speed: 5.8, dmg: 24, range: 22, shoots: true, projColor: 0x7eff3b, gems: 110, isBoss: true },
     feral_flame:   { name: 'Feral Flame Dragon',               hp: 480, speed: 7.4, dmg: 26, range: 26, shoots: true, projColor: 0xff5214, gems: 130, isBoss: true },
@@ -4964,7 +4964,12 @@ window.OOO.World = (function () {
           z = SHORE_Z + 2;
           blockedMsg = 'Board the S.S. Ooo at Susan\'s Dock (Y / F) to set sail across the distant ocean!';
         }
-      } else if (sailing || subDriving) {
+      } else if (sailing) {
+        if (x < -90) x = -90;
+        if (x > 90)  x = 90;
+        // S.S. Ooo can NEVER sail past the Guardian Colossus's barrier — only the Underwater Craft reaches Founders' Mainland!
+        if (z > I.Z_COLOSSUS + 2) z = I.Z_COLOSSUS + 2;
+      } else if (subDriving) {
         if (x < -90) x = -90;
         if (x > 90)  x = 90;
         if (z > I.Z_MAINLAND + 50) z = I.Z_MAINLAND + 50;
@@ -9171,7 +9176,7 @@ window.OOO = window.OOO || {};
       const dist = Math.hypot(dx, dz);
       // In multi-chamber dungeons, enemies only aggro once their zone is unlocked & within tunnel sightline!
       if (player.inDungeon && dungeonArena && e.dungeonZone > dungeonArena.unlockedZone) continue;
-      const aggroRange = player.inDungeon ? (e.isBoss ? 26 : 20) : (e.type === 'lich' ? 52 : (e.type === 'kraken' ? 48 : 28));
+      const aggroRange = player.inDungeon ? (e.isBoss ? 26 : 20) : (e.type === 'colossus' ? 140 : (e.type === 'lich' ? 52 : (e.type === 'kraken' ? 48 : 28)));
 
       if (dist < aggroRange && dist > 0.1) {
         if (e.explodes && !e.lit && dist < 9.5) {
@@ -9576,21 +9581,34 @@ window.OOO = window.OOO || {};
           overworld.boat.rotation.y = player.yaw;
 
           const I = window.OOO.Islands;
-          if (I && state.islandsStage === 1 && player.z >= I.Z_DRAGON + 32) {
+          // 1. Annoying Sea Dragon intercepts ANY S.S. Ooo voyage before Colossus Waters!
+          if (I && (state.islandsStage || 0) <= 1 && player.z >= I.Z_DRAGON + 12) {
             state.islandsStage = 2;
-            player.z = I.Z_COLOSSUS - 68;
+            player.z = I.Z_COLOSSUS - 76;
             overworld.boat.position.z = player.z;
+            if (colossusBoss) {
+              colossusBoss.x = player.x;
+              colossusBoss.z = I.Z_COLOSSUS;
+              colossusBoss.mesh.position.set(colossusBoss.x, -1.8, colossusBoss.z);
+            }
             window.OOO.Audio.sfx.lich();
             window.OOO.UI.openDialogue({
               speaker: 'The Annoying Sea Dragon',
               role: 'Distant Ocean Hazard',
               color: '#36c7a8',
-              text: '"HAHAHA! Nice boat, losers—WHOOOOSH!!"\n\n*The Annoying Dragon blasts a gigantic gale gust that blows the S.S. Ooo straight into the Guardian Colossus\'s restricted waters!! Try to steer past the giant Colossus toward land!*',
+              text: '"HAHAHA! Nice boat, losers—WHOOOOSH!!"\n\n*The Annoying Dragon blasts a gigantic gale gust that blows the S.S. Ooo straight into the Guardian Colossus\'s restricted waters!! Try to steer away—the giant Colossus is charging straight at you!*',
               choices: []
             });
             saveGame();
-          } else if (I && state.islandsStage === 2 && (player.z >= I.Z_COLOSSUS - 18 || (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 34))) {
-            // Trigger LIVE 3D Cutscene: WATCH THE GUARDIAN COLOSSUS SLAM THE BOAT & DUMP YOU INTO THE SEA!
+          } else if (I && !colossusCutscene.active && (
+            player.z >= I.Z_COLOSSUS - 14 ||
+            (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 38)
+          )) {
+            // 2. UNESCAPABLE Guardian Colossus interception! Always charges faster than the boat & dumps you into the sea!
+            if (colossusBoss) {
+              colossusBoss.x = player.x;
+              colossusBoss.z = player.z + 15;
+            }
             colossusCutscene.active = true;
             colossusCutscene.timer = 0;
             colossusCutscene.boatX = player.x;
@@ -9598,7 +9616,7 @@ window.OOO = window.OOO || {};
             colossusCutscene.slammed = false;
             colossusCutscene.splashed = false;
             window.OOO.Audio.sfx.lich();
-            window.OOO.UI.toast('⚠️ THE GUARDIAN COLOSSUS IS LOOMING OVER THE BOAT!!', 'lich');
+            window.OOO.UI.toast('⚠️ THE GUARDIAN COLOSSUS CAUGHT THE S.S. OOO!!', 'lich');
           }
         } else if (player.subDriving && overworld.archipelago && overworld.archipelago.subGroup) {
           groundY = 1.6 + Math.sin(Date.now() * 0.005) * 0.25;
