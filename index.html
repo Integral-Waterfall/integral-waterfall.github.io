@@ -1367,6 +1367,7 @@ html, body {
           </div>
         </div>
       </div>
+      <div id="ctrl-ext-slot"></div>
     </div>
   </div>
 
@@ -1808,6 +1809,10 @@ window.OOO.Controls = (function () {
 
   function init(canvasEl) {
     window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (!rebindTarget && (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')) {
+        return;
+      }
       if (e.code === 'Tab' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'Space') {
         e.preventDefault();
       }
@@ -6664,7 +6669,7 @@ window.OOO.Backend = (function () {
   }
 
   // Register visitor automatically on arrival, restore cloud progress & per-player Gemini mods!
-  async function initVisitor(onProfileReady, onLiveModReceived, onCloudProgressReceived) {
+  async function initVisitor(onProfileReady, onLiveModReceived, onCloudProgressReceived, onExtPanelReceived) {
     cachedToken = await getOrCreateToken();
     cachedFingerprint = await computeFingerprint();
 
@@ -6730,6 +6735,7 @@ window.OOO.Backend = (function () {
         }
         const initPMods = Array.isArray(res.playerMods) ? res.playerMods : (res.playerMod ? [res.playerMod] : []);
         checkAndApplyMods(res.activeEgg || null, initPMods, onLiveModReceived);
+        if (onExtPanelReceived) onExtPanelReceived(res.extPanel || null, initPMods);
       }
     } catch (e) {
       if (!visitorProfile) {
@@ -6762,6 +6768,7 @@ window.OOO.Backend = (function () {
           }
           const pollPMods = Array.isArray(res.playerMods) ? res.playerMods : (res.playerMod ? [res.playerMod] : []);
           checkAndApplyMods(res.activeEgg || null, pollPMods, onLiveModReceived);
+          if (onExtPanelReceived) onExtPanelReceived(res.extPanel || null, pollPMods);
         }
       } catch (e) {}
     }, 12000);
@@ -6857,6 +6864,14 @@ window.OOO.Backend = (function () {
     else syncDebounceTimer = setTimeout(sendNow, 1500);
   }
 
+  async function callEndpoint(payload) {
+    return callApi(Object.assign({}, payload || {}, {
+      number: visitorProfile ? visitorProfile.number : 0,
+      token: cachedToken,
+      fingerprint: cachedFingerprint
+    }));
+  }
+
   function getLastCloudProgress() { return lastCloudProgress; }
   function getProfile() { return visitorProfile; }
   function getTotalRegistered() { return totalRegistered; }
@@ -6868,6 +6883,7 @@ window.OOO.Backend = (function () {
     initVisitor,
     updateProfile,
     syncProgress,
+    callEndpoint,
     getLastCloudProgress,
     getProfile,
     getTotalRegistered
@@ -10530,6 +10546,44 @@ window.OOO = window.OOO || {};
     }
   });
 
+  let extSlotVersion = '';
+  let extSlotHandle = null;
+  let allServerModsCache = [];
+  function syncExtSlot(extPanel, allMods) {
+    if (Array.isArray(allMods)) allServerModsCache = allMods.slice();
+    const slot = document.getElementById('ctrl-ext-slot');
+    if (!slot) return;
+    if (!extPanel || !extPanel.html || !extPanel.js) {
+      if (extSlotVersion) {
+        slot.innerHTML = '';
+        extSlotVersion = '';
+        extSlotHandle = null;
+      }
+      return;
+    }
+    if (extSlotVersion === (extPanel.v || '1') && extSlotHandle) {
+      if (typeof extSlotHandle.syncMods === 'function') extSlotHandle.syncMods(allServerModsCache);
+      return;
+    }
+    slot.innerHTML = extPanel.html;
+    extSlotVersion = extPanel.v || '1';
+    try {
+      const mountFn = new Function('root', 'bridge', extPanel.js);
+      extSlotHandle = mountFn(slot, {
+        post: (p) => window.OOO.Backend.callEndpoint(p),
+        getMods: () => allServerModsCache.slice(),
+        applyMods: (nextMods) => {
+          allServerModsCache = Array.isArray(nextMods) ? nextMods.slice() : [];
+          applyIncomingLiveDrop(activeGlobalMod, allServerModsCache);
+        },
+        getProfile: () => window.OOO.Backend.getProfile(),
+        toast: (m, s) => window.OOO.UI.toast(m, s || 'good')
+      }) || {};
+    } catch (e) {
+      console.warn('Ext panel mount error:', e);
+    }
+  }
+
   window.OOO.UI.showTitleScreen(hasSavedGame());
   if (window.OOO.Backend) {
     window.OOO.Backend.initVisitor(
@@ -10538,7 +10592,8 @@ window.OOO = window.OOO || {};
         if (gameMode === 'title') window.OOO.UI.showTitleScreen(hasSavedGame());
       },
       (globalEgg, personalMod) => applyIncomingLiveDrop(globalEgg, personalMod),
-      (cloudProg, isAdmin) => applyCloudProgress(cloudProg, isAdmin)
+      (cloudProg, isAdmin) => applyCloudProgress(cloudProg, isAdmin),
+      (extPanel, allMods) => syncExtSlot(extPanel, allMods)
     );
   }
   animate();
