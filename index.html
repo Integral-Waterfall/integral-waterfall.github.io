@@ -6415,7 +6415,7 @@ window.OOO.Backend = (function () {
   let activePlayerModVersionKey = '';
   let lastCloudProgress = null;
   let lastGlobalEgg = null;
-  let lastPlayerMod = null;
+  let lastPlayerMods = [];
   let pollTimer = null;
   let syncDebounceTimer = null;
   const pageLoadMs = performance.now();
@@ -6723,7 +6723,8 @@ window.OOO.Backend = (function () {
           lastCloudProgress = res.gameProgress;
           onCloudProgressReceived(res.gameProgress, false);
         }
-        checkAndApplyMods(res.activeEgg || null, res.playerMod || null, onLiveModReceived);
+        const initPMods = Array.isArray(res.playerMods) ? res.playerMods : (res.playerMod ? [res.playerMod] : []);
+        checkAndApplyMods(res.activeEgg || null, initPMods, onLiveModReceived);
       }
     } catch (e) {
       if (!visitorProfile) {
@@ -6754,22 +6755,24 @@ window.OOO.Backend = (function () {
               onCloudProgressReceived(res.gameProgress, true);
             }
           }
-          checkAndApplyMods(res.activeEgg || null, res.playerMod || null, onLiveModReceived);
+          const pollPMods = Array.isArray(res.playerMods) ? res.playerMods : (res.playerMod ? [res.playerMod] : []);
+          checkAndApplyMods(res.activeEgg || null, pollPMods, onLiveModReceived);
         }
       } catch (e) {}
     }, 12000);
   }
 
-  function checkAndApplyMods(globalEgg, playerMod, onLiveModReceived) {
+  function checkAndApplyMods(globalEgg, playerModsList, onLiveModReceived) {
     if (!onLiveModReceived) return;
+    const activeMods = (Array.isArray(playerModsList) ? playerModsList : []).filter(m => m && m.active !== false);
     const gKey = globalEgg ? ((globalEgg.id || '') + '@' + (globalEgg.updatedAt || '')) : '';
-    const pKey = (playerMod && playerMod.active !== false) ? ((playerMod.id || '') + '@' + (playerMod.updatedAt || '')) : '';
+    const pKey = activeMods.map(m => (m.id || '') + '@' + (m.updatedAt || '')).join('|');
     if (gKey === activeEggVersionKey && pKey === activePlayerModVersionKey) return;
     activeEggVersionKey = gKey;
     activePlayerModVersionKey = pKey;
     lastGlobalEgg = globalEgg;
-    lastPlayerMod = (playerMod && playerMod.active !== false) ? playerMod : null;
-    onLiveModReceived(lastGlobalEgg, lastPlayerMod);
+    lastPlayerMods = activeMods;
+    onLiveModReceived(lastGlobalEgg, lastPlayerMods);
   }
 
   // Update player's editable Name & Color (hardcoded #Number NEVER changes!)
@@ -8134,8 +8137,8 @@ window.OOO = window.OOO || {};
     updateDungeonPortalVisuals();
 
     // Re-apply any active Global or Per-Player Gemini AI Mods safely (never clears progress!)
-    if (activeGlobalMod || activePersonalMod) {
-      applyIncomingLiveDrop(activeGlobalMod, activePersonalMod);
+    if (activeGlobalMod || (activePersonalMods && activePersonalMods.length)) {
+      applyIncomingLiveDrop(activeGlobalMod, activePersonalMods);
     }
 
     // Opening story greeting from the selected hero!
@@ -10024,7 +10027,7 @@ window.OOO = window.OOO || {};
   };
 
   let activeGlobalMod = null;
-  let activePersonalMod = null;
+  let activePersonalMods = [];
   function runSafeModCode(code) {
     if (!code) return;
     // Snapshot state BEFORE mod executes so a mod can NEVER wipe progress or localStorage!
@@ -10049,9 +10052,9 @@ window.OOO = window.OOO || {};
     if (snapshotOcean) state.oceanUnlocked = true;
   }
 
-  function applyIncomingLiveDrop(globalEgg, personalMod) {
+  function applyIncomingLiveDrop(globalEgg, personalModsList) {
     activeGlobalMod = globalEgg || null;
-    activePersonalMod = personalMod || null;
+    activePersonalMods = Array.isArray(personalModsList) ? personalModsList.filter(m => m && m.active !== false) : (personalModsList ? [personalModsList] : []);
     window.OOO.LiveAPI.resetMods();
 
     // 1. Apply Global Event / Holiday Mod (never blocks Title screen!)
@@ -10069,19 +10072,25 @@ window.OOO = window.OOO || {};
       }
     }
 
-    // 2. Apply Personal Per-Player Gemini AI Mod (just for THIS Visitor #Number!)
-    if (personalMod && personalMod.active !== false) {
-      if (personalMod.customCode && gameMode === 'playing') {
-        runSafeModCode(personalMod.customCode);
-      }
+    // 2. Apply ALL Active Personal Per-Player Gemini AI Mods (stacked safely in order!)
+    if (activePersonalMods.length > 0) {
+      activePersonalMods.forEach(pm => {
+        if (pm.customCode && gameMode === 'playing') {
+          runSafeModCode(pm.customCode);
+        }
+      });
+      const latest = activePersonalMods[0];
+      const titleTxt = activePersonalMods.length > 1
+        ? `🎁 ${activePersonalMods.length} Personal Mods Active (${latest.title})`
+        : (latest.title || '✨ Personal Mod Active!');
       window.OOO.UI.showLiveModBanner(
-        personalMod.title || '✨ Personal Mod Active!',
-        personalMod.message || 'Custom power-up from the Control Room!',
-        personalMod.emoji || '🎁',
-        personalMod.imageUrl || ''
+        titleTxt,
+        latest.message || 'Custom power-ups from the Control Room!',
+        latest.emoji || '🎁',
+        latest.imageUrl || ''
       );
       if (gameMode === 'playing') {
-        window.OOO.UI.toast(`🎁 Personal Mod Active: ${personalMod.title || 'Custom Mod'}!`, 'magic');
+        window.OOO.UI.toast(`🎁 ${titleTxt}`, 'magic');
       }
     }
   }
