@@ -2016,6 +2016,7 @@ window.OOO.Controls = (function () {
       actionsHeld[a.id] = hd;
     });
 
+    const justPressedKeys = Array.from(keysJustPressed);
     keysJustPressed.clear();
 
     return {
@@ -2026,6 +2027,10 @@ window.OOO.Controls = (function () {
       zoomDelta,
       actions,
       actionsHeld,
+      keysDown: new Set(keysDown),
+      keysJustPressed: new Set(justPressedKeys),
+      padHeld: new Set(padHeld),
+      padJustPressed: new Set(padJustPressed),
       gamepadConnected: !!activeGamepad,
       gamepadName,
       isLogitechDirectInput,
@@ -7831,13 +7836,42 @@ window.OOO = window.OOO || {};
     };
   }
 
-  // Live Gemini Mod / Holiday Feature runtime modifiers!
+  // Live Gemini Mod / Holiday Feature runtime modifiers + Deep Engine SDK!
   const liveMods = {
     speedMult: 1.0,
     gravityMult: 1.0,
+    jumpMult: 1.0,
     damageMult: 1.0,
+    playerScale: 1.0,
+    godMode: false,
+    infiniteMagic: false,
+    noClip: false,
+    gravityDisabled: false,
+    flight: {
+      enabled: false,
+      active: false,
+      speed: 32,
+      verticalSpeed: 22,
+      toggleable: true,
+      doubleJumpToFly: true,
+      pitchSteer: false,
+      hoverBob: true,
+      trailColor: 0x48e5ff,
+      lastJumpTapMs: 0,
+      descendGroundTime: 0,
+      trailTimer: 0
+    },
     weather: 'none',
-    weatherParticles: []
+    weatherParticles: [],
+    updateHooks: [],
+    beforePhysicsHooks: [],
+    afterPhysicsHooks: [],
+    keyHandlers: [],
+    actionHandlers: [],
+    cleanupFns: [],
+    modMeshes: [],
+    playerAttachments: [],
+    hudBadges: {}
   };
 
   // Player physical state
@@ -8524,7 +8558,7 @@ window.OOO = window.OOO || {};
   }
 
   function onDamagePlayer(dmg) {
-    if (player.invulnTimer > 0) return;
+    if (player.invulnTimer > 0 || liveMods.godMode) return;
     // Toggle Shield blocks incoming hits unless suppressed during the 1-second attack window!
     if (player.shieldOn && player.shieldSuppressTimer <= 0) {
       state.shieldsBlocked = (state.shieldsBlocked || 0) + 1;
@@ -9393,6 +9427,28 @@ window.OOO = window.OOO || {};
       camRig.pitch = Math.max(0.12, Math.min(1.15, camRig.pitch + input.camY * dt * 1.7));
       camRig.dist = Math.max(8, Math.min(24, camRig.dist + input.zoomDelta * 1.1));
 
+      // Build shared Deep Mod context for this frame
+      const modCtx = {
+        dt, player, state, input, camera, camRig, scene, THREE,
+        enemies: activeEnemies, overworld, dungeonArena, vrArena,
+        hero: currentHero, liveMods,
+        skipDefaultPhysics: false
+      };
+
+      // Dispatch mod action handlers & beforePhysics hooks safely
+      if (liveMods.actionHandlers.length > 0) {
+        for (const h of liveMods.actionHandlers) {
+          try {
+            if (h.held ? input.actionsHeld[h.action] : input.actions[h.action]) h.fn(modCtx);
+          } catch (err) { console.warn('Mod action hook error:', err); }
+        }
+      }
+      if (liveMods.beforePhysicsHooks.length > 0) {
+        for (const fn of liveMods.beforePhysicsHooks) {
+          try { fn(dt, modCtx); } catch (err) { console.warn('Mod beforePhysics error:', err); }
+        }
+      }
+
       // 2. Camera-Relative 4-Direction Movement (Right Joystick on Logitech / WASD / Arrow Keys)
       const sinY = Math.sin(camRig.yaw);
       const cosY = Math.cos(camRig.yaw);
@@ -9417,9 +9473,40 @@ window.OOO = window.OOO || {};
         window.OOO.UI.toast(player.running ? '🏃 Running Mode ON!' : '🚶 Walking Mode', 'good');
       }
 
-      player.ducking = !player.sailing && !!input.actionsHeld.duck;
-      const runMult = (player.running && !player.ducking) ? 1.48 : 1.0;
-      const baseSpeed = (player.sailing ? 24.0 : currentHero.speed) * state.speedBonus * liveMods.speedMult * runMult * (player.ducking ? 0.58 : 1.0);
+      // Built-in Deep Free-Flight Toggle (double-tap Jump / B, or press G when toggleable)
+      const fl = liveMods.flight;
+      if (fl.enabled && !player.sailing && !player.subDriving) {
+        const toggleKeyPressed = input.keysJustPressed && input.keysJustPressed.has('KeyG');
+        let doubleTappedJump = false;
+        if (input.actions.jump && fl.doubleJumpToFly) {
+          const nowMs = Date.now();
+          if (nowMs - fl.lastJumpTapMs < 360) {
+            doubleTappedJump = true;
+            fl.lastJumpTapMs = 0;
+          } else {
+            fl.lastJumpTapMs = nowMs;
+          }
+        }
+        if (fl.toggleable && (doubleTappedJump || toggleKeyPressed)) {
+          fl.active = !fl.active;
+          player.vy = 0;
+          player.groundPounding = false;
+          if (fl.active) {
+            player.onGround = false;
+            player.y += 0.6;
+            window.OOO.Audio.sfx.doubleJump();
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), fl.trailColor, 4.2, 0.32);
+            window.OOO.UI.toast('🪽 FREE FLIGHT ON! Hold Space/B = Up • C/A = Down • Shift/R3 = Boost', 'magic');
+          } else {
+            window.OOO.UI.toast('🪽 Flight OFF — back to ground physics', 'good');
+          }
+        }
+      }
+      const isFlying = !!(fl.enabled && fl.active && !player.sailing && !player.subDriving);
+
+      player.ducking = !player.sailing && !isFlying && !!input.actionsHeld.duck;
+      const runMult = (player.running && !player.ducking) ? (isFlying ? 1.65 : 1.48) : 1.0;
+      const baseSpeed = (isFlying ? fl.speed : (player.sailing ? 24.0 : currentHero.speed)) * state.speedBonus * liveMods.speedMult * runMult * (player.ducking ? 0.58 : 1.0);
 
       let vx = 0, vz = 0;
       if (wishLen > 0.05) {
@@ -9438,244 +9525,318 @@ window.OOO = window.OOO || {};
       let nextX = player.x + vx * dt;
       let nextZ = player.z + vz * dt;
 
-      // ===== SUPER MARIO 64 JUMP & DIRECTIONAL COMBO SYSTEM! =====
-      if (player.onGround) {
-        if (player.landTimer > 0) {
-          player.landTimer -= dt;
-          if (player.landTimer <= 0) player.jumpCombo = 0;
-        }
-      }
-
-      if (input.actions.duck && !player.onGround && !player.groundPounding && !player.sailing && !player.subDriving && player.y > 1.8) {
-        player.groundPounding = true;
-        player.vy = -34;
-        player.dashVx = 0;
-        player.dashVz = 0;
-        window.OOO.UI.showJumpCombo('💥 GROUND POUND!');
-      }
-
-      if (input.actions.jump && player.onGround && !player.sailing && !player.subDriving) {
-        const jBoost = state.jumpBoost || 1.0;
-        const movingNow = wishLen > 0.2;
-        const curDirX = movingNow ? wishX / wishLen : 0;
-        const curDirZ = movingNow ? wishZ / wishLen : 0;
-        const dotReverse = (curDirX * player.prevMoveX + curDirZ * player.prevMoveZ);
-
-        if (player.ducking && movingNow) {
-          player.vy = 12.8 * jBoost;
-          player.dashVx = curDirX * 26.5;
-          player.dashVz = curDirZ * 26.5;
-          player.jumpCombo = 0;
-          player.jumpSpinMode = 'long';
-          player.jumpSpinTimer = 0.45;
-          window.OOO.Audio.sfx.longJump();
-          window.OOO.UI.showJumpCombo('🚀 LONG JUMP!');
-          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x48e5ff, 3.6, 0.28);
-        } else if (player.ducking && !movingNow) {
-          player.vy = 19.8 * jBoost;
-          player.dashVx = -Math.sin(player.yaw) * 9.5;
-          player.dashVz = -Math.cos(player.yaw) * 9.5;
-          player.jumpCombo = 0;
-          player.jumpSpinMode = 'back';
-          player.jumpSpinTimer = 0.65;
-          window.OOO.Audio.sfx.doubleJump();
-          window.OOO.UI.showJumpCombo('🔄 BACKFLIP!');
-          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xd48aff, 3.8, 0.3);
-        } else if (movingNow && dotReverse < -0.55 && (Math.hypot(player.prevMoveX, player.prevMoveZ) > 0.5)) {
-          player.vy = 20.2 * jBoost;
-          player.dashVx = curDirX * 11;
-          player.dashVz = curDirZ * 11;
-          player.jumpCombo = 0;
-          player.jumpSpinMode = 'side';
-          player.jumpSpinTimer = 0.6;
-          window.OOO.Audio.sfx.doubleJump();
-          window.OOO.UI.showJumpCombo('🌀 SIDE FLIP!');
-          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x5cf28c, 4.0, 0.3);
-        } else if (movingNow && player.landTimer > 0 && player.jumpCombo === 2) {
-          player.vy = 23.4 * jBoost;
-          player.dashVx = curDirX * 12;
-          player.dashVz = curDirZ * 12;
-          player.jumpCombo = 0;
-          player.jumpSpinMode = 'front';
-          player.jumpSpinTimer = 0.85;
-          window.OOO.Audio.sfx.tripleJump();
-          window.OOO.UI.showJumpCombo('⭐ TRIPLE JUMP!!');
-          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.5, player.z), 0xffd447, 14, 0.24);
-        } else if (movingNow && player.landTimer > 0 && player.jumpCombo === 1) {
-          player.vy = 18.2 * jBoost;
-          player.jumpCombo = 2;
-          player.jumpSpinMode = 'none';
-          window.OOO.Audio.sfx.doubleJump();
-          window.OOO.UI.showJumpCombo('✨ DOUBLE JUMP!');
-          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x48e5ff, 3.2, 0.25);
-        } else {
-          player.vy = 14.4 * jBoost;
-          player.jumpCombo = movingNow ? 1 : 0;
-          player.jumpSpinMode = 'none';
-          window.OOO.Audio.sfx.jump();
-          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffffff, 2.6, 0.24);
-        }
-        player.onGround = false;
-        player.ducking = false;
-        player.landTimer = 0;
-      }
-
-      if (wishLen > 0.25) {
-        player.prevMoveX += (wishX / wishLen - player.prevMoveX) * Math.min(1, dt * 4.5);
-        player.prevMoveZ += (wishZ / wishLen - player.prevMoveZ) * Math.min(1, dt * 4.5);
-      } else {
-        player.prevMoveX *= Math.pow(0.05, dt);
-        player.prevMoveZ *= Math.pow(0.05, dt);
-      }
-
-      const activePlatforms = player.inVrWorld && vrArena ? vrArena.platforms : (!player.inDungeon && overworld ? overworld.platforms : []);
-      const tSec = Date.now() * 0.001;
-      for (const pl of activePlatforms) {
-        const oldX = pl.x, oldY = pl.y, oldZ = pl.z;
-        if (pl.moveAxis === 'x') pl.x = pl.baseX + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
-        else if (pl.moveAxis === 'y') pl.y = pl.baseY + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
-        else if (pl.moveAxis === 'z') pl.z = pl.baseZ + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
-        pl.dx = pl.x - oldX;
-        pl.dy = pl.y - oldY;
-        pl.dz = pl.z - oldZ;
-        pl.mesh.position.set(pl.x, pl.y - 0.6, pl.z);
-      }
-
-      // Collisions & World Boundaries
-      let groundY = 0;
-      if (player.inVrWorld && vrArena) {
-        player.x = Math.max(-29, Math.min(29, nextX));
-        player.z = Math.max(-52, Math.min(32, nextZ));
-        groundY = 0;
-      } else if (player.inDungeon && dungeonArena) {
-        const clamped = window.OOO.Dungeons.clampToDungeonRooms(dungeonArena, nextX, nextZ, player.x, player.z);
-        player.x = clamped.x;
-        player.z = clamped.z;
-        groundY = 0;
-        if (dungeonArena.unlockedZone >= 1 && Math.hypot(player.x - dungeonArena.layout.bossCenter.x, player.z - dungeonArena.layout.bossCenter.z) < 26) {
-          window.OOO.Audio.setMode('boss');
-        }
-      } else if (overworld) {
-        const clamped = window.OOO.World.clampOverworldPosition(nextX, nextZ, state.oceanUnlocked, player.sailing, player.subDriving);
-        nextX = clamped.x;
-        nextZ = clamped.z;
-        if (clamped.blockedMsg && player.boundaryToastCd <= 0) {
-          window.OOO.UI.toast(clamped.blockedMsg);
-          player.boundaryToastCd = 2.8;
-        }
-        if (!player.sailing && !player.subDriving) {
-          for (const ob of overworld.obstacles) {
-            const dx = nextX - ob.x, dz = nextZ - ob.z;
-            const d = Math.hypot(dx, dz);
-            if (d < ob.r + 0.85 && d > 0.01) {
-              nextX = ob.x + (dx / d) * (ob.r + 0.85);
-              nextZ = ob.z + (dz / d) * (ob.r + 0.85);
-            }
+      if (!modCtx.skipDefaultPhysics) {
+        // ===== SUPER MARIO 64 JUMP & DIRECTIONAL COMBO SYSTEM! =====
+        if (player.onGround && !isFlying) {
+          if (player.landTimer > 0) {
+            player.landTimer -= dt;
+            if (player.landTimer <= 0) player.jumpCombo = 0;
           }
         }
-        player.x = nextX;
-        player.z = nextZ;
-        if (player.sailing) {
-          groundY = 0.55 + Math.sin(Date.now() * 0.004) * 0.16;
-          player.y = groundY;
-          player.vy = 0;
-          player.onGround = true;
-          overworld.boat.position.set(player.x, -0.35 + Math.sin(Date.now() * 0.004) * 0.16, player.z);
-          overworld.boat.rotation.y = player.yaw;
 
-          const I = window.OOO.Islands;
-          // 1. Annoying Sea Dragon intercepts ANY S.S. Ooo voyage before Colossus Waters!
-          if (I && (state.islandsStage || 0) <= 1 && player.z >= I.Z_DRAGON + 12) {
-            state.islandsStage = 2;
-            player.z = I.Z_COLOSSUS - 76;
-            overworld.boat.position.z = player.z;
-            if (colossusBoss) {
-              colossusBoss.x = player.x;
-              colossusBoss.z = I.Z_COLOSSUS;
-              colossusBoss.mesh.position.set(colossusBoss.x, -1.8, colossusBoss.z);
-            }
-            window.OOO.Audio.sfx.lich();
-            window.OOO.UI.openDialogue({
-              speaker: 'The Annoying Sea Dragon',
-              role: 'Distant Ocean Hazard',
-              color: '#36c7a8',
-              text: '"HAHAHA! Nice boat, losers—WHOOOOSH!!"\n\n*The Annoying Dragon blasts a gigantic gale gust that blows the S.S. Ooo straight into the Guardian Colossus\'s restricted waters!! Try to steer away—the giant Colossus is charging straight at you!*',
-              choices: []
-            });
-            saveGame();
-          } else if (I && !colossusCutscene.active && (
-            player.z >= I.Z_COLOSSUS - 14 ||
-            (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 38)
-          )) {
-            // 2. UNESCAPABLE Guardian Colossus interception! Always charges faster than the boat & dumps you into the sea!
-            if (colossusBoss) {
-              colossusBoss.x = player.x;
-              colossusBoss.z = player.z + 15;
-            }
-            colossusCutscene.active = true;
-            colossusCutscene.timer = 0;
-            colossusCutscene.boatX = player.x;
-            colossusCutscene.boatZ = player.z;
-            colossusCutscene.slammed = false;
-            colossusCutscene.splashed = false;
-            window.OOO.Audio.sfx.lich();
-            window.OOO.UI.toast('⚠️ THE GUARDIAN COLOSSUS CAUGHT THE S.S. OOO!!', 'lich');
-          }
-        } else if (player.subDriving && overworld.archipelago && overworld.archipelago.subGroup) {
-          groundY = 1.6 + Math.sin(Date.now() * 0.005) * 0.25;
-          player.y = groundY;
-          player.vy = 0;
-          player.onGround = true;
-          overworld.archipelago.subGroup.position.set(player.x, groundY - 0.5, player.z);
-          overworld.archipelago.subGroup.rotation.y = player.yaw;
-        } else {
-          groundY = window.OOO.World.getHeight(player.x, player.z);
+        if (!isFlying && input.actions.duck && !player.onGround && !player.groundPounding && !player.sailing && !player.subDriving && player.y > 1.8 && !liveMods.gravityDisabled && liveMods.gravityMult > 0) {
+          player.groundPounding = true;
+          player.vy = -34;
+          player.dashVx = 0;
+          player.dashVz = 0;
+          window.OOO.UI.showJumpCombo('💥 GROUND POUND!');
         }
-      }
 
-      let ridingPlatform = null;
-      if (!player.sailing && !player.subDriving) {
+        if (!isFlying && input.actions.jump && player.onGround && !player.sailing && !player.subDriving) {
+          const jBoost = (state.jumpBoost || 1.0) * liveMods.jumpMult;
+          const movingNow = wishLen > 0.2;
+          const curDirX = movingNow ? wishX / wishLen : 0;
+          const curDirZ = movingNow ? wishZ / wishLen : 0;
+          const dotReverse = (curDirX * player.prevMoveX + curDirZ * player.prevMoveZ);
+
+          if (player.ducking && movingNow) {
+            player.vy = 12.8 * jBoost;
+            player.dashVx = curDirX * 26.5;
+            player.dashVz = curDirZ * 26.5;
+            player.jumpCombo = 0;
+            player.jumpSpinMode = 'long';
+            player.jumpSpinTimer = 0.45;
+            window.OOO.Audio.sfx.longJump();
+            window.OOO.UI.showJumpCombo('🚀 LONG JUMP!');
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x48e5ff, 3.6, 0.28);
+          } else if (player.ducking && !movingNow) {
+            player.vy = 19.8 * jBoost;
+            player.dashVx = -Math.sin(player.yaw) * 9.5;
+            player.dashVz = -Math.cos(player.yaw) * 9.5;
+            player.jumpCombo = 0;
+            player.jumpSpinMode = 'back';
+            player.jumpSpinTimer = 0.65;
+            window.OOO.Audio.sfx.doubleJump();
+            window.OOO.UI.showJumpCombo('🔄 BACKFLIP!');
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xd48aff, 3.8, 0.3);
+          } else if (movingNow && dotReverse < -0.55 && (Math.hypot(player.prevMoveX, player.prevMoveZ) > 0.5)) {
+            player.vy = 20.2 * jBoost;
+            player.dashVx = curDirX * 11;
+            player.dashVz = curDirZ * 11;
+            player.jumpCombo = 0;
+            player.jumpSpinMode = 'side';
+            player.jumpSpinTimer = 0.6;
+            window.OOO.Audio.sfx.doubleJump();
+            window.OOO.UI.showJumpCombo('🌀 SIDE FLIP!');
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x5cf28c, 4.0, 0.3);
+          } else if (movingNow && player.landTimer > 0 && player.jumpCombo === 2) {
+            player.vy = 23.4 * jBoost;
+            player.dashVx = curDirX * 12;
+            player.dashVz = curDirZ * 12;
+            player.jumpCombo = 0;
+            player.jumpSpinMode = 'front';
+            player.jumpSpinTimer = 0.85;
+            window.OOO.Audio.sfx.tripleJump();
+            window.OOO.UI.showJumpCombo('⭐ TRIPLE JUMP!!');
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.5, player.z), 0xffd447, 14, 0.24);
+          } else if (movingNow && player.landTimer > 0 && player.jumpCombo === 1) {
+            player.vy = 18.2 * jBoost;
+            player.jumpCombo = 2;
+            player.jumpSpinMode = 'none';
+            window.OOO.Audio.sfx.doubleJump();
+            window.OOO.UI.showJumpCombo('✨ DOUBLE JUMP!');
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0x48e5ff, 3.2, 0.25);
+          } else {
+            player.vy = 14.4 * jBoost;
+            player.jumpCombo = movingNow ? 1 : 0;
+            player.jumpSpinMode = 'none';
+            window.OOO.Audio.sfx.jump();
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffffff, 2.6, 0.24);
+          }
+          player.onGround = false;
+          player.ducking = false;
+          player.landTimer = 0;
+        }
+
+        if (wishLen > 0.25) {
+          player.prevMoveX += (wishX / wishLen - player.prevMoveX) * Math.min(1, dt * 4.5);
+          player.prevMoveZ += (wishZ / wishLen - player.prevMoveZ) * Math.min(1, dt * 4.5);
+        } else {
+          player.prevMoveX *= Math.pow(0.05, dt);
+          player.prevMoveZ *= Math.pow(0.05, dt);
+        }
+
+        const activePlatforms = player.inVrWorld && vrArena ? vrArena.platforms : (!player.inDungeon && overworld ? overworld.platforms : []);
+        const tSec = Date.now() * 0.001;
         for (const pl of activePlatforms) {
-          if (Math.abs(player.x - pl.x) <= pl.w / 2 + 0.55 && Math.abs(player.z - pl.z) <= pl.d / 2 + 0.55) {
-            if (player.y >= pl.y - 1.15 && player.vy <= 0.5) {
-              if (pl.y > groundY) {
-                groundY = pl.y;
-                ridingPlatform = pl;
+          const oldX = pl.x, oldY = pl.y, oldZ = pl.z;
+          if (pl.moveAxis === 'x') pl.x = pl.baseX + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
+          else if (pl.moveAxis === 'y') pl.y = pl.baseY + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
+          else if (pl.moveAxis === 'z') pl.z = pl.baseZ + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
+          pl.dx = pl.x - oldX;
+          pl.dy = pl.y - oldY;
+          pl.dz = pl.z - oldZ;
+          pl.mesh.position.set(pl.x, pl.y - 0.6, pl.z);
+        }
+
+        // Collisions & World Boundaries
+        let groundY = 0;
+        if (player.inVrWorld && vrArena) {
+          player.x = liveMods.noClip ? nextX : Math.max(-29, Math.min(29, nextX));
+          player.z = liveMods.noClip ? nextZ : Math.max(-52, Math.min(32, nextZ));
+          groundY = 0;
+        } else if (player.inDungeon && dungeonArena) {
+          if (liveMods.noClip) {
+            player.x = nextX;
+            player.z = nextZ;
+          } else {
+            const clamped = window.OOO.Dungeons.clampToDungeonRooms(dungeonArena, nextX, nextZ, player.x, player.z);
+            player.x = clamped.x;
+            player.z = clamped.z;
+          }
+          groundY = 0;
+          if (dungeonArena.unlockedZone >= 1 && Math.hypot(player.x - dungeonArena.layout.bossCenter.x, player.z - dungeonArena.layout.bossCenter.z) < 26) {
+            window.OOO.Audio.setMode('boss');
+          }
+        } else if (overworld) {
+          if (!liveMods.noClip) {
+            const clamped = window.OOO.World.clampOverworldPosition(nextX, nextZ, state.oceanUnlocked || isFlying, player.sailing || isFlying, player.subDriving);
+            nextX = clamped.x;
+            nextZ = clamped.z;
+            if (clamped.blockedMsg && player.boundaryToastCd <= 0) {
+              window.OOO.UI.toast(clamped.blockedMsg);
+              player.boundaryToastCd = 2.8;
+            }
+            if (!player.sailing && !player.subDriving && !isFlying) {
+              for (const ob of overworld.obstacles) {
+                const dx = nextX - ob.x, dz = nextZ - ob.z;
+                const d = Math.hypot(dx, dz);
+                if (d < ob.r + 0.85 && d > 0.01) {
+                  nextX = ob.x + (dx / d) * (ob.r + 0.85);
+                  nextZ = ob.z + (dz / d) * (ob.r + 0.85);
+                }
               }
             }
           }
+          player.x = nextX;
+          player.z = nextZ;
+          if (player.sailing) {
+            groundY = 0.55 + Math.sin(Date.now() * 0.004) * 0.16;
+            player.y = groundY;
+            player.vy = 0;
+            player.onGround = true;
+            overworld.boat.position.set(player.x, -0.35 + Math.sin(Date.now() * 0.004) * 0.16, player.z);
+            overworld.boat.rotation.y = player.yaw;
+
+            const I = window.OOO.Islands;
+            // 1. Annoying Sea Dragon intercepts ANY S.S. Ooo voyage before Colossus Waters!
+            if (I && (state.islandsStage || 0) <= 1 && player.z >= I.Z_DRAGON + 12) {
+              state.islandsStage = 2;
+              player.z = I.Z_COLOSSUS - 76;
+              overworld.boat.position.z = player.z;
+              if (colossusBoss) {
+                colossusBoss.x = player.x;
+                colossusBoss.z = I.Z_COLOSSUS;
+                colossusBoss.mesh.position.set(colossusBoss.x, -1.8, colossusBoss.z);
+              }
+              window.OOO.Audio.sfx.lich();
+              window.OOO.UI.openDialogue({
+                speaker: 'The Annoying Sea Dragon',
+                role: 'Distant Ocean Hazard',
+                color: '#36c7a8',
+                text: '"HAHAHA! Nice boat, losers—WHOOOOSH!!"\n\n*The Annoying Dragon blasts a gigantic gale gust that blows the S.S. Ooo straight into the Guardian Colossus\'s restricted waters!! Try to steer away—the giant Colossus is charging straight at you!*',
+                choices: []
+              });
+              saveGame();
+            } else if (I && !colossusCutscene.active && (
+              player.z >= I.Z_COLOSSUS - 14 ||
+              (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 38)
+            )) {
+              // 2. UNESCAPABLE Guardian Colossus interception! Always charges faster than the boat & dumps you into the sea!
+              if (colossusBoss) {
+                colossusBoss.x = player.x;
+                colossusBoss.z = player.z + 15;
+              }
+              colossusCutscene.active = true;
+              colossusCutscene.timer = 0;
+              colossusCutscene.boatX = player.x;
+              colossusCutscene.boatZ = player.z;
+              colossusCutscene.slammed = false;
+              colossusCutscene.splashed = false;
+              window.OOO.Audio.sfx.lich();
+              window.OOO.UI.toast('⚠️ THE GUARDIAN COLOSSUS CAUGHT THE S.S. OOO!!', 'lich');
+            }
+          } else if (player.subDriving && overworld.archipelago && overworld.archipelago.subGroup) {
+            groundY = 1.6 + Math.sin(Date.now() * 0.005) * 0.25;
+            player.y = groundY;
+            player.vy = 0;
+            player.onGround = true;
+            overworld.archipelago.subGroup.position.set(player.x, groundY - 0.5, player.z);
+            overworld.archipelago.subGroup.rotation.y = player.yaw;
+          } else {
+            groundY = window.OOO.World.getHeight(player.x, player.z);
+          }
         }
-        if (ridingPlatform && player.y <= ridingPlatform.y + 0.35) {
-          player.x += ridingPlatform.dx || 0;
-          player.z += ridingPlatform.dz || 0;
+
+        let ridingPlatform = null;
+        if (!player.sailing && !player.subDriving && !isFlying) {
+          for (const pl of activePlatforms) {
+            if (Math.abs(player.x - pl.x) <= pl.w / 2 + 0.55 && Math.abs(player.z - pl.z) <= pl.d / 2 + 0.55) {
+              if (player.y >= pl.y - 1.15 && player.vy <= 0.5) {
+                if (pl.y > groundY) {
+                  groundY = pl.y;
+                  ridingPlatform = pl;
+                }
+              }
+            }
+          }
+          if (ridingPlatform && player.y <= ridingPlatform.y + 0.35) {
+            player.x += ridingPlatform.dx || 0;
+            player.z += ridingPlatform.dz || 0;
+          }
+        }
+
+        if (isFlying) {
+          // TRUE ZERO-GRAVITY 3D FREE-FLIGHT PHYSICS!
+          let vertVel = 0;
+          const upHeld = !!(input.actionsHeld.jump || (input.keysDown && input.keysDown.has('Space')));
+          const downHeld = !!(input.actionsHeld.duck || (input.keysDown && (input.keysDown.has('KeyC') || input.keysDown.has('ControlLeft'))));
+          const vSpd = fl.verticalSpeed * (player.running ? 1.45 : 1.0);
+          if (upHeld) vertVel += vSpd;
+          if (downHeld) vertVel -= vSpd;
+          if (fl.pitchSteer && wishLen > 0.1 && !upHeld && !downHeld) {
+            vertVel += (0.36 - camRig.pitch) * vSpd * 1.4 * Math.min(1, wishLen);
+          }
+          player.vy = vertVel;
+          player.y += vertVel * dt;
+          if (fl.hoverBob && Math.abs(vertVel) < 0.2) {
+            player.y += Math.sin(Date.now() * 0.0055) * 0.45 * dt;
+          }
+          if (player.inDungeon && dungeonArena && !liveMods.noClip) {
+            const ceilY = window.OOO.Dungeons.getCeilingHeight(dungeonArena, player.x, player.z);
+            player.y = Math.min(ceilY - 2.6, player.y);
+          } else {
+            player.y = Math.min(260, player.y);
+          }
+          if (!liveMods.noClip && player.y < groundY + 0.15) {
+            player.y = groundY + 0.15;
+            if (downHeld && fl.toggleable) {
+              fl.descendGroundTime += dt;
+              if (fl.descendGroundTime > 0.28) {
+                fl.active = false;
+                fl.descendGroundTime = 0;
+                player.y = groundY;
+                player.vy = 0;
+                player.onGround = true;
+              }
+            } else {
+              fl.descendGroundTime = 0;
+            }
+          } else {
+            fl.descendGroundTime = 0;
+            player.onGround = false;
+          }
+          fl.trailTimer -= dt;
+          if (fl.trailTimer <= 0) {
+            fl.trailTimer = 0.09;
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.2, player.z), fl.trailColor, 2, 0.16);
+          }
+        } else if (!player.sailing && !player.subDriving) {
+          const zeroGrav = liveMods.gravityDisabled || liveMods.gravityMult === 0;
+          if (zeroGrav) {
+            // True Zero-Gravity mode: player floats freely with zero downward pull!
+            player.y += player.vy * dt;
+            player.vy *= Math.pow(0.45, dt);
+            if (!liveMods.noClip && player.y < groundY) {
+              player.y = groundY;
+              player.vy = 0;
+              player.onGround = true;
+            } else {
+              player.onGround = (player.y <= groundY + 0.05);
+            }
+          } else if (!player.onGround || player.y > groundY + 0.05 || player.vy > 0 || liveMods.gravityMult < 0) {
+            player.vy -= 34 * liveMods.gravityMult * dt;
+            player.y += player.vy * dt;
+            if (player.y > 260) { player.y = 260; if (player.vy > 0) player.vy = 0; }
+            if (!liveMods.noClip && player.y <= groundY) {
+              player.y = groundY;
+              const wasGroundPounding = player.groundPounding;
+              player.vy = 0;
+              player.onGround = true;
+              player.groundPounding = false;
+              player.landTimer = 0.34;
+              if (wasGroundPounding) {
+                window.OOO.Audio.sfx.groundPound();
+                window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffae24, 9.5, 0.42);
+                activeEnemies.forEach(e => {
+                  if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 8.5) {
+                    onDamageEnemy(e, 42, 0xffae24, 1.2);
+                  }
+                });
+              }
+            }
+          } else {
+            player.y = groundY;
+            player.vy = 0;
+            player.onGround = true;
+          }
         }
       }
 
-      if (!player.sailing && !player.subDriving) {
-        if (!player.onGround || player.y > groundY + 0.05 || player.vy > 0) {
-          player.vy -= 34 * liveMods.gravityMult * dt;
-          player.y += player.vy * dt;
-          if (player.y <= groundY) {
-            player.y = groundY;
-            const wasGroundPounding = player.groundPounding;
-            player.vy = 0;
-            player.onGround = true;
-            player.groundPounding = false;
-            player.landTimer = 0.34;
-            if (wasGroundPounding) {
-              window.OOO.Audio.sfx.groundPound();
-              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffae24, 9.5, 0.42);
-              activeEnemies.forEach(e => {
-                if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 8.5) {
-                  onDamageEnemy(e, 42, 0xffae24, 1.2);
-                }
-              });
-            }
-          }
-        } else {
-          player.y = groundY;
-          player.vy = 0;
-          player.onGround = true;
+      // Dispatch afterPhysics hooks safely
+      if (liveMods.afterPhysicsHooks.length > 0) {
+        for (const fn of liveMods.afterPhysicsHooks) {
+          try { fn(dt, modCtx); } catch (err) { console.warn('Mod afterPhysics error:', err); }
         }
       }
 
@@ -9701,13 +9862,13 @@ window.OOO = window.OOO || {};
         player.mesh.position.set(player.x, player.y, player.z);
         player.mesh.rotation.y = player.yaw;
 
-        // Duck squash or Giant Jake scale!
-        let sx = 1, sy = 1, sz = 1;
+        // Duck squash, Giant Jake, and Deep Mod playerScale!
+        let sx = liveMods.playerScale, sy = liveMods.playerScale, sz = liveMods.playerScale;
         if (player.giantTimer > 0) {
           player.giantTimer -= dt;
-          sx = sy = sz = 2.05;
+          sx *= 2.05; sy *= 2.05; sz *= 2.05;
         } else if (player.ducking) {
-          sx = 1.15; sy = 0.58; sz = 1.15;
+          sx *= 1.15; sy *= 0.58; sz *= 1.15;
         }
         player.mesh.scale.set(sx, sy, sz);
 
@@ -9715,6 +9876,9 @@ window.OOO = window.OOO || {};
           player.flipTimer -= dt;
           player.mesh.rotation.x = player.flipTimer * 12;
           player.mesh.position.y += Math.sin((player.flipTimer / 0.55) * Math.PI) * 2.2;
+        } else if (isFlying) {
+          player.mesh.rotation.x = wishLen > 0.15 ? 0.32 : 0.08;
+          player.mesh.rotation.z = -input.moveX * 0.22;
         } else if (player.jumpSpinTimer > 0 && !player.onGround) {
           player.jumpSpinTimer -= dt;
           if (player.jumpSpinMode === 'front') player.mesh.rotation.x = player.jumpSpinTimer * 14;
@@ -9786,7 +9950,10 @@ window.OOO = window.OOO || {};
       if (player.boundaryToastCd > 0) player.boundaryToastCd -= dt;
       if (shieldToastCd > 0) shieldToastCd -= dt;
       for (let i = 0; i < 5; i++) if (cooldowns[i] > 0) cooldowns[i] = Math.max(0, cooldowns[i] - dt);
-      if (state.magicUnlocked && state.mp < state.maxMp) {
+      if (liveMods.infiniteMagic) {
+        state.mp = state.maxMp;
+        cooldowns[4] = 0;
+      } else if (state.magicUnlocked && state.mp < state.maxMp) {
         state.mp = Math.min(state.maxMp, state.mp + dt * 7.5 * state.mpRegenBonus);
       }
 
@@ -9938,6 +10105,13 @@ window.OOO = window.OOO || {};
         camera.lookAt(player.x, player.y + 1.85, player.z);
       }
 
+      // Run Deep Mod per-frame onUpdate hooks safely!
+      if (liveMods.updateHooks.length > 0) {
+        for (const fn of liveMods.updateHooks) {
+          try { fn(dt, modCtx); } catch (err) { console.warn('Mod onUpdate error:', err); }
+        }
+      }
+
       // Update live holiday/event weather particles (if active via Gemini Live Mod!)
       if (liveMods.weatherParticles.length > 0) {
         liveMods.weatherParticles.forEach(pt => {
@@ -9958,19 +10132,39 @@ window.OOO = window.OOO || {};
     renderer.render(scene, camera);
   }
 
-  /* ==================== LIVE GEMINI AI GAME MOD & HOLIDAY API ==================== */
+  /* ==================== LIVE GEMINI AI GAME MOD & DEEP ENGINE SDK (v2) ==================== */
   function clearWeather() {
     liveMods.weatherParticles.forEach(p => scene.remove(p));
     liveMods.weatherParticles = [];
     liveMods.weather = 'none';
   }
 
+  function renderModHudBadges() {
+    let wrap = document.getElementById('live-mod-hud-badges');
+    const keys = Object.keys(liveMods.hudBadges);
+    if (!keys.length) {
+      if (wrap) wrap.remove();
+      return;
+    }
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'live-mod-hud-badges';
+      wrap.style.cssText = 'position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:26;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:none;max-width:90vw;';
+      document.body.appendChild(wrap);
+    }
+    wrap.innerHTML = keys.map(k => {
+      const b = liveMods.hudBadges[k];
+      return `<div style="background:rgba(15,23,42,0.84);border:1.5px solid ${b.color || '#48e5ff'};color:#f8fafc;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,0.4);backdrop-filter:blur(6px);">${b.text}</div>`;
+    }).join('');
+  }
+
   window.OOO.LiveAPI = {
+    // --- Environment & Weather ---
     setSkyColor(hex) {
       if (player.inDungeon) return;
       const col = new THREE.Color(hex);
       scene.background = col;
-      scene.fog = new THREE.Fog(col, 100, 310);
+      scene.fog = new THREE.Fog(col, 100, 340);
     },
     setWeather(mode) {
       clearWeather();
@@ -9980,30 +10174,154 @@ window.OOO = window.OOO || {};
         snow: [0xffffff, 0xd8f4ff],
         confetti: [0xff4d6d, 0xffd447, 0x48e5ff, 0x5cf28c, 0xd48aff],
         embers: [0xff621f, 0xffd447, 0xff2b47],
-        spooky: [0x9aff3b, 0xb04cff]
+        spooky: [0x9aff3b, 0xb04cff],
+        stars: [0xfff275, 0x48e5ff, 0xffffff],
+        rain: [0x60a5fa, 0x93c5fd]
       };
       const cols = colorSets[mode] || colorSets.snow;
       const geo = new THREE.SphereGeometry(mode === 'snow' ? 0.22 : 0.28, 6, 6);
       for (let i = 0; i < 85; i++) {
         const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cols[i % cols.length] }));
         m.position.set(player.x + (Math.random() - 0.5) * 65, 2 + Math.random() * 34, player.z + (Math.random() - 0.5) * 65);
-        m.userData = { vy: mode === 'snow' ? 3.5 + Math.random() * 2.5 : 5.5 + Math.random() * 3, seed: Math.random() * 10 };
+        m.userData = { vy: mode === 'snow' ? 3.5 + Math.random() * 2.5 : (mode === 'rain' ? 16 : 5.5 + Math.random() * 3), seed: Math.random() * 10 };
         scene.add(m);
         liveMods.weatherParticles.push(m);
       }
     },
-    setSpeedMultiplier(m) { liveMods.speedMult = Math.max(0.5, Math.min(2.5, Number(m) || 1)); },
-    setGravityMultiplier(m) { liveMods.gravityMult = Math.max(0.3, Math.min(2.0, Number(m) || 1)); },
-    setDamageMultiplier(m) { liveMods.damageMult = Math.max(0.5, Math.min(4.0, Number(m) || 1)); },
+
+    // --- Deep Physics, Movement, Flight & Hero Capabilities (NO restrictive clamps!) ---
+    setSpeedMultiplier(m) { liveMods.speedMult = Math.max(0.15, Math.min(6.0, Number(m) || 1)); },
+    setGravityMultiplier(m) {
+      const val = Number(m);
+      liveMods.gravityMult = isNaN(val) ? 1 : Math.max(-2.0, Math.min(4.0, val));
+      liveMods.gravityDisabled = (liveMods.gravityMult === 0);
+    },
+    setGravityEnabled(enabled) {
+      liveMods.gravityDisabled = !enabled;
+      if (!enabled) { liveMods.gravityMult = 0; player.vy = 0; }
+      else if (liveMods.gravityMult === 0) liveMods.gravityMult = 1;
+    },
+    setJumpMultiplier(m) { liveMods.jumpMult = Math.max(0.2, Math.min(6.0, Number(m) || 1)); },
+    setDamageMultiplier(m) { liveMods.damageMult = Math.max(0.1, Math.min(25.0, Number(m) || 1)); },
+    setPlayerScale(s) { liveMods.playerScale = Math.max(0.2, Math.min(5.0, Number(s) || 1)); },
+    setGodMode(enabled) { liveMods.godMode = Boolean(enabled); },
+    setInfiniteMagic(enabled) {
+      liveMods.infiniteMagic = Boolean(enabled);
+      if (enabled) { state.magicUnlocked = true; state.mp = state.maxMp; }
+    },
+    setNoClip(enabled) { liveMods.noClip = Boolean(enabled); },
+    setFlight(enabled, opts = {}) {
+      const on = Boolean(enabled);
+      const fl = liveMods.flight;
+      fl.enabled = on;
+      fl.speed = Number(opts.speed) || 32;
+      fl.verticalSpeed = Number(opts.verticalSpeed) || 22;
+      fl.toggleable = opts.toggleable !== false;
+      fl.doubleJumpToFly = opts.doubleJumpToFly !== false;
+      fl.pitchSteer = Boolean(opts.pitchSteer);
+      fl.hoverBob = opts.hoverBob !== false;
+      fl.trailColor = typeof opts.trailColor === 'string' ? new THREE.Color(opts.trailColor).getHex() : (opts.trailColor || 0x48e5ff);
+      if (on) {
+        fl.active = opts.startFlying !== false;
+        if (fl.active) {
+          player.vy = 0;
+          player.onGround = false;
+          if (player.y <= window.OOO.World.getHeight(player.x, player.z) + 0.5) player.y += 1.4;
+        }
+        this.addHudBadge('flight', '🪽 FREE FLIGHT: Space/B = Up • C/A = Down • G or 2×Jump = Toggle', '#48e5ff');
+      } else {
+        fl.active = false;
+        this.removeHudBadge('flight');
+      }
+    },
+    teleport(x, y, z) {
+      if (typeof x === 'number' && !isNaN(x)) player.x = x;
+      if (typeof z === 'number' && !isNaN(z)) player.z = z;
+      if (typeof y === 'number' && !isNaN(y)) player.y = y;
+      else player.y = window.OOO.World.getHeight(player.x, player.z);
+      player.vy = 0;
+    },
+
+    // --- Per-Frame Hooks, Input Hooks & Lifecycle Management ---
+    onUpdate(fn) { if (typeof fn === 'function') liveMods.updateHooks.push(fn); },
+    onBeforePhysics(fn) { if (typeof fn === 'function') liveMods.beforePhysicsHooks.push(fn); },
+    onAfterPhysics(fn) { if (typeof fn === 'function') liveMods.afterPhysicsHooks.push(fn); },
+    onAction(actionName, fn, opts = {}) {
+      if (typeof fn === 'function' && actionName) {
+        liveMods.actionHandlers.push({ action: String(actionName), fn, held: Boolean(opts.held) });
+      }
+    },
+    onKeyDown(code, fn) {
+      if (typeof fn !== 'function') return;
+      const listener = (e) => {
+        if (gameMode !== 'playing') return;
+        if (e.code === code || e.key === code) {
+          try { fn(e, this.getEngine()); } catch (err) { console.warn('Mod key handler error:', err); }
+        }
+      };
+      window.addEventListener('keydown', listener);
+      liveMods.keyHandlers.push({ type: 'keydown', listener });
+    },
+    onCleanup(fn) { if (typeof fn === 'function') liveMods.cleanupFns.push(fn); },
+
+    // --- 3D Scene, Hero Attachments, VFX, Combat & HUD ---
+    addMesh(mesh) {
+      if (!mesh) return mesh;
+      scene.add(mesh);
+      liveMods.modMeshes.push(mesh);
+      return mesh;
+    },
+    addPlayerAttachment(mesh) {
+      if (!mesh || !player.mesh) return mesh;
+      player.mesh.add(mesh);
+      liveMods.playerAttachments.push(mesh);
+      return mesh;
+    },
+    addHudBadge(id, text, color) {
+      liveMods.hudBadges[String(id || 'mod')] = { text: String(text || ''), color: color || '#48e5ff' };
+      renderModHudBadges();
+    },
+    removeHudBadge(id) {
+      delete liveMods.hudBadges[String(id || 'mod')];
+      renderModHudBadges();
+    },
+    spawnBurst(x, y, z, color, count, size) {
+      const hex = typeof color === 'string' ? new THREE.Color(color).getHex() : (color || 0x48e5ff);
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(Number(x) || player.x, Number(y) || (player.y + 1), Number(z) || player.z), hex, count || 12, size || 0.25);
+    },
+    spawnRing(x, y, z, color, radius, life) {
+      const hex = typeof color === 'string' ? new THREE.Color(color).getHex() : (color || 0x48e5ff);
+      window.OOO.Combat.spawnRing(scene, new THREE.Vector3(Number(x) || player.x, Number(y) || player.y, Number(z) || player.z), hex, radius || 5, life || 0.35);
+    },
+    spawnProjectile(opts = {}) {
+      const hex = typeof opts.color === 'string' ? new THREE.Color(opts.color).getHex() : (opts.color || 0x48e5ff);
+      const speed = Number(opts.speed) || 28;
+      const vx = opts.vx !== undefined ? opts.vx : Math.sin(player.yaw) * speed;
+      const vz = opts.vz !== undefined ? opts.vz : Math.cos(player.yaw) * speed;
+      window.OOO.Combat.spawnProjectile(scene, {
+        fromPlayer: opts.fromPlayer !== false,
+        x: opts.x !== undefined ? opts.x : player.x,
+        y: opts.y !== undefined ? opts.y : player.y + 1.5,
+        z: opts.z !== undefined ? opts.z : player.z,
+        vx, vz,
+        dmg: Number(opts.dmg) || 25,
+        radius: Number(opts.radius) || 0.55,
+        life: Number(opts.life) || 2.5,
+        color: hex,
+        homing: Boolean(opts.homing)
+      });
+    },
     showBanner(title, message, emoji, imageUrl) { window.OOO.UI.showLiveModBanner(title, message, emoji, imageUrl); },
     toast(msg, style) { window.OOO.UI.toast(msg, style || 'magic'); },
     grantGems(n) { state.gems += Number(n) || 0; saveGame(); },
+    healPlayer(amt) { state.hp = Math.min(state.maxHp, state.hp + (Number(amt) || state.maxHp)); },
     spawnGiftChest(x, z, label) {
       if (!overworld) return;
       const cx = Number(x) || 6, cz = Number(z) || 20;
       const mesh = window.OOO.Dungeons.buildChestMesh(false);
       mesh.position.set(cx, window.OOO.World.getHeight(cx, cz), cz);
       overworld.group.add(mesh);
+      liveMods.modMeshes.push(mesh);
       overworld.chests.push({ id: 'event_' + Date.now(), x: cx, z: cz, hint: label || 'Event Gift Box', mesh, opened: false });
     },
     spawnBonusEnemy(type, x, z, customName) {
@@ -10011,9 +10329,55 @@ window.OOO = window.OOO || {};
       const e = window.OOO.Enemies.spawnEnemy(scene, type || 'ghost', ex, ez, window.OOO.World.getHeight, 1.0);
       if (customName) e.name = customName;
       overworldEnemies.push(e);
+      return e;
     },
+
+    // --- Full Root Engine Access for Advanced Deep Mods ---
+    getEngine() {
+      return {
+        player, state, scene, camera, camRig, THREE,
+        overworld, dungeonArena, vrArena,
+        enemies: activeEnemies,
+        hero: currentHero,
+        liveMods,
+        controls: window.OOO.Controls,
+        combat: window.OOO.Combat,
+        world: window.OOO.World,
+        audio: window.OOO.Audio,
+        ui: window.OOO.UI
+      };
+    },
+
     resetMods() {
-      liveMods.speedMult = 1; liveMods.gravityMult = 1; liveMods.damageMult = 1;
+      // Run custom mod teardown functions cleanly
+      liveMods.cleanupFns.forEach(fn => { try { fn(); } catch (e) {} });
+      liveMods.cleanupFns = [];
+      liveMods.updateHooks = [];
+      liveMods.beforePhysicsHooks = [];
+      liveMods.afterPhysicsHooks = [];
+      liveMods.actionHandlers = [];
+      liveMods.keyHandlers.forEach(k => window.removeEventListener(k.type, k.listener));
+      liveMods.keyHandlers = [];
+      liveMods.modMeshes.forEach(m => { if (m && m.parent) m.parent.remove(m); });
+      liveMods.modMeshes = [];
+      liveMods.playerAttachments.forEach(m => { if (m && m.parent) m.parent.remove(m); });
+      liveMods.playerAttachments = [];
+      liveMods.hudBadges = {};
+      renderModHudBadges();
+
+      liveMods.speedMult = 1;
+      liveMods.gravityMult = 1;
+      liveMods.jumpMult = 1;
+      liveMods.damageMult = 1;
+      liveMods.playerScale = 1;
+      liveMods.godMode = false;
+      liveMods.infiniteMagic = false;
+      liveMods.noClip = false;
+      liveMods.gravityDisabled = false;
+      liveMods.flight.enabled = false;
+      liveMods.flight.active = false;
+      liveMods.flight.descendGroundTime = 0;
+
       clearWeather();
       if (!player.inDungeon) {
         scene.background = new THREE.Color(0x6ecbff);
@@ -10038,9 +10402,10 @@ window.OOO = window.OOO || {};
     const snapshotMagic = state.magicUnlocked;
     const snapshotOcean = state.oceanUnlocked;
     try {
-      const fn = new Function('LiveAPI', 'OOO', code);
-      fn(window.OOO.LiveAPI, window.OOO);
+      const fn = new Function('LiveAPI', 'OOO', 'THREE', 'Engine', code);
+      fn(window.OOO.LiveAPI, window.OOO, THREE, window.OOO.LiveAPI.getEngine());
     } catch (err) {
+      window.OOO.lastModError = String(err && err.message ? err.message : err);
       console.warn('Live game mod error:', err);
     }
     // Restore any accidentally wiped progress arrays
