@@ -1470,6 +1470,8 @@ html, body {
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
   <script>window.THREE || document.write('<script src="https://unpkg.com/three@0.148.0/build/three.min.js"><\/script>');</script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script>(window.THREE && THREE.GLTFLoader) || document.write('<script src="https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js"><\/script>');</script>
   <script>
 // ===== src/audio.js =====
 // Procedural Web Audio API Sound & Adventure Music Engine
@@ -2663,6 +2665,275 @@ window.OOO.Graphics = (function () {
 })();
 
 
+// ===== src/glb_loader.js =====
+// HD GLB Model Loader + Caching + AnimationMixer + Procedural Nintendo-Style Motion
+window.OOO = window.OOO || {};
+
+window.OOO.GLBLoader = (function () {
+  const MODEL_PATHS = {
+    finn: './models/finn.glb',
+    jake: './models/jake.glb',
+    bmo: './models/bmo.glb',
+    iceking: './models/iceking.glb',
+    pb: './models/pb.glb',
+    fp: './models/fp.glb',
+    lsp: './models/lsp.glb',
+    lich: './models/lich.glb',
+    lich_phantom: './models/lich.glb',
+    lady_rainicorn: './models/lady_rainicorn.glb',
+    morrow: './models/morrow.glb'
+  };
+
+  const cache = new Map(); // modelId -> Promise<{ scene, animations } | null>
+  let loaderInstance = null;
+
+  function getLoader() {
+    if (loaderInstance) return loaderInstance;
+    if (typeof THREE !== 'undefined' && typeof THREE.GLTFLoader === 'function') {
+      loaderInstance = new THREE.GLTFLoader();
+      return loaderInstance;
+    }
+    return null;
+  }
+
+  function loadTemplate(modelId) {
+    if (!MODEL_PATHS[modelId]) return Promise.resolve(null);
+    if (cache.has(modelId)) return cache.get(modelId);
+
+    const loader = getLoader();
+    if (!loader) return Promise.resolve(null);
+
+    const url = MODEL_PATHS[modelId];
+    const prom = new Promise((resolve) => {
+      loader.load(
+        url,
+        (gltf) => {
+          if (!gltf || !gltf.scene) {
+            resolve(null);
+            return;
+          }
+          // Pre-compute raw bounding box once for consistent scaling
+          const box = new THREE.Box3().setFromObject(gltf.scene);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          resolve({
+            scene: gltf.scene,
+            animations: gltf.animations || [],
+            rawBox: { size, center, minY: box.min.y }
+          });
+        },
+        undefined,
+        () => {
+          // Missing model (404) or offline file:// -> keep procedural fallback silently with zero console noise!
+          resolve(null);
+        }
+      );
+    });
+    cache.set(modelId, prom);
+    return prom;
+  }
+
+  // Deep-clone a GLTF scene safely (keeping materials/textures intact)
+  function cloneGltfScene(src) {
+    const cloned = src.clone(true);
+    cloned.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        if (obj.material) {
+          obj.material = Array.isArray(obj.material)
+            ? obj.material.map((m) => m.clone())
+            : obj.material.clone();
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (m.map && THREE.sRGBEncoding) m.map.encoding = THREE.sRGBEncoding;
+            m.needsUpdate = true;
+          });
+        }
+      }
+    });
+    return cloned;
+  }
+
+  // Keep functional overlays (shield, HP bar, boss shield bubble, quest halo, morph ball) visible when hiding fallback primitives
+  function shouldKeepVisible(obj, rootGroup) {
+    const p = rootGroup.userData.parts || {};
+    const keepSet = new Set([
+      rootGroup.userData.hpBg,
+      rootGroup.userData.hpFill,
+      rootGroup.userData.shieldBubble,
+      rootGroup.userData.halo,
+      p.shieldGroup,
+      p.morphBall
+    ].filter(Boolean));
+    let cur = obj;
+    while (cur && cur !== rootGroup) {
+      if (keepSet.has(cur)) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+
+  /**
+   * Asynchronously loads and mounts an HD .glb inside rootGroup.
+   * Fallback procedural geometry stays visible until the .glb loads cleanly.
+   */
+  function attachGlbToRoot(rootGroup, modelId, targetHeight = 2.5, opts = {}) {
+    if (!rootGroup || !MODEL_PATHS[modelId]) return;
+    if (rootGroup.userData._glbRequested === modelId) return;
+    rootGroup.userData._glbRequested = modelId;
+
+    loadTemplate(modelId).then((tpl) => {
+      if (!tpl || !rootGroup) return;
+      // Avoid double-mounting
+      if (rootGroup.userData.glbPivot) return;
+
+      const clone = cloneGltfScene(tpl.scene);
+      const rawH = Math.max(0.001, tpl.rawBox.size.y);
+      const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
+      const scale = opts.fitMax
+        ? (targetHeight / rawMax)
+        : (targetHeight / rawH);
+
+      clone.scale.setScalar(scale);
+      // Center X/Z and place bottom cleanly at y = 0
+      clone.position.set(
+        -tpl.rawBox.center.x * scale,
+        -tpl.rawBox.minY * scale,
+        -tpl.rawBox.center.z * scale
+      );
+
+      // Default facing: TRELLIS / SF3D models face +Z toward camera; allow override via opts.rotY
+      if (opts.rotY) clone.rotation.y = opts.rotY;
+
+      const glbPivot = new THREE.Group();
+      glbPivot.add(clone);
+      if (opts.offsetY) glbPivot.position.y = opts.offsetY;
+
+      // Hide fallback procedural meshes while preserving functional overlays
+      rootGroup.children.forEach((child) => {
+        if (child === glbPivot) return;
+        if (!shouldKeepVisible(child, rootGroup)) {
+          child.visible = false;
+        }
+      });
+
+      rootGroup.add(glbPivot);
+      rootGroup.userData.glbPivot = glbPivot;
+      rootGroup.userData.glbModelId = modelId;
+      rootGroup.userData.glbBaseY = opts.offsetY || 0;
+      rootGroup.userData.glbPhase = Math.random() * Math.PI * 2;
+      rootGroup.userData.glbPrevGround = true;
+      rootGroup.userData.glbSquash = 0;
+
+      // Wire AnimationMixer automatically if the .glb includes skeletal clips (e.g. from Mixamo / Tripo)!
+      if (tpl.animations && tpl.animations.length > 0) {
+        const mixer = new THREE.AnimationMixer(clone);
+        const action = mixer.clipAction(tpl.animations[0]);
+        action.play();
+        rootGroup.userData.glbMixer = mixer;
+      }
+    });
+  }
+
+  /**
+   * Drives lively procedural Nintendo-style motion (breathing bob, walk waddle, sprint lean,
+   * jump stretch / landing squash, attack lunge-spin, and flight glide tilt) on HD .glb models!
+   */
+  function updateGlbMotion(rootGroup, dt, animState = {}) {
+    if (!rootGroup) return;
+    const mixer = rootGroup.userData.glbMixer;
+    if (mixer) mixer.update(dt);
+
+    const pivot = rootGroup.userData.glbPivot;
+    if (!pivot) return;
+
+    const baseY = rootGroup.userData.glbBaseY || 0;
+    const t = Date.now() * 0.001 + (rootGroup.userData.glbPhase || 0);
+    const moving = Boolean(animState.moving);
+    const running = Boolean(animState.running);
+    const onGround = animState.onGround !== false;
+    const flying = Boolean(animState.flying);
+    const ducking = Boolean(animState.ducking);
+    const swinging = Boolean(animState.swinging);
+    const preview = Boolean(animState.preview);
+
+    // Detect landing moment for squash-and-stretch punch!
+    if (onGround && !rootGroup.userData.glbPrevGround && !flying) {
+      rootGroup.userData.glbSquash = 0.28;
+    }
+    rootGroup.userData.glbPrevGround = onGround;
+    if (rootGroup.userData.glbSquash > 0) {
+      rootGroup.userData.glbSquash = Math.max(0, rootGroup.userData.glbSquash - dt * 1.9);
+    }
+    const sq = rootGroup.userData.glbSquash || 0;
+
+    let posY = baseY;
+    let rotX = 0;
+    let rotZ = 0;
+    let sx = 1 + sq * 0.55;
+    let sy = 1 - sq * 0.45;
+    let sz = 1 + sq * 0.55;
+
+    if (preview) {
+      posY += Math.sin(t * 2.3) * 0.06;
+      sy *= 1 + Math.sin(t * 2.3) * 0.025;
+      rotZ = Math.sin(t * 1.4) * 0.03;
+    } else if (flying) {
+      posY += Math.sin(t * 4.5) * 0.14;
+      rotX = moving ? 0.36 : 0.12;
+      rotZ = (animState.moveX || 0) * -0.22;
+    } else if (!onGround) {
+      const vy = animState.vy || 0;
+      sy *= vy > 1 ? 1.1 : 0.96;
+      sx *= vy > 1 ? 0.92 : 1.03;
+      sz *= vy > 1 ? 0.92 : 1.03;
+      rotX = Math.max(-0.22, Math.min(0.24, -vy * 0.012));
+    } else if (ducking) {
+      sy *= 0.62;
+      sx *= 1.22;
+      sz *= 1.22;
+    } else if (moving) {
+      const freq = running ? 15.5 : 10.5;
+      const bounce = Math.abs(Math.sin(t * freq));
+      posY += bounce * (running ? 0.24 : 0.14);
+      rotZ = Math.sin(t * freq * 0.5) * (running ? 0.14 : 0.085);
+      rotX = running ? 0.22 : 0.09;
+      sy *= 1 + (bounce - 0.5) * 0.08;
+    } else {
+      // Gentle alive idle breathing
+      const br = Math.sin(t * 2.5);
+      posY += br * 0.025;
+      sy *= 1 + br * 0.028;
+      sx *= 1 - br * 0.015;
+    }
+
+    if (swinging) {
+      rotX += 0.28;
+      rotZ += Math.sin(t * 26) * 0.22;
+    }
+
+    pivot.position.y = posY;
+    pivot.rotation.x += (rotX - pivot.rotation.x) * Math.min(1, dt * 14);
+    pivot.rotation.z += (rotZ - pivot.rotation.z) * Math.min(1, dt * 14);
+    pivot.scale.set(
+      pivot.scale.x + (sx - pivot.scale.x) * Math.min(1, dt * 16),
+      pivot.scale.y + (sy - pivot.scale.y) * Math.min(1, dt * 16),
+      pivot.scale.z + (sz - pivot.scale.z) * Math.min(1, dt * 16)
+    );
+  }
+
+  return {
+    MODEL_PATHS,
+    loadTemplate,
+    attachGlbToRoot,
+    updateGlbMotion
+  };
+})();
+
+
 // ===== src/characters.js =====
 // 6 Playable Heroes Inspired by the Land of Ooo + Procedural 3D Models & Power Kits
 window.OOO = window.OOO || {};
@@ -3431,6 +3702,12 @@ window.OOO.Characters = (function () {
     });
     root.userData.parts = parts;
     root.userData.heroId = heroId;
+    if (window.OOO.GLBLoader) {
+      const heroHeights = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65 };
+      if (heroHeights[heroId]) {
+        window.OOO.GLBLoader.attachGlbToRoot(root, heroId, heroHeights[heroId]);
+      }
+    }
     return root;
   }
 
@@ -3639,6 +3916,12 @@ window.OOO.NPCs = (function () {
 
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.052, color: 0x11131d });
     g.traverse(obj => { if (obj.isMesh && !obj.userData._isOutline) obj.castShadow = true; });
+    if (window.OOO.GLBLoader) {
+      const npcHeights = { iceking: 2.75, lsp: 2.25 };
+      if (npcHeights[type]) {
+        window.OOO.GLBLoader.attachGlbToRoot(g, type, npcHeights[type]);
+      }
+    }
     return g;
   }
 
@@ -4392,6 +4675,9 @@ window.OOO.Enemies = (function () {
     shieldBubble.userData._noOutline = true;
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.05, color: 0x0d0f18 });
     g.traverse(obj => { if (obj.isMesh && !obj.userData._isOutline && obj !== hpBg && obj !== hpFill && obj !== shieldBubble) obj.castShadow = true; });
+    if (window.OOO.GLBLoader && (type === 'lich' || type === 'lich_phantom')) {
+      window.OOO.GLBLoader.attachGlbToRoot(g, type, type === 'lich' ? 4.2 : 3.2);
+    }
     return g;
   }
 
@@ -5887,6 +6173,690 @@ window.OOO.Dungeons = (function () {
 })();
 
 
+// ===== src/worlds_extra.js =====
+// Multi-World Portal System: Dedicated Loaded Worlds (Cloud Kingdom, Mountain Depths, Open Ocean) & Mountable Flying Animals (The Morrow & Lady Rainicorn)!
+window.OOO = window.OOO || {};
+
+window.OOO.ExtraWorlds = (function () {
+  const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
+
+  // Cleanly dispose a Three.js world group so GPU memory is freed when switching worlds!
+  function disposeGroup(root) {
+    if (!root) return;
+    const disposedGeos = new Set();
+    const disposedMats = new Set();
+    root.traverse((obj) => {
+      if (obj.isMesh) {
+        if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+          disposedGeos.add(obj.geometry);
+          obj.geometry.dispose();
+        }
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => {
+          if (m && !disposedMats.has(m)) {
+            disposedMats.add(m);
+            // Don't dispose shared procedural cached textures owned by Graphics; just dispose material safely
+            if (typeof m.dispose === 'function') m.dispose();
+          }
+        });
+      }
+    });
+  }
+
+  // Sculpted procedural 3D mesh for THE MORROW (giant golden/cream sky-hawk mount — upgrades automatically if models/morrow.glb exists!)
+  function buildMorrowMesh() {
+    const g = new THREE.Group();
+    const white = toon(0xfaf4e6);
+    const cream = toon(0xf2d9a0);
+    const gold = toon(0xffa726);
+    const saddleMat = toon(0xff6eb4);
+
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1.35, 16, 14), white);
+    body.scale.set(0.9, 0.82, 1.65);
+    body.position.set(0, 1.65, 0);
+
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 12), cream);
+    chest.position.set(0, 1.75, 1.15);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 1.5, 12), white);
+    neck.position.set(0, 2.55, 1.55);
+    neck.rotation.x = 0.35;
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.58, 14, 12), white);
+    head.position.set(0, 3.25, 1.85);
+
+    const crest = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.95, 6), cream);
+    crest.position.set(0, 3.55, 1.25);
+    crest.rotation.x = -0.95;
+
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.95, 8), gold);
+    beak.rotation.x = Math.PI / 2 + 0.18;
+    beak.position.set(0, 3.16, 2.55);
+
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+    eyeL.position.set(-0.34, 3.35, 2.22);
+    const eyeR = eyeL.clone(); eyeR.position.x = 0.34;
+
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.32, 1.35), saddleMat);
+    saddle.position.set(0, 2.68, -0.05);
+
+    // Wide articulated flapping wings!
+    const wingL = new THREE.Group();
+    wingL.position.set(-1.05, 1.95, 0.15);
+    const wMeshL = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.24, 1.75), cream);
+    wMeshL.position.set(-1.85, 0, -0.15);
+    const wTipL = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.9, 5), white);
+    wTipL.rotation.z = Math.PI / 2;
+    wTipL.position.set(-4.35, 0, -0.2);
+    wingL.add(wMeshL, wTipL);
+
+    const wingR = new THREE.Group();
+    wingR.position.set(1.05, 1.95, 0.15);
+    const wMeshR = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.24, 1.75), cream);
+    wMeshR.position.set(1.85, 0, -0.15);
+    const wTipR = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.9, 5), white);
+    wTipR.rotation.z = -Math.PI / 2;
+    wTipR.position.set(4.35, 0, -0.2);
+    wingR.add(wMeshR, wTipR);
+
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.18, 1.85), cream);
+    tail.position.set(0, 1.75, -2.55);
+    tail.rotation.x = 0.18;
+
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 1.15, 8), gold);
+    legL.position.set(-0.52, 0.65, 0.1);
+    const legR = legL.clone(); legR.position.x = 0.52;
+
+    g.add(body, chest, neck, head, crest, beak, eyeL, eyeR, saddle, wingL, wingR, tail, legL, legR);
+    if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.045, color: 0x161924 });
+    g.userData.wings = [wingL, wingR];
+    g.userData.seatOffset = new THREE.Vector3(0, 2.75, -0.05);
+    if (window.OOO.GLBLoader) window.OOO.GLBLoader.attachGlbToRoot(g, 'morrow', 7.2, { fitMax: true });
+    return g;
+  }
+
+  // Sculpted procedural 3D mesh for LADY RAINICORN (flying rainbow unicorn mount — upgrades automatically if models/lady_rainicorn.glb exists!)
+  function buildRainicornMesh() {
+    const g = new THREE.Group();
+    const lav = toon(0xf2d2ff);
+    const mane = toon(0xfff0a8);
+    const stripes = [0xff4b6e, 0xff9b24, 0xffe63b, 0x52e06b, 0x48b8ff, 0xa864ff];
+    const segs = [];
+
+    for (let i = 0; i < 6; i++) {
+      const seg = new THREE.Mesh(new THREE.SphereGeometry(0.76 - i * 0.04, 14, 12), toon(stripes[i]));
+      seg.scale.set(0.95, 0.95, 1.35);
+      seg.position.set(0, 1.85, 1.5 - i * 1.15);
+      g.add(seg);
+      segs.push(seg);
+    }
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 12), lav);
+    head.scale.set(0.9, 0.95, 1.25);
+    head.position.set(0, 2.25, 2.55);
+
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.78, 8), toon(0xfff5c0, { emissive: 0x554400 }));
+    horn.position.set(0, 2.88, 2.85);
+    horn.rotation.x = 0.35;
+
+    const maneMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.72, 1.85), mane);
+    maneMesh.position.set(0, 2.58, 1.45);
+
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+    eyeL.position.set(-0.36, 2.35, 3.05);
+    const eyeR = eyeL.clone(); eyeR.position.x = 0.36;
+
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), mane);
+    tail.scale.set(0.8, 0.8, 1.6);
+    tail.position.set(0, 1.85, -4.95);
+
+    g.add(head, horn, maneMesh, eyeL, eyeR, tail);
+    if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.048, color: 0x1a1428 });
+    g.userData.rainbowSegs = segs;
+    g.userData.seatOffset = new THREE.Vector3(0, 2.55, 0.35);
+    if (window.OOO.GLBLoader) window.OOO.GLBLoader.attachGlbToRoot(g, 'lady_rainicorn', 6.8, { fitMax: true });
+    return g;
+  }
+
+  // Build the Giant DOOR MADE OUT OF CLOUDS + ascending Cloud Stepping Platforms high above the Land of Ooo!
+  function buildOverworldSkyCloudsAndDoors(overworldGroup, platforms, getHeight) {
+    const G = window.OOO.Graphics;
+    const cloudMat = toon(0xffffff, { emissive: 0xd8ecff, emissiveIntensity: 0.16 });
+    const goldMat = toon(0xffd447, { emissive: 0x664400, emissiveIntensity: 0.25 });
+
+    // 1. High Sky Landing Cloud Island + 5 Stepping Cloud Platforms leading up to the Cloud Door!
+    const cloudDefs = [
+      { x: -10, y: 56, z: -42, w: 18, d: 18, color: 0xf7fbff }, // Wide Landing Deck for The Morrow / Lady Rainicorn!
+      { x: -10, y: 60, z: -60, w: 9,  d: 9,  color: 0xffffff, moveAxis: 'x', moveAmp: 6, moveSpeed: 1.1 },
+      { x: -10, y: 65, z: -74, w: 9,  d: 9,  color: 0xe8f6ff, moveAxis: 'y', moveAmp: 2.2, moveSpeed: 1.3 },
+      { x: -10, y: 70, z: -88, w: 9,  d: 9,  color: 0xffffff, moveAxis: 'x', moveAmp: 7, moveSpeed: 1.25, phase: Math.PI },
+      { x: -10, y: 74, z: -101, w: 9, d: 9,  color: 0xfff8e6 },
+      { x: -10, y: 76, z: -116, w: 18, d: 18, color: 0xffffff } // Cloud Door Sanctuary Island!
+    ];
+    cloudDefs.forEach((cfg) => {
+      const m = new THREE.Group();
+      const topPad = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, 1.3, cfg.d), toon(cfg.color, { emissive: 0x99ccff, emissiveIntensity: 0.14 }));
+      m.add(topPad);
+      // Billowing cloud puffs hugging the edges of each platform!
+      const puffs = Math.max(4, Math.round(cfg.w / 3));
+      for (let i = 0; i < puffs; i++) {
+        const a = (i / puffs) * Math.PI * 2;
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(cfg.w * 0.22, 10, 8), cloudMat);
+        puff.position.set(Math.cos(a) * (cfg.w * 0.42), -0.45, Math.sin(a) * (cfg.d * 0.42));
+        m.add(puff);
+      }
+      m.position.set(cfg.x, cfg.y - 0.65, cfg.z);
+      overworldGroup.add(m);
+      platforms.push({ ...cfg, baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z, mesh: m, phase: cfg.phase || 0 });
+    });
+
+    // Subtle vertical sky-beam rising from the Landing Cloud so players can spot the Cloud Islands from the ground!
+    const skyBeacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 2.2, 54, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xb8f0ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+    );
+    skyBeacon.position.set(-10, 29, -42);
+    overworldGroup.add(skyBeacon);
+
+    // 2. GIANT DOOR MADE OUT OF CLOUDS (at x: -10, y: 76, z: -121)!
+    const cloudDoor = new THREE.Group();
+    for (let i = 0; i < 11; i++) {
+      const t = i / 10;
+      const ang = t * Math.PI;
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(1.95 + (i % 2) * 0.35, 12, 10), cloudMat);
+      puff.position.set(Math.cos(ang) * 4.2, Math.sin(ang) * 5.2 + 2.0, 0);
+      cloudDoor.add(puff);
+    }
+    const doorSwirl = new THREE.Mesh(
+      new THREE.CircleGeometry(3.4, 24),
+      new THREE.MeshBasicMaterial({ color: 0x7ef2ff, transparent: true, opacity: 0.82, side: THREE.DoubleSide })
+    );
+    doorSwirl.position.set(0, 3.7, 0);
+    const doorHalo = G ? G.makeGlowSprite(0xfff08a, 14, 0.72) : null;
+    if (doorHalo) { doorHalo.position.set(0, 4.2, 0.5); cloudDoor.add(doorHalo); }
+    const keyRing = new THREE.Mesh(new THREE.TorusGeometry(3.55, 0.28, 8, 24), goldMat);
+    keyRing.position.set(0, 3.7, 0.15);
+    cloudDoor.add(doorSwirl, keyRing);
+    cloudDoor.position.set(-10, 76, -121);
+    overworldGroup.add(cloudDoor);
+
+    // 3. SECRET ANCIENT MOUNTAIN DOOR & CAVE ENTRANCE carved into the Northern Mountain Wall (x: 92, z: -222)!
+    const mtnX = 92, mtnZ = -222, mtnY = getHeight(mtnX, mtnZ);
+    const mountainDoor = new THREE.Group();
+    const stoneMaps = G ? G.getStoneWallMaps(2, 2) : null;
+    const archMat = toon(0x4c586e, stoneMaps ? { map: stoneMaps.map, bumpMap: stoneMaps.bump, bumpScale: 0.2 } : {});
+    const caveBack = new THREE.Mesh(new THREE.BoxGeometry(14, 13, 8), archMat);
+    caveBack.position.set(0, 6.2, -3.8);
+    const archRing = new THREE.Mesh(new THREE.TorusGeometry(4.4, 1.15, 8, 18, Math.PI), archMat);
+    archRing.position.set(0, 0.4, 0.4);
+    const cavePortal = new THREE.Mesh(
+      new THREE.CircleGeometry(3.8, 20),
+      new THREE.MeshBasicMaterial({ color: 0xb04cff, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+    );
+    cavePortal.position.set(0, 2.8, 0.5);
+    const mtnBeacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.6, 1.5, 42, 8, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xd48aff, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
+    );
+    mtnBeacon.position.set(0, 21, 1.2);
+    // Glowing giant purple crystals framing the Mountain Door!
+    [[-5.2, 1.4], [5.2, 1.4]].forEach(([cx, cz]) => {
+      const crys = new THREE.Mesh(new THREE.ConeGeometry(1.1, 4.6, 5), toon(0xd48aff, { emissive: 0x6b21a8, emissiveIntensity: 0.5 }));
+      crys.position.set(cx, 2.3, cz);
+      crys.rotation.z = cx < 0 ? 0.25 : -0.25;
+      mountainDoor.add(crys);
+      if (G) {
+        const gl = G.makeGlowSprite(0xd48aff, 5.5, 0.65);
+        gl.position.set(cx, 3.6, cz);
+        mountainDoor.add(gl);
+      }
+    });
+    mountainDoor.add(caveBack, archRing, cavePortal, mtnBeacon);
+    mountainDoor.position.set(mtnX, mtnY, mtnZ);
+    overworldGroup.add(mountainDoor);
+
+    // 4. Spawn Mountable Flying Animals in Ooo: THE MORROW & LADY RAINICORN!
+    const morrowMesh = buildMorrowMesh();
+    const mPos = { x: -20, z: -16, y: getHeight(-20, -16) };
+    morrowMesh.position.set(mPos.x, mPos.y, mPos.z);
+    overworldGroup.add(morrowMesh);
+
+    const rainicornMesh = buildRainicornMesh();
+    const rPos = { x: -68, z: 36, y: getHeight(-68, 36) + 1.2 };
+    rainicornMesh.position.set(rPos.x, rPos.y, rPos.z);
+    overworldGroup.add(rainicornMesh);
+
+    const mounts = [
+      { id: 'morrow', name: 'The Morrow (Giant Sky-Hawk)', mesh: morrowMesh, x: mPos.x, y: mPos.y, z: mPos.z, homeX: mPos.x, homeY: mPos.y, homeZ: mPos.z, speed: 34, vSpeed: 24, trailColor: 0xffe066 },
+      { id: 'lady_rainicorn', name: 'Lady Rainicorn', mesh: rainicornMesh, x: rPos.x, y: rPos.y, z: rPos.z, homeX: rPos.x, homeY: rPos.y, homeZ: rPos.z, speed: 36, vSpeed: 24, trailColor: 0xff7ad9 }
+    ];
+
+    const worldPortals = [
+      {
+        id: 'cloud_door',
+        targetWorld: 'cloud_kingdom',
+        x: -10, y: 76, z: -120,
+        radius: 6.2,
+        label: '☁️ Enter the Giant Cloud Door → Cloud Kingdom World!'
+      },
+      {
+        id: 'mountain_door',
+        targetWorld: 'mountain_depths',
+        x: mtnX, y: mtnY, z: mtnZ + 3,
+        radius: 6.5,
+        label: '⛰️ Enter the Secret Mountain Door → Crystal Caverns World!'
+      }
+    ];
+
+    return { mounts, worldPortals, cloudDoor, mountainDoor };
+  }
+
+  /* ==================== DEDICATED WORLD 2: CLOUD KINGDOM ==================== */
+  function buildCloudKingdomWorld(scene) {
+    const G = window.OOO.Graphics;
+    const D = window.OOO.Dungeons;
+    const group = new THREE.Group();
+    const platforms = [];
+    const traps = [];
+    const hazards = [];
+    const chests = [];
+    const enemies = [];
+
+    // Painted golden-sky dome & endless sea of fluffy clouds far below!
+    const skyDome = G ? G.buildSkyDome() : null;
+    if (skyDome) {
+      skyDome.uniforms.topColor.value.setHex(0x2d7ef7);
+      skyDome.uniforms.midColor.value.setHex(0x8be4ff);
+      skyDome.uniforms.bottomColor.value.setHex(0xffe6b8);
+      group.add(skyDome.mesh);
+    }
+
+    const cloudFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(700, 700, 20, 20),
+      toon(0xf5fbff, { emissive: 0x99ccff, emissiveIntensity: 0.25 })
+    );
+    cloudFloor.rotation.x = -Math.PI / 2;
+    cloudFloor.position.y = -18;
+    group.add(cloudFloor);
+
+    const cloudMat = toon(0xffffff, { emissive: 0xbce6ff, emissiveIntensity: 0.14 });
+    const goldMat = toon(0xffd447, { emissive: 0x664400, emissiveIntensity: 0.2 });
+
+    function addCloudIsland(cfg) {
+      const m = new THREE.Group();
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, 1.5, cfg.d), toon(cfg.color || 0xffffff));
+      m.add(slab);
+      const n = Math.max(4, Math.min(12, Math.round((cfg.w + cfg.d) / 5)));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const pf = new THREE.Mesh(new THREE.SphereGeometry(Math.min(5, cfg.w * 0.22), 10, 8), cloudMat);
+        pf.position.set(Math.cos(a) * cfg.w * 0.44, -0.6, Math.sin(a) * cfg.d * 0.44);
+        m.add(pf);
+      }
+      m.position.set(cfg.x, cfg.y - 0.75, cfg.z);
+      group.add(m);
+      platforms.push({ ...cfg, baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z, mesh: m, phase: cfg.phase || 0 });
+    }
+
+    // Central Nimbus Sanctuary Plaza (spawn here!)
+    addCloudIsland({ x: 0, y: 0, z: 0, w: 34, d: 34, color: 0xf7fbff });
+
+    // Golden Pillars framing the Nimbus Plaza
+    [[-12, -12], [12, -12], [-12, 12], [12, 12]].forEach(([px, pz]) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 12, 10), goldMat);
+      col.position.set(px, 6, pz);
+      group.add(col);
+    });
+
+    // North Course: Rainbow Bridge -> Moving Cloud Shuttles -> Sun Citadel Arena!
+    addCloudIsland({ x: 0, y: 1.5, z: -28, w: 10, d: 20, color: 0xff8ce8 });
+    addCloudIsland({ x: 0, y: 4.5, z: -48, w: 10, d: 10, color: 0x7ef2ff, moveAxis: 'x', moveAmp: 10, moveSpeed: 1.25 });
+    addCloudIsland({ x: 0, y: 8.5, z: -64, w: 10, d: 10, color: 0xffe066, moveAxis: 'y', moveAmp: 2.8, moveSpeed: 1.35 });
+    addCloudIsland({ x: 0, y: 12.0, z: -90, w: 36, d: 36, color: 0xfff7dc }); // Golden Sun Citadel Boss Arena!
+
+    // East Course: Wind-Gust Sky Course -> Secret Cloud Shrine!
+    addCloudIsland({ x: 30, y: 2.0, z: 0, w: 18, d: 8, color: 0x8be4ff });
+    addCloudIsland({ x: 52, y: 5.5, z: 0, w: 10, d: 10, color: 0xffffff, moveAxis: 'z', moveAmp: 9, moveSpeed: 1.4 });
+    addCloudIsland({ x: 74, y: 8.5, z: 0, w: 18, d: 18, color: 0xffd447 });
+    const skyWind = D.buildHazardPool(30, 0, 18, 12, 'wind', 2.0);
+    skyWind.windVx = 0; skyWind.windVz = 10.5;
+    group.add(skyWind.mesh);
+    hazards.push(skyWind);
+
+    // West Course: Storm Cloud Thwomp Gauntlet -> Secret Storm Vault!
+    addCloudIsland({ x: -30, y: 1.5, z: 0, w: 20, d: 9, color: 0xcbd5e1 });
+    addCloudIsland({ x: -56, y: 4.5, z: 0, w: 20, d: 20, color: 0xd8b4fe });
+    const cThw = D.buildThwomp(-30, 0, { hoverY: 7.5, cycleDur: 3.4, baseY: 1.5 });
+    const cBeam = D.buildBeamos(0, -82, { beamLen: 12, rotSpeed: 0.9, baseY: 12.0, color: 0xffd447 });
+    const cFire = D.buildFirebar(-56, 0, { count: 5, spacing: 1.6, rotSpeed: 1.2, baseY: 4.5, color: 0x7ef2ff });
+    group.add(cThw.mesh, cBeam.mesh, cFire.mesh);
+    traps.push(cThw, cBeam, cFire);
+
+    // 3 Cloud Kingdom Secret Golden Chests!
+    [
+      { id: 'ck_1', x: 74, y: 8.5, z: 0, hint: 'East Sky-Wind Shrine' },
+      { id: 'ck_2', x: -56, y: 4.5, z: -6, hint: 'West Storm Vault' },
+      { id: 'ck_3', x: 0, y: 12.0, z: -102, hint: 'Golden Sun Citadel Treasure' }
+    ].forEach((c) => {
+      const m = D.buildChestMesh(false);
+      m.position.set(c.x, c.y, c.z);
+      group.add(m);
+      chests.push({ ...c, mesh: m, opened: false });
+    });
+
+    // Cloud Kingdom Enemies & Sun Citadel Sky Boss!
+    [
+      ['bully', 0, -28, 1.5], ['stalfos', 74, -4, 8.5], ['iron_knight', -56, 5, 4.5],
+      ['bomber', -10, -84, 12.0], ['bomber', 10, -84, 12.0],
+      ['magicman', 0, -94, 12.0] // Sky Citadel Boss!
+    ].forEach(([type, ex, ez, ey]) => {
+      const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, () => ey, 1.15);
+      if (type === 'magicman') e.name = 'Cloud King Illusionist';
+      enemies.push(e);
+    });
+
+    // Glowing Return Cloud Door back to Land of Ooo (at South edge of Nimbus Plaza!)
+    const retPortal = new THREE.Group();
+    const retRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.35, 8, 22), goldMat);
+    retRing.position.y = 3.5;
+    const retSwirl = new THREE.Mesh(new THREE.CircleGeometry(3.0, 20), new THREE.MeshBasicMaterial({ color: 0x5cf28c, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+    retSwirl.position.y = 3.5;
+    retPortal.add(retRing, retSwirl);
+    retPortal.position.set(0, 0, 14);
+    group.add(retPortal);
+
+    // Mountable Morrow available inside Cloud Kingdom too for soaring between islands!
+    const ckMorrow = buildMorrowMesh();
+    ckMorrow.position.set(11, 0, 9);
+    group.add(ckMorrow);
+
+    scene.add(group);
+    return {
+      id: 'cloud_kingdom',
+      name: '☁️ The Cloud Kingdom (Sky World)',
+      group,
+      skyColor: 0x7ad4ff,
+      fogNear: 120, fogFar: 420,
+      spawnPos: { x: 0, y: 0.5, z: 6 },
+      fallResetY: -16,
+      getHeight: () => -30,
+      clampPos: (x, z) => ({ x: Math.max(-120, Math.min(120, x)), z: Math.max(-140, Math.min(80, z)) }),
+      platforms,
+      traps,
+      hazards,
+      chests,
+      enemies,
+      mounts: [{ id: 'morrow', name: 'The Morrow (Cloud Steed)', mesh: ckMorrow, x: 11, y: 0, z: 9, homeX: 11, homeY: 0, homeZ: 9, speed: 34, vSpeed: 24, trailColor: 0xffe066 }],
+      portals: [{ id: 'return_ooo_cloud', targetWorld: 'ooo', returnPos: { x: -10, y: 76.5, z: -114 }, x: 0, y: 0, z: 14, radius: 5.5, label: '🌍 Return through Cloud Door to Land of Ooo!' }]
+    };
+  }
+
+  /* ==================== DEDICATED WORLD 3: MOUNTAIN DEPTHS (CRYSTAL CAVERNS) ==================== */
+  function buildMountainDepthsWorld(scene) {
+    const G = window.OOO.Graphics;
+    const D = window.OOO.Dungeons;
+    const group = new THREE.Group();
+    const platforms = [];
+    const traps = [];
+    const hazards = [];
+    const chests = [];
+    const enemies = [];
+
+    const stMaps = G ? G.getStoneFloorMaps(16, 16) : null;
+    const wlMaps = G ? G.getStoneWallMaps(12, 4) : null;
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(240, 240, 20, 20),
+      toon(0x2a2442, stMaps ? { map: stMaps.map, bumpMap: stMaps.bump, bumpScale: 0.16 } : {})
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    group.add(floor);
+
+    // Cavern perimeter rock walls & soaring crystal dome ceiling!
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(145, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      toon(0x16112b, Object.assign({ side: THREE.BackSide }, wlMaps ? { map: wlMaps.map } : {}))
+    );
+    group.add(dome);
+
+    // Towering Glowing Amethyst & Emerald Crystal Spires lighting the whole cavern!
+    const crystalSpots = [
+      [-35, -20, 0xd48aff, 24], [38, -25, 0x48e5ff, 26], [-52, -75, 0x5cf28c, 28],
+      [54, -78, 0xd48aff, 30], [0, -110, 0xffd447, 34], [-28, 35, 0x48e5ff, 20], [32, 32, 0xd48aff, 22]
+    ];
+    crystalSpots.forEach(([cx, cz, col, h]) => {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(4.2, h, 5), toon(col, { emissive: col, emissiveIntensity: 0.42 }));
+      sp.position.set(cx, h * 0.46, cz);
+      group.add(sp);
+      const pt = new THREE.PointLight(col, 1.15, 75);
+      pt.position.set(cx, Math.min(20, h * 0.65), cz);
+      group.add(pt);
+      if (G) {
+        const gl = G.makeGlowSprite(col, 16, 0.55);
+        gl.position.set(cx, h * 0.6, cz);
+        group.add(gl);
+      }
+    });
+
+    // Subterranean Magma Chasm spanning across the middle + Moving Obsidian Bridges!
+    const magmaChasm = D.buildHazardPool(0, -44, 170, 32, 'lava', 0.05);
+    group.add(magmaChasm.mesh);
+    hazards.push(magmaChasm);
+
+    const addPlat = (cfg) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, 1.2, cfg.d), toon(cfg.color || 0x4a406b, { emissive: 0x241744, emissiveIntensity: 0.25 }));
+      m.position.set(cfg.x, cfg.y - 0.6, cfg.z);
+      group.add(m);
+      platforms.push({ ...cfg, baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z, mesh: m, phase: cfg.phase || 0 });
+    };
+    addPlat({ x: 0,   y: 1.8, z: -34, w: 9, d: 9, color: 0x6b5aa6 });
+    addPlat({ x: 0,   y: 2.2, z: -45, w: 9, d: 9, color: 0xd48aff, moveAxis: 'x', moveAmp: 12, moveSpeed: 1.35 });
+    addPlat({ x: 0,   y: 2.6, z: -56, w: 9, d: 9, color: 0x6b5aa6 });
+    // High Crystal Balcony on the East Wall!
+    addPlat({ x: 46,  y: 4.5, z: -12, w: 8, d: 8, color: 0x48e5ff, moveAxis: 'y', moveAmp: 3.0, moveSpeed: 1.4 });
+    addPlat({ x: 58,  y: 9.5, z: -12, w: 12, d: 12, color: 0xffd447 });
+
+    // Underground Traps: Dodongo Rolling Boulder, Crushing Thwomp, Laser Beamos & Spinning Firebar!
+    const cBld = D.buildBoulder(-36, -78, 36, -78, { speed: 15.5, baseY: 0 });
+    const cThw = D.buildThwomp(0, -16, { hoverY: 8.5, cycleDur: 3.5, baseY: 0 });
+    const cBeam = D.buildBeamos(-24, -84, { beamLen: 13.5, rotSpeed: 0.95, baseY: 0, color: 0xd48aff });
+    const cFire = D.buildFirebar(0, -90, { count: 6, spacing: 1.7, rotSpeed: -1.25, baseY: 0, color: 0xff621f, doubleSided: true });
+    group.add(cBld.mesh, cThw.mesh, cBeam.mesh, cFire.mesh);
+    traps.push(cBld, cThw, cBeam, cFire);
+
+    // 3 Underground Cavern Vault Chests!
+    [
+      { id: 'md_1', x: 58, y: 9.5, z: -12, hint: 'Crystal Lift Balcony Vault' },
+      { id: 'md_2', x: -42, y: 0, z: -88, hint: 'Deep Amethyst Shrine' },
+      { id: 'md_3', x: 0, y: 0, z: -104, hint: 'Heart of the Mountain Treasure' }
+    ].forEach((c) => {
+      const m = D.buildChestMesh(false);
+      m.position.set(c.x, c.y, c.z);
+      group.add(m);
+      chests.push({ ...c, mesh: m, opened: false });
+    });
+
+    // Tactical Cavern Guardians + Ancient Cavern Boss!
+    [
+      ['iron_knight', -12, -16], ['redead', 14, -18], ['stalfos', -28, -74],
+      ['bully', 18, -72], ['iron_knight', 24, -86], ['hunson_warden', 0, -92]
+    ].forEach(([type, ex, ez]) => {
+      const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, () => 0, 1.2);
+      if (type === 'hunson_warden') e.name = 'Crystal Mountain Titan';
+      enemies.push(e);
+    });
+
+    // Return Portal Gate back out to Ooo's Northern Mountain Wall!
+    const exitGate = new THREE.Group();
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.65, 8, 18, Math.PI), toon(0x526078));
+    arch.position.y = 0.2;
+    const swirl = new THREE.Mesh(new THREE.CircleGeometry(3.3, 18), new THREE.MeshBasicMaterial({ color: 0x48e5ff, transparent: true, opacity: 0.82, side: THREE.DoubleSide }));
+    swirl.position.y = 2.4;
+    exitGate.add(arch, swirl);
+    exitGate.position.set(0, 0, 38);
+    group.add(exitGate);
+
+    scene.add(group);
+    return {
+      id: 'mountain_depths',
+      name: '⛰️ Crystal Caverns — Mountain Depths World',
+      group,
+      skyColor: 0x110c24,
+      fogNear: 40, fogFar: 165,
+      spawnPos: { x: 0, y: 0.2, z: 30 },
+      fallResetY: -10,
+      getHeight: () => 0,
+      clampPos: (x, z) => ({ x: Math.max(-105, Math.min(105, x)), z: Math.max(-112, Math.min(44, z)) }),
+      platforms,
+      traps,
+      hazards,
+      chests,
+      enemies,
+      mounts: [],
+      portals: [{ id: 'return_ooo_mtn', targetWorld: 'ooo', returnPos: { x: 92, y: 2, z: -212 }, x: 0, y: 0, z: 38, radius: 5.8, label: '🌍 Exit Mountain Door back to Land of Ooo!' }]
+    };
+  }
+
+  /* ==================== DEDICATED WORLD 4: OPEN OCEAN & ISLANDS WORLD ==================== */
+  function buildOpenOceanWorld(scene, chosenHeroId) {
+    const G = window.OOO.Graphics;
+    const I = window.OOO.Islands;
+    const group = new THREE.Group();
+    const platforms = [];
+    const traps = [];
+    const hazards = [];
+    const chests = [];
+    const enemies = [];
+
+    // Dedicated Sky Dome + 3D Rolling Wave Ocean Plane (full GPU budget with Land of Ooo unloaded!)
+    const skyDome = G ? G.buildSkyDome() : null;
+    if (skyDome) {
+      skyDome.uniforms.topColor.value.setHex(0x1668d4);
+      skyDome.uniforms.midColor.value.setHex(0x52c2ff);
+      skyDome.uniforms.bottomColor.value.setHex(0xd4f6ff);
+      group.add(skyDome.mesh);
+    }
+
+    const oceanGeo = new THREE.PlaneGeometry(1100, 1450, 54, 68);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanMat = G
+      ? G.toon(0x289bf0, { map: G.getWaterMap(32, 42), transparent: true, opacity: 0.94 })
+      : new THREE.MeshToonMaterial({ color: 0x1982cf, transparent: true, opacity: 0.92 });
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanMesh.position.set(0, -0.75, 760);
+    group.add(oceanMesh);
+
+    // Towering Sea Stacks & Glowing Nautical Buoys lining the Great Ocean Voyage!
+    [[-68, 340], [72, 390], [-78, 520], [82, 560], [-65, 920], [70, 990]].forEach(([sx, sz]) => {
+      const stack = new THREE.Mesh(new THREE.ConeGeometry(12, 38, 7), toon(0x475569));
+      stack.position.set(sx, 14, sz);
+      group.add(stack);
+    });
+
+    // Dedicated S.S. Ooo Boat with Full Crew inside the Ocean World!
+    const woodMaps = G ? G.getWoodMaps(2, 2) : null;
+    const hullMat = toon(0xa6632e, woodMaps ? { map: woodMaps.map, bumpMap: woodMaps.bump, bumpScale: 0.16 } : {});
+    const boat = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.1, 10.8), hullMat); hull.position.y = 0.6;
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(3.1, 4.2, 4), hullMat); bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 0.6, 7.3);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 9.8, 8), toon(0x6b3d1a)); mast.position.set(0, 5.3, 0.4);
+    const sail = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 5.8), toon(0xfff7dc, { side: THREE.DoubleSide })); sail.position.set(0, 6.1, 0.7);
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.78, 0.1), toon(0xff4d6d)); flag.position.set(1.0, 9.8, 0.4);
+    boat.add(hull, bow, mast, sail, flag);
+    if (I) boat.add(I.buildBoatCrewMeshes(chosenHeroId));
+    boat.position.set(0, -0.35, 315);
+    group.add(boat);
+
+    // Build full Islands Archipelago inside the dedicated Open Ocean World!
+    const archipelago = I ? I.buildIslandsArchipelago(group, platforms, chosenHeroId) : { interactables: [], subGroup: null, skyShip: null };
+
+    // Glowing Return-to-Ooo Harbor Buoy Gate at the North Horizon (z = 278)!
+    const buoyGate = new THREE.Group();
+    const buoyArch = new THREE.Mesh(new THREE.TorusGeometry(6.5, 0.55, 8, 20, Math.PI), toon(0xffd447));
+    buoyArch.position.y = 0.5;
+    const buoySwirl = new THREE.Mesh(new THREE.CircleGeometry(5.8, 20), new THREE.MeshBasicMaterial({ color: 0x5cf28c, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+    buoySwirl.position.y = 3.2;
+    buoyGate.add(buoyArch, buoySwirl);
+    buoyGate.position.set(0, 0, 276);
+    group.add(buoyGate);
+
+    // Spawn Ocean & Islands Antagonists (Sea Dragon, Guardian Colossus, Giant Animals, Dr. Gross Hybrids, Sea Mines & THE LICH!)
+    let seaDragonBoss = null, colossusBoss = null, lichBoss = null;
+    const spots = [
+      ['sea_dragon', 0, I ? I.Z_DRAGON : 410],
+      ['colossus', 0, I ? I.Z_COLOSSUS : 595],
+      ['giant_bear',   -16, I ? I.Z_MUTANT_ISL - 28 : 757],
+      ['giant_boar',    14, I ? I.Z_MUTANT_ISL - 24 : 761],
+      ['giant_spider',  -4, I ? I.Z_MUTANT_ISL - 8  : 777],
+      ['giant_bear',    22, I ? I.Z_MUTANT_ISL + 12 : 797],
+      ['giant_boar',   -22, I ? I.Z_MUTANT_ISL + 16 : 801],
+      ['gross_mutant', -14, I ? I.Z_MUTANT_ISL - 14 : 770],
+      ['gross_mutant',  18, I ? I.Z_MUTANT_ISL - 8  : 777],
+      ['bomber',         4, I ? I.Z_MUTANT_ISL + 6  : 791],
+      ['sea_mine', -12, I ? I.Z_SUB_START + 42 : 1084],
+      ['sea_mine',  14, I ? I.Z_SUB_START + 84 : 1126],
+      ['sea_mine',  -6, I ? I.Z_SUB_START + 126 : 1168],
+      ['lich', 0, window.OOO.World.ISLAND_Z + 18]
+    ];
+    spots.forEach(([type, ex, ez]) => {
+      const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, window.OOO.World.getHeight, 1.0);
+      if (type === 'sea_dragon') seaDragonBoss = e;
+      if (type === 'colossus') colossusBoss = e;
+      if (type === 'lich') lichBoss = e;
+      enemies.push(e);
+    });
+
+    scene.add(group);
+    return {
+      id: 'open_ocean',
+      name: '🌊 The Great Open Ocean & Human Islands',
+      group,
+      skyColor: 0x52c2ff,
+      fogNear: 140, fogFar: 520,
+      spawnPos: { x: 0, y: 0.6, z: 315 },
+      oceanMesh,
+      boat,
+      archipelago,
+      seaDragonBoss,
+      colossusBoss,
+      lichBoss,
+      getHeight: window.OOO.World.getHeight,
+      clampPos: (x, z, oceanUnlocked, sailing, subDriving) => window.OOO.World.clampOverworldPosition(x, z, true, sailing, subDriving),
+      platforms,
+      traps,
+      hazards,
+      chests,
+      enemies,
+      mounts: [],
+      portals: [{ id: 'return_ooo_ocean', targetWorld: 'ooo', returnPos: { x: 0, y: 1.5, z: window.OOO.World.SHORE_Z - 6 }, x: 0, y: 0.5, z: 278, radius: 14, label: '⛵ Sail Back to Land of Ooo Harbor!' }]
+    };
+  }
+
+  // Animate 3D rolling vertex waves inside the dedicated Open Ocean World!
+  function animateOceanWaves(oceanMesh, tSec) {
+    if (!oceanMesh || !oceanMesh.geometry || !oceanMesh.geometry.attributes.position) return;
+    const pos = oceanMesh.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vz = pos.getZ(i);
+      const wy = Math.sin(vx * 0.035 + tSec * 1.9) * 0.45 + Math.cos(vz * 0.03 + tSec * 1.5) * 0.45;
+      pos.setY(i, wy);
+    }
+    pos.needsUpdate = true;
+  }
+
+  return {
+    disposeGroup,
+    buildMorrowMesh,
+    buildRainicornMesh,
+    buildOverworldSkyCloudsAndDoors,
+    buildCloudKingdomWorld,
+    buildMountainDepthsWorld,
+    buildOpenOceanWorld,
+    animateOceanWaves
+  };
+})();
+
+
 // ===== src/world.js =====
 // Much Larger Open World Land of Ooo + High/Moving SM64 Platforms + Distant Ocean + Islands Archipelago + Elemental Ooo!
 window.OOO = window.OOO || {};
@@ -6510,6 +7480,24 @@ window.OOO.World = (function () {
     // (g) 2,100+ Instanced Living World Grass Tufts, Wildflowers, Rocks & Glowing Mushrooms!
     const foliage = G ? G.buildLivingFoliage(group, getHeight, SHORE_Z) : null;
 
+    // (h) Multi-World Portals & Mountable Flying Animals (The Morrow, Lady Rainicorn, Cloud Platforms, Cloud Door & Secret Mountain Door!)
+    const skyAndDoors = window.OOO.ExtraWorlds
+      ? window.OOO.ExtraWorlds.buildOverworldSkyCloudsAndDoors(group, platforms, getHeight)
+      : { mounts: [], worldPortals: [] };
+
+    // Glowing Harbor Horizon Buoy Gate marking the transition to the dedicated Open Ocean World!
+    const horizonGate = new THREE.Group();
+    const hArch = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.55, 8, 20, Math.PI), toon(0xffd447));
+    hArch.position.y = 0.5;
+    const hSwirl = new THREE.Mesh(
+      new THREE.CircleGeometry(6.2, 20),
+      new THREE.MeshBasicMaterial({ color: 0x48e5ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+    );
+    hSwirl.position.y = 3.2;
+    horizonGate.add(hArch, hSwirl);
+    horizonGate.position.set(0, 0, SHORE_Z + 56);
+    group.add(horizonGate);
+
     // Stylized floating clouds inside overworld.group
     const cloudMat = toon(0xffffff);
     for (let i = 0; i < 28; i++) {
@@ -6533,6 +7521,8 @@ window.OOO.World = (function () {
       hazards,
       skyRig: { group: skyRig, sunOrb, moonOrb, starMat, skyDome },
       foliage,
+      mounts: skyAndDoors.mounts,
+      worldPortals: skyAndDoors.worldPortals,
       dungeonPortals,
       chests,
       boat,
@@ -8971,7 +9961,9 @@ window.OOO = window.OOO || {};
   let titlePreviewGroup = null;
   let titleHeroMesh = null;
 
-  // Game world references
+  // Game world references (Multi-World Portal Streaming: 'ooo' | 'cloud_kingdom' | 'mountain_depths' | 'open_ocean')
+  let activeWorldId = 'ooo';
+  let activeExtraWorld = null;
   let overworld = null;
   let dungeonArena = null;
   let vrArena = null;
@@ -9083,6 +10075,8 @@ window.OOO = window.OOO || {};
     shieldSuppressTimer: 0,
     sailing: false,
     subDriving: false,
+    mounted: null,
+    mountTrailCd: 0,
     inVrWorld: false,
     inDungeon: false,
     savedOverworldPos: { x: 0, z: 14 },
@@ -9285,21 +10279,164 @@ window.OOO = window.OOO || {};
     titlePreviewGroup.add(titleHeroMesh);
   }
 
-  function clearWorldObjects() {
-    window.OOO.Combat.clearAll(scene);
-    if (overworld) { scene.remove(overworld.group); overworld = null; }
-    if (dungeonArena) { scene.remove(dungeonArena.group); dungeonArena = null; }
-    if (vrArena) { scene.remove(vrArena.group); vrArena = null; }
+  function disposeOooOnly() {
+    if (overworld) {
+      scene.remove(overworld.group);
+      if (window.OOO.ExtraWorlds) window.OOO.ExtraWorlds.disposeGroup(overworld.group);
+      overworld = null;
+    }
     npcObjects.forEach(n => scene.remove(n.mesh));
     npcObjects = [];
     overworldEnemies.forEach(e => scene.remove(e.mesh));
     overworldEnemies = [];
-    activeEnemies.forEach(e => scene.remove(e.mesh));
-    activeEnemies = [];
     lichBoss = null;
     seaDragonBoss = null;
     colossusBoss = null;
+  }
+
+  function disposeExtraWorld() {
+    if (activeExtraWorld) {
+      scene.remove(activeExtraWorld.group);
+      if (window.OOO.ExtraWorlds) window.OOO.ExtraWorlds.disposeGroup(activeExtraWorld.group);
+      (activeExtraWorld.enemies || []).forEach(e => scene.remove(e.mesh));
+      activeExtraWorld = null;
+    }
+  }
+
+  function clearWorldObjects() {
+    window.OOO.Combat.clearAll(scene);
+    bossShockwaves.forEach(sw => scene.remove(sw.mesh));
+    bossShockwaves = [];
+    player.mounted = null;
+    disposeOooOnly();
+    disposeExtraWorld();
+    if (dungeonArena) { scene.remove(dungeonArena.group); dungeonArena = null; }
+    if (vrArena) { scene.remove(vrArena.group); vrArena = null; }
+    activeEnemies.forEach(e => scene.remove(e.mesh));
+    activeEnemies = [];
     if (player.mesh) { scene.remove(player.mesh); player.mesh = null; }
+    activeWorldId = 'ooo';
+  }
+
+  function buildOooWorldContents() {
+    overworld = window.OOO.World.buildOverworld(scene, state.heroId);
+    overworld.chests.forEach(c => {
+      if (state.chestsOpened.includes(c.id)) markChestOpenedVisual(c);
+    });
+    overworld.sideStars.forEach(st => {
+      if ((state.sideMissionsCompleted || []).includes(st.id)) {
+        st.collected = true;
+        st.mesh.visible = false;
+      }
+    });
+    applyAct3ElementsVisuals();
+    if (state.lichDefeated && overworld.archipelago && overworld.archipelago.skyShip) {
+      overworld.archipelago.skyShip.visible = true;
+    }
+    const npcDefs = window.OOO.NPCs.createNpcDefinitions(state.heroId);
+    npcObjects = npcDefs.map(def => {
+      const m = window.OOO.NPCs.buildNpcMesh(def.type);
+      const y = window.OOO.World.getHeight(def.x, def.z);
+      m.position.set(def.x, y, def.z);
+      scene.add(m);
+      return { ...def, mesh: m, y };
+    });
+    spawnOverworldAntagonists();
+    if (!state.lichDefeated) {
+      lichBoss = window.OOO.Enemies.spawnEnemy(scene, 'lich', 0, window.OOO.World.ISLAND_Z + 18, window.OOO.World.getHeight, 1.0);
+      overworldEnemies.push(lichBoss);
+    }
+    activeEnemies = overworldEnemies;
+    updateDungeonPortalVisuals();
+  }
+
+  function dismountPlayer() {
+    if (!player.mounted) return;
+    const m = player.mounted;
+    if (player.mesh && player.mesh.parent !== scene) {
+      scene.add(player.mesh);
+    }
+    player.mesh.position.set(player.x, player.y, player.z);
+    player.mesh.rotation.x = 0;
+    player.mesh.rotation.z = 0;
+    player.mounted = null;
+    if (window.OOO.LiveAPI) window.OOO.LiveAPI.removeHudBadge('mount');
+    window.OOO.UI.toast(`Dismounted ${m.name}`, 'good');
+  }
+
+  // Dedicated Multi-World Portal Loader (truly disposes old world GPU resources before loading the new world!)
+  function enterWorld(worldId, opts = {}) {
+    if (player.mounted) dismountPlayer();
+    window.OOO.Combat.clearAll(scene);
+    bossShockwaves.forEach(sw => scene.remove(sw.mesh));
+    bossShockwaves = [];
+    if (dungeonArena) { scene.remove(dungeonArena.group); dungeonArena = null; }
+    if (vrArena) { scene.remove(vrArena.group); vrArena = null; }
+    player.inDungeon = false;
+    player.inVrWorld = false;
+    currentDungeonDef = null;
+
+    // Unload previous world completely!
+    disposeOooOnly();
+    disposeExtraWorld();
+    activeEnemies = [];
+
+    activeWorldId = worldId || 'ooo';
+    if (activeWorldId === 'ooo') {
+      buildOooWorldContents();
+      const sp = opts.returnPos || opts.spawnPos || { x: 0, y: window.OOO.World.getHeight(0, 14), z: 14 };
+      player.x = sp.x;
+      player.z = sp.z;
+      player.y = sp.y !== undefined ? sp.y : window.OOO.World.getHeight(sp.x, sp.z);
+      player.sailing = false;
+      player.subDriving = false;
+      player.vy = 0;
+      player.onGround = true;
+      customSkyActive = false;
+      scene.background = new THREE.Color(state.elementsActive && !state.elementsResetDone ? 0x9b66c7 : 0x6ecbff);
+      scene.fog = new THREE.Fog(scene.background.getHex(), 125, 360);
+      window.OOO.Audio.setMode('overworld');
+      window.OOO.UI.toast('🌍 Returned to the Land of Ooo!', 'good');
+      return;
+    }
+
+    const EW = window.OOO.ExtraWorlds;
+    if (!EW) return;
+    if (activeWorldId === 'cloud_kingdom') {
+      activeExtraWorld = EW.buildCloudKingdomWorld(scene);
+      window.OOO.Audio.setMode('overworld');
+    } else if (activeWorldId === 'mountain_depths') {
+      activeExtraWorld = EW.buildMountainDepthsWorld(scene);
+      window.OOO.Audio.setMode('dungeon');
+    } else if (activeWorldId === 'open_ocean') {
+      activeExtraWorld = EW.buildOpenOceanWorld(scene, state.heroId);
+      seaDragonBoss = activeExtraWorld.seaDragonBoss || null;
+      colossusBoss = activeExtraWorld.colossusBoss || null;
+      lichBoss = activeExtraWorld.lichBoss || null;
+      window.OOO.Audio.setMode('ocean');
+    }
+
+    if (!activeExtraWorld) return;
+    activeExtraWorld.chests.forEach(c => {
+      if (state.chestsOpened.includes(c.id)) markChestOpenedVisual(c);
+    });
+    if (state.lichDefeated && activeExtraWorld.archipelago && activeExtraWorld.archipelago.skyShip) {
+      activeExtraWorld.archipelago.skyShip.visible = true;
+    }
+    activeEnemies = activeExtraWorld.enemies || [];
+    scene.background = new THREE.Color(activeExtraWorld.skyColor);
+    scene.fog = new THREE.Fog(activeExtraWorld.skyColor, activeExtraWorld.fogNear || 100, activeExtraWorld.fogFar || 380);
+
+    const sp = opts.spawnPos || activeExtraWorld.spawnPos || { x: 0, y: 1, z: 0 };
+    player.x = sp.x;
+    player.y = sp.y;
+    player.z = sp.z;
+    player.vy = 0;
+    player.onGround = true;
+    player.sailing = Boolean(opts.startSailing);
+    player.subDriving = false;
+    window.OOO.Audio.sfx.magic();
+    window.OOO.UI.toast(`Loaded World: ${activeExtraWorld.name}!`, 'magic');
   }
 
   function startNewOrLoadedGame(loadedData = null) {
@@ -9315,23 +10452,8 @@ window.OOO = window.OOO || {};
     }
     currentHero = window.OOO.Characters.getHeroById(state.heroId);
 
-    // Build Expanded Overworld Land of Ooo + Distant Islands Archipelago
-    overworld = window.OOO.World.buildOverworld(scene, state.heroId);
-
-    // Sync already opened overworld chests & collected side-mission stars
-    overworld.chests.forEach(c => {
-      if (state.chestsOpened.includes(c.id)) markChestOpenedVisual(c);
-    });
-    overworld.sideStars.forEach(st => {
-      if ((state.sideMissionsCompleted || []).includes(st.id)) {
-        st.collected = true;
-        st.mesh.visible = false;
-      }
-    });
-    applyAct3ElementsVisuals();
-    if (state.lichDefeated && overworld.archipelago && overworld.archipelago.skyShip) {
-      overworld.archipelago.skyShip.visible = true;
-    }
+    // Build Expanded Overworld Land of Ooo
+    buildOooWorldContents();
 
     // Spawn Player
     player.mesh = window.OOO.Characters.buildHeroMesh(state.heroId);
@@ -9348,31 +10470,13 @@ window.OOO = window.OOO || {};
     player.inVrWorld = false;
     player.sailing = false;
     player.subDriving = false;
+    player.mounted = null;
     player.ducking = false;
     player.running = false;
     player.shieldOn = false;
     player.shieldSuppressTimer = 0;
     camRig.yaw = 0;
     camRig.pitch = 0.36;
-
-    // Spawn all Ooo NPCs
-    const npcDefs = window.OOO.NPCs.createNpcDefinitions(state.heroId);
-    npcObjects = npcDefs.map(def => {
-      const m = window.OOO.NPCs.buildNpcMesh(def.type);
-      const y = window.OOO.World.getHeight(def.x, def.z);
-      m.position.set(def.x, y, def.z);
-      scene.add(m);
-      return { ...def, mesh: m, y };
-    });
-
-    // Spawn roaming Overworld antagonists across the regions of Ooo!
-    spawnOverworldAntagonists();
-
-    // Spawn Final Boss THE LICH on Founders' Mainland!
-    if (!state.lichDefeated) {
-      lichBoss = window.OOO.Enemies.spawnEnemy(scene, 'lich', 0, window.OOO.World.ISLAND_Z + 18, window.OOO.World.getHeight, 1.0);
-      overworldEnemies.push(lichBoss);
-    }
 
     activeEnemies = overworldEnemies;
     gameMode = 'playing';
@@ -9798,8 +10902,9 @@ window.OOO = window.OOO || {};
       if (enemy.type === 'lich') {
         state.lichDefeated = true;
         state.islandsStage = Math.max(state.islandsStage || 0, 7);
-        if (overworld && overworld.archipelago && overworld.archipelago.skyShip) {
-          overworld.archipelago.skyShip.visible = true;
+        const curW = activeExtraWorld || overworld;
+        if (curW && curW.archipelago && curW.archipelago.skyShip) {
+          curW.archipelago.skyShip.visible = true;
         }
         saveGame();
         window.OOO.Audio.sfx.victory();
@@ -10017,7 +11122,53 @@ window.OOO = window.OOO || {};
           }
         }
       }
-    } else if (overworld) {
+    } else if (activeExtraWorld || overworld) {
+      const curW = activeExtraWorld || overworld;
+      // Check Multi-World Portals (Cloud Door, Secret Mountain Door, Return Portals)
+      const portalsList = activeExtraWorld ? (activeExtraWorld.portals || []) : (overworld ? (overworld.worldPortals || []) : []);
+      for (const wp of portalsList) {
+        if (Math.hypot(player.x - wp.x, player.z - wp.z) < (wp.radius || 6.0) && Math.abs(player.y - (wp.y || 0)) < 7.5) {
+          bestInteract = { type: 'world_portal', portal: wp, label: wp.label };
+          break;
+        }
+      }
+      // Check Flying Mounts (The Morrow & Lady Rainicorn) — Dismount if mounted, Mount if nearby!
+      if (!bestInteract && player.mounted) {
+        bestInteract = { type: 'dismount_animal', label: `Dismount ${player.mounted.name}` };
+      } else if (!bestInteract && curW && curW.mounts && !player.sailing && !player.subDriving) {
+        for (const mt of curW.mounts) {
+          if (Math.hypot(player.x - mt.x, player.z - mt.z) < 6.8 && Math.abs(player.y - mt.y) < 5.5) {
+            bestInteract = { type: 'mount_animal', mount: mt, label: `${mt.id === 'lady_rainicorn' ? '🌈' : '🪽'} Mount ${mt.name}!` };
+            break;
+          }
+        }
+      }
+
+      if (activeExtraWorld) {
+        // Dedicated Extra World interactables (Cloud Kingdom / Crystal Caverns / Open Ocean chests & archipelago!)
+        if (!bestInteract && !player.sailing && !player.subDriving && activeExtraWorld.archipelago) {
+          for (const it of activeExtraWorld.archipelago.interactables) {
+            if (it.kind === 'return_to_elements_ooo' && !state.lichDefeated) continue;
+            if (Math.hypot(player.x - it.x, player.z - it.z) < 5.8 && Math.abs(player.y - it.y) < 4.5) {
+              bestInteract = { type: 'archipelago_item', item: it, label: it.label || it.title };
+              break;
+            }
+          }
+        }
+        if (!bestInteract && player.subDriving && window.OOO.Islands && player.z > window.OOO.Islands.Z_MAINLAND - 72) {
+          bestInteract = { type: 'land_mainland', label: 'Surface & Land on Founders\' Mainland (Minerva Campbell)!' };
+        }
+        if (!bestInteract && !player.sailing && !player.subDriving) {
+          for (const c of (activeExtraWorld.chests || [])) {
+            const cy = c.y !== undefined ? c.y : 0;
+            if (!c.opened && Math.hypot(player.x - c.x, player.z - c.z) < 4.0 && Math.abs(player.y - cy) < 3.5) {
+              bestInteract = { type: 'chest', chest: c, label: `Open Hidden Box (${c.hint})` };
+              break;
+            }
+          }
+        }
+        return { bestInteract, bestNpc };
+      }
       // Act II Islands Archipelago Interactables (Clues, Mutant Rescue, Underwater Tube, VR Pod, Submarine, Minerva, Sky-Ship!)
       if (!bestInteract && !player.sailing && !player.subDriving && overworld.archipelago) {
         for (const it of overworld.archipelago.interactables) {
@@ -10300,11 +11451,7 @@ window.OOO = window.OOO || {};
         state.islandsStage = 8;
         player.sailing = false;
         player.subDriving = false;
-        player.x = 0;
-        player.z = 16;
-        player.y = window.OOO.World.getHeight(0, 16);
-        applyAct3ElementsVisuals();
-        window.OOO.Audio.setMode('overworld');
+        enterWorld('ooo', { spawnPos: { x: 0, y: window.OOO.World.getHeight(0, 16), z: 16 } });
         window.OOO.Audio.sfx.lich();
         saveGame();
         window.OOO.UI.openDialogue({
@@ -10315,6 +11462,28 @@ window.OOO = window.OOO || {};
           choices: []
         });
       }
+    } else if (item.type === 'world_portal' && item.portal) {
+      enterWorld(item.portal.targetWorld, { returnPos: item.portal.returnPos });
+    } else if (item.type === 'mount_animal' && item.mount) {
+      const m = item.mount;
+      player.mounted = m;
+      player.sailing = false;
+      player.subDriving = false;
+      player.onGround = false;
+      player.y = Math.max(player.y, m.y + 0.8);
+      if (player.mesh) {
+        const seat = m.mesh.userData.seatOffset || new THREE.Vector3(0, 2.5, 0);
+        m.mesh.add(player.mesh);
+        player.mesh.position.copy(seat);
+        player.mesh.rotation.set(0, 0, 0);
+      }
+      window.OOO.Audio.sfx.doubleJump();
+      if (window.OOO.LiveAPI) {
+        window.OOO.LiveAPI.addHudBadge('mount', `🪽 RIDING ${m.name}: Space/B = Up • C/A = Down • Shift/R3 = Boost • Y/F = Dismount`, '#ffe066');
+      }
+      window.OOO.UI.toast(`Mounted ${m.name}! Fly up to the Cloud Platforms & enter the Cloud Door!`, 'good');
+    } else if (item.type === 'dismount_animal') {
+      dismountPlayer();
     } else if (item.type === 'vr_talk_target' && vrArena) {
       state.vrFriendDone = true;
       state.islandsStage = Math.max(state.islandsStage || 0, 5);
@@ -10636,8 +11805,9 @@ window.OOO = window.OOO || {};
   }
 
   function updateTrapsAndHazards(dt, isFlying) {
-    const traps = player.inDungeon && dungeonArena ? (dungeonArena.traps || []) : (!player.inVrWorld && overworld ? (overworld.traps || []) : []);
-    const hazards = player.inDungeon && dungeonArena ? (dungeonArena.hazards || []) : (!player.inVrWorld && overworld ? (overworld.hazards || []) : []);
+    const curW = activeExtraWorld || overworld;
+    const traps = player.inDungeon && dungeonArena ? (dungeonArena.traps || []) : (!player.inVrWorld && curW ? (curW.traps || []) : []);
+    const hazards = player.inDungeon && dungeonArena ? (dungeonArena.hazards || []) : (!player.inVrWorld && curW ? (curW.hazards || []) : []);
 
     // 1. OoT Floor Pressure Plate in Dungeon Puzzle Hall (stuns traps for 12 seconds!)
     if (player.inDungeon && dungeonArena && dungeonArena.pressurePlate) {
@@ -10887,10 +12057,11 @@ window.OOO = window.OOO || {};
       }
     }
 
-    // Title Screen live rotating 3D Hero showcase
+    // Title Screen live rotating 3D Hero showcase (with lively HD GLB breathing bob!)
     if (gameMode === 'title') {
       if (titleHeroMesh) {
         titleHeroMesh.rotation.y += dt * 0.85;
+        if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(titleHeroMesh, dt, { preview: true });
         const tp = titleHeroMesh.userData.parts || {};
         if (tp.flameTongues) {
           const tNow = Date.now() * 0.012;
@@ -10908,7 +12079,8 @@ window.OOO = window.OOO || {};
     }
 
     // Live 3D Cutscene: WATCH THE GUARDIAN COLOSSUS SLAM & DUMP YOU INTO THE SEA!
-    if (colossusCutscene.active && overworld) {
+    const oceanWorldRef = activeExtraWorld && activeExtraWorld.id === 'open_ocean' ? activeExtraWorld : overworld;
+    if (colossusCutscene.active && oceanWorldRef) {
       colossusCutscene.timer += dt;
       const t = colossusCutscene.timer;
       const I = window.OOO.Islands;
@@ -10945,8 +12117,8 @@ window.OOO = window.OOO || {};
       if (t >= 1.4) {
         const dtSlam = t - 1.4;
         // Visually capsize & sink the S.S. Ooo boat!
-        overworld.boat.rotation.z = Math.min(Math.PI * 0.92, dtSlam * 2.8);
-        overworld.boat.position.y = -0.35 - Math.min(2.6, dtSlam * 1.4);
+        oceanWorldRef.boat.rotation.z = Math.min(Math.PI * 0.92, dtSlam * 2.8);
+        oceanWorldRef.boat.position.y = -0.35 - Math.min(2.6, dtSlam * 1.4);
         // Visually fling the player hero high into the air and dump them into the ocean waves!
         const arc = Math.max(-1.6, 13.5 * dtSlam - 11.5 * dtSlam * dtSlam);
         player.x = bx + dtSlam * 5.5;
@@ -10975,8 +12147,8 @@ window.OOO = window.OOO || {};
       if (t >= 3.8) {
         // Cutscene complete -> wash up alone on the shore of Deserted Mutant Island with Giant Animals prowling ahead!
         colossusCutscene.active = false;
-        overworld.boat.rotation.z = 0;
-        overworld.boat.position.set(0, -0.35, window.OOO.World.SHORE_Z + 9);
+        oceanWorldRef.boat.rotation.z = 0;
+        oceanWorldRef.boat.position.set(0, -0.35, activeExtraWorld ? 315 : window.OOO.World.SHORE_Z + 9);
         if (colossusBoss && colossusBoss.mesh) {
           colossusBoss.mesh.position.set(0, -1.8, I.Z_COLOSSUS);
           const arms = colossusBoss.mesh.userData.colossusArms;
@@ -11089,15 +12261,16 @@ window.OOO = window.OOO || {};
           }
         }
       }
-      const isFlying = !!(fl.enabled && fl.active && !player.sailing && !player.subDriving);
+      const isFlying = !!(player.mounted || (fl.enabled && fl.active && !player.sailing && !player.subDriving));
 
       if (player.freezeTimer > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt);
       const isFrozen = player.freezeTimer > 0;
       const poisonMult = player.poisonSlow ? 0.55 : 1.0;
 
       player.ducking = !player.sailing && !isFlying && !!input.actionsHeld.duck;
-      const runMult = (player.running && !player.ducking) ? (isFlying ? 1.65 : 1.48) : 1.0;
-      const baseSpeed = (isFlying ? fl.speed : (player.sailing ? 24.0 : currentHero.speed)) * state.speedBonus * liveMods.speedMult * runMult * poisonMult * (player.ducking ? 0.58 : 1.0);
+      const runMult = (player.running && !player.ducking) ? (isFlying ? 1.55 : 1.48) : 1.0;
+      const mountSpeed = player.mounted ? player.mounted.speed : fl.speed;
+      const baseSpeed = (isFlying ? mountSpeed : (player.sailing ? 24.0 : currentHero.speed)) * state.speedBonus * liveMods.speedMult * runMult * poisonMult * (player.ducking ? 0.58 : 1.0);
 
       let vx = 0, vz = 0;
       if (!isFrozen && wishLen > 0.05) {
@@ -11218,8 +12391,12 @@ window.OOO = window.OOO || {};
           player.prevMoveZ *= Math.pow(0.05, dt);
         }
 
-        const activePlatforms = player.inVrWorld && vrArena ? vrArena.platforms : (player.inDungeon && dungeonArena ? (dungeonArena.platforms || []) : (overworld ? overworld.platforms : []));
+        const curWorldObj = activeExtraWorld || overworld;
+        const activePlatforms = player.inVrWorld && vrArena ? vrArena.platforms : (player.inDungeon && dungeonArena ? (dungeonArena.platforms || []) : (curWorldObj ? curWorldObj.platforms : []));
         const tSec = Date.now() * 0.001;
+        if (activeExtraWorld && activeExtraWorld.oceanMesh && window.OOO.ExtraWorlds) {
+          window.OOO.ExtraWorlds.animateOceanWaves(activeExtraWorld.oceanMesh, tSec);
+        }
         for (const pl of activePlatforms) {
           const oldX = pl.x, oldY = pl.y, oldZ = pl.z;
           if (pl.moveAxis === 'x') pl.x = pl.baseX + Math.sin(tSec * pl.moveSpeed + pl.phase) * pl.moveAmp;
@@ -11250,17 +12427,19 @@ window.OOO = window.OOO || {};
           if (dungeonArena.unlockedZone >= 1 && Math.hypot(player.x - dungeonArena.layout.bossCenter.x, player.z - dungeonArena.layout.bossCenter.z) < 26) {
             window.OOO.Audio.setMode('boss');
           }
-        } else if (overworld) {
+        } else if (curWorldObj) {
           if (!liveMods.noClip) {
-            const clamped = window.OOO.World.clampOverworldPosition(nextX, nextZ, state.oceanUnlocked || isFlying, player.sailing || isFlying, player.subDriving);
+            const clamped = activeExtraWorld && activeExtraWorld.clampPos
+              ? activeExtraWorld.clampPos(nextX, nextZ, state.oceanUnlocked || isFlying, player.sailing || isFlying, player.subDriving)
+              : window.OOO.World.clampOverworldPosition(nextX, nextZ, state.oceanUnlocked || isFlying, player.sailing || isFlying, player.subDriving);
             nextX = clamped.x;
             nextZ = clamped.z;
             if (clamped.blockedMsg && player.boundaryToastCd <= 0) {
               window.OOO.UI.toast(clamped.blockedMsg);
               player.boundaryToastCd = 2.8;
             }
-            if (!player.sailing && !player.subDriving && !isFlying) {
-              for (const ob of overworld.obstacles) {
+            if (!player.sailing && !player.subDriving && !isFlying && curWorldObj.obstacles) {
+              for (const ob of curWorldObj.obstacles) {
                 const dx = nextX - ob.x, dz = nextZ - ob.z;
                 const d = Math.hypot(dx, dz);
                 if (d < ob.r + 0.85 && d > 0.01) {
@@ -11272,20 +12451,26 @@ window.OOO = window.OOO || {};
           }
           player.x = nextX;
           player.z = nextZ;
-          if (player.sailing) {
+          if (player.sailing && curWorldObj.boat) {
             groundY = 0.55 + Math.sin(Date.now() * 0.004) * 0.16;
             player.y = groundY;
             player.vy = 0;
             player.onGround = true;
-            overworld.boat.position.set(player.x, -0.35 + Math.sin(Date.now() * 0.004) * 0.16, player.z);
-            overworld.boat.rotation.y = player.yaw;
+            curWorldObj.boat.position.set(player.x, -0.35 + Math.sin(Date.now() * 0.004) * 0.16, player.z);
+            curWorldObj.boat.rotation.y = player.yaw;
+
+            // AUTO-LOAD DEDICATED OPEN OCEAN WORLD when sailing out past the harbor buoy arch!
+            if (activeWorldId === 'ooo' && player.z > window.OOO.World.SHORE_Z + 55) {
+              enterWorld('open_ocean', { startSailing: true });
+              return;
+            }
 
             const I = window.OOO.Islands;
             // 1. Annoying Sea Dragon intercepts ANY S.S. Ooo voyage before Colossus Waters!
-            if (I && (state.islandsStage || 0) <= 1 && player.z >= I.Z_DRAGON + 12) {
+            if (activeWorldId === 'open_ocean' && I && (state.islandsStage || 0) <= 1 && player.z >= I.Z_DRAGON + 12) {
               state.islandsStage = 2;
               player.z = I.Z_COLOSSUS - 76;
-              overworld.boat.position.z = player.z;
+              curWorldObj.boat.position.z = player.z;
               if (colossusBoss) {
                 colossusBoss.x = player.x;
                 colossusBoss.z = I.Z_COLOSSUS;
@@ -11300,7 +12485,7 @@ window.OOO = window.OOO || {};
                 choices: []
               });
               saveGame();
-            } else if (I && !colossusCutscene.active && (
+            } else if (activeWorldId === 'open_ocean' && I && !colossusCutscene.active && (
               player.z >= I.Z_COLOSSUS - 14 ||
               (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 38)
             )) {
@@ -11318,15 +12503,17 @@ window.OOO = window.OOO || {};
               window.OOO.Audio.sfx.lich();
               window.OOO.UI.toast('⚠️ THE GUARDIAN COLOSSUS CAUGHT THE S.S. OOO!!', 'lich');
             }
-          } else if (player.subDriving && overworld.archipelago && overworld.archipelago.subGroup) {
+          } else if (player.subDriving && curWorldObj.archipelago && curWorldObj.archipelago.subGroup) {
             groundY = 1.6 + Math.sin(Date.now() * 0.005) * 0.25;
             player.y = groundY;
             player.vy = 0;
             player.onGround = true;
-            overworld.archipelago.subGroup.position.set(player.x, groundY - 0.5, player.z);
-            overworld.archipelago.subGroup.rotation.y = player.yaw;
+            curWorldObj.archipelago.subGroup.position.set(player.x, groundY - 0.5, player.z);
+            curWorldObj.archipelago.subGroup.rotation.y = player.yaw;
           } else {
-            groundY = window.OOO.World.getHeight(player.x, player.z);
+            groundY = activeExtraWorld && activeExtraWorld.getHeight
+              ? activeExtraWorld.getHeight(player.x, player.z)
+              : window.OOO.World.getHeight(player.x, player.z);
           }
         }
 
@@ -11348,15 +12535,26 @@ window.OOO = window.OOO || {};
           }
         }
 
+        // Cloud Kingdom safety net: respawn on Nimbus Plaza if player falls off a cloud platform!
+        if (activeExtraWorld && activeExtraWorld.fallResetY !== undefined && player.y < activeExtraWorld.fallResetY && !isFlying) {
+          player.x = activeExtraWorld.spawnPos.x;
+          player.y = activeExtraWorld.spawnPos.y + 1.5;
+          player.z = activeExtraWorld.spawnPos.z;
+          player.vy = 0;
+          player.onGround = true;
+          window.OOO.UI.toast('☁️ Whoops! Caught by a cloud breeze—back to Nimbus Plaza!', 'magic');
+        }
+
         if (isFlying) {
-          // TRUE ZERO-GRAVITY 3D FREE-FLIGHT PHYSICS!
+          // TRUE ZERO-GRAVITY 3D FREE-FLIGHT PHYSICS (Mod Flight OR Flying Animal Mount!)
           let vertVel = 0;
           const upHeld = !!(input.actionsHeld.jump || (input.keysDown && input.keysDown.has('Space')));
           const downHeld = !!(input.actionsHeld.duck || (input.keysDown && (input.keysDown.has('KeyC') || input.keysDown.has('ControlLeft'))));
-          const vSpd = fl.verticalSpeed * (player.running ? 1.45 : 1.0);
+          const vBase = player.mounted ? player.mounted.vSpeed : fl.verticalSpeed;
+          const vSpd = vBase * (player.running ? 1.45 : 1.0);
           if (upHeld) vertVel += vSpd;
           if (downHeld) vertVel -= vSpd;
-          if (fl.pitchSteer && wishLen > 0.1 && !upHeld && !downHeld) {
+          if (!player.mounted && fl.pitchSteer && wishLen > 0.1 && !upHeld && !downHeld) {
             vertVel += (0.36 - camRig.pitch) * vSpd * 1.4 * Math.min(1, wishLen);
           }
           player.vy = vertVel;
@@ -11372,7 +12570,7 @@ window.OOO = window.OOO || {};
           }
           if (!liveMods.noClip && player.y < groundY + 0.15) {
             player.y = groundY + 0.15;
-            if (downHeld && fl.toggleable) {
+            if (downHeld && fl.toggleable && !player.mounted) {
               fl.descendGroundTime += dt;
               if (fl.descendGroundTime > 0.28) {
                 fl.active = false;
@@ -11388,10 +12586,31 @@ window.OOO = window.OOO || {};
             fl.descendGroundTime = 0;
             player.onGround = false;
           }
-          fl.trailTimer -= dt;
-          if (fl.trailTimer <= 0) {
-            fl.trailTimer = 0.09;
-            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.2, player.z), fl.trailColor, 2, 0.16);
+          const trailCol = player.mounted ? player.mounted.trailColor : fl.trailColor;
+          player.mountTrailCd -= dt;
+          if (player.mountTrailCd <= 0) {
+            player.mountTrailCd = 0.085;
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.2, player.z), trailCol, 2, 0.18);
+          }
+          // Position & animate Flying Animal Mount (flapping Morrow wings / undulating Lady Rainicorn!)
+          if (player.mounted) {
+            const mt = player.mounted;
+            mt.x = player.x; mt.y = player.y; mt.z = player.z;
+            mt.mesh.position.set(mt.x, mt.y, mt.z);
+            mt.mesh.rotation.y = player.yaw;
+            mt.mesh.rotation.z = -input.moveX * 0.26;
+            mt.mesh.rotation.x = Math.max(-0.28, Math.min(0.28, -vertVel * 0.012));
+            if (mt.mesh.userData.wings) {
+              const flap = Math.sin(Date.now() * 0.012) * 0.52;
+              mt.mesh.userData.wings[0].rotation.z = flap;
+              mt.mesh.userData.wings[1].rotation.z = -flap;
+            }
+            if (mt.mesh.userData.rainbowSegs) {
+              const tR = Date.now() * 0.008;
+              mt.mesh.userData.rainbowSegs.forEach((seg, idx) => {
+                seg.position.y = 1.85 + Math.sin(tR - idx * 0.7) * 0.28;
+              });
+            }
           }
         } else if (!player.sailing && !player.subDriving) {
           const zeroGrav = liveMods.gravityDisabled || liveMods.gravityMult === 0;
@@ -11459,10 +12678,22 @@ window.OOO = window.OOO || {};
         });
       }
 
-      // Animate player model (walking, ducking, flipping, Jake morphing, weapon swings!)
-      if (player.mesh) {
+      // Animate player model (walking, ducking, flipping, Jake morphing, weapon swings, AND HD GLB living motion!)
+      if (player.mesh && !player.mounted) {
         player.mesh.position.set(player.x, player.y, player.z);
         player.mesh.rotation.y = player.yaw;
+        if (window.OOO.GLBLoader) {
+          window.OOO.GLBLoader.updateGlbMotion(player.mesh, dt, {
+            moving: wishLen > 0.08 && !player.sailing,
+            running: player.running,
+            onGround: player.onGround,
+            vy: player.vy,
+            flying: isFlying,
+            ducking: player.ducking,
+            swinging: player.swingTimer > 0,
+            moveX: input.moveX
+          });
+        }
 
         // Duck squash, Giant Jake, and Deep Mod playerScale!
         let sx = liveMods.playerScale, sy = liveMods.playerScale, sz = liveMods.playerScale;
@@ -11728,10 +12959,30 @@ window.OOO = window.OOO || {};
         });
       }
 
-      const zoneName = window.OOO.World.getZoneName(player.x, player.z, currentDungeonDef, state.oceanUnlocked, state.elementsActive, player.inVrWorld);
+      // Animate idle unmounted Flying Animals (Morrow wings & Lady Rainicorn rainbow bob!)
+      const idleMounts = (activeExtraWorld || overworld) ? ((activeExtraWorld || overworld).mounts || []) : [];
+      idleMounts.forEach((mt, idx) => {
+        if (player.mounted === mt) return;
+        if (mt.mesh.userData.wings) {
+          const flp = Math.sin(Date.now() * 0.004 + idx) * 0.18;
+          mt.mesh.userData.wings[0].rotation.z = flp;
+          mt.mesh.userData.wings[1].rotation.z = -flp;
+        }
+        if (mt.mesh.userData.rainbowSegs) {
+          const tR = Date.now() * 0.004 + idx;
+          mt.mesh.userData.rainbowSegs.forEach((seg, sIdx) => {
+            seg.position.y = 1.85 + Math.sin(tR - sIdx * 0.6) * 0.16;
+          });
+        }
+      });
+
+      const zoneName = activeExtraWorld
+        ? activeExtraWorld.name
+        : window.OOO.World.getZoneName(player.x, player.z, currentDungeonDef, state.oceanUnlocked, state.elementsActive, player.inVrWorld);
       const dungeonHint = getDungeonHint();
       window.OOO.UI.updateHud(state, currentHero, player, input, zoneName, activeBoss, promptInfo, cooldowns, dungeonHint);
-      window.OOO.UI.renderMinimap(player, state, npcObjects, overworld ? overworld.chests : [], player.inDungeon, dungeonArena, activeEnemies);
+      const mapChests = activeExtraWorld ? (activeExtraWorld.chests || []) : (overworld ? overworld.chests : []);
+      window.OOO.UI.renderMinimap(player, state, activeExtraWorld ? [] : npcObjects, mapChests, player.inDungeon, dungeonArena, activeEnemies);
     }
 
     renderer.render(scene, camera);
