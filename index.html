@@ -9930,7 +9930,7 @@ window.OOO = window.OOO || {};
     window.OOO.Backend.initVisitor(
       (profile, total) => {
         window.OOO.UI.updateVisitorBanner(profile, total);
-        window.OOO.UI.showTitleScreen(hasSavedGame());
+        if (gameMode === 'title') window.OOO.UI.showTitleScreen(hasSavedGame());
       },
       (globalEgg, personalMod) => applyIncomingLiveDrop(globalEgg, personalMod),
       (cloudProg, isAdmin) => applyCloudProgress(cloudProg, isAdmin)
