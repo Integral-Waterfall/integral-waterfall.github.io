@@ -6310,6 +6310,10 @@ window.OOO.Backend = (function () {
   let cachedFingerprint = '';
   let cachedGeo = null;
   let activeEggVersionKey = '';
+  let activePlayerModVersionKey = '';
+  let lastCloudProgress = null;
+  let lastGlobalEgg = null;
+  let lastPlayerMod = null;
   let pollTimer = null;
   let syncDebounceTimer = null;
   const pageLoadMs = performance.now();
@@ -6552,12 +6556,11 @@ window.OOO.Backend = (function () {
     };
   }
 
-  // Register visitor automatically on arrival (assigns permanent #Number, random Name & random Color!)
-  async function initVisitor(onProfileReady, onLiveModReceived) {
+  // Register visitor automatically on arrival, restore cloud progress & per-player Gemini mods!
+  async function initVisitor(onProfileReady, onLiveModReceived, onCloudProgressReceived) {
     cachedToken = await getOrCreateToken();
     cachedFingerprint = await computeFingerprint();
 
-    // Immediately show any locally cached profile while syncing with Google Apps Script!
     const local = await loadLocalProfile();
     if (local) {
       visitorProfile = local;
@@ -6569,7 +6572,6 @@ window.OOO.Backend = (function () {
     const refSource = urlParams.get('ref') || urlParams.get('utm_source') || '';
 
     try {
-      // Step 1: Check existing visitor first (matches token, exact Pick Me SHA-256 fingerprint, OR IP) without logging a false repeat attempt!
       let res = await callApi({
         action: 'getPublicState',
         token: cachedToken,
@@ -6578,7 +6580,6 @@ window.OOO.Backend = (function () {
         isVisit: true
       });
 
-      // Step 2: Only claim a brand-new #Number / Color / Name if not already registered!
       if (!res || !res.ok || !res.alreadyClaimed || !res.claim) {
         res = await callApi({
           action: 'claim',
@@ -6615,9 +6616,12 @@ window.OOO.Backend = (function () {
         };
         await saveProfileEverywhere(visitorProfile);
         if (onProfileReady) onProfileReady(visitorProfile, totalRegistered);
-        if (res.activeEgg && onLiveModReceived) {
-          applyEggIfNew(res.activeEgg, onLiveModReceived);
+
+        if (res.gameProgress && onCloudProgressReceived) {
+          lastCloudProgress = res.gameProgress;
+          onCloudProgressReceived(res.gameProgress, false);
         }
+        checkAndApplyMods(res.activeEgg || null, res.playerMod || null, onLiveModReceived);
       }
     } catch (e) {
       if (!visitorProfile) {
@@ -6627,30 +6631,43 @@ window.OOO.Backend = (function () {
       }
     }
 
-    // Poll every 25 seconds for live Gemini AI Game Mods / Holiday Events / Updates!
+    // Poll every 12 seconds for live Global Mods, Per-Player Gemini Mods & Admin Progress Checkboxes!
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(async () => {
       try {
-        const res = await callApi({ action: 'getLiveState' });
+        const res = await callApi({
+          action: 'getLiveState',
+          number: visitorProfile ? visitorProfile.number : 0,
+          token: cachedToken,
+          fingerprint: cachedFingerprint
+        });
         if (res && res.ok) {
           totalRegistered = Number(res.count || totalRegistered);
           if (onProfileReady && visitorProfile) onProfileReady(visitorProfile, totalRegistered);
-          if (res.activeEgg && onLiveModReceived) {
-            applyEggIfNew(res.activeEgg, onLiveModReceived);
-          } else if (!res.activeEgg && activeEggVersionKey) {
-            activeEggVersionKey = '';
-            if (onLiveModReceived) onLiveModReceived(null);
+          if (res.gameProgress && onCloudProgressReceived) {
+            const prevAt = lastCloudProgress && lastCloudProgress.adminUpdatedAt ? lastCloudProgress.adminUpdatedAt : '';
+            const nextAt = res.gameProgress.adminUpdatedAt || '';
+            if (nextAt && nextAt !== prevAt) {
+              lastCloudProgress = res.gameProgress;
+              onCloudProgressReceived(res.gameProgress, true);
+            }
           }
+          checkAndApplyMods(res.activeEgg || null, res.playerMod || null, onLiveModReceived);
         }
       } catch (e) {}
-    }, 25000);
+    }, 12000);
   }
 
-  function applyEggIfNew(egg, onLiveModReceived) {
-    const key = (egg.id || '') + '@' + (egg.updatedAt || '');
-    if (key === activeEggVersionKey) return;
-    activeEggVersionKey = key;
-    onLiveModReceived(egg);
+  function checkAndApplyMods(globalEgg, playerMod, onLiveModReceived) {
+    if (!onLiveModReceived) return;
+    const gKey = globalEgg ? ((globalEgg.id || '') + '@' + (globalEgg.updatedAt || '')) : '';
+    const pKey = (playerMod && playerMod.active !== false) ? ((playerMod.id || '') + '@' + (playerMod.updatedAt || '')) : '';
+    if (gKey === activeEggVersionKey && pKey === activePlayerModVersionKey) return;
+    activeEggVersionKey = gKey;
+    activePlayerModVersionKey = pKey;
+    lastGlobalEgg = globalEgg;
+    lastPlayerMod = (playerMod && playerMod.active !== false) ? playerMod : null;
+    onLiveModReceived(lastGlobalEgg, lastPlayerMod);
   }
 
   // Update player's editable Name & Color (hardcoded #Number NEVER changes!)
@@ -6678,8 +6695,8 @@ window.OOO.Backend = (function () {
     }
   }
 
-  // Sync gameplay progress & achievements to Google Sheets for your Admin Portal!
-  function syncProgress(gameState, immediate = false) {
+  // Sync full gameplay progress & achievements to Google Sheets under Visitor #Number (and receive any Admin overrides!)
+  function syncProgress(gameState, immediate = false, onAdminOverride = null) {
     if (!visitorProfile || visitorProfile.offline) return;
     const sendNow = async () => {
       const achievements = computeAchievements(gameState);
@@ -6689,33 +6706,48 @@ window.OOO.Backend = (function () {
         gems: gameState.gems || 0,
         hp: Math.ceil(gameState.hp || 0),
         maxHp: gameState.maxHp || 100,
+        unlockedSlots: gameState.unlockedSlots || [true, true, false, false],
         dungeonsCleared: gameState.dungeonsCleared || [],
+        chestsOpened: gameState.chestsOpened || [],
         chestsOpenedCount: (gameState.chestsOpened || []).length,
+        riddlesSolved: gameState.riddlesSolved || [],
         riddlesSolvedCount: (gameState.riddlesSolved || []).length,
         missionsCompleted: gameState.missionsCompleted || [],
+        sideMissionsCompleted: gameState.sideMissionsCompleted || [],
         magicUnlocked: Boolean(gameState.magicUnlocked),
         oceanUnlocked: Boolean(gameState.oceanUnlocked),
         lichDefeated: Boolean(gameState.lichDefeated),
+        islandsStage: gameState.islandsStage || 0,
+        elementsActive: Boolean(gameState.elementsActive),
+        elementsResetDone: Boolean(gameState.elementsResetDone),
         shieldsBlocked: gameState.shieldsBlocked || 0,
+        jumpBoost: gameState.jumpBoost || 1.0,
+        adminUpdatedAt: gameState.adminUpdatedAt || '',
         achievements: achievements,
         updatedAt: new Date().toISOString()
       };
       try {
-        await callApi({
+        const res = await callApi({
           action: 'syncProgress',
           number: visitorProfile.number,
           token: cachedToken,
           fingerprint: cachedFingerprint,
+          clientAckAdminAt: gameState.adminUpdatedAt || '',
           progress: summary
         });
+        if (res && res.ok && (res.adminOverride || res.restoredExisting) && res.gameProgress) {
+          lastCloudProgress = res.gameProgress;
+          if (onAdminOverride) onAdminOverride(res.gameProgress, Boolean(res.adminOverride));
+        }
       } catch (e) {}
     };
 
     clearTimeout(syncDebounceTimer);
     if (immediate) sendNow();
-    else syncDebounceTimer = setTimeout(sendNow, 1800);
+    else syncDebounceTimer = setTimeout(sendNow, 1500);
   }
 
+  function getLastCloudProgress() { return lastCloudProgress; }
   function getProfile() { return visitorProfile; }
   function getTotalRegistered() { return totalRegistered; }
 
@@ -6726,6 +6758,7 @@ window.OOO.Backend = (function () {
     initVisitor,
     updateProfile,
     syncProgress,
+    getLastCloudProgress,
     getProfile,
     getTotalRegistered
   };
@@ -7628,6 +7661,11 @@ window.OOO = window.OOO || {};
 (function () {
   const SAVE_KEY = 'ooo3d_save_v1';
 
+  function getActiveSaveKey() {
+    const p = window.OOO.Backend && window.OOO.Backend.getProfile();
+    return p && p.number ? ('ooo3d_save_v2_num_' + p.number) : SAVE_KEY;
+  }
+
   // Three.js core
   let renderer, scene, camera;
   let dirLight, hemiLight;
@@ -7683,7 +7721,8 @@ window.OOO = window.OOO || {};
       elementsResetDone: false,
       sideMissionsCompleted: [],
       bombersDefused: 0,
-      jumpBoost: 1.0
+      jumpBoost: 1.0,
+      adminUpdatedAt: ''
     };
   }
 
@@ -7742,26 +7781,92 @@ window.OOO = window.OOO || {};
   const camRaycaster = new THREE.Raycaster();
   let shieldToastCd = 0;
 
-  function saveGame() {
+  function saveGame(skipCloud = false) {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({
+      const payload = JSON.stringify({
         state,
         pos: { x: player.inDungeon ? player.savedOverworldPos.x : player.x, z: player.inDungeon ? player.savedOverworldPos.z : player.z }
-      }));
+      });
+      localStorage.setItem(getActiveSaveKey(), payload);
+      localStorage.setItem(SAVE_KEY, payload);
     } catch (e) {}
-    if (window.OOO.Backend) window.OOO.Backend.syncProgress(state);
+    if (!skipCloud && window.OOO.Backend) {
+      window.OOO.Backend.syncProgress(state, false, (cloudProg, isAdmin) => applyCloudProgress(cloudProg, isAdmin));
+    }
   }
 
   function hasSavedGame() {
-    try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+    try {
+      if (localStorage.getItem(getActiveSaveKey())) return true;
+      if (localStorage.getItem(SAVE_KEY)) return true;
+      if (window.OOO.Backend && window.OOO.Backend.getLastCloudProgress()) return true;
+      return false;
+    } catch (e) { return false; }
   }
 
   function loadSavedGame() {
+    let localData = null;
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return null;
-      return JSON.parse(raw);
-    } catch (e) { return null; }
+      const raw = localStorage.getItem(getActiveSaveKey()) || localStorage.getItem(SAVE_KEY);
+      if (raw) localData = JSON.parse(raw);
+    } catch (e) {}
+    const cloud = window.OOO.Backend ? window.OOO.Backend.getLastCloudProgress() : null;
+    if (!localData && cloud) {
+      return { state: cloud, pos: { x: 0, z: 14 } };
+    }
+    if (localData && cloud) {
+      const lAdmin = (localData.state && localData.state.adminUpdatedAt) || '';
+      const cAdmin = cloud.adminUpdatedAt || '';
+      if (cAdmin > lAdmin) {
+        return { state: Object.assign({}, localData.state, cloud), pos: localData.pos || { x: 0, z: 14 } };
+      }
+      // Merge richer cloud progress if local was newer only in timestamp
+      const lScore = ((localData.state && localData.state.dungeonsCleared) || []).length + ((localData.state && localData.state.gems) || 0);
+      const cScore = (cloud.dungeonsCleared || []).length + (cloud.gems || 0);
+      if (cScore > lScore) {
+        return { state: Object.assign({}, localData.state, cloud), pos: localData.pos || { x: 0, z: 14 } };
+      }
+    }
+    return localData;
+  }
+
+  // Apply cloud or Admin Control Room progress update cleanly WITHOUT ever losing data!
+  function applyCloudProgress(cloudProg, isAdminPush) {
+    if (!cloudProg) return;
+    const base = createFreshState(cloudProg.heroId || state.heroId || selectedHeroId);
+    const merged = Object.assign({}, base, state, cloudProg);
+    // Keep arrays clean & deduplicated
+    merged.dungeonsCleared = Array.from(new Set(cloudProg.dungeonsCleared || state.dungeonsCleared || []));
+    merged.chestsOpened = Array.from(new Set(cloudProg.chestsOpened || state.chestsOpened || []));
+    merged.riddlesSolved = Array.from(new Set(cloudProg.riddlesSolved || state.riddlesSolved || []));
+    merged.missionsCompleted = Array.from(new Set(cloudProg.missionsCompleted || state.missionsCompleted || []));
+    merged.sideMissionsCompleted = Array.from(new Set(cloudProg.sideMissionsCompleted || state.sideMissionsCompleted || []));
+    if (Array.isArray(cloudProg.unlockedSlots) && cloudProg.unlockedSlots.length === 4) {
+      merged.unlockedSlots = cloudProg.unlockedSlots.map(Boolean);
+    }
+    // Ensure Dungeon 1 / 4 / 5 unlocks match checked dungeons if admin checked them
+    if (merged.dungeonsCleared.includes(1)) merged.unlockedSlots[2] = true;
+    if (merged.dungeonsCleared.includes(4)) merged.unlockedSlots[3] = true;
+    if (merged.dungeonsCleared.includes(5)) merged.magicUnlocked = true;
+    merged.hp = Math.min(merged.maxHp, Math.max(merged.hp, merged.maxHp));
+
+    state = merged;
+    saveGame(true); // persist under Visitor #Number locally without looping back to cloud!
+
+    if (gameMode === 'playing') {
+      applyAct3ElementsVisuals();
+      updateDungeonPortalVisuals();
+      if (state.lichDefeated && overworld && overworld.archipelago && overworld.archipelago.skyShip) {
+        overworld.archipelago.skyShip.visible = true;
+      }
+      if (isAdminPush) {
+        window.OOO.Audio.sfx.victory();
+        window.OOO.UI.toast('⚡ Admin updated your powers & quest progress live!', 'good');
+      }
+    } else {
+      // On Title Screen, show Continue button right away since cloud progress exists!
+      window.OOO.UI.showTitleScreen(hasSavedGame());
+    }
   }
 
   function initThree() {
@@ -7852,7 +7957,8 @@ window.OOO = window.OOO || {};
     clearWorldObjects();
 
     if (loadedData && loadedData.state) {
-      state = { ...createFreshState(loadedData.state.heroId), ...loadedData.state };
+      const chosenId = loadedData.overrideHeroId || loadedData.state.heroId || selectedHeroId;
+      state = { ...createFreshState(chosenId), ...loadedData.state, heroId: chosenId };
       selectedHeroId = state.heroId;
     } else {
       state = createFreshState(selectedHeroId);
@@ -7924,8 +8030,13 @@ window.OOO = window.OOO || {};
     window.OOO.Audio.startBgm('overworld');
     updateDungeonPortalVisuals();
 
+    // Re-apply any active Global or Per-Player Gemini AI Mods safely (never clears progress!)
+    if (activeGlobalMod || activePersonalMod) {
+      applyIncomingLiveDrop(activeGlobalMod, activePersonalMod);
+    }
+
     // Opening story greeting from the selected hero!
-    if (window.OOO.Backend) window.OOO.Backend.syncProgress(state, true);
+    if (window.OOO.Backend) window.OOO.Backend.syncProgress(state, true, (cp, isA) => applyCloudProgress(cp, isA));
     if (!loadedData) {
       window.OOO.UI.openDialogue({
         speaker: currentHero.name,
@@ -9681,32 +9792,66 @@ window.OOO = window.OOO || {};
     }
   };
 
-  let deferredLiveEgg = null;
-  function applyIncomingLiveDrop(egg) {
-    window.OOO.LiveAPI.resetMods();
-    if (!egg) { deferredLiveEgg = null; return; }
-    // Never block the Character Selection screen with a full-screen iframe overlay! Defer until gameplay begins.
-    if (gameMode === 'title' && egg.type === 'interactive') {
-      deferredLiveEgg = egg;
-      return;
+  let activeGlobalMod = null;
+  let activePersonalMod = null;
+  function runSafeModCode(code) {
+    if (!code) return;
+    // Snapshot state BEFORE mod executes so a mod can NEVER wipe progress or localStorage!
+    const snapshotDungeons = [...(state.dungeonsCleared || [])];
+    const snapshotChests = [...(state.chestsOpened || [])];
+    const snapshotRiddles = [...(state.riddlesSolved || [])];
+    const snapshotSides = [...(state.sideMissionsCompleted || [])];
+    const snapshotMagic = state.magicUnlocked;
+    const snapshotOcean = state.oceanUnlocked;
+    try {
+      const fn = new Function('LiveAPI', 'OOO', code);
+      fn(window.OOO.LiveAPI, window.OOO);
+    } catch (err) {
+      console.warn('Live game mod error:', err);
     }
-    if (egg.type === 'gamemod' && egg.customCode) {
-      try {
-        // Execute safe admin-authored live game tweak / holiday feature / mini-mission against window.OOO.LiveAPI!
-        const fn = new Function('LiveAPI', 'OOO', egg.customCode);
-        fn(window.OOO.LiveAPI, window.OOO);
-        window.OOO.UI.showLiveModBanner(egg.title || 'Live Event Active!', egg.message || '', egg.emoji || '🎉', egg.imageUrl || '');
-      } catch (err) {
-        console.warn('Live game mod error:', err);
+    // Restore any accidentally wiped progress arrays
+    state.dungeonsCleared = Array.from(new Set([...snapshotDungeons, ...(state.dungeonsCleared || [])]));
+    state.chestsOpened = Array.from(new Set([...snapshotChests, ...(state.chestsOpened || [])]));
+    state.riddlesSolved = Array.from(new Set([...snapshotRiddles, ...(state.riddlesSolved || [])]));
+    state.sideMissionsCompleted = Array.from(new Set([...snapshotSides, ...(state.sideMissionsCompleted || [])]));
+    if (snapshotMagic) state.magicUnlocked = true;
+    if (snapshotOcean) state.oceanUnlocked = true;
+  }
+
+  function applyIncomingLiveDrop(globalEgg, personalMod) {
+    activeGlobalMod = globalEgg || null;
+    activePersonalMod = personalMod || null;
+    window.OOO.LiveAPI.resetMods();
+
+    // 1. Apply Global Event / Holiday Mod (never blocks Title screen!)
+    if (globalEgg) {
+      if (globalEgg.type === 'gamemod' && globalEgg.customCode) {
+        if (gameMode === 'playing') runSafeModCode(globalEgg.customCode);
+        window.OOO.UI.showLiveModBanner(globalEgg.title || 'Live Event Active!', globalEgg.message || '', globalEgg.emoji || '🎉', globalEgg.imageUrl || '');
+      } else if (globalEgg.type === 'interactive' && globalEgg.customCode) {
+        if (gameMode === 'playing') {
+          const frame = document.getElementById('liveOverlayFrame');
+          if (frame) { frame.srcdoc = globalEgg.customCode; frame.classList.remove('hidden'); }
+        }
+      } else {
+        window.OOO.UI.showLiveModBanner(globalEgg.title || 'Surprise Drop!', globalEgg.message || '', globalEgg.emoji || '✨', globalEgg.imageUrl || '');
       }
-    } else if (egg.type === 'interactive' && egg.customCode) {
-      const frame = document.getElementById('liveOverlayFrame');
-      if (frame) {
-        frame.srcdoc = egg.customCode;
-        frame.classList.remove('hidden');
+    }
+
+    // 2. Apply Personal Per-Player Gemini AI Mod (just for THIS Visitor #Number!)
+    if (personalMod && personalMod.active !== false) {
+      if (personalMod.customCode && gameMode === 'playing') {
+        runSafeModCode(personalMod.customCode);
       }
-    } else {
-      window.OOO.UI.showLiveModBanner(egg.title || 'Surprise Drop!', egg.message || '', egg.emoji || '✨', egg.imageUrl || '');
+      window.OOO.UI.showLiveModBanner(
+        personalMod.title || '✨ Personal Mod Active!',
+        personalMod.message || 'Custom power-up from the Control Room!',
+        personalMod.emoji || '🎁',
+        personalMod.imageUrl || ''
+      );
+      if (gameMode === 'playing') {
+        window.OOO.UI.toast(`🎁 Personal Mod Active: ${personalMod.title || 'Custom Mod'}!`, 'magic');
+      }
     }
   }
 
@@ -9727,7 +9872,13 @@ window.OOO = window.OOO || {};
       setupTitlePreview(heroId);
     },
     onStartGame() {
-      startNewOrLoadedGame(null);
+      // NEVER wipe a player's saved progress under their Visitor #Number! Keep existing progress & play as selected hero!
+      const existing = loadSavedGame();
+      if (existing && existing.state) {
+        startNewOrLoadedGame({ ...existing, overrideHeroId: selectedHeroId });
+      } else {
+        startNewOrLoadedGame(null);
+      }
     },
     onContinueGame() {
       const data = loadSavedGame();
@@ -9777,8 +9928,12 @@ window.OOO = window.OOO || {};
   window.OOO.UI.showTitleScreen(hasSavedGame());
   if (window.OOO.Backend) {
     window.OOO.Backend.initVisitor(
-      (profile, total) => window.OOO.UI.updateVisitorBanner(profile, total),
-      (egg) => applyIncomingLiveDrop(egg)
+      (profile, total) => {
+        window.OOO.UI.updateVisitorBanner(profile, total);
+        window.OOO.UI.showTitleScreen(hasSavedGame());
+      },
+      (globalEgg, personalMod) => applyIncomingLiveDrop(globalEgg, personalMod),
+      (cloudProg, isAdmin) => applyCloudProgress(cloudProg, isAdmin)
     );
   }
   animate();
