@@ -1417,6 +1417,7 @@ html, body {
         <button id="btn-controls-hud" class="icon-chip" title="Controls & Calibration (Tab / Select)">🎮 Controls</button>
       </div>
       <div id="hud-zone-banner" class="zone-banner">Central Grasslands — Tree Fort</div>
+      <div id="hud-sky-status" class="zone-banner" style="margin-top:4px;font-size:11px;opacity:0.9;background:rgba(15,23,42,0.72);border-color:rgba(125,211,252,0.35);">☀️ Denver Sky syncing…</div>
       <div id="hud-gamepad-badge" class="gamepad-pill disconnected small">
         <span class="dot"></span>
         <span class="label">Keyboard Mode (Mouse Drag / J-L Camera)</span>
@@ -1559,6 +1560,28 @@ html, body {
       <div class="dialogue-footer" style="gap:10px;">
         <button id="btn-rr-stay" class="btn-ghost" type="button">Stay on Home Screen</button>
         <button id="btn-rr-join-now" class="btn-primary" type="button">⚔️ Yes, Join Game Now!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LUMPY SPACE FROG PASSWORD MODAL (LSP SECRET PORTAL) -->
+  <div id="frog-password-modal" class="modal-backdrop hidden" style="z-index:88;">
+    <div class="dialogue-box" style="max-width:440px;">
+      <div class="dialogue-header">
+        <div class="dlg-avatar" style="background:linear-gradient(135deg,#22c55e,#a855f7);color:#ffffff;">🐸</div>
+        <div>
+          <h3>Forest Frog — Gatekeeper of Lumpy Space</h3>
+          <div class="dlg-role">Secret Password Required</div>
+        </div>
+      </div>
+      <div class="dialogue-body">
+        <p style="margin:0 0 10px;">Ribbit! Oh my glob, LSP! Type the secret password on your keyboard to open the portal to <b>Lumpy Space</b>!</p>
+        <input id="frog-pw-input" type="text" autocomplete="off" placeholder="Type the secret password..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid #a855f7;background:rgba(15,23,42,0.92);color:#f8fafc;font-size:15px;outline:none;" />
+        <div id="frog-pw-error" style="margin-top:8px;min-height:18px;font-size:12px;color:#fbbf24;"></div>
+      </div>
+      <div class="dialogue-footer" style="gap:10px;">
+        <button id="frog-pw-cancel" class="btn-ghost" type="button">Cancel</button>
+        <button id="frog-pw-submit" class="btn-primary" type="button">Open Lumpy Portal ✨</button>
       </div>
     </div>
   </div>
@@ -3893,7 +3916,13 @@ window.OOO.GLBLoader = (function () {
     const treeH = Math.max(2.0, Number(cfg.height || 11.5));
     const snowy = Boolean(cfg.snowy);
     const burning = Boolean(cfg.burning);
-    mat.customProgramCacheKey = () => `ooo_tree_v1_${snowy ? 1 : 0}_${burning ? 1 : 0}_${Math.round(treeH)}`;
+    mat.side = THREE.DoubleSide;
+    mat.normalMap = null;
+    if (mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial) {
+      mat.metalness = 0.03;
+      mat.roughness = 0.76;
+    }
+    mat.customProgramCacheKey = () => `ooo_tree_v2_${snowy ? 1 : 0}_${burning ? 1 : 0}_${Math.round(treeH)}`;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = TREE_UNIFORMS.uTime;
       shader.uniforms.uTouchPos = TREE_UNIFORMS.uTouchPos;
@@ -3959,7 +3988,7 @@ window.OOO.GLBLoader = (function () {
             '#include <color_fragment>',
             `#include <color_fragment>
             if (uSnowy > 0.5) {
-              float _snow = smoothstep(0.18, 0.65, vTreeNrmY) * smoothstep(0.20, 0.58, vTreeRelH);
+              float _snow = smoothstep(0.08, 0.58, abs(vTreeNrmY)) * smoothstep(0.24, 0.62, vTreeRelH);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.97, 1.0), clamp(_snow * 0.92, 0.0, 0.92));
             }`
           )
@@ -3969,7 +3998,7 @@ window.OOO.GLBLoader = (function () {
             if (uBurning > 0.5) {
               float _tip = smoothstep(0.66, 0.98, vTreeRelH);
               float _flick = 0.65 + 0.35 * sin(uTime * 11.5 + vTreePhase * 4.0);
-              totalEmissiveRadiance += vec3(1.45, 0.48, 0.06) * _tip * _flick * 0.85;
+              totalEmissiveRadiance += vec3(1.65, 0.52, 0.08) * _tip * _flick * 0.90;
             }`
           );
       }
@@ -4965,20 +4994,20 @@ window.OOO.GLBLoader = (function () {
         foreRDir = [-0.02, -0.98, 0.16 - Math.sin(t * 1.9) * 0.035];
         bodyBounceY = breath * 0.015;
       } else if (riding) {
-        // HORSE-STRADDLING MOUNT POSE: Legs splayed wide open hugging the mount's sides!
-        const bob = Math.sin(t * (moving ? 9.5 : 4.2)) * 0.03;
-        hipPitch = 0.08 + bob;
-        spPitch = moving ? 0.18 : 0.10;
+        // LOCKED MERGED HORSE-STRADDLING MOUNT POSE: zero double-bounce, wide flank hug, flight bank lean!
+        hipPitch = 0.08;
+        hipRoll = -(animState.moveX || 0) * 0.16;
+        spPitch = moving ? 0.22 : 0.10;
         hPitch = -0.14;
         armLDir = [0.22, -0.35, 0.90];
         foreLDir = [0.12, -0.18, 0.97];
         armRDir = [-0.22, -0.35, 0.90];
         foreRDir = [-0.12, -0.18, 0.97];
-        legLDir = [0.62, -0.56, 0.48];
-        shinLDir = [0.46, -0.84, -0.26];
-        legRDir = [-0.62, -0.56, 0.48];
-        shinRDir = [-0.46, -0.84, -0.26];
-        bodyBounceY = bob * 0.35;
+        legLDir = [0.68, -0.52, 0.46];
+        shinLDir = [0.54, -0.82, -0.20];
+        legRDir = [-0.68, -0.52, 0.46];
+        shinRDir = [-0.54, -0.82, -0.20];
+        bodyBounceY = 0;
       } else if (inMinecart) {
         // Seated neatly inside the open-top minecart gripping the front rim!
         hipPitch = 0.05;
@@ -5211,13 +5240,13 @@ window.OOO.GLBLoader = (function () {
         hRotY = Math.sin(t * 0.72) * 0.14 + Math.sin(t * 1.67) * 0.05;
         hRotX = Math.sin(t * 0.58) * 0.04;
       } else if (riding) {
-        // HORSE-STRADDLING MOUNT POSE (auto-rigged heroes: fp, lsp, etc.)
-        sRotX = moving ? 0.18 : 0.10;
+        // LOCKED MERGED HORSE-STRADDLING MOUNT POSE (auto-rigged heroes: fp, lsp, etc.)
+        sRotX = moving ? 0.22 : 0.10;
         aLX = -1.05; aRX = -1.05;
         aLZ = 0.14; aRZ = -0.14;
         lLX = -0.78; lRX = -0.78;
-        legL.rotation.z = damp(legL.rotation.z, 0.58, rRate, dt);
-        legR.rotation.z = damp(legR.rotation.z, -0.58, rRate, dt);
+        legL.rotation.z = damp(legL.rotation.z, 0.68, rRate, dt);
+        legR.rotation.z = damp(legR.rotation.z, -0.68, rRate, dt);
       } else if (inMinecart) {
         sRotX = moving ? 0.12 : 0.06;
         aLX = -1.0; aRX = -1.0;
@@ -5361,6 +5390,26 @@ window.OOO.GLBLoader = (function () {
     pivot.scale.set(1, 1 + (ducking ? -0.35 : 0), 1);
   }
 
+  // Returns exact live animated saddle delta so the rider stays locked & fused with the flying mount!
+  function getMountSaddleMotion(mountMesh) {
+    const out = { dy: 0, rx: 0, rz: 0 };
+    if (!mountMesh || !mountMesh.userData) return out;
+    const piv = mountMesh.userData.glbPivot;
+    if (piv) {
+      const baseY = mountMesh.userData.glbBaseY || 0;
+      out.dy += (piv.position.y - baseY);
+      out.rx += piv.rotation.x;
+      out.rz += piv.rotation.z;
+    }
+    const rig = mountMesh.userData.glbRig;
+    if (rig && rig.rigType === 'serpent' && rig.boneMap && rig.boneMap.segs && rig.boneMap.segs[1] && rig.restBonePos && rig.restBonePos[1]) {
+      const seg1 = rig.boneMap.segs[1];
+      out.dy += (seg1.position.y - rig.restBonePos[1].y);
+      out.rx += seg1.rotation.x * 0.65;
+    }
+    return out;
+  }
+
   function registerModelPath(modelId, url, profile) {
     MODEL_PATHS[modelId] = url;
     if (profile) MODEL_PROFILES[modelId] = profile;
@@ -5376,6 +5425,7 @@ window.OOO.GLBLoader = (function () {
     attachStaticPropGlb,
     buildInstancedProps,
     updateTreeWind,
+    getMountSaddleMotion,
     updateGlbMotion
   };
 })();
@@ -11407,9 +11457,9 @@ window.OOO.ExtraWorlds = (function () {
     g.add(body, chest, neck, head, crest, beak, eyeL, eyeR, saddle, wingL, wingR, tail, legL, legR);
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.045, color: 0x161924 });
     g.userData.wings = [wingL, wingR];
-    g.userData.seatOffset = new THREE.Vector3(0, 0.50, -0.10);
-    g.userData.mountBackY = 1.48;
-    g.userData.seatZ = -0.10;
+    g.userData.seatOffset = new THREE.Vector3(0, 0.06, -0.08);
+    g.userData.mountBackY = 1.18;
+    g.userData.seatZ = -0.08;
     if (window.OOO.GLBLoader) window.OOO.GLBLoader.attachGlbToRoot(g, 'morrow', 7.2, { fitMax: true });
     return g;
   }
@@ -11452,9 +11502,9 @@ window.OOO.ExtraWorlds = (function () {
     g.add(head, horn, maneMesh, eyeL, eyeR, tail);
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.048, color: 0x1a1428 });
     g.userData.rainbowSegs = segs;
-    g.userData.seatOffset = new THREE.Vector3(0, 0.18, 0.15);
-    g.userData.mountBackY = 1.16;
-    g.userData.seatZ = 0.15;
+    g.userData.seatOffset = new THREE.Vector3(0, -0.26, 0.14);
+    g.userData.mountBackY = 0.86;
+    g.userData.seatZ = 0.14;
     if (window.OOO.GLBLoader) window.OOO.GLBLoader.attachGlbToRoot(g, 'lady_rainicorn', 6.8, { fitMax: true });
     return g;
   }
@@ -12271,6 +12321,297 @@ window.OOO.ExtraWorlds = (function () {
     pos.needsUpdate = true;
   }
 
+  /* ==================== DEDICATED WORLD 4: LUMPY SPACE (1,200×1,200m Cosmic Purple Cloud Realm!) ==================== */
+  function buildLumpySpaceWorld(scene) {
+    const D = window.OOO.Dungeons;
+    const group = new THREE.Group();
+    const platforms = [];
+    const traps = [];
+    const hazards = [];
+    const chests = [];
+    const enemies = [];
+    const lumpyStars = [];
+    const interactables = [];
+    const chunkMap = new Map();
+    const chunks = [];
+    const CHUNK_SZ = 300;
+    function getChunk(wx, wz) {
+      const ix = Math.floor(wx / CHUNK_SZ);
+      const iz = Math.floor(wz / CHUNK_SZ);
+      const k = ix + ',' + iz;
+      if (!chunkMap.has(k)) {
+        const cg = new THREE.Group();
+        group.add(cg);
+        const rec = { cx: (ix + 0.5) * CHUNK_SZ, cz: (iz + 0.5) * CHUNK_SZ, group: cg };
+        chunkMap.set(k, rec);
+        chunks.push(rec);
+      }
+      return chunkMap.get(k).group;
+    }
+
+    const lumpDark = toon(0x5b21b6, { emissive: 0x2e1065, emissiveIntensity: 0.25 });
+    const lumpMid = toon(0x9333ea, { emissive: 0x4c1d95, emissiveIntensity: 0.2 });
+    const lumpLight = toon(0xc084fc, { emissive: 0x6b21a8, emissiveIntensity: 0.22 });
+    const lumpPink = toon(0xf472b6, { emissive: 0x831843, emissiveIntensity: 0.22 });
+    const goldMat = toon(0xfacc15, { emissive: 0x713f12, emissiveIntensity: 0.35 });
+
+    function addLumpPlatform(cfg) {
+      const g = new THREE.Group();
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(cfg.w, 1.6, cfg.d),
+        cfg.mat || lumpMid
+      );
+      g.add(pad);
+      const puffs = Math.min(10, Math.max(4, Math.round((cfg.w + cfg.d) / 14)));
+      for (let i = 0; i < puffs; i++) {
+        const a = (i / puffs) * Math.PI * 2;
+        const pf = new THREE.Mesh(
+          new THREE.SphereGeometry(Math.min(cfg.w, cfg.d) * 0.20, 10, 8),
+          i % 2 === 0 ? lumpLight : lumpDark
+        );
+        pf.position.set(Math.cos(a) * cfg.w * 0.44, -0.55, Math.sin(a) * cfg.d * 0.44);
+        g.add(pf);
+      }
+      g.position.set(cfg.x, cfg.y - 0.8, cfg.z);
+      getChunk(cfg.x, cfg.z).add(g);
+      platforms.push({ ...cfg, baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z, mesh: g, phase: cfg.phase || 0 });
+      return g;
+    }
+
+    // Cosmic Starfield & Ambient Drifting Lumpy Background Clouds!
+    const starGeo = new THREE.OctahedronGeometry(1.4);
+    const starMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    for (let s = 0; s < 140; s++) {
+      const sm = new THREE.Mesh(starGeo, s % 4 === 0 ? new THREE.MeshBasicMaterial({ color: 0xf0abfc }) : starMat);
+      const a = Math.random() * Math.PI * 2;
+      const r = 240 + Math.random() * 280;
+      sm.position.set(Math.cos(a) * r, -40 + Math.random() * 220, Math.sin(a) * r);
+      group.add(sm);
+    }
+    for (let c = 0; c < 28; c++) {
+      const bg = new THREE.Group();
+      for (let j = 0; j < 3; j++) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(12 + j * 4, 8, 6), j === 1 ? lumpLight : lumpDark);
+        b.position.set((j - 1) * 14, (j % 2) * 3, 0);
+        bg.add(b);
+      }
+      bg.position.set((Math.random() - 0.5) * 900, -28 + (Math.random() - 0.3) * 90, (Math.random() - 0.5) * 900);
+      group.add(bg);
+    }
+
+    // 1. ENTRY TOADSTOOL ISLAND (0, 0, 0)
+    addLumpPlatform({ x: 0, y: 0, z: 0, w: 56, d: 56, color: 0x9333ea });
+    // Giant Glowing Toadstool Return Portal to Land of Ooo Forest Frog!
+    const retGrp = new THREE.Group();
+    const rStem = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.4, 5.2, 12), toon(0xf5eedb));
+    rStem.position.y = 2.6;
+    const rCap = new THREE.Mesh(new THREE.SphereGeometry(5.2, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), toon(0xdc2626));
+    rCap.position.y = 4.9;
+    const rSwirl = new THREE.Mesh(new THREE.CircleGeometry(3.5, 20), new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+    rSwirl.position.set(0, 3.6, 2.4);
+    retGrp.add(rStem, rCap, rSwirl);
+    retGrp.position.set(0, 0, 22);
+    getChunk(0, 22).add(retGrp);
+
+    // Mountable Lady Rainicorn parked on Entry Island!
+    const lsRainicorn = buildRainicornMesh();
+    lsRainicorn.position.set(16, 0, 6);
+    getChunk(16, 6).add(lsRainicorn);
+
+    // Stepping cloud bridge North -> LSP's Childhood Home (0, 4, -145)
+    addLumpPlatform({ x: 0, y: 1, z: -48, w: 14, d: 14, mat: lumpLight });
+    addLumpPlatform({ x: 0, y: 2.2, z: -76, w: 12, d: 12, mat: lumpPink, moveAxis: 'x', moveAmp: 10, moveSpeed: 1.05 });
+    addLumpPlatform({ x: 0, y: 3.2, z: -102, w: 14, d: 14, mat: lumpLight });
+
+    // 2. LSP'S CHILDHOOD HOME ISLAND (0, 4, -145)
+    addLumpPlatform({ x: 0, y: 4, z: -145, w: 72, d: 68, mat: lumpMid });
+    const palace = new THREE.Group();
+    const pBase = new THREE.Mesh(new THREE.BoxGeometry(28, 12, 22), lumpLight);
+    pBase.position.y = 6;
+    const domeCenter = new THREE.Mesh(new THREE.SphereGeometry(9.5, 16, 12), lumpPink);
+    domeCenter.position.set(0, 12.5, 0);
+    const domeL = new THREE.Mesh(new THREE.SphereGeometry(6.2, 14, 10), lumpMid);
+    domeL.position.set(-12, 11.2, 2);
+    const domeR = domeL.clone(); domeR.position.x = 12;
+    const starCrest = new THREE.Mesh(new THREE.OctahedronGeometry(2.4), goldMat);
+    starCrest.position.set(0, 23.6, 0);
+    // Grand doorway
+    const doorArch = new THREE.Mesh(new THREE.BoxGeometry(5.8, 7.6, 1.2), goldMat);
+    doorArch.position.set(0, 3.8, 11.1);
+    const doorVoid = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 6.4), new THREE.MeshBasicMaterial({ color: 0x3b0764 }));
+    doorVoid.position.set(0, 3.4, 11.75);
+    // LSP's Childhood Bedroom Balcony (East side, pink canopy bed + star vanity + prom trophy!)
+    const balcPad = new THREE.Mesh(new THREE.BoxGeometry(11, 0.8, 10), lumpPink);
+    balcPad.position.set(18, 6.2, 6);
+    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.1, 3.2), toon(0xfbcfe8));
+    bedFrame.position.set(18, 7.1, 5.2);
+    const bedPillow = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 2.2), goldMat);
+    bedPillow.position.set(16.4, 7.75, 5.2);
+    const vanity = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.8, 1.0), goldMat);
+    vanity.position.set(21.4, 7.8, 7.8);
+    const trophy = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.8, 6), goldMat);
+    trophy.position.set(18, 7.5, 9.4);
+    // Parked Purple Lumpy Hover-Car on the driveway!
+    const hoverCar = new THREE.Group();
+    const carBody = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.6, 8.6), toon(0xa855f7, { emissive: 0x581c87, emissiveIntensity: 0.35 }));
+    const carTop = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), toon(0xe879f9));
+    carTop.scale.set(1.0, 0.55, 1.35); carTop.position.set(0, 1.1, -0.5);
+    const glowRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.2, 8, 18), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    glowRing.rotation.x = Math.PI / 2; glowRing.position.y = -0.9;
+    hoverCar.add(carBody, carTop, glowRing);
+    hoverCar.position.set(-22, 6.2, 18);
+    palace.add(pBase, domeCenter, domeL, domeR, starCrest, doorArch, doorVoid, balcPad, bedFrame, bedPillow, vanity, trophy, hoverCar);
+    palace.position.set(0, 4, -152);
+    getChunk(0, -152).add(palace);
+
+    // Interactive Lumpy Space King & Queen standing outside LSP's Childhood Home!
+    const parentsGrp = new THREE.Group();
+    const kingMesh = new THREE.Mesh(new THREE.SphereGeometry(1.75, 12, 10), lumpDark);
+    kingMesh.position.set(-2.6, 2.2, 0);
+    const kCrown = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.5, 5), goldMat);
+    kCrown.position.set(-2.6, 4.3, 0);
+    const queenMesh = new THREE.Mesh(new THREE.SphereGeometry(1.65, 12, 10), lumpPink);
+    queenMesh.position.set(2.6, 2.1, 0);
+    const qCrown = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.35, 5), goldMat);
+    qCrown.position.set(2.6, 4.0, 0);
+    parentsGrp.add(kingMesh, kCrown, queenMesh, qCrown);
+    parentsGrp.position.set(0, 4, -132);
+    getChunk(0, -132).add(parentsGrp);
+    interactables.push({ type: 'lumpy_parents', x: 0, y: 4, z: -132, radius: 6.5, label: '👑 Talk to Lumpy Space King & Queen (LSP\'s Parents!)' });
+
+    // 3. MAKEOUT POINT ISLAND (210, 16, -40) — East chain of moving cloud pads!
+    addLumpPlatform({ x: 66, y: 4, z: -12, w: 12, d: 12, mat: lumpPink, moveAxis: 'y', moveAmp: 2.5, moveSpeed: 1.15 });
+    addLumpPlatform({ x: 112, y: 8, z: -22, w: 12, d: 12, mat: lumpLight, moveAxis: 'z', moveAmp: 12, moveSpeed: 1.1 });
+    addLumpPlatform({ x: 158, y: 12, z: -32, w: 12, d: 12, mat: lumpPink });
+    addLumpPlatform({ x: 210, y: 16, z: -40, w: 48, d: 44, mat: lumpDark });
+    // Glowing Lumpy Antidote Orb collectible!
+    const antidoteOrb = new THREE.Group();
+    const aSphere = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 12), new THREE.MeshBasicMaterial({ color: 0xf0abfc }));
+    const aRing = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.22, 8, 22), goldMat);
+    antidoteOrb.add(aSphere, aRing);
+    antidoteOrb.position.set(210, 19.2, -40);
+    getChunk(210, -40).add(antidoteOrb);
+    interactables.push({ type: 'lumpy_antidote', x: 210, y: 16, z: -40, radius: 5.5, orb: antidoteOrb, label: '💜 Collect the Lumpy Antidote Orb! (+120 Gems)' });
+
+    // 4. ROYAL PROM PLAZA ISLAND (-200, 12, -60) — West chain of moving cloud pads!
+    addLumpPlatform({ x: -64, y: 3, z: -16, w: 12, d: 12, mat: lumpLight, moveAxis: 'x', moveAmp: 8, moveSpeed: 1.1 });
+    addLumpPlatform({ x: -110, y: 7, z: -32, w: 12, d: 12, mat: lumpPink, moveAxis: 'y', moveAmp: 3.0, moveSpeed: 1.2 });
+    addLumpPlatform({ x: -154, y: 10, z: -46, w: 12, d: 12, mat: lumpLight });
+    addLumpPlatform({ x: -200, y: 12, z: -60, w: 54, d: 52, mat: lumpDark });
+    // Glowing Lumpy Prom Arch!
+    const promArch = new THREE.Mesh(new THREE.TorusGeometry(8.5, 0.9, 10, 24, Math.PI), lumpPink);
+    promArch.position.set(-200, 12, -74);
+    getChunk(-200, -74).add(promArch);
+
+    // 5 Smooth Poser enemies + Mini-Bosses at Royal Prom Plaza!
+    if (window.OOO.Enemies) {
+      [
+        ['owlex', -212, -52],
+        ['grim_reaper', -188, -52],
+        ['tacks', -208, -70],
+        ['emesius', -192, -70],
+        ['amanda_caterpillar', -200, -56]
+      ].forEach(([tp, ex, ez]) => {
+        const e = window.OOO.Enemies.spawnEnemy(scene, tp, ex, ez, () => 12.2, 1.0);
+        e.name = 'Prom Crasher ' + (e.name || tp);
+        enemies.push(e);
+      });
+    }
+
+    // 5. CROSS-WORLD PORTALS inside Lumpy Space!
+    addLumpPlatform({ x: 145, y: 10, z: 125, w: 26, d: 26, mat: lumpLight });
+    const ckPortal = new THREE.Group();
+    ckPortal.add(
+      new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.45, 8, 22), goldMat),
+      new THREE.Mesh(new THREE.CircleGeometry(4.1, 20), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85, side: THREE.DoubleSide }))
+    );
+    ckPortal.position.set(145, 15.0, 125);
+    getChunk(145, 125).add(ckPortal);
+
+    addLumpPlatform({ x: -145, y: 10, z: 125, w: 26, d: 26, mat: lumpDark });
+    const mdPortal = new THREE.Group();
+    mdPortal.add(
+      new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.45, 8, 22), lumpPink),
+      new THREE.Mesh(new THREE.CircleGeometry(4.1, 20), new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.85, side: THREE.DoubleSide }))
+    );
+    mdPortal.position.set(-145, 15.0, 125);
+    getChunk(-145, 125).add(mdPortal);
+
+    // Internal Lumpy Warp Pads (Entry <-> Home <-> Makeout Point <-> Prom Plaza)
+    const warpDefs = [
+      { id: 'w_entry_home', x: -14, y: 0, z: -12, tx: 0, ty: 5, tz: -122, label: '✨ Warp to LSP\'s Childhood Home' },
+      { id: 'w_home_entry', x: -14, y: 4, z: -124, tx: 0, ty: 1, tz: 0, label: '✨ Warp back to Entry Toadstool Plaza' },
+      { id: 'w_home_makeout', x: 18, y: 4, z: -124, tx: 196, ty: 17, tz: -40, label: '✨ Warp to Makeout Point' },
+      { id: 'w_makeout_entry', x: 196, y: 16, z: -52, tx: 0, ty: 1, tz: 0, label: '✨ Warp to Entry Plaza' },
+      { id: 'w_prom_entry', x: -182, y: 12, z: -48, tx: 0, ty: 1, tz: 0, label: '✨ Warp to Entry Plaza' }
+    ];
+    warpDefs.forEach(w => {
+      const wpMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.5, 0.4, 16), new THREE.MeshBasicMaterial({ color: 0xe879f9 }));
+      wpMesh.position.set(w.x, w.y + 0.2, w.z);
+      getChunk(w.x, w.z).add(wpMesh);
+      interactables.push({ type: 'lumpy_warp', x: w.x, y: w.y, z: w.z, tx: w.tx, ty: w.ty, tz: w.tz, radius: 3.6, label: w.label });
+    });
+
+    // 5 Floating Golden Lumpy Stars (+40 Gems each!)
+    [
+      ['ls_star_1', 0, 7.5, -48],
+      ['ls_star_2', 0, 14.5, -145],
+      ['ls_star_3', 210, 22.5, -26],
+      ['ls_star_4', -200, 18.5, -44],
+      ['ls_star_5', 145, 16.5, 125]
+    ].forEach(([id, sx, sy, sz]) => {
+      const sm = new THREE.Mesh(new THREE.OctahedronGeometry(1.5), goldMat);
+      sm.position.set(sx, sy, sz);
+      getChunk(sx, sz).add(sm);
+      lumpyStars.push({ id, x: sx, y: sy, z: sz, mesh: sm, collected: false });
+    });
+
+    // 3 Hidden Lumpy Chests!
+    if (D) {
+      [
+        { id: 'ls_chest_1', x: 22, y: 4, z: -136, hint: 'LSP\'s Childhood Bedroom Balcony Chest' },
+        { id: 'ls_chest_2', x: 224, y: 16, z: -48, hint: 'Makeout Point Cliff Chest' },
+        { id: 'ls_chest_3', x: -200, y: 12, z: -76, hint: 'Royal Prom Crown Chest' }
+      ].forEach(c => {
+        const cm = D.buildChestMesh(false);
+        cm.position.set(c.x, c.y, c.z);
+        getChunk(c.x, c.z).add(cm);
+        chests.push({ ...c, mesh: cm, opened: false });
+      });
+    }
+
+    scene.add(group);
+    const worldObj = {
+      id: 'lumpy_space',
+      name: '💜 Lumpy Space — LSP\'s Childhood Home (1,200×1,200m)',
+      group,
+      chunks,
+      skyColor: 0x2d144d,
+      fogNear: 120, fogFar: 460,
+      spawnPos: { x: 0, y: 0.6, z: 12 },
+      fallResetY: -30,
+      getHeight: () => -42,
+      clampPos: (x, z) => ({ x: Math.max(-590, Math.min(590, x)), z: Math.max(-590, Math.min(590, z)) }),
+      platforms,
+      traps,
+      hazards,
+      chests,
+      enemies,
+      lumpyStars,
+      interactables,
+      mounts: [
+        { id: 'lady_rainicorn', name: 'Lady Rainicorn (Lumpy Space Steed)', mesh: lsRainicorn, x: 16, y: 0, z: 6, homeX: 16, homeY: 0, homeZ: 6, speed: 58, vSpeed: 34, trailColor: 0xf472b6 }
+      ],
+      portals: [
+        { id: 'return_ooo_lumpy', targetWorld: 'ooo', returnPos: { x: -278, y: 2.5, z: -132 }, x: 0, y: 0, z: 22, radius: 6.5, label: '🐸 Return through Toadstool Portal to Land of Ooo!' },
+        { id: 'lumpy_to_cloud', targetWorld: 'cloud_kingdom', x: 145, y: 10, z: 125, radius: 6.5, label: '☁️ Star Portal → Cloud Kingdom World!' },
+        { id: 'lumpy_to_mountain', targetWorld: 'mountain_depths', x: -145, y: 10, z: 125, radius: 6.5, label: '⛰️ Crystal Portal → Crystal Caverns World!' }
+      ]
+    };
+    updateExtraWorldChunks(worldObj, 0, 12, 470);
+    return worldObj;
+  }
+
   return {
     disposeGroup,
     updateExtraWorldChunks,
@@ -12280,6 +12621,7 @@ window.OOO.ExtraWorlds = (function () {
     buildCloudKingdomWorld,
     buildMountainDepthsWorld,
     buildOpenOceanWorld,
+    buildLumpySpaceWorld,
     animateOceanWaves
   };
 })();
@@ -12333,6 +12675,11 @@ window.OOO.World = (function () {
     return best;
   }
 
+  function getRiverWaterY(z) {
+    const t = Math.max(0, Math.min(1, (z + 415) / 860));
+    return 2.0 - t * 2.35;
+  }
+
   function getHeight(x, z) {
     if (z > SHORE_Z + 6) {
       if (z <= SHORE_Z + 110 && Math.abs(x) <= 440) {
@@ -12366,17 +12713,13 @@ window.OOO.World = (function () {
       const rf = Math.max(0, 1 - rDist / 16);
       h = h * (1 - rf * 0.65) + 1.8 * (rf * 0.65);
     }
-    const rivD = distToRiver(x, z);
-    if (rivD < 24 && z > -420 && z < 480) {
-      const vf = Math.max(0, 1 - rivD / 24);
-      h -= vf * vf * 6.5;
-    }
 
     const flatSpots = [
       [0, 6, 48, 1.4], [-105, -105, 58, 2.2], [22, -260, 56, 3.0],
       [245, -60, 58, 3.0], [-240, 35, 52, 2.4], [0, SHORE_Z - 14, 46, 0.8],
       [150, 136, 42, 2.2], [-80, -320, 36, 1.8], [355, 14, 34, 1.4], [295, 162, 34, 1.2],
-      [-405, -295, 42, 2.4], [400, 295, 44, 2.4], [205, -490, 34, 4.0]
+      [-405, -295, 42, 2.4], [400, 295, 44, 2.4], [205, -490, 34, 4.0],
+      [-286, -138, 26, 2.2]
     ];
     for (const [fx, fz, fr, targetH] of flatSpots) {
       const d = Math.hypot(x - fx, z - fz);
@@ -12385,8 +12728,67 @@ window.OOO.World = (function () {
         h = h * (1 - blend) + targetH * blend;
       }
     }
-    h = h * shoreFactor + (shoreFactor < 1 ? (shoreFactor - 1) * 1.9 : 0);
-    return Math.max(-1.6, h);
+
+    // Gentle depressions beneath hazard pools so they sit snugly inside the earth!
+    const hazardPools = [[-80, -320, 30, 1.8], [355, 14, 30, 1.8], [295, 162, 28, 1.8]];
+    for (const [hx, hz, hr, dep] of hazardPools) {
+      const dh = Math.hypot(x - hx, z - hz);
+      if (dh < hr) {
+        const f = 1 - dh / hr;
+        h -= f * f * dep;
+      }
+    }
+
+    // Deep River Valley Carving (riverbed drops below water & banks ALWAYS rise above water!)
+    const rivD = distToRiver(x, z);
+    if (rivD < 38 && z > -435 && z < 475) {
+      const wY = getRiverWaterY(z);
+      if (rivD <= 11) {
+        h = wY - 4.6;
+      } else if (rivD <= 24) {
+        const t = (rivD - 11) / 13;
+        const sm = t * t * (3 - 2 * t);
+        const bankH = Math.max(h, wY + 2.6);
+        h = (wY - 4.6) * (1 - sm) + bankH * sm;
+      } else {
+        const t = (rivD - 24) / 14;
+        const sm = t * t * (3 - 2 * t);
+        const bankH = Math.max(h, wY + 2.6);
+        h = bankH * (1 - sm) + h * sm;
+      }
+    }
+
+    // Northern Waterfall Plunge Lake & Southern End Lake — deep bowl meeting a gentle hill rim!
+    const lakes = [
+      [98, -415, 34, 2.0],
+      [40, 445, 48, -0.35]
+    ];
+    for (const [lx, lz, rLake, wY] of lakes) {
+      const dl = Math.hypot(x - lx, z - lz);
+      if (dl < rLake + 42) {
+        if (dl < rLake * 0.78) {
+          h = Math.min(h, wY - 5.6);
+        } else if (dl < rLake) {
+          const t = (dl - rLake * 0.78) / (rLake * 0.22);
+          const sm = t * t * (3 - 2 * t);
+          h = (wY - 5.6) * (1 - sm) + wY * sm;
+        } else if (dl < rLake + 18) {
+          const t = (dl - rLake) / 18;
+          const rim = wY + Math.sin(t * Math.PI * 0.5) * 3.4;
+          h = Math.max(h, rim);
+        } else {
+          const t = (dl - (rLake + 18)) / 24;
+          const sm = 1 - t * t * (3 - 2 * t);
+          const rimPeak = wY + 3.4;
+          h = h * (1 - sm) + Math.max(h, rimPeak) * sm;
+        }
+      }
+    }
+
+    if (z > SHORE_Z - 42 && Math.hypot(x - 40, z - 445) > 62) {
+      h = h * shoreFactor + (shoreFactor < 1 ? (shoreFactor - 1) * 1.9 : 0);
+    }
+    return Math.max(-7.5, h);
   }
 
   function getZoneName(x, z, inDungeon, oceanUnlocked, elementsActive, inVrWorld) {
@@ -12905,28 +13307,73 @@ window.OOO.World = (function () {
       return { ...spot, y: cy, mesh: m, opened: false };
     });
 
-    // 12. GREAT OOO RIVER, Waterfall & Bridges
-    const riverMat = G ? G.makeWaterMaterial(3, 18, 0x1b8cd6) : pbr(0x1b8cd6, { roughness: 0.16, transparent: true, opacity: 0.88 });
+    // 12. DEEP LAYERED GREAT OOO RIVER, Plunge Lake, End Lake, Waterfall & Bridges (ZERO floating water!)
+    const riverMat = G ? G.makeWaterMaterial(3, 18, 0x1b8cd6) : pbr(0x1b8cd6, { roughness: 0.16, transparent: true, opacity: 0.78 });
+    riverMat.opacity = 0.78;
+    const midWaterMat = new THREE.MeshStandardMaterial({ color: 0x0e5e99, roughness: 0.25, transparent: true, opacity: 0.86, depthWrite: false });
+    const deepWaterMat = new THREE.MeshBasicMaterial({ color: 0x072b4c });
+
     for (let i = 0; i < RIVER_POINTS.length - 1; i++) {
-      const [x1, z1] = RIVER_POINTS[i], [x2, z2] = RIVER_POINTS[i + 1];
-      const len = Math.hypot(x2 - x1, z2 - z1);
-      const midX = (x1 + x2) / 2, midZ = (z1 + z2) / 2;
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(19, 0.35, len + 5), riverMat);
-      seg.position.set(midX, Math.max(-0.4, getHeight(midX, midZ) + 1.45), midZ);
-      seg.rotation.y = Math.atan2(x2 - x1, z2 - z1);
-      getChunkGroup(midX, midZ).add(seg);
+      const [ax, az] = RIVER_POINTS[i], [bx, bz] = RIVER_POINTS[i + 1];
+      const ang = Math.atan2(bx - ax, bz - az);
+      const subSegs = 3;
+      for (let s = 0; s < subSegs; s++) {
+        const t0 = s / subSegs, t1 = (s + 1) / subSegs;
+        const x1 = ax + (bx - ax) * t0, z1 = az + (bz - az) * t0;
+        const x2 = ax + (bx - ax) * t1, z2 = az + (bz - az) * t1;
+        const midX = (x1 + x2) / 2, midZ = (z1 + z2) / 2;
+        const len = Math.hypot(x2 - x1, z2 - z1) + 8;
+        const wY = getRiverWaterY(midZ);
+
+        const surf = new THREE.Mesh(new THREE.BoxGeometry(25, 0.28, len), riverMat);
+        surf.position.set(midX, wY, midZ);
+        surf.rotation.y = ang;
+        const mid = new THREE.Mesh(new THREE.BoxGeometry(27, 1.6, len), midWaterMat);
+        mid.position.set(midX, wY - 0.95, midZ);
+        mid.rotation.y = ang;
+        const deep = new THREE.Mesh(new THREE.BoxGeometry(30, 14.0, len + 2), deepWaterMat);
+        deep.position.set(midX, wY - 8.6, midZ);
+        deep.rotation.y = ang;
+        getChunkGroup(midX, midZ).add(surf, mid, deep);
+      }
     }
-    const waterfall = new THREE.Mesh(new THREE.BoxGeometry(20, 72, 4.5), new THREE.MeshBasicMaterial({ color: 0x7ef2ff, transparent: true, opacity: 0.7 }));
-    waterfall.position.set(98, 32, -496);
-    getChunkGroup(98, -496).add(waterfall);
+
+    // Northern Waterfall Plunge Lake (98, -415) & Southern End Lake (40, 445)
+    [[98, -415, 36, 2.0], [40, 445, 50, -0.35]].forEach(([lx, lz, rad, wY]) => {
+      const lSurf = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.28, 32), riverMat);
+      lSurf.position.set(lx, wY, lz);
+      const lMid = new THREE.Mesh(new THREE.CylinderGeometry(rad + 2, rad + 2, 1.6, 32), midWaterMat);
+      lMid.position.set(lx, wY - 0.95, lz);
+      const lDeep = new THREE.Mesh(new THREE.CylinderGeometry(rad + 5, rad + 5, 14.0, 28), deepWaterMat);
+      lDeep.position.set(lx, wY - 8.6, lz);
+      getChunkGroup(lx, lz).add(lSurf, lMid, lDeep);
+    });
+
+    const waterfall = new THREE.Mesh(new THREE.BoxGeometry(20, 74, 4.5), new THREE.MeshBasicMaterial({ color: 0x7ef2ff, transparent: true, opacity: 0.72 }));
+    waterfall.position.set(98, 33, -445);
+    const splashRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.5, 13.5, 24),
+      new THREE.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.58, side: THREE.DoubleSide })
+    );
+    splashRing.rotation.x = -Math.PI / 2;
+    splashRing.position.set(98, 2.18, -440);
+    getChunkGroup(98, -445).add(waterfall, splashRing);
 
     [[92, -112], [90, 40], [66, 268]].forEach(([bx, bz]) => {
-      const by = Math.max(getHeight(bx, bz) + 3.2, 3.8);
+      const by = getRiverWaterY(bz) + 3.0;
       addPlatform({ x: bx, y: by, z: bz, w: 28, d: 9.5, color: 0x8f5b2d });
       [-4.5, 4.5].forEach(rz => {
         const rail = new THREE.Mesh(new THREE.BoxGeometry(28, 1.3, 0.45), woodMat);
         rail.position.set(bx, by + 0.65, bz + rz);
         getChunkGroup(bx, bz).add(rail);
+      });
+      // Sturdy wooden bridge pilings extending 10m down into the riverbed!
+      [-11, -5, 5, 11].forEach(px => {
+        [-3.8, 3.8].forEach(pz => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 10.0, 6), woodMat);
+          post.position.set(bx + px, by - 5.1, bz + pz);
+          getChunkGroup(bx, bz).add(post);
+        });
       });
     });
 
@@ -12977,7 +13424,10 @@ window.OOO.World = (function () {
     addPlatform({ x: -340, y: 7.2, z: -60, w: 7.5, d: 10, color: 0xb878ff });
 
     const skyDome = G ? G.buildSkyDome() : null;
-    if (skyDome) group.add(skyDome.mesh);
+    if (skyDome) {
+      skyDome.mesh.renderOrder = -20;
+      group.add(skyDome.mesh);
+    }
     const skyRig = new THREE.Group();
 
     // Expressive Smiling Sun Sprite (512x512 canvas texture, fog-immune so it shines brightly!)
@@ -13032,7 +13482,8 @@ window.OOO.World = (function () {
       if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false });
       const sp = new THREE.Sprite(mat);
-      sp.scale.set(64, 64, 1);
+      sp.scale.set(56, 56, 1);
+      sp.renderOrder = -10;
       return sp;
     }
 
@@ -13167,7 +13618,8 @@ window.OOO.World = (function () {
       drawMoonPhase(0.5);
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false });
       const sp = new THREE.Sprite(mat);
-      sp.scale.set(58, 58, 1);
+      sp.scale.set(52, 52, 1);
+      sp.renderOrder = -10;
       sp.userData.updatePhase = drawMoonPhase;
       return sp;
     }
@@ -13175,13 +13627,14 @@ window.OOO.World = (function () {
     const sunOrb = makeSmilingSunSprite();
     const moonOrb = makeSoulEaterMoonSprite();
     const starGroup = new THREE.Group();
-    const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
-    const starGeo = new THREE.OctahedronGeometry(1.1);
-    for (let s = 0; s < 55; s++) {
+    const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, fog: false, depthWrite: false });
+    const starGeo = new THREE.OctahedronGeometry(1.5);
+    for (let s = 0; s < 68; s++) {
       const st = new THREE.Mesh(starGeo, starMat);
       const ang = Math.random() * Math.PI * 2;
-      const rad = 220 + Math.random() * 180;
-      st.position.set(Math.cos(ang) * rad, 120 + Math.random() * 120, Math.sin(ang) * rad);
+      const elev = 0.18 + Math.random() * 0.72;
+      const rad = 360 + Math.random() * 60;
+      st.position.set(Math.cos(ang) * Math.cos(elev) * rad, Math.sin(elev) * rad, Math.sin(ang) * Math.cos(elev) * rad);
       starGroup.add(st);
     }
     skyRig.add(sunOrb, moonOrb, starGroup);
@@ -13215,7 +13668,13 @@ window.OOO.World = (function () {
 
     // ===== 1. THE ONE SPECIAL CLEANED TREE (prop_special_tree.glb) + LEANING TRIPO SHIELD (prop_shield.glb) =====
     const specialTreeX = -66, specialTreeZ = 48;
-    const specialTreeY = getHeight(specialTreeX, specialTreeZ);
+    const specialTreeY = Math.min(
+      getHeight(specialTreeX, specialTreeZ),
+      getHeight(specialTreeX + 2.6, specialTreeZ),
+      getHeight(specialTreeX - 2.6, specialTreeZ),
+      getHeight(specialTreeX, specialTreeZ + 2.6),
+      getHeight(specialTreeX, specialTreeZ - 2.6)
+    ) - 0.85;
     const specialTreeGroup = new THREE.Group();
     const stTrunkFb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 9, 8), barkMat);
     stTrunkFb.position.y = 4.5;
@@ -13399,7 +13858,17 @@ window.OOO.World = (function () {
         const isAcacia = ((tSeed * 3 + 1) % 5) < 3; // ~60% grand Acacia trees (prop_tree_4), ~40% standard Tripo trees (prop_tree_1)
         const scale = 0.80 + ((tSeed * 19) % 10) * 0.06;
         const rotY = (tSeed * 1.13) % (Math.PI * 2);
-        const tf = { x: tx, y: ty, z: tz, scale, rotY };
+        // Sample 5 terrain points so roots sit deeply embedded even on steep hills (ZERO floating roots!)
+        const rFoot = (isAcacia ? 3.2 : 2.1) * scale;
+        const minH = Math.min(
+          ty,
+          getHeight(tx + rFoot, tz),
+          getHeight(tx - rFoot, tz),
+          getHeight(tx, tz + rFoot),
+          getHeight(tx, tz - rFoot)
+        );
+        const embedY = minH - (isAcacia ? 1.15 : 0.65) * scale;
+        const tf = { x: tx, y: embedY, z: tz, scale, rotY };
         const isIce = tz < -170 && tx > -220 && tx < 250;
         const isFire = !isIce && tx > 165 && tz < 140;
 
@@ -13411,21 +13880,76 @@ window.OOO.World = (function () {
           if (willBurn) {
             if (isAcacia) fireBurningAcacias.push(tf); else fireBurningTrees.push(tf);
             treeRegistry.push({ x: tx, y: ty, z: tz, r: (isAcacia ? 3.6 : 3.1) * scale, snowy: false, burning: true, snowCd: 0 });
+            // Lazy-init shared procedural flame & smoke sprite textures!
+            if (!window.OOO._flameSpriteTex) {
+              const fc = document.createElement('canvas'); fc.width = 128; fc.height = 128;
+              const fctx = fc.getContext('2d');
+              const fg2 = fctx.createRadialGradient(64, 82, 6, 64, 66, 56);
+              fg2.addColorStop(0.0, 'rgba(255,255,230,1.0)');
+              fg2.addColorStop(0.28, 'rgba(255,220,80,0.96)');
+              fg2.addColorStop(0.58, 'rgba(255,95,18,0.72)');
+              fg2.addColorStop(0.84, 'rgba(180,22,4,0.28)');
+              fg2.addColorStop(1.0, 'rgba(80,0,0,0)');
+              fctx.fillStyle = fg2;
+              fctx.beginPath();
+              fctx.moveTo(64, 6);
+              fctx.quadraticCurveTo(116, 62, 92, 108);
+              fctx.quadraticCurveTo(64, 126, 36, 108);
+              fctx.quadraticCurveTo(12, 62, 64, 6);
+              fctx.fill();
+              window.OOO._flameSpriteTex = new THREE.CanvasTexture(fc);
+              const sc = document.createElement('canvas'); sc.width = 64; sc.height = 64;
+              const sctx = sc.getContext('2d');
+              const sg2 = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+              sg2.addColorStop(0, 'rgba(65,60,62,0.55)');
+              sg2.addColorStop(0.6, 'rgba(42,38,40,0.24)');
+              sg2.addColorStop(1, 'rgba(20,18,20,0)');
+              sctx.fillStyle = sg2;
+              sctx.beginPath(); sctx.arc(32, 32, 30, 0, Math.PI * 2); sctx.fill();
+              window.OOO._smokeSpriteTex = new THREE.CanvasTexture(sc);
+            }
             const flameH = (isAcacia ? 13.0 : 11.6) * scale;
-            const fg = new THREE.Group();
-            const fOuter = new THREE.Mesh(
-              new THREE.ConeGeometry(0.95 * scale, 2.8 * scale, 7),
-              new THREE.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.88 })
-            );
-            const fInner = new THREE.Mesh(
-              new THREE.ConeGeometry(0.52 * scale, 1.9 * scale, 6),
-              new THREE.MeshBasicMaterial({ color: 0xffe052, transparent: true, opacity: 0.94 })
-            );
-            fInner.position.y = -0.25 * scale;
-            fg.add(fOuter, fInner);
-            fg.position.set(tx, ty + flameH * 0.92, tz);
-            group.add(fg);
-            burningTreeTips.push({ mesh: fg, baseY: ty + flameH * 0.92, phase: tSeed * 1.37, scale });
+            const tipCount = isAcacia ? 4 : 3;
+            const tipR = (isAcacia ? 5.2 : 2.6) * scale;
+            for (let ti = 0; ti < tipCount; ti++) {
+              const tAng = (ti / tipCount) * Math.PI * 2 + tSeed * 0.7;
+              const bx = tx + Math.cos(tAng) * tipR * (0.65 + (ti % 2) * 0.35);
+              const bz = tz + Math.sin(tAng) * tipR * (0.65 + (ti % 2) * 0.35);
+              const by = embedY + flameH * (0.86 + (ti % 2) * 0.08);
+              const fg = new THREE.Group();
+              const spOuter = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: window.OOO._flameSpriteTex, color: 0xff6a1a,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+              }));
+              spOuter.scale.set(3.2 * scale, 4.4 * scale, 1);
+              spOuter.position.y = 1.4 * scale;
+              const spInner = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: window.OOO._flameSpriteTex, color: 0xfff08a,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+              }));
+              spInner.scale.set(1.8 * scale, 2.7 * scale, 1);
+              spInner.position.y = 0.85 * scale;
+              const smokeA = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: window.OOO._smokeSpriteTex, transparent: true, opacity: 0.45, depthWrite: false
+              }));
+              smokeA.scale.set(2.8 * scale, 2.8 * scale, 1);
+              smokeA.position.y = 3.2 * scale;
+              const smokeB = smokeA.clone();
+              smokeB.position.y = 5.4 * scale;
+              const ember = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: window.OOO._flameSpriteTex, color: 0xffd050,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+              }));
+              ember.scale.set(0.45 * scale, 0.45 * scale, 1);
+              ember.position.y = 2.0 * scale;
+              fg.add(spOuter, spInner, smokeA, smokeB, ember);
+              fg.position.set(bx, by, bz);
+              group.add(fg);
+              burningTreeTips.push({
+                mesh: fg, spOuter, spInner, smokeA, smokeB, ember,
+                baseY: by, phase: tSeed * 1.37 + ti * 1.9, scale
+              });
+            }
           } else {
             if (isAcacia) fireNormalAcacias.push(tf); else fireNormalTrees.push(tf);
             treeRegistry.push({ x: tx, y: ty, z: tz, r: (isAcacia ? 3.6 : 3.1) * scale, snowy: false, burning: false, snowCd: 0 });
@@ -13435,6 +13959,67 @@ window.OOO.World = (function () {
           treeRegistry.push({ x: tx, y: ty, z: tz, r: (isAcacia ? 3.6 : 3.1) * scale, snowy: false, burning: false, snowCd: 0 });
         }
       }
+
+      // ===== HIDDEN FOREST FROG ON A TOADSTOOL (Secret Entrance to Lumpy Space for LSP!) =====
+      const frogX = -286, frogZ = -138;
+      const frogY = getHeight(frogX, frogZ);
+      // Add a dense concealing ring of 10 extra forest trees around (-286, -138) leaving a tiny secret East footpath!
+      for (let fi = 0; fi < 10; fi++) {
+        const fa = 0.55 + (fi / 10) * (Math.PI * 2 - 1.1);
+        const fr = 13.5 + (fi % 3) * 4.2;
+        const fx = frogX + Math.cos(fa) * fr;
+        const fz = frogZ + Math.sin(fa) * fr;
+        const fy = getHeight(fx, fz);
+        const sc = 0.92 + (fi % 3) * 0.14;
+        const rf = 2.8 * sc;
+        const minH = Math.min(fy, getHeight(fx + rf, fz), getHeight(fx - rf, fz), getHeight(fx, fz + rf), getHeight(fx, fz - rf));
+        const ft = { x: fx, y: minH - 0.95 * sc, z: fz, scale: sc, rotY: fi * 1.1 };
+        if (fi % 2 === 0) normalAcacias.push(ft); else normalTrees.push(ft);
+        treeRegistry.push({ x: fx, y: fy, z: fz, r: 3.2 * sc, snowy: false, burning: false, snowCd: 0 });
+      }
+      const frogGroup = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.35, 3.0, 14), pbr(0xf5eedb, { roughness: 0.86 }));
+      stem.position.y = 1.5;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(2.65, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), pbr(0xdc2626, { roughness: 0.65 }));
+      cap.position.y = 2.8;
+      const spotMat = new THREE.MeshBasicMaterial({ color: 0xfffdf2 });
+      [[0, 5.2, 0.4, 0.42], [1.3, 4.4, 1.0, 0.36], [-1.4, 4.3, 0.8, 0.38], [0.6, 4.1, -1.6, 0.36], [-1.0, 4.2, -1.3, 0.34], [1.9, 3.6, -0.4, 0.32]].forEach(([sx, sy, sz, sr]) => {
+        const sp = new THREE.Mesh(new THREE.SphereGeometry(sr, 8, 8), spotMat);
+        sp.scale.set(1, 0.42, 1);
+        sp.position.set(sx, sy, sz);
+        frogGroup.add(sp);
+      });
+      // Cute Green Frog perched right on top of the toadstool!
+      const frogBody = new THREE.Group();
+      const fGreen = pbr(0x22c55e, { roughness: 0.45 });
+      const fBelly = pbr(0xbef264, { roughness: 0.55 });
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.72, 14, 12), fGreen);
+      torso.scale.set(1.05, 0.78, 1.25);
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), fBelly);
+      belly.position.set(0, -0.14, 0.32);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), fGreen);
+      eyeL.position.set(-0.34, 0.48, 0.52);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.34;
+      const yellMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const irisL = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), yellMat);
+      irisL.position.set(-0.34, 0.50, 0.70);
+      const irisR = irisL.clone(); irisR.position.x = 0.34;
+      const pupMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      const pL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), pupMat);
+      pL.position.set(-0.34, 0.50, 0.81);
+      const pR = pL.clone(); pR.position.x = 0.34;
+      const legL = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), fGreen);
+      legL.scale.set(0.7, 0.65, 1.35); legL.position.set(-0.62, -0.22, -0.22);
+      const legR = legL.clone(); legR.position.x = 0.62;
+      const crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), new THREE.MeshBasicMaterial({ color: 0xe879f9 }));
+      crown.position.set(0, 0.78, 0.25);
+      frogBody.add(torso, belly, eyeL, eyeR, irisL, irisR, pL, pR, legL, legR, crown);
+      frogBody.position.set(0, 5.72, 0.1);
+      frogGroup.add(stem, cap, frogBody);
+      frogGroup.position.set(frogX, frogY - 0.3, frogZ);
+      frogGroup.rotation.y = Math.PI * 0.45;
+      getChunkGroup(frogX, frogZ).add(frogGroup);
+      window.OOO._lumpyFrogObj = { x: frogX, y: frogY, z: frogZ, mesh: frogGroup, frogBody };
 
       if (normalTrees.length) {
         window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', normalTrees, 11.8, { treeShader: { height: 11.8 } });
@@ -13477,7 +14062,8 @@ window.OOO.World = (function () {
       burningTreeTips,
       cottagePos: { x: cotX, y: cotY, z: cotZ },
       specialTreePos: { x: specialTreeX, y: specialTreeY, z: specialTreeZ },
-      skyRig: { group: skyRig, sunOrb, moonOrb, updateMoonPhase: moonOrb.userData.updatePhase, starMat, skyDome },
+      skyRig: { group: skyRig, sunOrb, moonOrb, starGroup, updateMoonPhase: moonOrb.userData.updatePhase, starMat, skyDome },
+      lumpyFrog: window.OOO._lumpyFrogObj || null,
       foliage,
       mounts: skyAndDoors.mounts,
       worldPortals: skyAndDoors.worldPortals,
@@ -17166,6 +17752,59 @@ window.OOO.UI = (function () {
     _dmgFlashTimer = setTimeout(() => { if (el) el.style.opacity = '0'; }, 300);
   }
 
+  let _frogPwCb = null;
+  function initFrogPasswordBindings() {
+    const inp = $('frog-pw-input');
+    const sub = $('frog-pw-submit');
+    const can = $('frog-pw-cancel');
+    if (sub) sub.addEventListener('click', () => {
+      if (!_frogPwCb) return;
+      const err = _frogPwCb((inp ? inp.value : '').trim());
+      if (err) {
+        const er = $('frog-pw-error');
+        if (er) er.textContent = err;
+        if (inp) { inp.select(); inp.focus(); }
+      }
+    });
+    if (can) can.addEventListener('click', () => closeFrogPasswordModal());
+    if (inp) {
+      inp.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); if (sub) sub.click(); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeFrogPasswordModal(); }
+      });
+      inp.addEventListener('keyup', (e) => e.stopPropagation());
+    }
+  }
+  function openFrogPasswordModal(onSubmit) {
+    _frogPwCb = onSubmit;
+    const modal = $('frog-password-modal');
+    const inp = $('frog-pw-input');
+    const er = $('frog-pw-error');
+    if (!modal) return;
+    if (er) er.textContent = '';
+    if (inp) inp.value = '';
+    modal.classList.remove('hidden');
+    if (!modal.dataset.bound) {
+      modal.dataset.bound = '1';
+      initFrogPasswordBindings();
+    }
+    setTimeout(() => { if (inp) inp.focus(); }, 40);
+  }
+  function closeFrogPasswordModal() {
+    const modal = $('frog-password-modal');
+    if (modal) modal.classList.add('hidden');
+    _frogPwCb = null;
+  }
+  function isFrogPasswordOpen() {
+    const modal = $('frog-password-modal');
+    return Boolean(modal && !modal.classList.contains('hidden'));
+  }
+  function setSkyStatus(text) {
+    const el = $('hud-sky-status');
+    if (el) el.textContent = text || '';
+  }
+
   function showSiteBanScreen(message) {
     const scr = $('site-ban-screen');
     const msgEl = $('site-ban-message');
@@ -17187,6 +17826,10 @@ window.OOO.UI = (function () {
     renderMinimap,
     toast,
     flashDamage,
+    setSkyStatus,
+    openFrogPasswordModal,
+    closeFrogPasswordModal,
+    isFrogPasswordOpen,
     openDialogue,
     closeDialogue,
     isDialogueOpen,
@@ -17670,7 +18313,7 @@ window.OOO = window.OOO || {};
     scene.background = new THREE.Color(0x6ecbff);
     scene.fog = new THREE.Fog(0x6ecbff, 72, 245);
 
-    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 360);
+    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 540);
 
     hemiLight = new THREE.HemisphereLight(0xfff9e6, 0x3b6e4c, 0.96);
     scene.add(hemiLight);
@@ -17819,16 +18462,16 @@ window.OOO = window.OOO || {};
     window.OOO.UI.toast(`Hopped out of ${mc.name}`, 'good');
   }
 
-  const HERO_HIP_Y = { finn: 0.98, jake: 0.64, bmo: 0.40, pb: 1.02, fp: 0.94, lsp: 0.68 };
+  const HERO_HIP_Y = { finn: 1.12, jake: 0.72, bmo: 0.44, pb: 1.18, fp: 0.96, lsp: 0.74 };
   function computeMountSeatOffset(mount, heroId) {
     const backY = (mount && mount.mesh && mount.mesh.userData.mountBackY !== undefined)
       ? mount.mesh.userData.mountBackY
-      : (mount && mount.id === 'lady_rainicorn' ? 1.16 : 1.48);
+      : (mount && mount.id === 'lady_rainicorn' ? 0.86 : 1.18);
     const seatZ = (mount && mount.mesh && mount.mesh.userData.seatZ !== undefined)
       ? mount.mesh.userData.seatZ
-      : (mount && mount.id === 'lady_rainicorn' ? 0.15 : -0.10);
-    const hipY = HERO_HIP_Y[heroId] || 0.88;
-    return new THREE.Vector3(0, Math.max(0.05, backY - hipY), seatZ);
+      : (mount && mount.id === 'lady_rainicorn' ? 0.14 : -0.08);
+    const hipY = HERO_HIP_Y[heroId] || 0.92;
+    return new THREE.Vector3(0, backY - hipY, seatZ);
   }
 
   function dismountPlayer() {
@@ -17882,7 +18525,7 @@ window.OOO = window.OOO || {};
       customSkyActive = false;
       scene.background = new THREE.Color(state.elementsActive && !state.elementsResetDone ? 0x9b66c7 : 0x6ecbff);
       scene.fog = new THREE.Fog(scene.background.getHex(), 72, 245);
-      camera.far = 360;
+      camera.far = 540;
       camera.updateProjectionMatrix();
       window.OOO.Audio.setMode('overworld');
       window.OOO.UI.toast('🌍 Returned to the Land of Ooo!', 'good');
@@ -17897,6 +18540,9 @@ window.OOO = window.OOO || {};
     } else if (activeWorldId === 'mountain_depths') {
       activeExtraWorld = EW.buildMountainDepthsWorld(scene);
       window.OOO.Audio.setMode('dungeon');
+    } else if (activeWorldId === 'lumpy_space') {
+      activeExtraWorld = EW.buildLumpySpaceWorld(scene);
+      window.OOO.Audio.setMode('overworld');
     } else if (activeWorldId === 'open_ocean') {
       activeExtraWorld = EW.buildOpenOceanWorld(scene, state.heroId);
       seaDragonBoss = activeExtraWorld.seaDragonBoss || null;
@@ -18625,6 +19271,20 @@ window.OOO = window.OOO || {};
 
       if (enemy.type === 'lich') {
         state.lichDefeated = true;
+      } else if (activeExtraWorld && activeExtraWorld.id === 'lumpy_space') {
+        const aliveLS = (activeExtraWorld.enemies || []).filter(en => !en.dead).length;
+        if (aliveLS === 0) {
+          state.lumpyMissionsCompleted = state.lumpyMissionsCompleted || [];
+          if (!state.lumpyMissionsCompleted.includes('ls_prom')) {
+            state.lumpyMissionsCompleted.push('ls_prom');
+            state.gems += 150;
+            window.OOO.Audio.sfx.victory();
+            window.OOO.UI.toast('💜 Mission Complete: Cleared the Smooth Posers from Royal Prom Plaza! (+150 Gems)', 'good');
+            saveGame();
+          }
+        }
+      }
+      if (enemy.type === 'lich') {
         state.islandsStage = Math.max(state.islandsStage || 0, 7);
         const curW = activeExtraWorld || overworld;
         if (curW && curW.archipelago && curW.archipelago.skyShip) {
@@ -18951,6 +19611,23 @@ window.OOO = window.OOO || {};
         if (Math.hypot(player.x - wp.x, player.z - wp.z) < (wp.radius || 6.0) && Math.abs(player.y - (wp.y || 0)) < 7.5) {
           bestInteract = { type: 'world_portal', portal: wp, label: wp.label };
           break;
+        }
+      }
+      // Check Hidden Forest Frog on Toadstool (Lumpy Space secret entrance!)
+      if (!bestInteract && !activeExtraWorld && overworld && overworld.lumpyFrog) {
+        const fr = overworld.lumpyFrog;
+        if (Math.hypot(player.x - fr.x, player.z - fr.z) < 5.6 && Math.abs(player.y - fr.y) < 4.5) {
+          bestInteract = { type: 'lumpy_frog', label: '🐸 Talk to the Frog on the Toadstool' };
+        }
+      }
+      // Check Lumpy Space custom interactables (King & Queen, Antidote Orb, Warp Pads)
+      if (!bestInteract && activeExtraWorld && activeExtraWorld.interactables) {
+        for (const it of activeExtraWorld.interactables) {
+          if (it.collected) continue;
+          if (Math.hypot(player.x - it.x, player.z - it.z) < (it.radius || 5.0) && Math.abs(player.y - (it.y || 0)) < 5.5) {
+            bestInteract = { type: it.type, item: it, label: it.label };
+            break;
+          }
         }
       }
       // Check Flying Mounts (The Morrow & Lady Rainicorn) — Dismount if mounted, Mount if nearby!
@@ -19495,6 +20172,67 @@ window.OOO = window.OOO || {};
       }
     } else if (item.type === 'dismount_animal') {
       dismountPlayer();
+    } else if (item.type === 'lumpy_frog') {
+      if (state.heroId !== 'lsp') {
+        window.OOO.UI.openDialogue({
+          speaker: 'Forest Frog',
+          role: 'Secret Gatekeeper of Lumpy Space',
+          color: '#22c55e',
+          text: 'Ribbit! Keep it down—this toadstool hides the secret portal to Lumpy Space!\n\nOnly Lumpy Space Princess (LSP) knows the password. Switch to LSP if you want to enter!',
+          choices: []
+        });
+      } else {
+        window.OOO.UI.openFrogPasswordModal((rawPw) => {
+          const norm = String(rawPw || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+          const ok = norm === 'whatever its 2009' || norm === 'whatever it is 2009' || norm === '2009' || norm === 'oh my glob' || norm === 'lumps';
+          if (!ok) {
+            return '🐸 Ribbit! Nope! Hint: "Whatever, it\'s 2009"!';
+          }
+          state.lumpySpaceUnlocked = true;
+          saveGame();
+          window.OOO.Audio.sfx.magic();
+          window.OOO.UI.closeFrogPasswordModal();
+          enterWorld('lumpy_space');
+          window.OOO.UI.toast('💜 Oh my glob!! Welcome home to LUMPY SPACE!', 'magic');
+          return null;
+        });
+      }
+    } else if (item.type === 'lumpy_parents' && item.item) {
+      state.lumpyMissionsCompleted = state.lumpyMissionsCompleted || [];
+      const first = !state.lumpyMissionsCompleted.includes('ls_parents');
+      if (first) {
+        state.lumpyMissionsCompleted.push('ls_parents');
+        state.gems += 80;
+        window.OOO.Audio.sfx.victory();
+        saveGame();
+      }
+      window.OOO.UI.openDialogue({
+        speaker: 'Lumpy Space King & Queen',
+        role: 'LSP\'s Childhood Home',
+        color: '#e879f9',
+        text: first
+          ? 'Oh my glob, sweetheart! You finally came home to visit! We kept your purple hover-car polished and your bedroom just the way you left it.\n\n(+80 Gems! Mission Complete: Visit Your Parents!)'
+          : 'Stay as long as you want, darling! And watch out for Smooth Posers crashing Royal Prom Plaza to the West!',
+        choices: []
+      });
+    } else if (item.type === 'lumpy_antidote' && item.item) {
+      item.item.collected = true;
+      if (item.item.orb) item.item.orb.visible = false;
+      state.lumpyMissionsCompleted = state.lumpyMissionsCompleted || [];
+      if (!state.lumpyMissionsCompleted.includes('ls_antidote')) {
+        state.lumpyMissionsCompleted.push('ls_antidote');
+        state.gems += 120;
+        window.OOO.Audio.sfx.victory();
+        window.OOO.UI.toast('💜 Mission Complete: Found the Lumpy Antidote Orb at Makeout Point! (+120 Gems)', 'good');
+        saveGame();
+      }
+    } else if (item.type === 'lumpy_warp' && item.item) {
+      player.x = item.item.tx;
+      player.y = item.item.ty;
+      player.z = item.item.tz;
+      player.vy = 0;
+      window.OOO.Audio.sfx.magic();
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.2, player.z), 0xe879f9, 14, 0.25);
     } else if (item.type === 'vr_talk_target' && vrArena) {
       state.vrFriendDone = true;
       state.islandsStage = Math.max(state.islandsStage || 0, 5);
@@ -20210,34 +20948,62 @@ window.OOO = window.OOO || {};
   }
 
   // Real-Time Denver, CO Sky Cycle (Sunrise, Sunset, Season Length, & Real Moon Visibility/Phase!)
+  function getMoonPhaseName(p) {
+    if (p < 0.04 || p >= 0.96) return 'New Moon';
+    if (p < 0.21) return 'Waxing Crescent';
+    if (p < 0.29) return 'First Quarter';
+    if (p < 0.46) return 'Waxing Gibbous';
+    if (p < 0.54) return 'Full Moon';
+    if (p < 0.71) return 'Waning Gibbous';
+    if (p < 0.79) return 'Last Quarter';
+    return 'Waning Crescent';
+  }
   function updateDayNightCycle(dt) {
     if (player.underwater || !overworld || !overworld.skyRig || player.inDungeon || player.inVrWorld || customSkyActive || (state.elementsActive && !state.elementsResetDone)) return;
     const nowMs = Date.now();
     if (!_astroCache || nowMs - _astroLastMs > 1000) {
       _astroCache = computeDenverAstronomy(new Date(nowMs));
       _astroLastMs = nowMs;
+      if (window.OOO.UI && window.OOO.UI.setSkyStatus) {
+        let denverTimeStr = '';
+        try {
+          denverTimeStr = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', hour: 'numeric', minute: '2-digit' }).format(new Date(nowMs));
+        } catch (_) {
+          denverTimeStr = new Date(nowMs).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        }
+        const sTag = _astroCache.sunAltDeg > -1.5 ? `☀️ ${_astroCache.sunAltDeg.toFixed(0)}°` : '🌃 Night';
+        const pName = getMoonPhaseName(_astroCache.moonPhase);
+        const mTag = _astroCache.moonAltDeg > -0.5 ? `🌙 ${pName} (${_astroCache.moonAltDeg.toFixed(0)}°)` : `🌑 ${pName} (below horizon)`;
+        window.OOO.UI.setSkyStatus(`Denver ${denverTimeStr} • ${sTag} • ${mTag}`);
+      }
     }
     const astro = _astroCache;
     const rig = overworld.skyRig;
-    const cx = player.x, cz = player.z;
-    const R = 235;
+    const cx = player.x, cy = player.y, cz = player.z;
+    const R = 380;
 
     // Compass mapping: North = -Z, South = +Z, East = +X, West = -X, Up = +Y
     const cosSun = Math.cos(astro.sunAlt);
+    const sunLift = astro.sunAltDeg > 0 ? 22 * Math.max(0, 1 - astro.sunAltDeg / 14) : 0;
     rig.sunOrb.position.set(
       cx + R * cosSun * Math.sin(astro.sunAz),
-      R * Math.sin(astro.sunAlt),
+      cy + R * Math.sin(astro.sunAlt) + sunLift,
       cz - R * cosSun * Math.cos(astro.sunAz)
     );
-    rig.sunOrb.visible = astro.sunAltDeg > -4.0;
+    rig.sunOrb.material.opacity = Math.max(0, Math.min(1, (astro.sunAltDeg + 1.5) / 5.5));
+    rig.sunOrb.visible = astro.sunAltDeg > -1.5;
 
     const cosMoon = Math.cos(astro.moonAlt);
+    const moonLift = astro.moonAltDeg > 0 ? 20 * Math.max(0, 1 - astro.moonAltDeg / 14) : 0;
     rig.moonOrb.position.set(
       cx + R * cosMoon * Math.sin(astro.moonAz),
-      R * Math.sin(astro.moonAlt),
+      cy + R * Math.sin(astro.moonAlt) + moonLift,
       cz - R * cosMoon * Math.cos(astro.moonAz)
     );
-    rig.moonOrb.visible = astro.moonAltDeg > -1.0;
+    rig.moonOrb.material.opacity = Math.max(0, Math.min(1, (astro.moonAltDeg + 0.5) / 4.5));
+    rig.moonOrb.visible = astro.moonAltDeg > -0.5;
+
+    if (rig.starGroup) rig.starGroup.position.set(cx, cy, cz);
 
     if (rig.updateMoonPhase && (_lastMoonPhaseDrawn < 0 || Math.abs(astro.moonPhase - _lastMoonPhaseDrawn) > 0.004)) {
       _lastMoonPhaseDrawn = astro.moonPhase;
@@ -20262,7 +21028,7 @@ window.OOO = window.OOO || {};
     scene.background = skyCol;
     if (scene.fog) scene.fog.color.copy(skyCol);
     if (rig.skyDome) {
-      rig.skyDome.mesh.position.set(cx, 0, cz);
+      rig.skyDome.mesh.position.set(cx, cy, cz);
       const u = rig.skyDome.uniforms;
       u.midColor.value.copy(skyCol);
       u.topColor.value.copy(skyCol).multiplyScalar(altDeg > 0 ? 0.58 : 0.42);
@@ -20458,7 +21224,7 @@ window.OOO = window.OOO || {};
     }
 
     // Pause gameplay movement while modal is open
-    const paused = window.OOO.UI.isControlsOpen() || window.OOO.UI.isDialogueOpen() || window.OOO.UI.isJournalOpen() || window.OOO.UI.isProfileOpen() || !document.getElementById('end-modal').classList.contains('hidden');
+    const paused = window.OOO.UI.isControlsOpen() || window.OOO.UI.isDialogueOpen() || window.OOO.UI.isJournalOpen() || window.OOO.UI.isProfileOpen() || (window.OOO.UI.isFrogPasswordOpen && window.OOO.UI.isFrogPasswordOpen()) || !document.getElementById('end-modal').classList.contains('hidden');
 
     if (!paused) {
       // Tick Emesius 3-Second Acid Burn DoT (pierces shields!)
@@ -21519,8 +22285,12 @@ window.OOO = window.OOO || {};
 
       // Animate player model (walking, ducking, flipping, Jake morphing, weapon swings, AND HD GLB living motion!)
       if (player.mesh && player.mounted) {
-        if (player.mountSeatOffset) player.mesh.position.copy(player.mountSeatOffset);
-        player.mesh.rotation.set(0, 0, 0);
+        const sm = (window.OOO.GLBLoader && window.OOO.GLBLoader.getMountSaddleMotion)
+          ? window.OOO.GLBLoader.getMountSaddleMotion(player.mounted.mesh)
+          : { dy: 0, rx: 0, rz: 0 };
+        const baseOff = player.mountSeatOffset || computeMountSeatOffset(player.mounted, state.heroId);
+        player.mesh.position.set(baseOff.x, baseOff.y + sm.dy, baseOff.z);
+        player.mesh.rotation.set(sm.rx, 0, sm.rz);
         if (player.mesh.userData.glbPivot) player.mesh.userData.glbPivot.rotation.set(0, 0, 0);
         if (window.OOO.GLBLoader) {
           window.OOO.GLBLoader.updateGlbMotion(player.mesh, dt, {
@@ -21987,7 +22757,7 @@ window.OOO = window.OOO || {};
         if (mt.wasRidden && mt.y > supportY + 5.0) {
           mt.airAloneTimer = (mt.airAloneTimer || 0) + dt;
           if (mt.airAloneTimer > 2.2) {
-            const sendHome = (activeExtraWorld && activeExtraWorld.id === 'cloud_kingdom') ||
+            const sendHome = (activeExtraWorld && (activeExtraWorld.id === 'cloud_kingdom' || activeExtraWorld.id === 'lumpy_space')) ||
               Boolean(player.mounted) ||
               !player.onGround ||
               player.sailing ||
@@ -22080,16 +22850,78 @@ window.OOO = window.OOO || {};
             flakes.splice(i, 1);
           }
         }
-        // Flicker burning Fire Kingdom tree tips!
+        // Realistic layered flame flicker, rising smoke wisps & floating embers on Fire Kingdom burning tree tips!
         if (overworld.burningTreeTips) {
-          const bt = Date.now() * 0.011;
+          const bt = Date.now() * 0.009;
           for (let i = 0; i < overworld.burningTreeTips.length; i++) {
             const tip = overworld.burningTreeTips[i];
-            const flk = 0.82 + Math.sin(bt + tip.phase) * 0.24 + Math.cos(bt * 1.9 + tip.phase) * 0.12;
-            tip.mesh.scale.set(flk * 0.95, flk * 1.18, flk * 0.95);
-            tip.mesh.rotation.y += dt * 2.2;
+            const ph = tip.phase;
+            const sc = tip.scale || 1;
+            const flk = 0.84 + Math.sin(bt * 1.4 + ph) * 0.20 + Math.cos(bt * 2.7 + ph * 1.3) * 0.14;
+            if (tip.spOuter) {
+              tip.spOuter.scale.set(3.2 * sc * flk, 4.4 * sc * (0.9 + Math.sin(bt * 2.1 + ph) * 0.22), 1);
+              tip.spOuter.position.x = Math.sin(bt * 1.8 + ph) * 0.22 * sc;
+              if (tip.spInner) {
+                tip.spInner.scale.set(1.8 * sc * (2 - flk), 2.7 * sc * flk, 1);
+              }
+              if (tip.smokeA) {
+                const sT1 = ((bt * 0.18 + ph) % 1 + 1) % 1;
+                tip.smokeA.position.y = (2.8 + sT1 * 5.2) * sc;
+                tip.smokeA.position.x = Math.sin(bt * 0.8 + ph) * (0.5 + sT1 * 1.4) * sc;
+                tip.smokeA.scale.setScalar((2.0 + sT1 * 3.0) * sc);
+                tip.smokeA.material.opacity = (1 - sT1) * 0.44;
+              }
+              if (tip.smokeB) {
+                const sT2 = ((bt * 0.18 + ph + 0.5) % 1 + 1) % 1;
+                tip.smokeB.position.y = (2.8 + sT2 * 5.2) * sc;
+                tip.smokeB.position.x = Math.cos(bt * 0.7 + ph) * (0.5 + sT2 * 1.5) * sc;
+                tip.smokeB.scale.setScalar((2.0 + sT2 * 3.0) * sc);
+                tip.smokeB.material.opacity = (1 - sT2) * 0.42;
+              }
+              if (tip.ember) {
+                const eT = ((bt * 0.45 + ph) % 1 + 1) % 1;
+                tip.ember.position.y = (1.6 + eT * 5.0) * sc;
+                tip.ember.position.x = Math.sin(bt * 2.6 + ph) * 1.1 * sc;
+                tip.ember.material.opacity = 1 - eT;
+              }
+            } else {
+              tip.mesh.scale.set(flk * 0.95, flk * 1.18, flk * 0.95);
+              tip.mesh.rotation.y += dt * 2.2;
+            }
           }
         }
+        // Subtle idle frog breathing & croak bob on the hidden Lumpy Forest toadstool!
+        if (overworld.lumpyFrog && overworld.lumpyFrog.frogBody) {
+          const ft = Date.now() * 0.004;
+          const cr = 1 + Math.max(0, Math.sin(ft * 0.8)) * 0.08;
+          overworld.lumpyFrog.frogBody.scale.set(cr, 1 + Math.sin(ft) * 0.05, cr);
+        }
+      }
+      // Animate collectible Lumpy Space Stars & Antidote Orb!
+      if (activeExtraWorld && activeExtraWorld.id === 'lumpy_space') {
+        const lt = Date.now() * 0.003;
+        (activeExtraWorld.lumpyStars || []).forEach((st, si) => {
+          if (st.collected) return;
+          st.mesh.rotation.y += dt * 2.1;
+          st.mesh.position.y = st.y + Math.sin(lt + si) * 0.35;
+          if (Math.hypot(player.x - st.x, player.z - st.z) < 3.0 && Math.abs(player.y + 1.0 - st.y) < 3.8) {
+            st.collected = true;
+            st.mesh.visible = false;
+            state.lumpyStarsFound = state.lumpyStarsFound || [];
+            if (!state.lumpyStarsFound.includes(st.id)) state.lumpyStarsFound.push(st.id);
+            state.gems += 40;
+            window.OOO.Audio.sfx.victory();
+            window.OOO.Combat.spawnBurst(scene, st.mesh.position, 0xfacc15, 16, 0.28);
+            window.OOO.UI.toast(`⭐ Lumpy Star Collected! (+40 Gems — ${state.lumpyStarsFound.length}/5)`, 'good');
+            saveGame();
+          }
+        });
+        (activeExtraWorld.interactables || []).forEach(it => {
+          if (it.type === 'lumpy_antidote' && it.orb && !it.collected) {
+            it.orb.rotation.y += dt * 1.4;
+            it.orb.position.y = it.y + 3.2 + Math.sin(lt) * 0.4;
+          }
+        });
       }
 
       // Tick rare power-up timers
@@ -22174,11 +23006,20 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // Player-tracking Directional Sun Shadows snapped to 4m grid + throttled 4x4 Chunk Culling!
+      // Player-tracking Directional Shadows snapped to 4m grid (aligned to live Denver Sun/Moon azimuth!)
       if (dirLight && !player.inDungeon) {
         const sx = Math.round(player.x / 4) * 4;
         const sz = Math.round(player.z / 4) * 4;
-        dirLight.position.set(sx + 60, Math.max(95, player.y + 95), sz + 48);
+        let lx = 60, ly = 95, lz = 48;
+        if (_astroCache && activeWorldId === 'ooo' && !player.inVrWorld) {
+          const useSun = _astroCache.sunAltDeg > 0;
+          const aAlt = Math.max(0.28, useSun ? _astroCache.sunAlt : Math.max(0.28, _astroCache.moonAlt));
+          const aAz = useSun ? _astroCache.sunAz : _astroCache.moonAz;
+          lx = Math.cos(aAlt) * Math.sin(aAz) * 130;
+          ly = Math.max(48, Math.sin(aAlt) * 130);
+          lz = -Math.cos(aAlt) * Math.cos(aAz) * 130;
+        }
+        dirLight.position.set(sx + lx, Math.max(60, player.y + ly), sz + lz);
         dirLight.target.position.set(sx, 0, sz);
         dirLight.target.updateMatrixWorld();
       }
@@ -22189,7 +23030,7 @@ window.OOO = window.OOO || {};
           if (window.OOO.World.updateChunkVisibility) {
             window.OOO.World.updateChunkVisibility(overworld, player.x, player.z, 250);
           }
-          const wantFar = (player.z > 280 || player.sailing || player.mounted || isFlying) ? 920 : 360;
+          const wantFar = (player.z > 280 || player.sailing || player.mounted || isFlying) ? 920 : 540;
           if (camera.far !== wantFar) {
             camera.far = wantFar;
             camera.updateProjectionMatrix();
