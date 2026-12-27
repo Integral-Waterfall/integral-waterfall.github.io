@@ -1591,6 +1591,7 @@ html, body {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="btn-leave-room-controls" class="btn-ghost hidden" type="button">🚪 Leave Live Room</button>
+          <button id="btn-reset-game-progress" class="btn-ghost" type="button" style="color:#ff9aa8;border-color:rgba(255,95,120,0.4);">🔄 Reset My Saved Progress</button>
           <button id="btn-home-from-controls" class="btn-secondary" type="button">🏠 Home Screen</button>
           <button id="btn-close-controls" class="btn-primary" type="button">Save &amp; Resume</button>
         </div>
@@ -3763,6 +3764,7 @@ window.OOO.GLBLoader = (function () {
     prop_powerbox: './models/prop_powerbox.glb',
     prop_special_tree: './models/prop_special_tree.glb',
     prop_tree_1: './models/prop_tree_1.glb',
+    prop_tree_4: './models/prop_tree_4.glb',
     prop_tree_2: './models/prop_tree_2.glb',
     prop_tree_3: './models/prop_tree_3.glb'
   };
@@ -3866,9 +3868,115 @@ window.OOO.GLBLoader = (function () {
     prop_powerbox: { rotY: 0, rig: 'static' },
     prop_special_tree: { rotY: 0, rig: 'static' },
     prop_tree_1: { rotY: 0, rig: 'static' },
+    prop_tree_4: { rotY: 0, rig: 'static' },
     prop_tree_2: { rotY: 0, rig: 'static' },
     prop_tree_3: { rotY: 0, rig: 'static' }
   };
+
+  // Shared GPU wind-sway, player-touch reaction, snow-cap & burning-tip shader uniforms for ALL textured Tripo trees
+  const TREE_UNIFORMS = {
+    uTime: { value: 0 },
+    uTouchPos: { value: new THREE.Vector3(9999, 0, 9999) },
+    uTouchDir: { value: new THREE.Vector2(0, 0) },
+    uTouchStrength: { value: 0 }
+  };
+
+  function updateTreeWind(dt, touchPos, touchDir, touchStrength) {
+    TREE_UNIFORMS.uTime.value += Math.min(0.05, dt || 0.016);
+    if (touchPos) TREE_UNIFORMS.uTouchPos.value.copy(touchPos);
+    if (touchDir) TREE_UNIFORMS.uTouchDir.value.set(touchDir.x || 0, touchDir.y || 0);
+    if (touchStrength !== undefined) TREE_UNIFORMS.uTouchStrength.value = touchStrength;
+  }
+
+  function applyTreeShader(mat, cfg) {
+    if (!mat || !cfg) return mat;
+    const treeH = Math.max(2.0, Number(cfg.height || 11.5));
+    const snowy = Boolean(cfg.snowy);
+    const burning = Boolean(cfg.burning);
+    mat.customProgramCacheKey = () => `ooo_tree_v1_${snowy ? 1 : 0}_${burning ? 1 : 0}_${Math.round(treeH)}`;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = TREE_UNIFORMS.uTime;
+      shader.uniforms.uTouchPos = TREE_UNIFORMS.uTouchPos;
+      shader.uniforms.uTouchDir = TREE_UNIFORMS.uTouchDir;
+      shader.uniforms.uTouchStrength = TREE_UNIFORMS.uTouchStrength;
+      shader.uniforms.uTreeH = { value: treeH };
+      shader.uniforms.uSnowy = { value: snowy ? 1.0 : 0.0 };
+      shader.uniforms.uBurning = { value: burning ? 1.0 : 0.0 };
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform float uTime;
+          uniform vec3 uTouchPos;
+          uniform vec2 uTouchDir;
+          uniform float uTouchStrength;
+          uniform float uTreeH;
+          varying float vTreeRelH;
+          varying float vTreeNrmY;
+          varying float vTreePhase;`
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float _relH = clamp(transformed.y / uTreeH, 0.0, 1.25);
+          float _swayMask = pow(clamp(_relH, 0.0, 1.0), 1.55);
+          vec4 _baseW = vec4(0.0, 0.0, 0.0, 1.0);
+          #ifdef USE_INSTANCING
+            _baseW = instanceMatrix * _baseW;
+          #endif
+          vec3 _wPos = (modelMatrix * _baseW).xyz;
+          float _phase = _wPos.x * 0.13 + _wPos.z * 0.11;
+          float _windX = sin(uTime * 1.45 + _phase) * 0.42 + sin(uTime * 2.8 + _phase * 1.7 + transformed.y * 0.35) * 0.14;
+          float _windZ = cos(uTime * 1.18 + _phase * 0.9) * 0.30 + sin(uTime * 2.3 + _phase * 1.3) * 0.10;
+          transformed.x += _windX * _swayMask;
+          transformed.z += _windZ * _swayMask;
+          float _dTouch = length(_wPos.xz - uTouchPos.xz);
+          if (_dTouch < 5.2 && uTouchStrength > 0.01) {
+            float _fall = (1.0 - _dTouch / 5.2);
+            float _shake = sin(uTime * 18.0 + _phase) * 0.25 + 0.75;
+            transformed.x += uTouchDir.x * uTouchStrength * _fall * _swayMask * 1.25 * _shake;
+            transformed.z += uTouchDir.y * uTouchStrength * _fall * _swayMask * 1.25 * _shake;
+          }
+          vTreeRelH = _relH;
+          vTreeNrmY = normalize(objectNormal).y;
+          vTreePhase = _phase;`
+        );
+
+      if (snowy || burning) {
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform float uTime;
+            uniform float uSnowy;
+            uniform float uBurning;
+            varying float vTreeRelH;
+            varying float vTreeNrmY;
+            varying float vTreePhase;`
+          )
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            if (uSnowy > 0.5) {
+              float _snow = smoothstep(0.18, 0.65, vTreeNrmY) * smoothstep(0.20, 0.58, vTreeRelH);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.97, 1.0), clamp(_snow * 0.92, 0.0, 0.92));
+            }`
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+            if (uBurning > 0.5) {
+              float _tip = smoothstep(0.66, 0.98, vTreeRelH);
+              float _flick = 0.65 + 0.35 * sin(uTime * 11.5 + vTreePhase * 4.0);
+              totalEmissiveRadiance += vec3(1.45, 0.48, 0.06) * _tip * _flick * 0.85;
+            }`
+          );
+      }
+    };
+    mat.needsUpdate = true;
+    return mat;
+  }
 
   const cache = new Map(); // modelId -> Promise<{ scene, animations, rawBox } | null>
   const lastErrors = {};
@@ -4680,6 +4788,13 @@ window.OOO.GLBLoader = (function () {
       cOff.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
       clone.position.set(-cOff.x, -tpl.rawBox.minY * scale, -cOff.z);
 
+      if (opts.treeShader) {
+        clone.traverse((o) => {
+          if (!o.isMesh) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => applyTreeShader(m, opts.treeShader));
+        });
+      }
       const glbPivot = new THREE.Group();
       if (opts.offsetY) glbPivot.position.y = opts.offsetY;
       if (opts.tiltX) glbPivot.rotation.x = opts.tiltX;
@@ -4732,6 +4847,7 @@ window.OOO.GLBLoader = (function () {
         const srcMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
         const mat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0xffffff });
         tuneTripoMaterial(mat);
+        if (opts.treeShader) applyTreeShader(mat, opts.treeShader);
         const im = new THREE.InstancedMesh(geo, mat, transforms.length);
         im.castShadow = false;
         im.receiveShadow = true;
@@ -4778,6 +4894,8 @@ window.OOO.GLBLoader = (function () {
     const falling = !onGround && !animState.flying && vy < -1.2;
     const flying = Boolean(animState.flying);
     const ducking = Boolean(animState.ducking);
+    const riding = Boolean(animState.riding);
+    const inMinecart = Boolean(animState.inMinecart);
     const swinging = Boolean(animState.swinging);
     const preview = Boolean(animState.preview);
 
@@ -4834,6 +4952,33 @@ window.OOO.GLBLoader = (function () {
         armRDir = [-0.03 - breath * 0.015, -0.998, 0.02 - Math.sin(t * 1.9) * 0.03];
         foreRDir = [-0.02, -0.98, 0.16 - Math.sin(t * 1.9) * 0.035];
         bodyBounceY = breath * 0.015;
+      } else if (riding) {
+        // HORSE-STRADDLING MOUNT POSE: Legs splayed wide open hugging the mount's sides!
+        const bob = Math.sin(t * (moving ? 9.5 : 4.2)) * 0.03;
+        hipPitch = 0.08 + bob;
+        spPitch = moving ? 0.18 : 0.10;
+        hPitch = -0.14;
+        armLDir = [0.22, -0.35, 0.90];
+        foreLDir = [0.12, -0.18, 0.97];
+        armRDir = [-0.22, -0.35, 0.90];
+        foreRDir = [-0.12, -0.18, 0.97];
+        legLDir = [0.58, -0.56, 0.56];
+        shinLDir = [0.42, -0.82, -0.36];
+        legRDir = [-0.58, -0.56, 0.56];
+        shinRDir = [-0.42, -0.82, -0.36];
+        bodyBounceY = bob * 0.8;
+      } else if (inMinecart) {
+        // Seated neatly inside the open-top minecart gripping the front rim!
+        hipPitch = 0.05;
+        spPitch = moving ? 0.14 : 0.06;
+        armLDir = [0.26, -0.32, 0.90];
+        foreLDir = [0.12, -0.15, 0.97];
+        armRDir = [-0.26, -0.32, 0.90];
+        foreRDir = [-0.12, -0.15, 0.97];
+        legLDir = [0.14, -0.32, 0.92];
+        shinLDir = [0.08, -0.96, 0.15];
+        legRDir = [-0.14, -0.32, 0.92];
+        shinRDir = [-0.08, -0.96, 0.15];
       } else if (flying) {
         hipPitch = moving ? 0.28 : 0.08;
         spPitch = 0.08;
@@ -5053,6 +5198,20 @@ window.OOO.GLBLoader = (function () {
         aRZ = drop - br * 0.022;
         hRotY = Math.sin(t * 0.72) * 0.14 + Math.sin(t * 1.67) * 0.05;
         hRotX = Math.sin(t * 0.58) * 0.04;
+      } else if (riding) {
+        // HORSE-STRADDLING MOUNT POSE (auto-rigged heroes: fp, lsp, etc.)
+        sRotX = moving ? 0.18 : 0.10;
+        aLX = -1.05; aRX = -1.05;
+        aLZ = 0.14; aRZ = -0.14;
+        lLX = -0.78; lRX = -0.78;
+        legL.rotation.z = damp(legL.rotation.z, 0.58, rRate, dt);
+        legR.rotation.z = damp(legR.rotation.z, -0.58, rRate, dt);
+      } else if (inMinecart) {
+        sRotX = moving ? 0.12 : 0.06;
+        aLX = -1.0; aRX = -1.0;
+        lLX = -1.15; lRX = -1.15;
+        legL.rotation.z = damp(legL.rotation.z, 0.12, rRate, dt);
+        legR.rotation.z = damp(legR.rotation.z, -0.12, rRate, dt);
       } else if (flying) {
         aLX = -0.85; aRX = -0.85;
         aLZ = 0.25; aRZ = -0.25;
@@ -5134,6 +5293,10 @@ window.OOO.GLBLoader = (function () {
 
       legL.rotation.x = damp(legL.rotation.x, lLX, rRate, dt);
       legR.rotation.x = damp(legR.rotation.x, lRX, rRate, dt);
+      if (!riding && !inMinecart) {
+        legL.rotation.z = damp(legL.rotation.z, 0, rRate, dt);
+        legR.rotation.z = damp(legR.rotation.z, 0, rRate, dt);
+      }
 
       // Subtle whole-body bounce / float / squash-and-stretch complementing the skeleton
       if (onGround && !rootGroup.userData.glbPrevGround && !flying) {
@@ -5194,6 +5357,7 @@ window.OOO.GLBLoader = (function () {
     attachGlbToRoot,
     attachStaticPropGlb,
     buildInstancedProps,
+    updateTreeWind,
     updateGlbMotion
   };
 })();
@@ -7094,7 +7258,7 @@ window.OOO.Enemies = (function () {
     stalfos:       { name: 'Bone Duelist',          hp: 105, speed: 6.8, dmg: 16, range: 3.5,shoots: false, projColor: 0xebe6d5, gems: 25, blocksOften: true },
     bully:         { name: 'Cinder Rammer',         hp: 110, speed: 7.2, dmg: 15, range: 3.4,shoots: false, projColor: 0xff9b24, gems: 24, shoves: true },
     amanda_caterpillar: { name: 'Amanda Caterpillar', hp: 85, speed: 5.8, dmg: 12, range: 18, shoots: true, projColor: 0xfde047, gems: 24 },
-    tacks:              { name: 'Tacks',              hp: 75, speed: 7.4, dmg: 0,  range: 3.2,shoots: false, projColor: 0xfacc15, gems: 28, stealsGems: 18 },
+    tacks:              { name: 'Tacks',              hp: 75, speed: 7.4, dmg: 0,  range: 3.2,shoots: false, projColor: 0xfacc15, gems: 28, stealsGems: 10, stompGems: 60 },
     emesius:            { name: 'Emesius',            hp: 95, speed: 4.8, dmg: 12, range: 20, shoots: true,  projColor: 0xa3e635, gems: 30, acidAttack: true },
     grim_reaper:        { name: 'Grim Reaper',        hp: 185,speed: 6.4, dmg: 22, range: 22, shoots: true,  projColor: 0xc084fc, gems: 45 },
     spine_cactus:       { name: 'Spine Cactus',       hp: 105,speed: 4.0, dmg: 11, range: 22, shoots: true,  projColor: 0x84cc16, gems: 26, spineVolley: true },
@@ -7136,6 +7300,13 @@ window.OOO.Enemies = (function () {
       guarding: false,
       shoves: !!base.shoves,
       stealsGems: Number(base.stealsGems || 0),
+      stompGems: Number(base.stompGems || 0),
+      tacksState: 'chase',
+      tacksH: 0,
+      tacksVy: 0,
+      tacksWindup: 0,
+      tacksStompCd: 1.8 + Math.random() * 1.4,
+      tacksContactCd: 0,
       acidAttack: !!base.acidAttack,
       spineVolley: !!base.spineVolley,
       shockwaveCd: 5.5,
@@ -11218,7 +11389,7 @@ window.OOO.ExtraWorlds = (function () {
     g.add(body, chest, neck, head, crest, beak, eyeL, eyeR, saddle, wingL, wingR, tail, legL, legR);
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.045, color: 0x161924 });
     g.userData.wings = [wingL, wingR];
-    g.userData.seatOffset = new THREE.Vector3(0, 2.75, -0.05);
+    g.userData.seatOffset = new THREE.Vector3(0, 2.25, -0.1);
     if (window.OOO.GLBLoader) window.OOO.GLBLoader.attachGlbToRoot(g, 'morrow', 7.2, { fitMax: true });
     return g;
   }
@@ -11261,7 +11432,7 @@ window.OOO.ExtraWorlds = (function () {
     g.add(head, horn, maneMesh, eyeL, eyeR, tail);
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.048, color: 0x1a1428 });
     g.userData.rainbowSegs = segs;
-    g.userData.seatOffset = new THREE.Vector3(0, 2.55, 0.35);
+    g.userData.seatOffset = new THREE.Vector3(0, 2.05, 0.15);
     if (window.OOO.GLBLoader) window.OOO.GLBLoader.attachGlbToRoot(g, 'lady_rainicorn', 6.8, { fitMax: true });
     return g;
   }
@@ -12660,37 +12831,7 @@ window.OOO.World = (function () {
     });
     group.add(elementsGroup);
 
-    // 9. CHUNKED 850-TREE INSTANCED FOREST (only chunks inside fog radius render!)
-    if (G) {
-      G.buildRealisticForest(group, getHeight, {
-        seed: 2026,
-        bounds: { minX: -520, maxX: 520, minZ: -510, maxZ: SHORE_Z - 14 },
-        count: 850,
-        scaleMult: 1.05,
-        chunkFn: getChunkGroup,
-        excludeFn: (x, z) => {
-          if (Math.hypot(x, z - 8) < 38) return true;
-          if (Math.hypot(x + 105, z + 105) < 42) return true;
-          if (Math.hypot(x - 22, z + 260) < 36) return true;
-          if (Math.hypot(x - 245, z + 60) < 44) return true;
-          if (Math.hypot(x + 240, z - 35) < 32) return true;
-          if (Math.hypot(x, z - (SHORE_Z - 14)) < 36) return true;
-          if (Math.hypot(x - 400, z - 295) < 46) return true;
-          if (Math.hypot(x - 150, z - 136) < 36) return true;
-          if (distToRiver(x, z) < 22) return true;
-          if (distToRoad(x, z) < 13) return true;
-          return false;
-        },
-        biomeFn: (x, z) => {
-          if (z > SHORE_Z - 58) return 'palm';
-          if (z < -230 && x > -205 && x < 245) return 'snow_pine';
-          if (x > 205 && z < 105) return 'rock';
-          if (x < -30 && z < -30 && x > -215 && z > -235) return 'candy';
-          if (x < -205 && z <= -28) return 'lumpy';
-          return (Math.sin(x * 0.014) + Math.cos(z * 0.014)) > 0.25 ? 'pine' : 'oak';
-        }
-      });
-    }
+    // 9. OLD LOW-POLY PROCEDURAL TREES REMOVED (replaced below by GPU-instanced textured Tripo trees with wind/snow/fire shaders!)
 
     // 10. ALL 20 CREATIVE HANDCRAFTED DUNGEON ENTRANCES (NO sky pillars, doorway-only entry!)
     const dungeonPortals = [];
@@ -12816,10 +12957,130 @@ window.OOO.World = (function () {
     const skyDome = G ? G.buildSkyDome() : null;
     if (skyDome) group.add(skyDome.mesh);
     const skyRig = new THREE.Group();
-    const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(16, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff49c }));
-    if (G) sunOrb.add(G.makeGlowSprite(0xffe066, 82, 0.7));
-    const moonOrb = new THREE.Mesh(new THREE.SphereGeometry(12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xd8ecff }));
-    if (G) moonOrb.add(G.makeGlowSprite(0x9bd6ff, 56, 0.52));
+
+    // Expressive Smiling Sun Sprite (512x512 canvas texture, fog-immune so it shines brightly!)
+    function makeSmilingSunSprite() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 512);
+      const glow = ctx.createRadialGradient(256, 256, 95, 256, 256, 250);
+      glow.addColorStop(0, 'rgba(255, 232, 110, 0.92)');
+      glow.addColorStop(0.55, 'rgba(255, 190, 48, 0.35)');
+      glow.addColorStop(1, 'rgba(255, 180, 30, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(256, 256, 250, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.translate(256, 256);
+      for (let i = 0; i < 16; i++) {
+        ctx.rotate((Math.PI * 2) / 16);
+        ctx.fillStyle = i % 2 === 0 ? '#ffd83b' : '#ffae24';
+        ctx.beginPath();
+        ctx.moveTo(-22, -138);
+        ctx.lineTo(0, -218);
+        ctx.lineTo(22, -138);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      const faceG = ctx.createRadialGradient(232, 224, 24, 256, 256, 138);
+      faceG.addColorStop(0, '#fff7a8');
+      faceG.addColorStop(0.72, '#ffd43b');
+      faceG.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = faceG;
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(256, 256, 136, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3b2400';
+      ctx.beginPath(); ctx.ellipse(212, 234, 15, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(300, 234, 15, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(207, 225, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(295, 225, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 118, 92, 0.55)';
+      ctx.beginPath(); ctx.ellipse(180, 268, 22, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(332, 268, 22, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#4a2600';
+      ctx.lineWidth = 11;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(256, 262, 58, 0.16 * Math.PI, 0.84 * Math.PI);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(64, 64, 1);
+      return sp;
+    }
+
+    // Stylized Soul Eater-inspired Mischievous Grinning Moon Sprite (512x512, jagged toothy grin & eerie crimson aura!)
+    function makeSoulEaterMoonSprite() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 512);
+      const aura = ctx.createRadialGradient(256, 256, 115, 256, 256, 248);
+      aura.addColorStop(0, 'rgba(255, 240, 175, 0.45)');
+      aura.addColorStop(0.55, 'rgba(220, 48, 68, 0.28)');
+      aura.addColorStop(1, 'rgba(180, 20, 40, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(256, 256, 248, 0, Math.PI * 2); ctx.fill();
+      const mg = ctx.createRadialGradient(220, 210, 20, 256, 256, 145);
+      mg.addColorStop(0, '#fffce0');
+      mg.addColorStop(0.75, '#f4e095');
+      mg.addColorStop(1, '#c9aa58');
+      ctx.fillStyle = mg;
+      ctx.strokeStyle = '#18141c';
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(256, 256, 142, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(120, 96, 48, 0.22)';
+      ctx.beginPath(); ctx.arc(178, 185, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(345, 205, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#18141c';
+      ctx.beginPath();
+      ctx.moveTo(164, 198); ctx.quadraticCurveTo(206, 224, 240, 214); ctx.quadraticCurveTo(206, 244, 168, 226); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(348, 198); ctx.quadraticCurveTo(306, 224, 272, 214); ctx.quadraticCurveTo(306, 244, 344, 226); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath(); ctx.arc(204, 221, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(308, 221, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.fillStyle = '#1a0a10';
+      ctx.strokeStyle = '#18141c';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(132, 266);
+      ctx.quadraticCurveTo(256, 398, 380, 266);
+      ctx.quadraticCurveTo(256, 310, 132, 266);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.clip();
+      ctx.fillStyle = '#fff9e6';
+      for (let t = 0; t < 9; t++) {
+        const tx = 136 + t * 28;
+        ctx.strokeStyle = '#18141c';
+        ctx.lineWidth = 5;
+        ctx.fillRect(tx, 272, 24, 88);
+        ctx.strokeRect(tx, 272, 24, 88);
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(200, 32, 56, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(352, 294);
+      ctx.lineTo(356, 326);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(58, 58, 1);
+      return sp;
+    }
+
+    const sunOrb = makeSmilingSunSprite();
+    const moonOrb = makeSoulEaterMoonSprite();
     const starGroup = new THREE.Group();
     const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
     const starGeo = new THREE.OctahedronGeometry(1.1);
@@ -12872,7 +13133,9 @@ window.OOO.World = (function () {
     getChunkGroup(specialTreeX, specialTreeZ).add(specialTreeGroup);
     obstacles.push({ x: specialTreeX, z: specialTreeZ, r: 2.3 });
     if (window.OOO.GLBLoader) {
-      window.OOO.GLBLoader.attachStaticPropGlb(specialTreeGroup, 'prop_special_tree', 13.5);
+      window.OOO.GLBLoader.attachStaticPropGlb(specialTreeGroup, 'prop_special_tree', 13.5, {
+        treeShader: { height: 13.5 }
+      });
     }
 
     // Tripo Shield leaning naturally against the base of the ONE special tree!
@@ -12933,9 +13196,14 @@ window.OOO.World = (function () {
       const bg = new THREE.Group();
       const boxFb = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.85, 1.85), pbMatFb);
       boxFb.position.y = 0.95;
+      const lidMat = toon(0x7c4a1d, { emissive: 0x2b1605 });
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.24, 1.96), lidMat);
+      lid.position.y = 1.98;
+      const lidTrim = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.08, 0.24), toon(0xffd447, { emissive: 0x664400 }));
+      lidTrim.position.y = 2.11;
       const ring = new THREE.Mesh(pbRingGeo, pbRingMat);
       ring.position.y = 0.12;
-      bg.add(boxFb, ring);
+      bg.add(boxFb, lid, lidTrim, ring);
       bg.position.set(bx, by, bz);
       bg.rotation.y = Math.random() * Math.PI * 2;
       getChunkGroup(bx, bz).add(bg);
@@ -12945,43 +13213,138 @@ window.OOO.World = (function () {
           onLoaded: () => { boxFb.visible = false; }
         });
       }
-      powerBoxes.push({ id: 'pbox_' + powerBoxes.length, x: bx, y: by, z: bz, mesh: bg, ring, fb: boxFb, opened: false });
+      powerBoxes.push({ id: 'pbox_' + powerBoxes.length, x: bx, y: by, z: bz, mesh: bg, ring, fb: boxFb, lid, opened: false });
     }
 
-    // ===== 4. GPU-INSTANCED TRIPO PINE TREES (1 draw call/species!) =====
-    // Strictly NEVER instances prop_special_tree.glb — that lone tree stays unique at (-66, 48) with the shield!
-    if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
-      const tLists = { prop_tree_1: [], prop_tree_2: [], prop_tree_3: [] };
-      const tKeys = ['prop_tree_1', 'prop_tree_2', 'prop_tree_3'];
-      let tSeed = 0;
-      while (tSeed < 420 && (tLists.prop_tree_1.length + tLists.prop_tree_2.length + tLists.prop_tree_3.length) < 64) {
-        tSeed++;
-        const ang = (tSeed * 2.399963); // golden-angle even distribution
-        const rad = 52 + ((tSeed * 37) % 390);
-        const tx = Math.cos(ang) * rad;
-        const tz = Math.sin(ang) * rad - 40;
-        if (tz > SHORE_Z - 42 || tz < -440 || Math.abs(tx) > 460) continue;
-        if (Math.hypot(tx, tz) < 50) continue;
-        if (Math.hypot(tx - specialTreeX, tz - specialTreeZ) < 22) continue;
-        if (Math.hypot(tx - cotX, tz - cotZ) < 20) continue;
-        if (distToRiver(tx, tz) < 24 || distToRoad(tx, tz) < 18) continue;
-        // Skip candy pink zone center & ice kingdom center so pines fit grasslands/foothills!
-        if (Math.hypot(tx + 105, tz + 105) < 62) continue;
-        if (Math.hypot(tx - 245, tz + 60) < 62) continue;
-        const ty = getHeight(tx, tz);
-        if (ty < 0.8 || ty > 24) continue;
-        const key = tKeys[tSeed % 3];
-        tLists[key].push({
-          x: tx, y: ty, z: tz,
-          scale: 0.78 + ((tSeed * 19) % 10) * 0.055,
-          rotY: (tSeed * 1.13) % (Math.PI * 2)
+    // ===== 3B. 4 DRIVABLE OPEN-TOP TRIPO MINECARTS (prop_powerbox.glb on wheeled iron chassis!) =====
+    const minecartDefs = [
+      { id: 'mc_fort',  name: 'Tree Fort Minecart', x: 18,  z: 28,  yaw: 0.4 },
+      { id: 'mc_candy', name: 'Candy Road Minecart', x: -84, z: -14, yaw: 1.5 },
+      { id: 'mc_fire',  name: 'Fire Frontier Minecart', x: 154, z: -22, yaw: -1.1 },
+      { id: 'mc_beach', name: 'Coastline Minecart', x: 16,  z: 286, yaw: 0.0 }
+    ];
+    const chassisMat = pbr(0x2a2f3a, { roughness: 0.45, metalness: 0.72 });
+    const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.24, 14);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const minecarts = minecartDefs.map((def) => {
+      const cy = getHeight(def.x, def.z);
+      const mc = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.34, 3.05), chassisMat);
+      base.position.y = 0.56;
+      const bumperF = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.28, 0.26), woodMat);
+      bumperF.position.set(0, 0.62, 1.56);
+      const bumperB = bumperF.clone(); bumperB.position.z = -1.56;
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff1a8 }));
+      lamp.position.set(0, 1.15, 1.52);
+      const wheels = [];
+      [[-1.22, 0.46, 0.96], [1.22, 0.46, 0.96], [-1.22, 0.46, -0.96], [1.22, 0.46, -0.96]].forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(wheelGeo, chassisMat);
+        w.position.set(wx, wy, wz);
+        mc.add(w);
+        wheels.push(w);
+      });
+      const tubHolder = new THREE.Group();
+      tubHolder.position.y = 0.72;
+      const tubFb = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.35, 2.75), pbr(0x8b5a2b, { roughness: 0.8 }));
+      tubFb.position.y = 0.68;
+      tubHolder.add(tubFb);
+      if (window.OOO.GLBLoader) {
+        window.OOO.GLBLoader.attachStaticPropGlb(tubHolder, 'prop_powerbox', 2.45, {
+          fitMax: true,
+          hideFallback: false,
+          onLoaded: () => { tubFb.visible = false; }
         });
       }
-      tKeys.forEach(k => {
-        if (tLists[k].length) {
-          window.OOO.GLBLoader.buildInstancedProps(group, k, tLists[k], 11.5);
+      mc.add(base, bumperF, bumperB, lamp, tubHolder);
+      mc.position.set(def.x, cy, def.z);
+      mc.rotation.y = def.yaw;
+      group.add(mc);
+      return { id: def.id, name: def.name, x: def.x, y: cy, z: def.z, yaw: def.yaw, mesh: mc, wheels, homeX: def.x, homeZ: def.z, speed: 0 };
+    });
+
+    // ===== 4. GPU-INSTANCED TEXTURED TRIPO TREES (wind sway + touch react + snow caps + burning tips!) =====
+    // Strictly ONLY uses textured GLBs (prop_tree_1, plus prop_tree_4 if imported) — NEVER untextured prop_tree_2 / prop_tree_3!
+    // Strictly NEVER instances prop_special_tree.glb — that lone tree stays unique at (-66, 48) with the shield!
+    const treeRegistry = [];
+    const burningTreeTips = [];
+    treeRegistry.push({ x: specialTreeX, y: specialTreeY, z: specialTreeZ, r: 3.4, snowy: false, burning: false, snowCd: 0 });
+    if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
+      const normalTrees = [];
+      const snowTrees = [];
+      const fireNormalTrees = [];
+      const fireBurningTrees = [];
+      let tSeed = 0;
+      const maxTotal = 192;
+      while (tSeed < 1100 && (normalTrees.length + snowTrees.length + fireNormalTrees.length + fireBurningTrees.length) < maxTotal) {
+        tSeed++;
+        const ang = tSeed * 2.399963;
+        const rad = 46 + ((tSeed * 43) % 445);
+        const tx = Math.cos(ang) * rad;
+        const tz = Math.sin(ang) * rad - 30;
+        if (tz > SHORE_Z - 34 || tz < -470 || Math.abs(tx) > 485) continue;
+        if (Math.hypot(tx, tz - 8) < 44) continue;
+        if (Math.hypot(tx - specialTreeX, tz - specialTreeZ) < 22) continue;
+        if (Math.hypot(tx - cotX, tz - cotZ) < 20) continue;
+        if (Math.hypot(tx - 400, tz - 295) < 48 || Math.hypot(tx - 150, tz - 136) < 38) continue;
+        if (Math.hypot(tx + 105, tz + 105) < 46) continue;
+        if (Math.hypot(tx - 22, tz + 260) < 36) continue;
+        if (Math.hypot(tx - 245, tz + 60) < 44) continue;
+        if (distToRiver(tx, tz) < 23 || distToRoad(tx, tz) < 15) continue;
+        const ty = getHeight(tx, tz);
+        if (ty < 0.7 || ty > 28) continue;
+        if (treeRegistry.some(tr => Math.hypot(tr.x - tx, tr.z - tz) < 15)) continue;
+
+        const scale = 0.80 + ((tSeed * 19) % 10) * 0.06;
+        const rotY = (tSeed * 1.13) % (Math.PI * 2);
+        const tf = { x: tx, y: ty, z: tz, scale, rotY };
+        const isIce = tz < -170 && tx > -220 && tx < 250;
+        const isFire = !isIce && tx > 165 && tz < 140;
+
+        if (isIce && snowTrees.length < 44) {
+          snowTrees.push(tf);
+          treeRegistry.push({ x: tx, y: ty, z: tz, r: 3.1 * scale, snowy: true, burning: false, snowCd: 0 });
+        } else if (isFire && (fireNormalTrees.length + fireBurningTrees.length) < 36) {
+          const willBurn = ((tSeed * 7 + 3) % 10) < 3 && fireBurningTrees.length < 11;
+          if (willBurn) {
+            fireBurningTrees.push(tf);
+            treeRegistry.push({ x: tx, y: ty, z: tz, r: 3.1 * scale, snowy: false, burning: true, snowCd: 0 });
+            const flameH = 11.5 * scale;
+            const fg = new THREE.Group();
+            const fOuter = new THREE.Mesh(
+              new THREE.ConeGeometry(0.95 * scale, 2.8 * scale, 7),
+              new THREE.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.88 })
+            );
+            const fInner = new THREE.Mesh(
+              new THREE.ConeGeometry(0.52 * scale, 1.9 * scale, 6),
+              new THREE.MeshBasicMaterial({ color: 0xffe052, transparent: true, opacity: 0.94 })
+            );
+            fInner.position.y = -0.25 * scale;
+            fg.add(fOuter, fInner);
+            fg.position.set(tx, ty + flameH * 0.92, tz);
+            group.add(fg);
+            burningTreeTips.push({ mesh: fg, baseY: ty + flameH * 0.92, phase: tSeed * 1.37, scale });
+          } else {
+            fireNormalTrees.push(tf);
+            treeRegistry.push({ x: tx, y: ty, z: tz, r: 3.1 * scale, snowy: false, burning: false, snowCd: 0 });
+          }
+        } else if (normalTrees.length < 112) {
+          normalTrees.push(tf);
+          treeRegistry.push({ x: tx, y: ty, z: tz, r: 3.1 * scale, snowy: false, burning: false, snowCd: 0 });
         }
-      });
+      }
+
+      if (normalTrees.length) {
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', normalTrees, 11.8, { treeShader: { height: 11.8 } });
+      }
+      if (snowTrees.length) {
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', snowTrees, 12.0, { treeShader: { height: 12.0, snowy: true } });
+      }
+      if (fireNormalTrees.length) {
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', fireNormalTrees, 11.6, { treeShader: { height: 11.6 } });
+      }
+      if (fireBurningTrees.length) {
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', fireBurningTrees, 11.6, { treeShader: { height: 11.6, burning: true } });
+      }
     }
 
     scene.add(group);
@@ -12994,6 +13357,9 @@ window.OOO.World = (function () {
       traps,
       hazards,
       powerBoxes,
+      minecarts,
+      treeRegistry,
+      burningTreeTips,
       cottagePos: { x: cotX, y: cotY, z: cotZ },
       specialTreePos: { x: specialTreeX, y: specialTreeY, z: specialTreeZ },
       skyRig: { group: skyRig, sunOrb, moonOrb, starMat, skyDome },
@@ -13298,27 +13664,27 @@ window.OOO.Islands = (function () {
         group.add(pk);
       });
 
-      // Lush 260-tree tropical jungle forest + beach palms wrapping around the cliffs!
-      G.buildRealisticForest(group, getMutantIslandHeight, {
-        seed: 4411,
-        bounds: { minX: -175, maxX: 175, minZ: Z_MUTANT_ISL - 172, maxZ: Z_MUTANT_ISL + 168 },
-        count: 260,
-        scaleMult: 1.05,
-        excludeFn: (x, z) => {
-          const d = Math.hypot(x, z - Z_MUTANT_ISL);
-          if (d > MUTANT_RADIUS - 14) return true;
-          if (Math.hypot(x, z - (Z_MUTANT_ISL - 148)) < 22) return true; // North Shipwreck Beach
-          if (Math.hypot(x + 88, z - (Z_MUTANT_ISL - 14)) < 32) return true; // Dr. Gross Lab
-          if (Math.hypot(x + 12, z - (Z_MUTANT_ISL + 148)) < 20) return true; // South Pier Tube
-          if (Math.hypot(x - 48, z - (Z_MUTANT_ISL + 44)) < 20) return true; // Rescue Overlook
-          if (getMutantIslandHeight(x, z) > 15 && getMutantIslandHeight(x, z) < 29) return true; // Steep cliff walls
-          return false;
-        },
-        biomeFn: (x, z) => {
-          const d = Math.hypot(x, z - Z_MUTANT_ISL);
-          return d > 125 ? 'palm' : 'jungle';
+      // Textured wind-animated Tripo trees across Mutant Island (no low-poly procedural trees!)
+      if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
+        const mTrees = [];
+        for (let i = 0; i < 650 && mTrees.length < 75; i++) {
+          const ang = i * 2.399963;
+          const rad = 22 + ((i * 31) % 145);
+          const x = Math.cos(ang) * rad;
+          const z = Z_MUTANT_ISL + Math.sin(ang) * rad;
+          if (Math.hypot(x, z - Z_MUTANT_ISL) > MUTANT_RADIUS - 16) continue;
+          if (Math.hypot(x, z - (Z_MUTANT_ISL - 148)) < 24) continue;
+          if (Math.hypot(x + 88, z - (Z_MUTANT_ISL - 14)) < 34) continue;
+          if (Math.hypot(x + 12, z - (Z_MUTANT_ISL + 148)) < 22) continue;
+          if (Math.hypot(x - 48, z - (Z_MUTANT_ISL + 44)) < 22) continue;
+          const y = getMutantIslandHeight(x, z);
+          if (y < 0.8 || (y > 15 && y < 29)) continue;
+          mTrees.push({ x, y, z, scale: 0.85 + ((i * 17) % 8) * 0.08, rotY: (i * 1.37) % (Math.PI * 2) });
         }
-      });
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', mTrees, 12.2, {
+          treeShader: { height: 12.2 }
+        });
+      }
     }
 
     // Shipwreck timbers scattered on North Shipwreck Beach where you wash up!
@@ -13493,13 +13859,21 @@ window.OOO.Islands = (function () {
     });
     group.add(mainMesh);
 
-    if (G) {
-      G.buildRealisticForest(group, getIslandHeight, {
-        seed: 5522,
-        bounds: { minX: -155, maxX: 155, minZ: Z_MAINLAND - 155, maxZ: Z_MAINLAND + 155 },
-        count: 140,
-        excludeFn: (x, z) => Math.hypot(x, z - Z_MAINLAND) > MAINLAND_RADIUS - 18 || Math.hypot(x, z - (Z_MAINLAND - 20)) < 68 || Math.hypot(x, z - (Z_MAINLAND + 72)) < 42,
-        biomeFn: (x, z) => Math.hypot(x, z - Z_MAINLAND) > 120 ? 'palm' : 'oak'
+    if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
+      const fTrees = [];
+      for (let i = 0; i < 400 && fTrees.length < 48; i++) {
+        const ang = i * 2.399963;
+        const rad = 48 + ((i * 29) % 108);
+        const x = Math.cos(ang) * rad;
+        const z = Z_MAINLAND + Math.sin(ang) * rad;
+        if (Math.hypot(x, z - Z_MAINLAND) > MAINLAND_RADIUS - 18) continue;
+        if (Math.hypot(x, z - (Z_MAINLAND - 20)) < 68 || Math.hypot(x, z - (Z_MAINLAND + 72)) < 42) continue;
+        const y = getIslandHeight(x, z);
+        if (y < 0.8) continue;
+        fTrees.push({ x, y, z, scale: 0.82 + ((i * 13) % 7) * 0.08, rotY: (i * 1.19) % (Math.PI * 2) });
+      }
+      window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', fTrees, 11.8, {
+        treeShader: { height: 11.8 }
       });
     }
 
@@ -14851,7 +15225,9 @@ window.OOO.Backend = (function () {
           if (res.gameProgress && onCloudProgressReceived) {
             const prevAt = lastCloudProgress && lastCloudProgress.adminUpdatedAt ? lastCloudProgress.adminUpdatedAt : '';
             const nextAt = res.gameProgress.adminUpdatedAt || '';
-            if (nextAt && nextAt !== prevAt) {
+            const prevEn = lastCloudProgress && lastCloudProgress.enemyResetNonce ? Number(lastCloudProgress.enemyResetNonce) : 0;
+            const nextEn = Number(res.gameProgress.enemyResetNonce || 0);
+            if ((nextAt && nextAt !== prevAt) || (nextEn && nextEn !== prevEn)) {
               lastCloudProgress = res.gameProgress;
               onCloudProgressReceived(res.gameProgress, true);
             }
@@ -15277,6 +15653,7 @@ window.OOO.Multiplayer = (function () {
         if (res.room) activeRoom = Object.assign({}, activeRoom, res.room);
         if (Array.isArray(res.signals)) res.signals.forEach(handleRtcSignal);
         if (Array.isArray(res.players)) syncPlayerList(res.players);
+        if (res.roomControl && callbacks.onRoomControl) callbacks.onRoomControl(res.roomControl);
       }
     } catch (e) {}
     finally { inFlightHb = false; }
@@ -15578,6 +15955,14 @@ window.OOO.UI = (function () {
       refreshHudBindings();
       toast('Controls & calibration reset to defaults.', 'good');
     });
+    const resetProgBtn = $('btn-reset-game-progress');
+    if (resetProgBtn) {
+      resetProgBtn.addEventListener('click', () => {
+        if (!confirm('Reset ALL your saved game progress (gems, dungeons, boxes, riddles & bosses) back to a fresh start?')) return;
+        closeControlsModal();
+        if (callbacks.onResetProgress) callbacks.onResetProgress();
+      });
+    }
 
     $('btn-end-primary').addEventListener('click', () => {
       $('end-modal').classList.add('hidden');
@@ -16995,6 +17380,17 @@ window.OOO = window.OOO || {};
     state.heroId = window.OOO.Characters.getHeroById(state.heroId).id;
     saveGame(true); // persist under Visitor #Number locally without looping back to cloud!
 
+    // Check if Admin triggered a per-player non-boss enemy reset!
+    const enNonce = Number(cloudProg.enemyResetNonce || 0);
+    if (enNonce && gameMode === 'playing') {
+      const seenKey = 'ooo_en_reset_' + (getActiveSaveKey());
+      const prevSeen = Number(localStorage.getItem(seenKey) || 0);
+      if (enNonce > prevSeen) {
+        localStorage.setItem(seenKey, String(enNonce));
+        resetNonBossEnemies('⚔️ Admin reset all enemies (bosses kept intact)!');
+      }
+    }
+
     if (gameMode === 'playing') {
       applyAct3ElementsVisuals();
       updateDungeonPortalVisuals();
@@ -17008,6 +17404,111 @@ window.OOO = window.OOO || {};
     } else {
       // On Title Screen, show Continue button right away since cloud progress exists!
       window.OOO.UI.showTitleScreen(hasSavedGame());
+    }
+  }
+
+  function resetNonBossEnemies(toastMsg) {
+    if (player.inDungeon || player.inVrWorld || activeExtraWorld) return;
+    // Remove only non-boss enemies and keep bosses alive/unchanged!
+    for (let i = overworldEnemies.length - 1; i >= 0; i--) {
+      const e = overworldEnemies[i];
+      if (!e.isBoss) {
+        if (e.mesh && e.mesh.parent) e.mesh.parent.remove(e.mesh);
+        overworldEnemies.splice(i, 1);
+      }
+    }
+    const keptBosses = overworldEnemies.slice();
+    const prevLich = lichBoss;
+    const prevSea = seaDragonBoss;
+    const prevCol = colossusBoss;
+    spawnOverworldAntagonists();
+    // Deduplicate any bosses spawned by spawnOverworldAntagonists() that already existed in keptBosses
+    for (let i = overworldEnemies.length - 1; i >= 0; i--) {
+      const e = overworldEnemies[i];
+      if (e.isBoss && !keptBosses.includes(e)) {
+        if (e.mesh && e.mesh.parent) e.mesh.parent.remove(e.mesh);
+        overworldEnemies.splice(i, 1);
+      }
+    }
+    lichBoss = prevLich; seaDragonBoss = prevSea; colossusBoss = prevCol;
+    activeEnemies = overworldEnemies;
+    window.OOO.UI.toast(toastMsg || '⚔️ All enemies reset (bosses unchanged)!', 'good');
+  }
+
+  function respawnPowerBoxes() {
+    if (!overworld || !overworld.powerBoxes) return;
+    overworld.powerBoxes.forEach(pb => {
+      pb.opened = false;
+      pb.mesh.visible = true;
+    });
+    window.OOO.UI.toast('📦 Rare Power-Up Boxes respawned across Ooo!', 'good');
+  }
+
+  function respawnSelectedBosses(bossIds) {
+    if (!Array.isArray(bossIds) || !bossIds.length) return;
+    let count = 0;
+    const I = window.OOO.Islands;
+    bossIds.forEach(rawId => {
+      const id = String(rawId || '');
+      if (id.startsWith('d')) {
+        const dNum = Number(id.slice(1));
+        if (dNum >= 1 && dNum <= 20) {
+          state.dungeonsCleared = (state.dungeonsCleared || []).filter(n => Number(n) !== dNum);
+          count++;
+        }
+      } else if (id === 'lich') {
+        state.lichDefeated = false;
+        if (lichBoss && lichBoss.mesh && lichBoss.mesh.parent) lichBoss.mesh.parent.remove(lichBoss.mesh);
+        lichBoss = window.OOO.Enemies.spawnEnemy(scene, 'lich', 0, window.OOO.World.ISLAND_Z + 72, window.OOO.World.getHeight, 1.0);
+        overworldEnemies.push(lichBoss);
+        count++;
+      } else if (id === 'sea_dragon') {
+        if (seaDragonBoss && seaDragonBoss.mesh && seaDragonBoss.mesh.parent) seaDragonBoss.mesh.parent.remove(seaDragonBoss.mesh);
+        seaDragonBoss = window.OOO.Enemies.spawnEnemy(scene, 'sea_dragon', 0, I ? I.Z_SEA_DRAGON : 820, () => 0.4, 1.0);
+        overworldEnemies.push(seaDragonBoss);
+        count++;
+      } else if (id === 'colossus') {
+        if (colossusBoss && colossusBoss.mesh && colossusBoss.mesh.parent) colossusBoss.mesh.parent.remove(colossusBoss.mesh);
+        colossusBoss = window.OOO.Enemies.spawnEnemy(scene, 'colossus', 0, 1120, () => 0.0, 1.0);
+        if (colossusBoss.mesh) colossusBoss.mesh.scale.setScalar(1.65);
+        overworldEnemies.push(colossusBoss);
+        count++;
+      } else if (['patience', 'slime_colossus', 'feral_flame', 'candy_titan'].includes(id)) {
+        const posMap = {
+          patience: [22, -260],
+          slime_colossus: [-140, 210],
+          feral_flame: [245, -60],
+          candy_titan: [-105, -105]
+        };
+        const [bx, bz] = posMap[id];
+        const eb = window.OOO.Enemies.spawnEnemy(scene, id, bx, bz, window.OOO.World.getHeight, 1.0);
+        overworldEnemies.push(eb);
+        count++;
+      }
+    });
+    updateDungeonPortalVisuals();
+    saveGame(true);
+    if (count > 0) window.OOO.UI.toast(`👹 Host respawned ${count} boss(es)!`, 'lich');
+  }
+
+  function handleRoomControl(rc) {
+    if (!rc || gameMode !== 'playing') return;
+    const rm = window.OOO.Multiplayer ? window.OOO.Multiplayer.getActiveRoom() : null;
+    const rId = rm ? rm.roomId : 'room';
+    const eKey = `ooo_rc_en_${rId}`;
+    const bKey = `ooo_rc_bs_${rId}`;
+    const xKey = `ooo_rc_bx_${rId}`;
+    if (rc.enemyResetNonce && Number(rc.enemyResetNonce) > Number(localStorage.getItem(eKey) || 0)) {
+      localStorage.setItem(eKey, String(rc.enemyResetNonce));
+      resetNonBossEnemies('⚔️ Host reset all room enemies (bosses kept intact)!');
+    }
+    if (rc.boxResetNonce && Number(rc.boxResetNonce) > Number(localStorage.getItem(xKey) || 0)) {
+      localStorage.setItem(xKey, String(rc.boxResetNonce));
+      respawnPowerBoxes();
+    }
+    if (rc.bossRespawnNonce && Array.isArray(rc.bossRespawnIds) && Number(rc.bossRespawnNonce) > Number(localStorage.getItem(bKey) || 0)) {
+      localStorage.setItem(bKey, String(rc.bossRespawnNonce));
+      respawnSelectedBosses(rc.bossRespawnIds);
     }
   }
 
@@ -17161,7 +17662,25 @@ window.OOO = window.OOO || {};
     if (window.OOO.SM64 && overworld) window.OOO.SM64.syncCollectedVisuals(overworld, state);
   }
 
+  function exitMinecart() {
+    if (!player.minecart) return;
+    const mc = player.minecart;
+    if (player.mesh && player.mesh.parent !== scene) scene.add(player.mesh);
+    player.x = mc.x + Math.cos(mc.yaw) * 2.8;
+    player.z = mc.z - Math.sin(mc.yaw) * 2.8;
+    player.y = window.OOO.World.getHeight(player.x, player.z);
+    player.mesh.position.set(player.x, player.y, player.z);
+    player.mesh.rotation.set(0, player.yaw, 0);
+    mc.speed = 0;
+    player.minecart = null;
+    player.minecartSpeed = 0;
+    player.onGround = true;
+    if (window.OOO.LiveAPI) window.OOO.LiveAPI.removeHudBadge('minecart');
+    window.OOO.UI.toast(`Hopped out of ${mc.name}`, 'good');
+  }
+
   function dismountPlayer() {
+    if (player.minecart) { exitMinecart(); return; }
     if (!player.mounted) return;
     const m = player.mounted;
     if (player.mesh && player.mesh.parent !== scene) {
@@ -18037,7 +18556,7 @@ window.OOO = window.OOO || {};
       player.invulnTimer = 0.55;
       window.OOO.Audio.sfx.hurt();
       window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0xfacc15, 14, 0.28);
-      window.OOO.UI.toast(`📌 Tacks stole ${stolen} Gems!`, 'lich');
+      window.OOO.UI.toast(opts.tackMsg || `📌 Tacks stole ${stolen} Gems!`, 'lich');
       saveGame();
       return;
     }
@@ -18377,6 +18896,15 @@ window.OOO = window.OOO || {};
       } else if (!bestInteract && player.sailing) {
         if (player.z < window.OOO.World.SHORE_Z + 14) {
           bestInteract = { type: 'dock_ooo', label: 'Dock back at Southern Ooo Harbor' };
+        }
+      }
+
+      if (!bestInteract && !player.sailing && !player.subDriving && !player.minecart && overworld.minecarts) {
+        for (const mc of overworld.minecarts) {
+          if (Math.hypot(player.x - mc.x, player.z - mc.z) < 4.5 && Math.abs(player.y - mc.y) < 3.5) {
+            bestInteract = { type: 'minecart_drive', minecart: mc, label: `🛤️ Drive ${mc.name}` };
+            break;
+          }
         }
       }
 
@@ -18721,18 +19249,40 @@ window.OOO = window.OOO || {};
       });
     } else if (item.type === 'world_portal' && item.portal) {
       enterWorld(item.portal.targetWorld, { returnPos: item.portal.returnPos });
+    } else if (item.type === 'minecart_drive' && item.minecart) {
+      if (player.mounted) dismountPlayer();
+      const mc = item.minecart;
+      player.minecart = mc;
+      player.minecartSpeed = 0;
+      player.x = mc.x; player.y = mc.y + 0.9; player.z = mc.z;
+      player.yaw = mc.yaw;
+      player.onGround = true;
+      if (player.mesh) {
+        mc.mesh.add(player.mesh);
+        player.mesh.position.set(0, 0.85, -0.05);
+        player.mesh.rotation.set(0, 0, 0);
+        if (player.mesh.userData.glbPivot) player.mesh.userData.glbPivot.rotation.set(0, 0, 0);
+      }
+      window.OOO.Audio.sfx.ui();
+      if (window.OOO.LiveAPI) {
+        window.OOO.LiveAPI.addHudBadge('minecart', `🛤️ ${mc.name}: W/S Drive • A/D Steer • Shift Turbo • Space Hop • Y/F Exit`, '#ffd447');
+      }
+      window.OOO.UI.toast(`Hopped into ${mc.name}! Let's roll!`, 'good');
     } else if (item.type === 'mount_animal' && item.mount) {
+      if (player.minecart) exitMinecart();
       const m = item.mount;
       player.mounted = m;
       player.sailing = false;
       player.subDriving = false;
       player.onGround = false;
+      player.yaw = m.mesh.rotation.y;
       player.y = Math.max(player.y, m.y + 0.8);
       if (player.mesh) {
-        const seat = m.mesh.userData.seatOffset || new THREE.Vector3(0, 2.5, 0);
+        const seat = m.mesh.userData.seatOffset || new THREE.Vector3(0, 2.25, -0.1);
         m.mesh.add(player.mesh);
         player.mesh.position.copy(seat);
         player.mesh.rotation.set(0, 0, 0);
+        if (player.mesh.userData.glbPivot) player.mesh.userData.glbPivot.rotation.set(0, 0, 0);
       }
       window.OOO.Audio.sfx.doubleJump();
       if (window.OOO.LiveAPI) {
@@ -18957,7 +19507,7 @@ window.OOO = window.OOO || {};
       if (e.hitFlash > 0) {
         e.hitFlash -= dt;
         e.mesh.position.y = e.y + Math.sin(e.hitFlash * 40) * 0.25;
-      } else {
+      } else if (e.type !== 'tacks') {
         e.mesh.position.y = e.y + (e.type === 'ghost' || e.type === 'lich' ? Math.sin(Date.now() * 0.004 + e.x) * 0.35 : 0);
       }
 
@@ -18970,6 +19520,99 @@ window.OOO = window.OOO || {};
       const dx = player.x - e.x;
       const dz = player.z - e.z;
       const dist = Math.hypot(dx, dz);
+
+      // ===== DEDICATED TACKS JUMP-STOMP & GEM-STEALING AI! =====
+      // Touching Tacks in ANY way steals 10 Gems; stomping from above with its point steals 60 Gems!
+      if (e.type === 'tacks' && (!player.inDungeon || !dungeonArena || e.dungeonZone <= dungeonArena.unlockedZone)) {
+        if (e.tacksContactCd > 0) e.tacksContactCd -= dt;
+        if (e.tacksStompCd > 0) e.tacksStompCd -= dt;
+        if (e.tacksState === 'chase') {
+          e.mesh.rotation.x = 0;
+          e.mesh.scale.setScalar(1.0);
+          if (dist < 38 && dist > 0.1) {
+            e.mesh.rotation.y = Math.atan2(dx, dz);
+            const hopSpd = e.speed * (e.slowTimer > 0 ? 0.5 : 1.05);
+            const prevEX = e.x, prevEZ = e.z;
+            e.x += (dx / dist) * hopSpd * dt;
+            e.z += (dz / dist) * hopSpd * dt;
+            if (player.inDungeon && dungeonArena) {
+              const ec = window.OOO.Dungeons.clampToDungeonRooms(dungeonArena, e.x, e.z, prevEX, prevEZ);
+              e.x = ec.x; e.z = ec.z;
+            } else {
+              e.y = window.OOO.World.getHeight(e.x, e.z);
+            }
+            e.mesh.position.x = e.x; e.mesh.position.z = e.z;
+            e.mesh.position.y = e.y + Math.abs(Math.sin(Date.now() * 0.0085 + e.homeX)) * 0.65;
+          }
+          if (dist < 14 && e.tacksStompCd <= 0) {
+            e.tacksState = 'windup';
+            e.tacksWindup = 0.34;
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.15, player.z), 0xff2b47, 3.6, 0.36);
+          }
+        } else if (e.tacksState === 'windup') {
+          e.tacksWindup -= dt;
+          e.mesh.scale.set(1.22, 0.72, 1.22);
+          e.mesh.rotation.y = Math.atan2(dx, dz);
+          if (e.tacksWindup <= 0) {
+            e.tacksState = 'air';
+            e.tacksVy = 19.5;
+            e.tacksH = 0.1;
+            e.mesh.scale.setScalar(1.0);
+            window.OOO.Audio.sfx.jump();
+          }
+        } else if (e.tacksState === 'air' || e.tacksState === 'slam') {
+          e.mesh.rotation.x = Math.PI; // Flip sharp metal point STRAIGHT DOWN!
+          if (e.tacksState === 'air') {
+            e.tacksVy -= 36 * dt;
+            // Smoothly home horizontally toward player near jump apex
+            if (dist > 0.2) {
+              const homeSpd = Math.min(13.5, dist * 4.2);
+              e.x += (dx / dist) * homeSpd * dt;
+              e.z += (dz / dist) * homeSpd * dt;
+            }
+            if (e.tacksVy <= 1.5) {
+              e.tacksState = 'slam';
+              e.tacksVy = -34.0;
+            }
+          } else {
+            e.tacksVy = -36.0;
+          }
+          e.tacksH += e.tacksVy * dt;
+          if (!player.inDungeon) e.y = window.OOO.World.getHeight(e.x, e.z);
+          e.mesh.position.set(e.x, e.y + Math.max(0, e.tacksH), e.z);
+          if (e.tacksH <= 0) {
+            e.tacksH = 0;
+            e.tacksVy = 0;
+            e.tacksState = 'chase';
+            e.tacksStompCd = 3.6;
+            e.mesh.rotation.x = 0;
+            e.mesh.position.y = e.y;
+            window.OOO.Audio.sfx.groundPound();
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(e.x, e.y + 0.2, e.z), 0xfacc15, 4.8, 0.35);
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(e.x, e.y + 0.6, e.z), 0xfacc15, 14, 0.26);
+            if (dist < 3.4 && player.y < e.y + 2.8) {
+              onDamagePlayer(0, {
+                sourcePos: { x: e.x, z: e.z },
+                stealGems: 60,
+                ignoreShield: true,
+                tackMsg: '📌💥 Tacks STOMPED you with its point! -60 Gems!'
+              });
+              e.tacksContactCd = 1.0;
+            }
+          }
+        }
+        // Any regular contact touch steals 10 Gems!
+        if (e.tacksContactCd <= 0 && dist < 2.4 && Math.abs((e.y + (e.tacksH || 0)) - player.y) < 2.3) {
+          e.tacksContactCd = 0.85;
+          onDamagePlayer(0, {
+            sourcePos: { x: e.x, z: e.z },
+            stealGems: 10,
+            ignoreShield: true,
+            tackMsg: '📌 Tacks poked you! -10 Gems!'
+          });
+        }
+        continue;
+      }
       // In multi-chamber dungeons, enemies only aggro once their zone is unlocked & within tunnel sightline!
       if (player.inDungeon && dungeonArena && e.dungeonZone > dungeonArena.unlockedZone) continue;
       const aggroRange = player.inDungeon ? (e.isBoss ? 26 : 20) : (e.type === 'colossus' ? 140 : (e.type === 'lich' ? 52 : (e.type === 'kraken' ? 48 : 28)));
@@ -19325,8 +19968,8 @@ window.OOO = window.OOO || {};
     const sunElev = Math.sin(angle); // 1 = noon, 0 = dawn/sunset, -1 = midnight
     const rig = overworld.skyRig;
     const cx = player.x, cz = player.z;
-    rig.sunOrb.position.set(cx + Math.cos(angle) * 260, sunElev * 220, cz - 80);
-    rig.moonOrb.position.set(cx - Math.cos(angle) * 260, -sunElev * 220, cz - 80);
+    rig.sunOrb.position.set(cx + Math.cos(angle) * 205, Math.max(-90, sunElev * 165), cz - 95);
+    rig.moonOrb.position.set(cx - Math.cos(angle) * 205, Math.max(-90, -sunElev * 165), cz - 95);
     rig.starMat.opacity = sunElev < -0.1 ? Math.min(0.9, (-sunElev - 0.1) * 1.4) : 0;
 
     const dayCol = new THREE.Color(0x6ecbff);
@@ -20539,8 +21182,78 @@ window.OOO = window.OOO || {};
         });
       }
 
+      // ===== DRIVABLE MINECART PHYSICS =====
+      if (player.minecart) {
+        const mc = player.minecart;
+        const throttle = -input.moveY; // W/Up forward, S/Down reverse
+        const steer = -input.moveX;
+        const turbo = player.running ? 1.48 : 1.0;
+        const maxSpd = 26 * turbo;
+        if (Math.abs(throttle) > 0.06) {
+          mc.speed = Math.max(-14, Math.min(maxSpd, mc.speed + throttle * 32 * dt));
+        } else {
+          mc.speed *= Math.pow(0.24, dt);
+          if (Math.abs(mc.speed) < 0.1) mc.speed = 0;
+        }
+        mc.yaw += steer * (1.85 + Math.min(1.2, Math.abs(mc.speed) * 0.04)) * dt;
+        const nx = mc.x + Math.sin(mc.yaw) * mc.speed * dt;
+        const nz = mc.z + Math.cos(mc.yaw) * mc.speed * dt;
+        const cl = window.OOO.World.clampOverworldPosition(nx, nz, false, false);
+        mc.x = cl.x; mc.z = cl.z;
+        const gy = window.OOO.World.getHeight(mc.x, mc.z);
+        if (input.actions.jump && player.onGround) {
+          player.vy = 14.5;
+          player.onGround = false;
+          window.OOO.Audio.sfx.jump();
+        }
+        if (!player.onGround || player.y > gy + 0.08) {
+          player.vy -= 34 * dt;
+          mc.y = (mc.y || gy) + player.vy * dt;
+          if (mc.y <= gy) { mc.y = gy; player.vy = 0; player.onGround = true; }
+        } else {
+          mc.y = gy; player.vy = 0; player.onGround = true;
+        }
+        mc.mesh.position.set(mc.x, mc.y, mc.z);
+        mc.mesh.rotation.y = mc.yaw;
+        (mc.wheels || []).forEach(w => { w.rotation.x += mc.speed * dt * 1.4; });
+        player.x = mc.x; player.y = mc.y + 0.85; player.z = mc.z; player.yaw = mc.yaw;
+        player.minecartSpeed = mc.speed;
+        if (player.mesh) {
+          player.mesh.position.set(0, 0.85, -0.05);
+          player.mesh.rotation.set(0, 0, 0);
+          if (window.OOO.GLBLoader) {
+            window.OOO.GLBLoader.updateGlbMotion(player.mesh, dt, { inMinecart: true, moving: Math.abs(mc.speed) > 0.5 });
+          }
+        }
+        // Ram non-boss enemies at speed!
+        if (Math.abs(mc.speed) > 10) {
+          activeEnemies.forEach(e => {
+            if (!e.dead && !e.isBoss && Math.hypot(e.x - mc.x, e.z - mc.z) < 3.2) {
+              onDamageEnemy(e, 26, 0xffd447, 1.0);
+            }
+          });
+        }
+        if (Math.abs(mc.speed) > 4 && Math.random() < 0.25) {
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(mc.x, mc.y + 0.35, mc.z), 0xd9c29c, 2, 0.2);
+        }
+        if (input.actions.interact || input.actions.duck) {
+          exitMinecart();
+        }
+      }
+
       // Animate player model (walking, ducking, flipping, Jake morphing, weapon swings, AND HD GLB living motion!)
-      if (player.mesh && !player.mounted) {
+      if (player.mesh && player.mounted) {
+        player.mesh.rotation.set(0, 0, 0);
+        if (window.OOO.GLBLoader) {
+          window.OOO.GLBLoader.updateGlbMotion(player.mesh, dt, {
+            riding: true,
+            moving: wishLen > 0.08,
+            running: player.running,
+            flying: true,
+            moveX: input.moveX
+          });
+        }
+      } else if (player.mesh && !player.mounted && !player.minecart) {
         player.mesh.position.set(player.x, player.y, player.z);
         player.mesh.rotation.y = player.yaw;
         if (window.OOO.GLBLoader) {
@@ -20968,9 +21681,31 @@ window.OOO = window.OOO || {};
       }
 
       // Animate idle unmounted Flying Animals (Morrow wings & Lady Rainicorn rainbow bob!)
+      // ALSO auto-respawn unattended mounts left floating unreachable in the sky back near the ground!
       const idleMounts = (activeExtraWorld || overworld) ? ((activeExtraWorld || overworld).mounts || []) : [];
       idleMounts.forEach((mt, idx) => {
-        if (player.mounted === mt) return;
+        if (player.mounted === mt) { mt.airAloneTimer = 0; return; }
+        const gY = (activeExtraWorld && activeExtraWorld.getHeight)
+          ? activeExtraWorld.getHeight(mt.x, mt.z)
+          : window.OOO.World.getHeight(mt.x, mt.z);
+        if (mt.y > gY + 4.2) {
+          mt.airAloneTimer = (mt.airAloneTimer || 0) + dt;
+          const dP = Math.hypot(mt.x - player.x, mt.z - player.z);
+          if (mt.airAloneTimer > 1.6 || dP > 14) {
+            const safeX = (player.z < (window.OOO.World.SHORE_Z - 10) && !player.sailing && !player.subDriving && !player.inDungeon) ? player.x + 4.5 : (mt.homeX !== undefined ? mt.homeX : 12);
+            const safeZ = (player.z < (window.OOO.World.SHORE_Z - 10) && !player.sailing && !player.subDriving && !player.inDungeon) ? player.z + 2.5 : (mt.homeZ !== undefined ? mt.homeZ : 24);
+            const safeY = ((activeExtraWorld && activeExtraWorld.getHeight) ? activeExtraWorld.getHeight(safeX, safeZ) : window.OOO.World.getHeight(safeX, safeZ)) + 1.4;
+            mt.x = safeX; mt.z = safeZ; mt.y = Math.max(1.4, safeY);
+            mt.airAloneTimer = 0;
+            mt.mesh.position.set(mt.x, mt.y, mt.z);
+            mt.mesh.rotation.x = 0;
+            mt.mesh.rotation.z = 0;
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(mt.x, mt.y + 1.2, mt.z), 0xffe066, 12, 0.25);
+            window.OOO.UI.toast(`🦅 ${mt.name || 'The Morrow'} swooped back down near the ground!`, 'good');
+          }
+        } else {
+          mt.airAloneTimer = 0;
+        }
         if (mt.mesh.userData.wings) {
           const flp = Math.sin(Date.now() * 0.004 + idx) * 0.18;
           mt.mesh.userData.wings[0].rotation.z = flp;
@@ -20986,6 +21721,63 @@ window.OOO = window.OOO || {};
           window.OOO.GLBLoader.updateGlbMotion(mt.mesh, dt, { moving: false, flying: false });
         }
       });
+
+      // Tree Wind Sway, Player-Touch Reaction, Falling Snow from Ice Trees & Flickering Burning Fire Tree Tips!
+      if (overworld && !player.inDungeon && !player.inVrWorld) {
+        if (!window.OOO._snowFlakes) window.OOO._snowFlakes = [];
+        const flakes = window.OOO._snowFlakes;
+        let nearTree = null, nearDist = 4.9;
+        if (overworld.treeRegistry) {
+          for (let i = 0; i < overworld.treeRegistry.length; i++) {
+            const tr = overworld.treeRegistry[i];
+            if (tr.snowCd > 0) tr.snowCd -= dt;
+            const d = Math.hypot(player.x - tr.x, player.z - tr.z);
+            if (d < nearDist) { nearDist = d; nearTree = tr; }
+          }
+        }
+        if (window.OOO.GLBLoader && window.OOO.GLBLoader.updateTreeWind) {
+          const touchStrength = nearTree ? Math.min(1.0, (4.9 - nearDist) / 2.2) : 0;
+          const dxT = nearTree ? (nearTree.x - player.x) / (nearDist || 1) : 0;
+          const dzT = nearTree ? (nearTree.z - player.z) / (nearDist || 1) : 0;
+          window.OOO.GLBLoader.updateTreeWind(dt, nearTree ? new THREE.Vector3(player.x, player.y, player.z) : null, { x: dxT, y: dzT }, touchStrength);
+        }
+        // Brush against snowy Ice Kingdom trees -> snow drops off onto the ground!
+        if (nearTree && nearTree.snowy && nearTree.snowCd <= 0 && nearDist < 4.5) {
+          nearTree.snowCd = 1.4;
+          const snowMat = new THREE.MeshBasicMaterial({ color: 0xf0f8ff });
+          for (let s = 0; s < 14; s++) {
+            const m = new THREE.Mesh(new THREE.SphereGeometry(0.18 + Math.random() * 0.14, 5, 5), snowMat);
+            const ang = Math.random() * Math.PI * 2;
+            const rr = 0.6 + Math.random() * 2.4;
+            m.position.set(nearTree.x + Math.cos(ang) * rr, nearTree.y + 4.5 + Math.random() * 5.2, nearTree.z + Math.sin(ang) * rr);
+            scene.add(m);
+            flakes.push({ mesh: m, vy: -3.2 - Math.random() * 2.8, vx: (Math.random() - 0.5) * 1.4, vz: (Math.random() - 0.5) * 1.4, groundY: nearTree.y + 0.1, life: 2.8 });
+          }
+        }
+        for (let i = flakes.length - 1; i >= 0; i--) {
+          const f = flakes[i];
+          f.life -= dt;
+          if (f.mesh.position.y > f.groundY) {
+            f.mesh.position.x += f.vx * dt;
+            f.mesh.position.z += f.vz * dt;
+            f.mesh.position.y = Math.max(f.groundY, f.mesh.position.y + f.vy * dt);
+          }
+          if (f.life <= 0) {
+            scene.remove(f.mesh);
+            flakes.splice(i, 1);
+          }
+        }
+        // Flicker burning Fire Kingdom tree tips!
+        if (overworld.burningTreeTips) {
+          const bt = Date.now() * 0.011;
+          for (let i = 0; i < overworld.burningTreeTips.length; i++) {
+            const tip = overworld.burningTreeTips[i];
+            const flk = 0.82 + Math.sin(bt + tip.phase) * 0.24 + Math.cos(bt * 1.9 + tip.phase) * 0.12;
+            tip.mesh.scale.set(flk * 0.95, flk * 1.18, flk * 0.95);
+            tip.mesh.rotation.y += dt * 2.2;
+          }
+        }
+      }
 
       // Tick rare power-up timers
       if (player.rareSpeedTimer > 0) player.rareSpeedTimer = Math.max(0, player.rareSpeedTimer - dt);
@@ -21501,6 +22293,23 @@ window.OOO = window.OOO || {};
         window.OOO.UI.toast('Respawned at the Tree Fort with full HP!', 'good');
       }
     },
+    onResetProgress() {
+      if (player.mounted) dismountPlayer();
+      if (player.minecart) exitMinecart();
+      if (player.inDungeon) exitDungeon();
+      if (player.inVrWorld && vrArena) { scene.remove(vrArena.group); vrArena = null; player.inVrWorld = false; }
+      state = createFreshState(selectedHeroId || state.heroId || 'finn');
+      try { localStorage.removeItem(getActiveSaveKey()); } catch (e) {}
+      saveGame(false);
+      player.x = 0; player.z = 14; player.y = window.OOO.World.getHeight(0, 14);
+      player.vy = 0; player.onGround = true; player.sailing = false; player.subDriving = false;
+      resetNonBossEnemies();
+      respawnPowerBoxes();
+      updateDungeonPortalVisuals();
+      applyAct3ElementsVisuals();
+      window.OOO.Audio.sfx.victory();
+      window.OOO.UI.toast('🔄 Your saved progress has been reset to a fresh adventure!', 'good');
+    },
     onReturnTitle() {
       saveGame();
       if (player.inDungeon) exitDungeon();
@@ -21588,6 +22397,7 @@ window.OOO = window.OOO || {};
         },
         onRoomUpdated: (rm, roster) => window.OOO.UI.updateLiveRoomPill(rm, roster),
         onRoomLeft: () => window.OOO.UI.updateLiveRoomPill(null, []),
+        onRoomControl: (rc) => handleRoomControl(rc),
         onKicked: (rName, warn) => handleModerationEvent('kicked', { roomName: rName, warning: warn }),
         onSiteBanned: (msg) => handleModerationEvent('siteBanned', { banMessage: msg }),
         onRemoteAttack: (peer, kind, dir) => {
