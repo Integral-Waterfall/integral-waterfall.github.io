@@ -1194,6 +1194,46 @@ html, body {
   font-size: clamp(22px, 3.6vw, 38px); font-weight: 800; line-height: 1.4; max-width: 760px; color: #f1f5f9;
 }
 
+/* === SM64 POWER STAR & RED COIN CHIPS + LIVE ACTIVITY BAR === */
+.star-chip {
+  background: rgba(120, 53, 15, 0.72) !important;
+  border-color: rgba(250, 204, 21, 0.65) !important;
+  color: #fef08a !important;
+}
+.redcoin-chip {
+  background: rgba(127, 29, 29, 0.78) !important;
+  border-color: rgba(248, 113, 113, 0.75) !important;
+  color: #fecaca !important;
+}
+.sm64-activity-bar {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  background: rgba(11, 18, 36, 0.92);
+  border: 2px solid #facc15;
+  border-radius: 999px;
+  padding: 7px 18px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fef08a;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+.sm64-activity-bar.cannon { border-color: #38bdf8; color: #e0f2fe; }
+.sm64-activity-bar.switch { border-color: #c084fc; color: #f3e8ff; }
+.sm64-activity-bar.race { border-color: #4ade80; color: #dcfce7; }
+.sm64-activity-bar.urgent {
+  border-color: #ff4d6d;
+  color: #ffe4e6;
+  background: rgba(127, 29, 29, 0.92);
+  animation: urgentPulse 0.45s ease-in-out infinite alternate;
+}
+@keyframes urgentPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
+
 @media (max-width: 960px) {
   .title-layout, .controls-grid, .journal-columns { grid-template-columns: 1fr; }
   .hero-preview-spacer { height: 60px; }
@@ -1314,6 +1354,8 @@ html, body {
       </div>
       <div class="hud-stats-strip">
         <span class="stat-chip" title="Gems Collected">💎 <b id="hud-gems">0</b></span>
+        <span class="stat-chip star-chip" title="SM64 Power Stars Collected">⭐ <b id="hud-stars">0</b>/24</span>
+        <span class="stat-chip redcoin-chip hidden" id="hud-redcoins-chip" title="Red Coins in Current World">🔴 <b id="hud-redcoins">0</b>/8</span>
         <span class="stat-chip" title="Dungeons Cleared">🏰 <b id="hud-dungeons">0</b>/<b id="hud-dungeons-total">10</b></span>
         <span class="stat-chip" title="Hidden Boxes Found">📦 <b id="hud-chests">0</b>/<b id="hud-chests-total">30</b></span>
         <span class="stat-chip" title="Riddles Solved">📜 <b id="hud-riddles">0</b></span>
@@ -1351,6 +1393,8 @@ html, body {
 
     <!-- SM64 Jump Combo & Action Feedback Pill -->
     <div id="jump-combo-pill" class="jump-combo-pill hidden">TRIPLE JUMP!!</div>
+    <!-- SM64 Live Activity Bar (Cannon Aim, Timed "!" Switch Countdown, Footrace Progress) -->
+    <div id="sm64-activity-bar" class="sm64-activity-bar hidden"></div>
 
     <!-- Center Crosshair, 3rd-Person Aim Reticle, OoT Target Lock Diamond & 3s Weapon Charge Meter -->
     <div id="crosshair" class="crosshair"></div>
@@ -1577,6 +1621,7 @@ html, body {
         <button class="j-tab active" data-jtab="dungeons" type="button">🏰 Dungeons (<span id="jtab-d-count">0/10</span>)</button>
         <button class="j-tab" data-jtab="story" type="button">⛵ Story &amp; Islands Arc</button>
         <button class="j-tab" data-jtab="sides" type="button">⭐ 10 Side Missions (<span id="jtab-s-count">0/10</span>)</button>
+        <button class="j-tab" data-jtab="stars" type="button">🌟 Power Stars (<span id="jtab-star-count">0/24</span>)</button>
       </div>
       <div id="journal-pane-dungeons" class="journal-columns">
         <div class="journal-col">
@@ -1602,6 +1647,10 @@ html, body {
       <div id="journal-pane-sides" class="hidden">
         <h3 style="margin:0 0 10px;color:#7eeeff;font-size:15px;">10 Land of Ooo Platforming, Combat &amp; Adventure Side Missions</h3>
         <div id="journal-side-missions" class="journal-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;"></div>
+      </div>
+      <div id="journal-pane-stars" class="hidden">
+        <h3 style="margin:0 0 10px;color:#ffd447;font-size:15px;">24 Super Mario 64–Style Power Stars (6 Per World: Red Coins, Footraces, Cannons, Switches &amp; Acrobatics!)</h3>
+        <div id="journal-power-stars" class="journal-list" style="display:flex;flex-direction:column;gap:14px;"></div>
       </div>
     </div>
   </div>
@@ -1853,6 +1902,50 @@ window.OOO.Audio = (function () {
     },
     sprint(on) {
       playTone(on ? 380 : 300, 0.09, 'sine', 0.08, on ? 560 : 220);
+    },
+    wallKick() {
+      playTone(320, 0.12, 'triangle', 0.13, 780);
+      playTone(620, 0.11, 'sine', 0.09, 960, 0.035);
+    },
+    ledgeGrab() {
+      playTone(180, 0.08, 'triangle', 0.11, 120);
+      playNoise(0.045, 0.06, 500);
+    },
+    dive() {
+      playTone(380, 0.16, 'sine', 0.11, 190);
+      playNoise(0.14, 0.08, 900);
+    },
+    cannonFire() {
+      playTone(140, 0.36, 'sawtooth', 0.18, 38);
+      playNoise(0.34, 0.19, 180);
+    },
+    crumbleShake() {
+      playTone(110, 0.14, 'square', 0.07, 85);
+      playNoise(0.11, 0.06, 400);
+    },
+    switchPress() {
+      playTone(220, 0.18, 'triangle', 0.14, 520);
+      playTone(780, 0.14, 'sine', 0.10, 820, 0.06);
+    },
+    switchTick(urgent = false) {
+      playTone(urgent ? 1180 : 880, 0.045, 'square', 0.065, urgent ? 1240 : 860);
+    },
+    redCoin(idx = 0) {
+      const notes = [523, 587, 659, 698, 784, 880, 988, 1046];
+      const f = notes[Math.max(0, Math.min(7, idx))];
+      playTone(f, 0.16, 'triangle', 0.13, f * 1.02);
+      playTone(f * 2, 0.12, 'sine', 0.07, f * 2.02, 0.03);
+    },
+    starFanfare() {
+      const seq = [523, 659, 784, 1046, 988, 1046, 1318, 1568];
+      seq.forEach((n, i) => playTone(n, i === seq.length - 1 ? 0.55 : 0.16, 'triangle', 0.13, null, i * 0.085));
+      playTone(523, 0.65, 'sine', 0.08, null, 0.58);
+      playTone(784, 0.65, 'sine', 0.08, null, 0.58);
+    },
+    raceGo() {
+      playTone(440, 0.12, 'square', 0.09);
+      playTone(660, 0.12, 'square', 0.09, null, 0.14);
+      playTone(880, 0.28, 'triangle', 0.13, 920, 0.28);
     },
     victory() {
       const melody = [523, 659, 784, 1046, 784, 1046, 1318];
@@ -7748,6 +7841,1323 @@ window.OOO.Dungeons = (function () {
 })();
 
 
+// ===== src/sm64.js =====
+// Super Mario 64 Phase 1 & 2 Module:
+// Mechanical Contraptions (Tilting Seesaws, Spinning Turntables/Gears, Crumbling Blocks, Timed "!" Switches, Aimable Cannons, Wall-Kick Chimneys)
+// + 6-Star World Missions (24 Power Stars across all 4 Worlds: 8 Red Coins, Footraces, Sky-Ring Cannon Flights, 100-Gem Stars!)
+window.OOO = window.OOO || {};
+
+window.OOO.SM64 = (function () {
+  const GRAVITY = 34;
+
+  const toon = (color, opts = {}) =>
+    window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
+  const pbr = (color, opts = {}) =>
+    window.OOO.Graphics ? window.OOO.Graphics.pbr(color, opts) : new THREE.MeshStandardMaterial({ color, ...opts });
+
+  // ===== 24 POWER STARS (6 PER WORLD ACROSS ALL 4 WORLDS) =====
+  const WORLD_STARS = {
+    ooo: [
+      { id: 'ooo_red_coins', worldId: 'ooo', icon: '🔴', title: '8 Red Coins of Ooo', desc: 'Collect all 8 floating Red Coins scattered around the Central Grasslands & Tree Fort outskirts to spawn this Star!', hintPos: { x: 16, z: 30 } },
+      { id: 'ooo_race',      worldId: 'ooo', icon: '🏁', title: 'Grasslands-to-Ruins Footrace', desc: 'Challenge the Ooo Runner near the Tree Fort and sprint on foot to the Ancient Ruins flag before them!', hintPos: { x: -24, z: 24 } },
+      { id: 'ooo_cannon',    worldId: 'ooo', icon: '💣', title: '5 Sky-Rings Cannon Flight', desc: 'Climb into the Harbor/Grasslands Cannon and blast straight through all 5 golden Sky-Rings!', hintPos: { x: 46, z: 26 } },
+      { id: 'ooo_wallkick',  worldId: 'ooo', icon: '🦵', title: 'Wall-Kick Chimney of Candy Rim', desc: 'Bounce back and forth up the twin Wall-Kick Chimney walls just outside the Candy Kingdom!', hintPos: { x: -72, z: -48 } },
+      { id: 'ooo_switch',    worldId: 'ooo', icon: '❗', title: 'Timed "!" Switch Over Ooo River', desc: 'Ground-Pound (or press Y/F) the River "!" Switch and race up the temporary golden stairs before time runs out!', hintPos: { x: 64, z: 120 } },
+      { id: 'ooo_100gems',   worldId: 'ooo', icon: '💎', title: '100-Gem Master Star of Ooo', desc: 'Collect 100 Gems in your adventure to awaken this shimmering Master Star right outside the Tree Fort!', hintPos: { x: -16, z: 12 } }
+    ],
+    cloud_kingdom: [
+      { id: 'ck_red_coins', worldId: 'cloud_kingdom', icon: '🔴', title: '8 Red Coins of Nimbus Isles', desc: 'Gather all 8 Red Coins around Nimbus Sanctuary and the North Cloud Bridge to summon the Star!', hintPos: { x: 0, z: -38 } },
+      { id: 'ck_race',      worldId: 'cloud_kingdom', icon: '🏁', title: 'Cloud-Hopper Footrace', desc: 'Beat the Cloud Runner south from Nimbus Sanctuary across the Rainbow Star-Gardens bridge!', hintPos: { x: -16, z: -6 } },
+      { id: 'ck_cannon',    worldId: 'cloud_kingdom', icon: '💣', title: 'Nimbus Cannon Sky-Rings', desc: 'Blast from the East Nimbus Cannon through 5 floating Sky-Rings toward the Hurricane Spire!', hintPos: { x: 24, z: -4 } },
+      { id: 'ck_gears',     worldId: 'cloud_kingdom', icon: '⚙️', title: 'Clockwork Gears & Seesaw Summit', desc: 'Ride the spinning sky-gears and tilting seesaw plank near the North Sky Approach to claim this Star!', hintPos: { x: -24, z: -138 } },
+      { id: 'ck_switch',    worldId: 'cloud_kingdom', icon: '❗', title: 'Timed Storm Bridge "!" Switch', desc: 'Stomp the purple "!" Switch on the Storm Bridge to materialize glowing stairs & Blue Coins before the timer hits 0!', hintPos: { x: -64, z: 0 } },
+      { id: 'ck_citadel',   worldId: 'cloud_kingdom', icon: '👑', title: 'Crown of Golden Sun Citadel', desc: 'Conquer the soaring climb (or fly with The Morrow) to the summit of Golden Sun Citadel!', hintPos: { x: 0, z: -510 } }
+    ],
+    mountain_depths: [
+      { id: 'md_red_coins', worldId: 'mountain_depths', icon: '🔴', title: '8 Red Coins of Crystal Abyss', desc: 'Collect all 8 Red Coins glowing across the South Entry Grotto and Magma Rim!', hintPos: { x: 0, z: 400 } },
+      { id: 'md_race',      worldId: 'mountain_depths', icon: '🏁', title: 'Cavern Viaduct Footrace', desc: 'Outrun the Spelunker Rival north from the Entry Grotto to the Chasm Lookout banner!', hintPos: { x: -18, z: 416 } },
+      { id: 'md_wallkick',  worldId: 'mountain_depths', icon: '🦵', title: 'Amethyst Wall-Kick Shaft', desc: 'Alternate Wall Kicks up the glowing Amethyst twin walls near the West Grotto ridge!', hintPos: { x: -68, z: 365 } },
+      { id: 'md_cannon',    worldId: 'mountain_depths', icon: '💣', title: 'Magma Chasm Cannon Launch', desc: 'Fire yourself from the Chasm Rim Cannon through 5 underground Sky-Rings!', hintPos: { x: 26, z: 98 } },
+      { id: 'md_switch',    worldId: 'mountain_depths', icon: '❗', title: 'Timed East Viaduct "!" Switch', desc: 'Ground-Pound the "!" Switch near the East Viaduct to reveal temporary crystal bridge stairs!', hintPos: { x: 185, z: 120 } },
+      { id: 'md_titan',     worldId: 'mountain_depths', icon: '💎', title: 'Heart of the Mountain Star', desc: 'Brave the far North Boss Sanctum behind the magma chasm to claim the Mountain Heart Star!', hintPos: { x: 0, z: -492 } }
+    ],
+    open_ocean: [
+      { id: 'oc_red_coins', worldId: 'open_ocean', icon: '🔴', title: '8 Red Coins of Mutant Island', desc: 'Hunt down all 8 Red Coins around Mutant Island\'s shipwreck beach and jungle valley!', hintPos: { x: 0, z: 1400 } },
+      { id: 'oc_cannon',    worldId: 'open_ocean', icon: '💣', title: 'Mutant Beach Cannon Launch', desc: 'Use the Shipwreck Beach Cannon to soar through 5 Sky-Rings straight toward the upper cliff trail!', hintPos: { x: 22, z: 1384 } },
+      { id: 'oc_seesaw',    worldId: 'open_ocean', icon: '⚖️', title: 'Sunken Atoll Seesaw & Crumble', desc: 'Balance across the tilting seesaw and crumbling drop-blocks on Sunken Ruin Atoll!', hintPos: { x: -340, z: 1140 } },
+      { id: 'oc_race',      worldId: 'open_ocean', icon: '🏁', title: 'Founders\' Mainland Beach Sprint', desc: 'Race Minerva\'s Runner Bot along Founders\' Mainland coast to the northern pier flag!', hintPos: { x: -24, z: 2560 } },
+      { id: 'oc_switch',    worldId: 'open_ocean', icon: '❗', title: 'VR Hub Timed "!" Switch', desc: 'Hit the Better Reality VR Hub "!" Switch and sprint up the neon stairs before time runs out!', hintPos: { x: 24, z: 2040 } },
+      { id: 'oc_100gems',   worldId: 'open_ocean', icon: '⚙️', title: 'Coral Spire Gear Summit Star', desc: 'Ascend the spinning sea-gears at Coral Spire Island to seize this ocean Power Star!', hintPos: { x: 360, z: 1500 } }
+    ]
+  };
+
+  const WORLD_LABELS = {
+    ooo: '🌍 Land of Ooo',
+    cloud_kingdom: '☁️ Cloud Kingdom',
+    mountain_depths: '⛰️ Crystal Caverns',
+    open_ocean: '🌊 Open Ocean & Islands'
+  };
+
+  // ===== SHARED HELPERS =====
+  function makeDecalTexture(bg, fg, text, size = 128) {
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = fg;
+    ctx.lineWidth = Math.max(4, size * 0.08);
+    ctx.strokeRect(4, 4, size - 8, size - 8);
+    ctx.fillStyle = fg;
+    ctx.font = `900 ${Math.round(size * 0.62)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, size / 2, size / 2 + 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function makeCheckeredTexture(cols = 6, rows = 4) {
+    const c = document.createElement('canvas');
+    c.width = 192; c.height = 128;
+    const ctx = c.getContext('2d');
+    const cw = c.width / cols, ch = c.height / rows;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#ffffff' : '#111827';
+        ctx.fillRect(x * cw, y * ch, cw, ch);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  // ===== 3D MECHANICAL CONTRAPTION BUILDERS =====
+
+  // 1. Tilting Seesaw Bridge (tips dynamically under the player's feet!)
+  function buildSeesaw(cfg) {
+    const axis = cfg.axis || 'x'; // 'x' = plank runs along X and tilts around Z; 'z' = runs along Z, tilts around X
+    const w = cfg.w || (axis === 'x' ? 18 : 6);
+    const d = cfg.d || (axis === 'z' ? 18 : 6);
+    const maxAngle = cfg.maxAngle || 0.34;
+    const g = new THREE.Group();
+    g.position.set(cfg.x, cfg.y, cfg.z);
+
+    // Metallic fulcrum pivot resting underneath
+    const fulcGeo = new THREE.CylinderGeometry(0.65, 0.9, axis === 'x' ? d + 0.8 : w + 0.8, 12);
+    if (axis === 'x') fulcGeo.rotateX(Math.PI / 2);
+    else fulcGeo.rotateZ(Math.PI / 2);
+    const fulcrum = new THREE.Mesh(fulcGeo, pbr(0x475569, { metalness: 0.72, roughness: 0.32 }));
+    fulcrum.position.y = -0.95;
+    g.add(fulcrum);
+
+    const plankGroup = new THREE.Group();
+    const plank = new THREE.Mesh(
+      new THREE.BoxGeometry(w, 0.75, d),
+      pbr(cfg.color || 0xd97706, { roughness: 0.62, metalness: 0.12 })
+    );
+    plank.position.y = -0.375;
+    plank.castShadow = true;
+    plank.receiveShadow = true;
+    plankGroup.add(plank);
+
+    // Glowing yellow hazard bumpers on both ends so tilt reads clearly
+    const endMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    if (axis === 'x') {
+      [-w / 2 + 0.45, w / 2 - 0.45].forEach(ox => {
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.84, d + 0.18), endMat);
+        trim.position.set(ox, -0.36, 0);
+        plankGroup.add(trim);
+      });
+    } else {
+      [-d / 2 + 0.45, d / 2 - 0.45].forEach(oz => {
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.18, 0.84, 0.85), endMat);
+        trim.position.set(0, -0.36, oz);
+        plankGroup.add(trim);
+      });
+    }
+    g.add(plankGroup);
+
+    return {
+      kind: 'seesaw',
+      x: cfg.x, y: cfg.y, z: cfg.z,
+      w, d, axis, maxAngle,
+      angle: 0, angVel: 0,
+      mesh: g, plankGroup
+    };
+  }
+
+  function getSeesawSurfaceY(s, px, pz) {
+    const lx = px - s.x;
+    const lz = pz - s.z;
+    const cosA = Math.cos(s.angle);
+    const halfSpan = (s.axis === 'x' ? s.w : s.d) * 0.5 * Math.max(0.75, cosA);
+    const crossSpan = (s.axis === 'x' ? s.d : s.w) * 0.5;
+    const along = s.axis === 'x' ? lx : lz;
+    const across = s.axis === 'x' ? lz : lx;
+    if (Math.abs(along) > halfSpan + 0.55 || Math.abs(across) > crossSpan + 0.55) return null;
+    // axis === 'x': plankGroup.rotation.z = angle => local (along, 0, 0) lifts by +along * sin(angle)
+    // axis === 'z': plankGroup.rotation.x = angle => local (0, 0, along) lifts by -along * sin(angle)
+    const dy = s.axis === 'x' ? (along * Math.sin(s.angle)) : (-along * Math.sin(s.angle));
+    return { y: s.y + dy, along, normRatio: along / Math.max(1, halfSpan) };
+  }
+
+  // 2. Spinning Turntable / Clockwork Gear Platform (physically carries & rotates the player!)
+  function buildTurntable(cfg) {
+    const radius = cfg.radius || 8.5;
+    const g = new THREE.Group();
+    g.position.set(cfg.x, cfg.y - 0.55, cfg.z);
+
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius * 1.03, 1.1, 20),
+      pbr(cfg.color || 0xb45309, { metalness: 0.45, roughness: 0.45 })
+    );
+    disc.receiveShadow = true;
+    disc.castShadow = true;
+    g.add(disc);
+
+    // 10 scalloped gear teeth around rim
+    const toothMat = pbr(cfg.toothColor || 0xfbbf24, { metalness: 0.6, roughness: 0.32 });
+    const teethCount = 10;
+    for (let i = 0; i < teethCount; i++) {
+      const a = (i / teethCount) * Math.PI * 2;
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 1.9), toothMat);
+      tooth.position.set(Math.cos(a) * (radius + 0.55), 0, Math.sin(a) * (radius + 0.55));
+      tooth.rotation.y = -a;
+      g.add(tooth);
+    }
+
+    // Contrasting cross spokes so spinning motion reads unmistakably from above
+    const spokeMat = new THREE.MeshBasicMaterial({ color: cfg.spokeColor || 0xfef08a });
+    for (let i = 0; i < 4; i++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(radius * 1.75, 0.14, 0.55), spokeMat);
+      spoke.position.y = 0.54;
+      spoke.rotation.y = (i / 4) * Math.PI;
+      g.add(spoke);
+    }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.7, 12), toothMat);
+    hub.position.y = 0.62;
+    g.add(hub);
+
+    return {
+      kind: 'turntable',
+      x: cfg.x, y: cfg.y, z: cfg.z,
+      radius,
+      rotSpeed: cfg.rotSpeed !== undefined ? cfg.rotSpeed : 0.72,
+      angle: 0,
+      mesh: g
+    };
+  }
+
+  // 3. Crumbling Drop-Block (shakes on step, falls after ~1s, respawns smoothly!)
+  function buildCrumbleBlock(cfg) {
+    const w = cfg.w || 6.5, d = cfg.d || 6.5;
+    const g = new THREE.Group();
+    g.position.set(cfg.x, cfg.y - 0.65, cfg.z);
+
+    const slabMat = pbr(cfg.color || 0x94a3b8, { roughness: 0.9 });
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 1.3, d), slabMat);
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    g.add(slab);
+
+    // Glowing amber fracture cracks on top face
+    const crackMat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
+    const c1 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.08, 0.22), crackMat); c1.position.y = 0.65; c1.rotation.y = 0.42;
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.85, 0.08, 0.2), crackMat); c2.position.y = 0.65; c2.rotation.y = -0.78;
+    const c3 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.98, 0.14, d * 0.98), new THREE.MeshBasicMaterial({ color: 0xf97316, wireframe: true, transparent: true, opacity: 0.45 }));
+    c3.position.y = 0.02;
+    g.add(c1, c2, c3);
+
+    return {
+      kind: 'crumble',
+      x: cfg.x, y: cfg.y, z: cfg.z, baseY: cfg.y,
+      w, d,
+      state: 'solid', // solid | shaking | fallen
+      timer: 0,
+      delay: cfg.delay || 1.05,
+      respawnTime: cfg.respawnTime || 4.5,
+      dropVel: 0,
+      mesh: g, slabMat
+    };
+  }
+
+  // 4. Timed Ground-Pound "!" Switch (spawns temporary golden stairs + Blue Coins!)
+  function buildTimedSwitch(cfg, worldObj, hostGroup) {
+    const g = new THREE.Group();
+    g.position.set(cfg.x, cfg.y, cfg.z);
+
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.35, 0.45, 16), pbr(0x334155, { metalness: 0.5 }));
+    base.position.y = 0.22;
+    const tex = makeDecalTexture('#7c3aed', '#fef08a', '!');
+    const capMat = new THREE.MeshStandardMaterial({ map: tex, emissive: 0x5b21b6, emissiveIntensity: 0.45, roughness: 0.35 });
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.72, 2.5), capMat);
+    cap.position.y = 0.62;
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(2.25, 0.14, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.78 })
+    );
+    halo.rotation.x = Math.PI / 2;
+    halo.position.y = 0.14;
+    g.add(base, cap, halo);
+    hostGroup.add(g);
+
+    // Temporary platforms (hidden & inactive until switch is stomped!)
+    const spawnPlats = [];
+    (cfg.platforms || []).forEach((pc) => {
+      const pm = new THREE.Mesh(
+        new THREE.BoxGeometry(pc.w || 6, 1.0, pc.d || 6),
+        new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.88 })
+      );
+      const wire = new THREE.Mesh(
+        new THREE.BoxGeometry((pc.w || 6) + 0.14, 1.1, (pc.d || 6) + 0.14),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, wireframe: true })
+      );
+      pm.add(wire);
+      pm.position.set(pc.x, pc.y - 0.5, pc.z);
+      pm.visible = false;
+      worldObj.group.add(pm);
+      const platObj = {
+        x: pc.x, y: pc.y, z: pc.z,
+        baseX: pc.x, baseY: pc.y, baseZ: pc.z,
+        w: pc.w || 6, d: pc.d || 6,
+        mesh: pm, phase: 0,
+        active: false, isTimedSwitchPlat: true
+      };
+      if (worldObj.platforms) worldObj.platforms.push(platObj);
+      spawnPlats.push(platObj);
+    });
+
+    // Optional Blue Coins (+10 Gems each while switch is active!)
+    const blueCoins = [];
+    (cfg.blueCoins || []).forEach((bc) => {
+      const cm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.85, 0.85, 0.24, 12),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      cm.rotation.z = Math.PI / 2;
+      cm.position.set(bc.x, bc.y + 1.2, bc.z);
+      cm.visible = false;
+      worldObj.group.add(cm);
+      blueCoins.push({ x: bc.x, y: bc.y + 1.2, z: bc.z, mesh: cm, collected: false });
+    });
+
+    return {
+      kind: 'timed_switch',
+      id: cfg.id,
+      x: cfg.x, y: cfg.y, z: cfg.z,
+      duration: cfg.duration || 14.0,
+      label: cfg.label || 'Timed "!" Switch',
+      mesh: g, cap, halo,
+      spawnPlats,
+      blueCoins,
+      active: false,
+      timeLeft: 0,
+      lastTickSec: 99,
+      starId: cfg.starId || null,
+      starPos: cfg.starPos || null
+    };
+  }
+
+  // 5. Aimable Cannon Barrel with 10-dot Ballistic Trajectory Preview!
+  function buildCannon(cfg) {
+    const g = new THREE.Group();
+    g.position.set(cfg.x, cfg.y, cfg.z);
+
+    // Timber carriage base
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.5, 1.1, 14), pbr(0x78350f, { roughness: 0.88 }));
+    base.position.y = 0.55;
+    const baseTrim = new THREE.Mesh(new THREE.TorusGeometry(2.12, 0.16, 8, 18), pbr(0xf59e0b, { metalness: 0.72, roughness: 0.28 }));
+    baseTrim.rotation.x = Math.PI / 2;
+    baseTrim.position.y = 1.05;
+    g.add(base, baseTrim);
+
+    // Swivel barrel pivot
+    const barrelPivot = new THREE.Group();
+    barrelPivot.position.y = 1.65;
+    const barrel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 1.25, 4.4, 16),
+      pbr(0x1e293b, { metalness: 0.78, roughness: 0.34 })
+    );
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.z = 1.2;
+    const muzzle = new THREE.Mesh(
+      new THREE.TorusGeometry(0.96, 0.18, 8, 16),
+      pbr(0xfacc15, { metalness: 0.8, roughness: 0.25 })
+    );
+    muzzle.position.z = 3.35;
+    barrelPivot.add(barrel, muzzle);
+    g.add(barrelPivot);
+
+    // Glowing ground marker ring so player spots usable cannons easily
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(2.75, 0.14, 6, 22),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.72 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.12;
+    g.add(ring);
+
+    // 10-dot trajectory arc preview (shown only while player is aiming inside cannon!)
+    const previewGroup = new THREE.Group();
+    previewGroup.visible = false;
+    const previewDots = [];
+    for (let i = 0; i < 10; i++) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45 - i * 0.025, 8, 8),
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : 0x38bdf8, transparent: true, opacity: 0.9 - i * 0.055 })
+      );
+      previewGroup.add(dot);
+      previewDots.push(dot);
+    }
+
+    const cannon = {
+      kind: 'cannon',
+      id: cfg.id,
+      x: cfg.x, y: cfg.y, z: cfg.z,
+      yaw: cfg.yaw !== undefined ? cfg.yaw : Math.PI,
+      pitch: cfg.pitch !== undefined ? cfg.pitch : 0.62,
+      power: cfg.power || 46,
+      label: cfg.label || 'Aimable Cannon',
+      mesh: g, barrelPivot, previewGroup, previewDots
+    };
+    barrelPivot.rotation.order = 'YXZ';
+    barrelPivot.rotation.y = cannon.yaw;
+    barrelPivot.rotation.x = -cannon.pitch;
+    return cannon;
+  }
+
+  function updateCannonTrajectory(cannon) {
+    if (!cannon) return;
+    cannon.barrelPivot.rotation.y = cannon.yaw;
+    cannon.barrelPivot.rotation.x = -cannon.pitch;
+    const cosP = Math.cos(cannon.pitch);
+    const vx = Math.sin(cannon.yaw) * cosP * cannon.power;
+    const vy = Math.sin(cannon.pitch) * cannon.power;
+    const vz = Math.cos(cannon.yaw) * cosP * cannon.power;
+    const startX = cannon.x + Math.sin(cannon.yaw) * cosP * 3.1;
+    const startY = cannon.y + 1.65 + Math.sin(cannon.pitch) * 3.1;
+    const startZ = cannon.z + Math.cos(cannon.yaw) * cosP * 3.1;
+
+    for (let i = 0; i < cannon.previewDots.length; i++) {
+      const t = (i + 1) * 0.19;
+      cannon.previewDots[i].position.set(
+        startX + vx * t,
+        startY + vy * t - 0.5 * GRAVITY * t * t,
+        startZ + vz * t
+      );
+    }
+    return { vx, vy, vz, startX, startY, startZ };
+  }
+
+  // 6. Twin Opposing Wall-Kick Chimney Walls with glowing bounce chevrons!
+  function buildWallKickChimney(cfg) {
+    const g = new THREE.Group();
+    const gap = cfg.gap || 7.2;
+    const height = cfg.height || 20;
+    const width = cfg.width || 9.0;
+    const thick = 1.4;
+    const baseY = cfg.y || 0;
+    const wallMat = pbr(cfg.color || 0x475569, { roughness: 0.75 });
+    const stripeMat = new THREE.MeshBasicMaterial({ color: cfg.stripeColor || 0x38bdf8 });
+    const walls = [];
+
+    [-1, 1].forEach((side) => {
+      const wx = cfg.x + side * (gap / 2 + thick / 2);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(thick, height, width), wallMat);
+      slab.position.set(wx, baseY + height / 2, cfg.z);
+      slab.castShadow = true;
+      slab.receiveShadow = true;
+      g.add(slab);
+
+      // Glowing horizontal grip bands signaling Wall-Kickable surface!
+      const innerX = cfg.x + side * (gap / 2);
+      for (let h = 2.6; h < height - 1; h += 3.0) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, width * 0.82), stripeMat);
+        band.position.set(innerX - side * 0.08, baseY + h, cfg.z);
+        g.add(band);
+      }
+
+      walls.push({
+        x1: wx - thick / 2,
+        x2: wx + thick / 2,
+        z1: cfg.z - width / 2,
+        z2: cfg.z + width / 2,
+        yMin: baseY,
+        yMax: baseY + height,
+        nx: -side, // inward normal points toward chimney center
+        nz: 0
+      });
+    });
+
+    // Top landing deck perched at the top of the right wall!
+    const topDeck = new THREE.Mesh(
+      new THREE.BoxGeometry(gap + 8, 1.4, width + 1),
+      pbr(cfg.deckColor || 0xfacc15, { roughness: 0.55 })
+    );
+    topDeck.position.set(cfg.x, baseY + height - 0.7, cfg.z + width * 0.5 + 3.2);
+    g.add(topDeck);
+
+    return {
+      mesh: g,
+      walls,
+      topPlat: {
+        x: cfg.x, y: baseY + height, z: cfg.z + width * 0.5 + 3.2,
+        baseX: cfg.x, baseY: baseY + height, baseZ: cfg.z + width * 0.5 + 3.2,
+        w: gap + 8, d: width + 1, mesh: topDeck, phase: 0, active: true
+      }
+    };
+  }
+
+  // 7. Red Coin, Blue Coin, Golden Power Star & Sky-Ring Builders
+  function buildRedCoin(cfg) {
+    const g = new THREE.Group();
+    const coin = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.05, 1.05, 0.28, 8),
+      new THREE.MeshStandardMaterial({ color: 0xff2b47, emissive: 0x991b1b, emissiveIntensity: 0.55, metalness: 0.4, roughness: 0.28 })
+    );
+    coin.rotation.z = Math.PI / 2;
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(1.06, 0.14, 6, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    rim.rotation.y = Math.PI / 2;
+    g.add(coin, rim);
+    g.position.set(cfg.x, cfg.y + 1.5, cfg.z);
+    return { x: cfg.x, y: cfg.y + 1.5, z: cfg.z, mesh: g, collected: false };
+  }
+
+  function buildPowerStar(cfg) {
+    const g = new THREE.Group();
+    const starMat = new THREE.MeshStandardMaterial({
+      color: 0xffd447,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.72,
+      metalness: 0.55,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 1
+    });
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), starMat);
+    g.add(core);
+    // 5 iconic radiating golden star points!
+    const pointGeo = new THREE.ConeGeometry(0.55, 1.45, 5);
+    for (let i = 0; i < 5; i++) {
+      const ang = (i / 5) * Math.PI * 2 + Math.PI / 2;
+      const pt = new THREE.Mesh(pointGeo, starMat);
+      pt.position.set(Math.cos(ang) * 1.15, Math.sin(ang) * 1.15, 0);
+      pt.rotation.z = ang - Math.PI / 2;
+      g.add(pt);
+    }
+    // Two cute SM64 vertical black oval eyes
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+    [-0.28, 0.28].forEach(ex => {
+      const e = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.08), eyeMat);
+      e.position.set(ex, 0.12, 0.68);
+      g.add(e);
+      const eb = e.clone(); eb.position.z = -0.68; g.add(eb);
+    });
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(2.05, 0.1, 6, 22),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.6 })
+    );
+    g.add(halo);
+    g.scale.setScalar(0.72);
+    g.position.set(cfg.x, cfg.y + 2.0, cfg.z);
+    g.visible = cfg.initiallyVisible !== false;
+    return {
+      id: cfg.id,
+      worldId: cfg.worldId,
+      title: cfg.title || 'Power Star',
+      x: cfg.x, y: cfg.y + 2.0, z: cfg.z, baseY: cfg.y + 2.0,
+      mesh: g, starMat, halo,
+      collected: false,
+      spawned: cfg.initiallyVisible !== false
+    };
+  }
+
+  function buildSkyRing(cfg) {
+    const g = new THREE.Group();
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(cfg.radius || 6.2, 0.52, 8, 28), ringMat);
+    const inner = new THREE.Mesh(
+      new THREE.CircleGeometry((cfg.radius || 6.2) - 0.55, 24),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.2, side: THREE.DoubleSide })
+    );
+    g.add(torus, inner);
+    g.position.set(cfg.x, cfg.y, cfg.z);
+    if (cfg.rotY !== undefined) g.rotation.y = cfg.rotY;
+    return {
+      x: cfg.x, y: cfg.y, z: cfg.z,
+      radius: cfg.radius || 6.2,
+      mesh: g, torus, inner, ringMat,
+      passed: false
+    };
+  }
+
+  // 8. Footrace Rival + Checkered Finish Flag!
+  function buildFootrace(cfg) {
+    // Checkered Start Runner NPC
+    const rival = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 1.9, 12), toon(cfg.color || 0x22c55e));
+    body.position.y = 0.95;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), toon(0xfef3c7));
+    head.position.y = 2.35;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.14, 6, 14), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    band.rotation.x = Math.PI / 2; band.position.y = 2.55;
+    const flagIcon = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.7, 1.1),
+      new THREE.MeshBasicMaterial({ map: makeCheckeredTexture(6, 4), side: THREE.DoubleSide })
+    );
+    flagIcon.position.set(0, 3.7, 0);
+    rival.add(body, head, band, flagIcon);
+    rival.position.set(cfg.start.x, cfg.start.y, cfg.start.z);
+
+    // Checkered Finish Flag Pole
+    const finishGroup = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 11.5, 8), pbr(0xe2e8f0, { metalness: 0.6 }));
+    pole.position.y = 5.75;
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 2.6),
+      new THREE.MeshBasicMaterial({ map: makeCheckeredTexture(6, 4), side: THREE.DoubleSide })
+    );
+    banner.position.set(2.15, 9.8, 0);
+    const pad = new THREE.Mesh(
+      new THREE.TorusGeometry(4.5, 0.22, 6, 24),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e })
+    );
+    pad.rotation.x = Math.PI / 2;
+    pad.position.y = 0.16;
+    finishGroup.add(pole, banner, pad);
+    finishGroup.position.set(cfg.finish.x, cfg.finish.y, cfg.finish.z);
+
+    return {
+      id: cfg.id,
+      name: cfg.name || 'Footrace Rival',
+      starId: cfg.starId,
+      start: cfg.start,
+      finish: cfg.finish,
+      waypoints: cfg.waypoints || [cfg.start, cfg.finish],
+      rivalSpeed: cfg.rivalSpeed || 13.8,
+      timeLimit: cfg.timeLimit || 34,
+      mesh: rival,
+      finishMesh: finishGroup,
+      flagIcon, banner,
+      active: false,
+      rivalIdx: 0,
+      rivalX: cfg.start.x,
+      rivalY: cfg.start.y,
+      rivalZ: cfg.start.z,
+      elapsed: 0
+    };
+  }
+
+  // ===== POPULATE ALL 4 WORLDS WITH SM64 CONTRAPTIONS & 6 POWER STARS EACH =====
+  function populateWorld(worldId, worldObj, state, getHeightFn, chunkFn) {
+    if (!worldObj || !worldObj.group) return null;
+    const safeH = (x, z, fallback = 0) => {
+      try {
+        const v = getHeightFn ? getHeightFn(x, z) : fallback;
+        return (typeof v === 'number' && !isNaN(v)) ? v : fallback;
+      } catch (e) { return fallback; }
+    };
+    const host = (x, z) => {
+      try { return chunkFn ? (chunkFn(x, z) || worldObj.group) : worldObj.group; }
+      catch (e) { return worldObj.group; }
+    };
+
+    const sm = {
+      worldId,
+      seesaws: [],
+      turntables: [],
+      crumbles: [],
+      switches: [],
+      cannons: [],
+      wallKickWalls: [],
+      redCoins: [],
+      blueCoins: [],
+      stars: [],
+      skyRings: [],
+      races: [],
+      activeSwitch: null,
+      activeRace: null,
+      redCoinStarId: null,
+      cannonStarId: null,
+      spawned100GemStar: false
+    };
+
+    function addStar(cfg) {
+      const st = buildPowerStar({ ...cfg, worldId });
+      worldObj.group.add(st.mesh);
+      sm.stars.push(st);
+      return st;
+    }
+    function addRedCoins(coords, starId, starPos) {
+      sm.redCoinStarId = starId;
+      coords.forEach(([rx, rz, yOff]) => {
+        const ry = yOff !== undefined ? yOff : safeH(rx, rz);
+        const rc = buildRedCoin({ x: rx, y: ry, z: rz });
+        worldObj.group.add(rc.mesh);
+        sm.redCoins.push(rc);
+      });
+      addStar({ id: starId, title: '8 Red Coins Star', x: starPos.x, y: starPos.y, z: starPos.z, initiallyVisible: false });
+    }
+    function addCannonAndRings(cannonCfg, ringsCoords, starId, starPos) {
+      const c = buildCannon(cannonCfg);
+      worldObj.group.add(c.mesh);
+      worldObj.group.add(c.previewGroup);
+      updateCannonTrajectory(c);
+      sm.cannons.push(c);
+      sm.cannonStarId = starId;
+      ringsCoords.forEach(([rx, ry, rz, rotY]) => {
+        const r = buildSkyRing({ x: rx, y: ry, z: rz, radius: 7.0, rotY });
+        worldObj.group.add(r.mesh);
+        sm.skyRings.push(r);
+      });
+      addStar({ id: starId, title: '5 Sky-Rings Cannon Star', x: starPos.x, y: starPos.y, z: starPos.z, initiallyVisible: true });
+    }
+
+    if (worldId === 'ooo') {
+      // 1. 8 Red Coins around Central Grasslands & Tree Fort outskirts
+      addRedCoins([
+        [14, 24], [-18, 22], [26, 4], [-26, -2], [18, -28], [-12, -34], [0, 56], [34, 40]
+      ], 'ooo_red_coins', { x: 16, y: safeH(16, 30) + 0.6, z: 30 });
+
+      // 2. Footrace: Tree Fort -> Ancient Ruins (non-mount sprint!)
+      const rStartY = safeH(-24, 24);
+      const rFinY = safeH(126, 126);
+      const race = buildFootrace({
+        id: 'ooo_race',
+        name: 'Ooo Meadow Sprinter',
+        starId: 'ooo_race',
+        color: 0x22c55e,
+        start: { x: -24, y: rStartY, z: 24 },
+        finish: { x: 126, y: rFinY, z: 126 },
+        waypoints: [
+          { x: -24, y: rStartY, z: 24 },
+          { x: 12, y: safeH(12, 48), z: 48 },
+          { x: 88, y: safeH(88, 42), z: 42 },
+          { x: 112, y: safeH(112, 92), z: 92 },
+          { x: 126, y: rFinY, z: 126 }
+        ],
+        rivalSpeed: 13.5,
+        timeLimit: 32
+      });
+      worldObj.group.add(race.mesh, race.finishMesh);
+      sm.races.push(race);
+
+      // 3. Aimable Grasslands Cannon -> 5 golden Sky-Rings soaring South-East!
+      const cY = safeH(46, 26);
+      addCannonAndRings(
+        { id: 'ooo_cannon_1', x: 46, y: cY, z: 26, yaw: 0.72, pitch: 0.62, power: 46, label: 'Grasslands Cannon' },
+        [
+          [58, cY + 13, 40, 0.72],
+          [70, cY + 21, 56, 0.72],
+          [82, cY + 24, 72, 0.72],
+          [94, cY + 21, 88, 0.72],
+          [106, cY + 14, 102, 0.72]
+        ],
+        'ooo_cannon',
+        { x: 112, y: safeH(112, 108) + 2.0, z: 108 }
+      );
+
+      // 4. Wall-Kick Chimney outside Candy Kingdom rim
+      const wkY = safeH(-72, -48);
+      const chim = buildWallKickChimney({ x: -72, y: wkY, z: -48, gap: 7.4, height: 19, width: 8.8, color: 0xec4899, stripeColor: 0x38bdf8, deckColor: 0xfef08a });
+      worldObj.group.add(chim.mesh);
+      sm.wallKickWalls.push(...chim.walls);
+      if (worldObj.platforms) worldObj.platforms.push(chim.topPlat);
+      addStar({ id: 'ooo_wallkick', title: 'Wall-Kick Chimney Star', x: -72, y: wkY + 19.5, z: -40.4 });
+
+      // 5. Tilting Seesaw Bridge & Spinning Turntable Gear along Southern Meadow
+      const s1 = buildSeesaw({ x: 32, y: safeH(32, 92) + 4.2, z: 92, w: 20, d: 6.5, axis: 'x', color: 0xd97706 });
+      worldObj.group.add(s1.mesh);
+      sm.seesaws.push(s1);
+      const g1 = buildTurntable({ x: -24, y: safeH(-24, 96) + 2.8, z: 96, radius: 9.0, rotSpeed: 0.78 });
+      worldObj.group.add(g1.mesh);
+      sm.turntables.push(g1);
+      const cb1 = buildCrumbleBlock({ x: 46, y: safeH(46, 92) + 4.5, z: 92, w: 7, d: 7 });
+      const cb2 = buildCrumbleBlock({ x: 56, y: safeH(56, 92) + 5.8, z: 92, w: 7, d: 7 });
+      worldObj.group.add(cb1.mesh, cb2.mesh);
+      sm.crumbles.push(cb1, cb2);
+
+      // 6. Timed "!" Switch over Ooo River -> glowing temporary stairs + Blue Coins + Star!
+      const swY = safeH(64, 120);
+      const sw = buildTimedSwitch({
+        id: 'ooo_sw_1', x: 64, y: swY, z: 120, duration: 15, label: 'River Timed "!" Switch',
+        platforms: [
+          { x: 64, y: swY + 2.4, z: 132, w: 7.5, d: 7.5 },
+          { x: 64, y: swY + 5.0, z: 144, w: 7.5, d: 7.5 },
+          { x: 64, y: swY + 7.6, z: 156, w: 7.5, d: 7.5 },
+          { x: 64, y: swY + 10.2, z: 168, w: 9.0, d: 9.0 }
+        ],
+        blueCoins: [
+          { x: 64, y: swY + 2.4, z: 132 },
+          { x: 64, y: swY + 5.0, z: 144 },
+          { x: 64, y: swY + 7.6, z: 156 }
+        ]
+      }, worldObj, host(64, 120));
+      sm.switches.push(sw);
+      addStar({ id: 'ooo_switch', title: 'River "!" Switch Star', x: 64, y: swY + 10.6, z: 168 });
+
+      // 7. 100-Gem Master Star of Ooo (hidden until state.gems >= 100; offset clear of spawn camera!)
+      addStar({ id: 'ooo_100gems', title: '100-Gem Master Star', x: -16, y: safeH(-16, 12) + 0.6, z: 12, initiallyVisible: false });
+    }
+
+    if (worldId === 'cloud_kingdom') {
+      addRedCoins([
+        [-22, -22, 0.5], [22, -22, 0.5], [-22, 22, 0.5], [22, 22, 0.5],
+        [-6, -68, 4.0], [6, -68, 4.0], [-6, -92, 4.0], [6, -92, 4.0]
+      ], 'ck_red_coins', { x: 0, y: 1.5, z: -26 });
+
+      const race = buildFootrace({
+        id: 'ck_race', name: 'Cloud-Hopper Champion', starId: 'ck_race', color: 0x38bdf8,
+        start: { x: -16, y: 0, z: -6 }, finish: { x: 0, y: 22.0, z: 416 },
+        waypoints: [
+          { x: -16, y: 0, z: -6 }, { x: 0, y: 3.0, z: 86 }, { x: 0, y: 7.0, z: 162 },
+          { x: 0, y: 12.0, z: 242 }, { x: 0, y: 17.0, z: 325 }, { x: 0, y: 22.0, z: 416 }
+        ],
+        rivalSpeed: 16.5, timeLimit: 40
+      });
+      worldObj.group.add(race.mesh, race.finishMesh);
+      sm.races.push(race);
+
+      addCannonAndRings(
+        { id: 'ck_cannon_1', x: 24, y: 0, z: -4, yaw: Math.PI / 2, pitch: 0.62, power: 48, label: 'Nimbus Cannon' },
+        [
+          [42, 13, -4, Math.PI / 2], [60, 21, -4, Math.PI / 2], [78, 24, -4, Math.PI / 2],
+          [96, 20, -4, Math.PI / 2], [114, 12, -4, Math.PI / 2]
+        ],
+        'ck_cannon',
+        { x: 112, y: 5.5, z: -4 }
+      );
+
+      // Clockwork Sky-Gears & Seesaw Summit!
+      const cg1 = buildTurntable({ x: -24, y: 11.5, z: -138, radius: 10.0, rotSpeed: -0.82, color: 0x0284c7, toothColor: 0xfde047 });
+      const cs1 = buildSeesaw({ x: -24, y: 15.0, z: -168, w: 7, d: 22, axis: 'z', color: 0xf59e0b });
+      const cc1 = buildCrumbleBlock({ x: -24, y: 17.5, z: -196, w: 8, d: 8, color: 0xbae6fd });
+      worldObj.group.add(cg1.mesh, cs1.mesh, cc1.mesh);
+      sm.turntables.push(cg1); sm.seesaws.push(cs1); sm.crumbles.push(cc1);
+      addStar({ id: 'ck_gears', title: 'Sky-Gears & Seesaw Star', x: -24, y: 18.2, z: -196 });
+
+      const csw = buildTimedSwitch({
+        id: 'ck_sw_1', x: -64, y: 4.0, z: 0, duration: 14, label: 'Storm Bridge "!" Switch',
+        platforms: [
+          { x: -76, y: 7.2, z: -14, w: 7, d: 7 },
+          { x: -88, y: 10.5, z: -22, w: 7, d: 7 },
+          { x: -102, y: 13.8, z: -22, w: 9, d: 9 }
+        ],
+        blueCoins: [{ x: -76, y: 7.2, z: -14 }, { x: -88, y: 10.5, z: -22 }]
+      }, worldObj, host(-64, 0));
+      sm.switches.push(csw);
+      addStar({ id: 'ck_switch', title: 'Storm Bridge Switch Star', x: -102, y: 14.2, z: -22 });
+
+      addStar({ id: 'ck_citadel', title: 'Crown of Sun Citadel', x: 0, y: 49.0, z: -510 });
+    }
+
+    if (worldId === 'mountain_depths') {
+      addRedCoins([
+        [-32, 410], [32, 410], [-42, 380], [42, 380],
+        [-22, 345], [22, 345], [0, 325], [0, 442]
+      ], 'md_red_coins', { x: 0, y: safeH(0, 400) + 1.2, z: 400 });
+
+      const rsY = safeH(-18, 416), rfY = safeH(0, 120);
+      const race = buildFootrace({
+        id: 'md_race', name: 'Cavern Spelunker', starId: 'md_race', color: 0xa855f7,
+        start: { x: -18, y: rsY, z: 416 }, finish: { x: 0, y: rfY, z: 120 },
+        waypoints: [
+          { x: -18, y: rsY, z: 416 }, { x: -12, y: safeH(-12, 310), z: 310 },
+          { x: 0, y: safeH(0, 210), z: 210 }, { x: 0, y: rfY, z: 120 }
+        ],
+        rivalSpeed: 15.0, timeLimit: 36
+      });
+      worldObj.group.add(race.mesh, race.finishMesh);
+      sm.races.push(race);
+
+      const wkY = safeH(-68, 365);
+      const chim = buildWallKickChimney({ x: -68, y: wkY, z: 365, gap: 7.4, height: 19, width: 8.8, color: 0x581c87, stripeColor: 0xd8b4fe, deckColor: 0x38bdf8 });
+      worldObj.group.add(chim.mesh);
+      sm.wallKickWalls.push(...chim.walls);
+      if (worldObj.platforms) worldObj.platforms.push(chim.topPlat);
+      addStar({ id: 'md_wallkick', title: 'Amethyst Wall-Kick Star', x: -68, y: wkY + 19.5, z: 372.6 });
+
+      const mcY = safeH(26, 98);
+      addCannonAndRings(
+        { id: 'md_cannon_1', x: 26, y: mcY, z: 98, yaw: Math.PI, pitch: 0.62, power: 46, label: 'Magma Chasm Cannon' },
+        [
+          [26, mcY + 13, 76, 0], [26, mcY + 21, 52, 0], [26, mcY + 23, 24, 0],
+          [26, mcY + 19, -4, 0], [26, mcY + 12, -32, 0]
+        ],
+        'md_cannon',
+        { x: 26, y: safeH(26, -78) + 2.0, z: -78 }
+      );
+
+      // Magma Seesaw & Crumble Blocks near South Approach
+      const ms1 = buildSeesaw({ x: -46, y: safeH(-46, 260) + 4.5, z: 260, w: 20, d: 6.5, axis: 'x', color: 0x7c3aed });
+      const mg1 = buildTurntable({ x: 48, y: safeH(48, 260) + 3.2, z: 260, radius: 9.0, rotSpeed: 0.85, color: 0x4c1d95, toothColor: 0x38bdf8 });
+      worldObj.group.add(ms1.mesh, mg1.mesh);
+      sm.seesaws.push(ms1); sm.turntables.push(mg1);
+
+      const mswY = safeH(185, 120);
+      const msw = buildTimedSwitch({
+        id: 'md_sw_1', x: 185, y: mswY, z: 120, duration: 15, label: 'East Viaduct "!" Switch',
+        platforms: [
+          { x: 196, y: mswY + 3.0, z: 108, w: 7.5, d: 7.5 },
+          { x: 208, y: mswY + 6.0, z: 96, w: 7.5, d: 7.5 },
+          { x: 222, y: mswY + 9.0, z: 86, w: 9.5, d: 9.5 }
+        ],
+        blueCoins: [{ x: 196, y: mswY + 3.0, z: 108 }, { x: 208, y: mswY + 6.0, z: 96 }]
+      }, worldObj, host(185, 120));
+      sm.switches.push(msw);
+      addStar({ id: 'md_switch', title: 'East Viaduct Switch Star', x: 222, y: mswY + 9.5, z: 86 });
+
+      addStar({ id: 'md_titan', title: 'Heart of the Mountain Star', x: 0, y: safeH(0, -492) + 2.0, z: -492 });
+    }
+
+    if (worldId === 'open_ocean') {
+      const mZ = window.OOO.Islands ? window.OOO.Islands.Z_MUTANT_ISL : 1520;
+      const vrZ = window.OOO.Islands ? window.OOO.Islands.Z_VR_HUB : 2040;
+      const mainZ = window.OOO.Islands ? window.OOO.Islands.Z_MAINLAND : 2620;
+
+      addRedCoins([
+        [-12, mZ - 134], [12, mZ - 134], [-42, mZ - 102], [44, mZ - 98],
+        [-72, mZ - 42], [-66, mZ + 18], [58, mZ + 86], [0, mZ + 122]
+      ], 'oc_red_coins', { x: 0, y: safeH(0, mZ - 120) + 1.5, z: mZ - 120 });
+
+      const bcY = safeH(22, mZ - 136);
+      addCannonAndRings(
+        { id: 'oc_cannon_1', x: 22, y: bcY, z: mZ - 136, yaw: 0.28, pitch: 0.65, power: 50, label: 'Shipwreck Cannon' },
+        [
+          [30, bcY + 15, mZ - 112, 0.28], [38, bcY + 25, mZ - 84, 0.28],
+          [44, bcY + 30, mZ - 54, 0.28], [48, bcY + 29, mZ - 22, 0.28],
+          [48, bcY + 27, mZ + 10, 0.28]
+        ],
+        'oc_cannon',
+        { x: 48, y: safeH(48, mZ + 44) + 2.2, z: mZ + 44 }
+      );
+
+      // Sunken Ruin Atoll Seesaw & Crumble Blocks
+      const os1 = buildSeesaw({ x: -340, y: 8.8, z: 1128, w: 20, d: 6.5, axis: 'x', color: 0x059669 });
+      const ocb1 = buildCrumbleBlock({ x: -322, y: 10.6, z: 1128, w: 7, d: 7, color: 0x6ee7b7 });
+      worldObj.group.add(os1.mesh, ocb1.mesh);
+      sm.seesaws.push(os1); sm.crumbles.push(ocb1);
+      addStar({ id: 'oc_seesaw', title: 'Sunken Atoll Seesaw Star', x: -322, y: 11.4, z: 1128 });
+
+      // Coral Spire Gear Summit
+      const og1 = buildTurntable({ x: 360, y: 9.5, z: 1500, radius: 10.5, rotSpeed: 0.82, color: 0xea580c, toothColor: 0xfef08a });
+      worldObj.group.add(og1.mesh);
+      sm.turntables.push(og1);
+      addStar({ id: 'oc_100gems', title: 'Coral Spire Gear Star', x: 360, y: 10.8, z: 1500 });
+
+      // Founders' Mainland Beach Sprint
+      const rsY = safeH(-24, mainZ - 60), rfY = safeH(0, mainZ + 48);
+      const race = buildFootrace({
+        id: 'oc_race', name: 'Minerva\'s Sprint Bot', starId: 'oc_race', color: 0x06b6d4,
+        start: { x: -24, y: rsY, z: mainZ - 60 }, finish: { x: 0, y: rfY, z: mainZ + 48 },
+        waypoints: [
+          { x: -24, y: rsY, z: mainZ - 60 }, { x: -34, y: safeH(-34, mainZ - 8), z: mainZ - 8 },
+          { x: 0, y: rfY, z: mainZ + 48 }
+        ],
+        rivalSpeed: 14.5, timeLimit: 30
+      });
+      worldObj.group.add(race.mesh, race.finishMesh);
+      sm.races.push(race);
+
+      // VR Hub Timed "!" Switch
+      const vswY = safeH(24, vrZ);
+      const vsw = buildTimedSwitch({
+        id: 'oc_sw_1', x: 24, y: vswY, z: vrZ, duration: 14, label: 'VR Hub "!" Switch',
+        platforms: [
+          { x: 32, y: vswY + 2.8, z: vrZ - 10, w: 7, d: 7 },
+          { x: 32, y: vswY + 5.6, z: vrZ - 22, w: 7, d: 7 },
+          { x: 32, y: vswY + 8.4, z: vrZ - 34, w: 9, d: 9 }
+        ],
+        blueCoins: [{ x: 32, y: vswY + 2.8, z: vrZ - 10 }, { x: 32, y: vswY + 5.6, z: vrZ - 22 }]
+      }, worldObj, host(24, vrZ));
+      sm.switches.push(vsw);
+      addStar({ id: 'oc_switch', title: 'VR Hub Switch Star', x: 32, y: vswY + 8.8, z: vrZ - 34 });
+    }
+
+    worldObj.sm64 = sm;
+    if (state) syncCollectedVisuals(worldObj, state);
+    return sm;
+  }
+
+  // Optional extra SM64 mechanical flavor inside Dungeons D2+
+  function populateDungeonContraptions(dungeonArena, dungeonDef) {
+    if (!dungeonArena || !dungeonDef || dungeonDef.num < 2) return;
+    if (!dungeonArena.sm64) dungeonArena.sm64 = { seesaws: [], turntables: [], crumbles: [], switches: [], cannons: [], wallKickWalls: [], redCoins: [], blueCoins: [], stars: [], skyRings: [], races: [] };
+    const bossRoom = dungeonArena.layout && dungeonArena.layout.bossCenter;
+    if (bossRoom && dungeonDef.num % 2 === 0) {
+      const gear = buildTurntable({ x: bossRoom.x, y: 0.4, z: bossRoom.z, radius: 7.5, rotSpeed: 0.52, color: 0x334155, toothColor: dungeonDef.theme.accent });
+      dungeonArena.group.add(gear.mesh);
+      dungeonArena.sm64.turntables.push(gear);
+    }
+  }
+
+  function syncCollectedVisuals(worldObj, state) {
+    if (!worldObj || !worldObj.sm64 || !state) return;
+    const sm = worldObj.sm64;
+    const collectedStars = state.powerStars || [];
+    const foundRed = (state.redCoinsFound && state.redCoinsFound[sm.worldId]) || [];
+
+    sm.redCoins.forEach((rc, i) => {
+      rc.collected = foundRed.includes(i);
+      rc.mesh.visible = !rc.collected;
+    });
+    if (sm.redCoinStarId && foundRed.length >= 8) {
+      const st = sm.stars.find(s => s.id === sm.redCoinStarId);
+      if (st) { st.spawned = true; st.mesh.visible = true; }
+    }
+    if (sm.worldId === 'ooo' && (state.gems || 0) >= 100) {
+      const gst = sm.stars.find(s => s.id === 'ooo_100gems');
+      if (gst) { gst.spawned = true; gst.mesh.visible = true; sm.spawned100GemStar = true; }
+    }
+    sm.stars.forEach((st) => {
+      st.collected = collectedStars.includes(st.id);
+      if (st.collected) {
+        st.spawned = true;
+        st.mesh.visible = true;
+        st.starMat.color.setHex(0x60a5fa);
+        st.starMat.emissive.setHex(0x1d4ed8);
+        st.starMat.opacity = 0.45;
+        st.halo.material.color.setHex(0x93c5fd);
+      }
+    });
+  }
+
+  function triggerSwitch(sw, sm, onToast) {
+    if (!sw) return;
+    sw.active = true;
+    sw.timeLeft = sw.duration;
+    sw.lastTickSec = Math.ceil(sw.duration);
+    sm.activeSwitch = sw;
+    sw.cap.position.y = 0.34;
+    sw.halo.material.color.setHex(0x4ef27c);
+    sw.spawnPlats.forEach(p => { p.active = true; p.mesh.visible = true; });
+    sw.blueCoins.forEach(bc => { bc.collected = false; bc.mesh.visible = true; });
+    if (window.OOO.Audio) window.OOO.Audio.sfx.switchPress();
+    if (onToast) onToast(`❗ ${sw.label} ACTIVATED! ${Math.ceil(sw.duration)}s remaining — hurry!`, 'magic');
+  }
+
+  function onGroundPound(worldObj, player, state, onToast) {
+    if (!worldObj || !worldObj.sm64) return false;
+    const sm = worldObj.sm64;
+    for (const sw of sm.switches) {
+      if (Math.hypot(player.x - sw.x, player.z - sw.z) < 3.4 && Math.abs(player.y - sw.y) < 3.0) {
+        triggerSwitch(sw, sm, onToast);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function startFootrace(race, sm, player, onToast) {
+    if (!race || sm.activeRace) return;
+    race.active = true;
+    race.rivalIdx = 0;
+    race.rivalX = race.start.x;
+    race.rivalY = race.start.y;
+    race.rivalZ = race.start.z;
+    race.elapsed = 0;
+    race.mesh.position.set(race.rivalX, race.rivalY, race.rivalZ);
+    sm.activeRace = race;
+    if (window.OOO.Audio) window.OOO.Audio.sfx.raceGo();
+    if (onToast) onToast(`🏁 GO!! Beat ${race.name} to the Checkered Flag! (No flying mounts!)`, 'good');
+  }
+
+  function collectPowerStar(star, scene, state, sm, onToast, saveGame) {
+    if (!star || star.collected) return;
+    star.collected = true;
+    star.spawned = true;
+    star.starMat.color.setHex(0x60a5fa);
+    star.starMat.emissive.setHex(0x1d4ed8);
+    star.starMat.opacity = 0.45;
+    star.halo.material.color.setHex(0x93c5fd);
+    if (!Array.isArray(state.powerStars)) state.powerStars = [];
+    if (!state.powerStars.includes(star.id)) state.powerStars.push(star.id);
+    state.gems = (state.gems || 0) + 50;
+    if (window.OOO.Audio) window.OOO.Audio.sfx.starFanfare();
+    if (window.OOO.Combat && scene) window.OOO.Combat.spawnBurst(scene, star.mesh.position, 0xffd447, 26, 0.36);
+    if (onToast) onToast(`⭐ POWER STAR: ${star.title}! (+50 Gems — ${state.powerStars.length}/24 Stars!)`, 'good');
+    if (window.OOO.UI && window.OOO.UI.showJumpCombo) window.OOO.UI.showJumpCombo('⭐ POWER STAR!!');
+    if (saveGame) saveGame();
+  }
+
+  // ===== PER-FRAME SM64 SIMULATION LOOP =====
+  function update(dt, ctx) {
+    const { scene, player, state, worldObj, isFlying, onToast, saveGame } = ctx;
+    if (!worldObj || !worldObj.sm64) {
+      if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner && !player.inCannon) {
+        window.OOO.UI.setSm64ActivityBanner('');
+      }
+      return;
+    }
+    const sm = worldObj.sm64;
+    const tSec = Date.now() * 0.001;
+    let bannerText = '';
+    let bannerVariant = '';
+
+    // 1. Tilting Seesaws: spring restoring torque + player foot torque!
+    for (const s of sm.seesaws) {
+      let playerOn = false;
+      const surf = getSeesawSurfaceY(s, player.x, player.z);
+      if (surf && !isFlying && Math.abs(player.y - surf.y) < 1.15 && player.onGround) {
+        playerOn = true;
+        const torque = s.axis === 'x' ? (surf.normRatio * 2.2) : (-surf.normRatio * 2.2);
+        s.angVel += torque * dt;
+      }
+      // Gentle restoring spring back toward horizontal
+      s.angVel += (-s.angle * 3.1) * dt;
+      s.angVel *= Math.pow(0.18, dt);
+      s.angle += s.angVel * dt;
+      if (s.angle > s.maxAngle) { s.angle = s.maxAngle; if (s.angVel > 0) s.angVel = 0; }
+      if (s.angle < -s.maxAngle) { s.angle = -s.maxAngle; if (s.angVel < 0) s.angVel = 0; }
+      if (s.axis === 'x') s.plankGroup.rotation.z = s.angle;
+      else s.plankGroup.rotation.x = s.angle;
+
+      // Subtle slide down when steep!
+      if (playerOn && Math.abs(s.angle) > 0.14) {
+        const slide = Math.sin(s.angle) * 5.2 * dt;
+        if (s.axis === 'x') player.x -= slide;
+        else player.z += slide;
+      }
+    }
+
+    // 2. Spinning Turntables / Gears (rotation updated here; player carry handled in main.js)
+    for (const tt of sm.turntables) {
+      tt.angle += tt.rotSpeed * dt;
+      tt.mesh.rotation.y = tt.angle;
+    }
+
+    // 3. Crumbling Drop-Blocks
+    for (const cb of sm.crumbles) {
+      if (cb.state === 'shaking') {
+        cb.timer += dt;
+        cb.mesh.position.set(
+          cb.x + (Math.random() - 0.5) * 0.28,
+          cb.baseY - 0.65 - (cb.timer / cb.delay) * 0.25,
+          cb.z + (Math.random() - 0.5) * 0.28
+        );
+        if (cb.timer >= cb.delay) {
+          cb.state = 'fallen';
+          cb.timer = 0;
+          cb.dropVel = -2;
+          if (window.OOO.Audio) window.OOO.Audio.sfx.crumbleShake();
+        }
+      } else if (cb.state === 'fallen') {
+        cb.timer += dt;
+        cb.dropVel -= 28 * dt;
+        cb.y += cb.dropVel * dt;
+        cb.mesh.position.set(cb.x, cb.y - 0.65, cb.z);
+        if (cb.timer > 0.9) cb.mesh.visible = false;
+        if (cb.timer >= cb.respawnTime) {
+          cb.state = 'solid';
+          cb.timer = 0;
+          cb.y = cb.baseY;
+          cb.mesh.visible = true;
+          cb.mesh.position.set(cb.x, cb.baseY - 0.65, cb.z);
+        }
+      }
+    }
+
+    // 4. Timed "!" Switch countdown & Blue Coin pickup
+    for (const sw of sm.switches) {
+      sw.halo.rotation.z += dt * (sw.active ? 4.2 : 1.5);
+      if (sw.active) {
+        sw.timeLeft -= dt;
+        const secNow = Math.ceil(sw.timeLeft);
+        if (secNow < sw.lastTickSec && secNow > 0) {
+          sw.lastTickSec = secNow;
+          if (secNow <= 5 && window.OOO.Audio) window.OOO.Audio.sfx.switchTick(secNow <= 3);
+        }
+        bannerText = `❗ ${sw.label}: ${Math.max(0, sw.timeLeft).toFixed(1)}s`;
+        bannerVariant = sw.timeLeft <= 4 ? 'urgent' : 'switch';
+
+        sw.blueCoins.forEach(bc => {
+          if (bc.collected || !bc.mesh.visible) return;
+          bc.mesh.rotation.y += dt * 3.8;
+          if (Math.hypot(player.x - bc.x, player.z - bc.z) < 2.2 && Math.abs(player.y + 1.0 - bc.y) < 2.5) {
+            bc.collected = true;
+            bc.mesh.visible = false;
+            state.gems = (state.gems || 0) + 10;
+            if (window.OOO.Audio) window.OOO.Audio.sfx.redCoin(7);
+            if (onToast) onToast('🔵 Blue Coin! +10 Gems!', 'magic');
+          }
+        });
+
+        if (sw.timeLeft <= 0) {
+          sw.active = false;
+          sw.cap.position.y = 0.62;
+          sw.halo.material.color.setHex(0xc084fc);
+          sw.spawnPlats.forEach(p => { p.active = false; p.mesh.visible = false; });
+          sw.blueCoins.forEach(bc => { bc.mesh.visible = false; });
+          if (sm.activeSwitch === sw) sm.activeSwitch = null;
+          if (window.OOO.Audio) window.OOO.Audio.sfx.riddleFail();
+          if (onToast) onToast('⏰ Switch timer expired! Stomp it again to re-open the path!', 'lich');
+        }
+      }
+    }
+
+    // 5. Red Coins (8 per world -> spawns the Red Coin Power Star!)
+    if (!state.redCoinsFound) state.redCoinsFound = {};
+    if (!state.redCoinsFound[sm.worldId]) state.redCoinsFound[sm.worldId] = [];
+    const foundArr = state.redCoinsFound[sm.worldId];
+    for (let i = 0; i < sm.redCoins.length; i++) {
+      const rc = sm.redCoins[i];
+      if (rc.collected) continue;
+      rc.mesh.rotation.y += dt * 3.0;
+      rc.mesh.position.y = rc.y + Math.sin(tSec * 3.2 + i) * 0.25;
+      if (Math.hypot(player.x - rc.x, player.z - rc.z) < 2.45 && Math.abs(player.y + 1.0 - rc.y) < 2.8) {
+        rc.collected = true;
+        rc.mesh.visible = false;
+        if (!foundArr.includes(i)) foundArr.push(i);
+        state.gems = (state.gems || 0) + 5;
+        if (window.OOO.Audio) window.OOO.Audio.sfx.redCoin(foundArr.length - 1);
+        if (window.OOO.Combat && scene) window.OOO.Combat.spawnBurst(scene, rc.mesh.position, 0xff2b47, 12, 0.24);
+        if (foundArr.length >= 8) {
+          const st = sm.stars.find(s => s.id === sm.redCoinStarId);
+          if (st) { st.spawned = true; st.mesh.visible = true; }
+          if (window.OOO.Audio) window.OOO.Audio.sfx.starFanfare();
+          if (onToast) onToast('🔴 8/8 RED COINS!! A Golden Power Star has appeared in this world!', 'good');
+        } else if (onToast) {
+          onToast(`🔴 Red Coin ${foundArr.length}/8! (+5 Gems)`, 'magic');
+        }
+        if (saveGame) saveGame();
+      }
+    }
+
+    // 6. Auto-Spawn 100-Gem Master Star of Ooo once state.gems >= 100
+    if (sm.worldId === 'ooo' && !sm.spawned100GemStar && (state.gems || 0) >= 100) {
+      sm.spawned100GemStar = true;
+      const gst = sm.stars.find(s => s.id === 'ooo_100gems');
+      if (gst) {
+        gst.spawned = true;
+        gst.mesh.visible = true;
+        if (window.OOO.Audio) window.OOO.Audio.sfx.starFanfare();
+        if (onToast) onToast('💎 100 GEMS!! The Master Star appeared right outside the Tree Fort!', 'good');
+      }
+    }
+
+    // 7. Sky-Rings (pass through all 5 in cannon flight or flight!)
+    let passedCount = 0;
+    for (let i = 0; i < sm.skyRings.length; i++) {
+      const sr = sm.skyRings[i];
+      if (sr.passed) { passedCount++; continue; }
+      sr.torus.rotation.z += dt * 1.4;
+      const dist = Math.hypot(player.x - sr.x, player.y + 1.1 - sr.y, player.z - sr.z);
+      if (dist < sr.radius + 1.8) {
+        sr.passed = true;
+        passedCount++;
+        sr.ringMat.color.setHex(0x4ef27c);
+        sr.inner.material.color.setHex(0x4ef27c);
+        sr.inner.material.opacity = 0.08;
+        if (window.OOO.Audio) window.OOO.Audio.sfx.redCoin(Math.min(7, passedCount + 2));
+        if (window.OOO.Combat && scene) window.OOO.Combat.spawnBurst(scene, sr.mesh.position, 0xfde047, 14, 0.3);
+        if (passedCount === sm.skyRings.length) {
+          state.gems = (state.gems || 0) + 35;
+          if (onToast) onToast('🎯 ALL 5 SKY-RINGS CLEARED! (+35 Gems) Grab the Cannon Power Star!', 'good');
+        } else if (onToast) {
+          onToast(`⭕ Sky-Ring ${passedCount}/${sm.skyRings.length}!`, 'magic');
+        }
+      }
+    }
+
+    // 8. Footrace Rival AI & Finish Check!
+    for (const race of sm.races) {
+      race.flagIcon.rotation.y += dt * 1.6;
+      race.banner.rotation.y = Math.sin(tSec * 2.5) * 0.16;
+      if (!race.active) continue;
+
+      if (isFlying) {
+        race.active = false;
+        sm.activeRace = null;
+        if (window.OOO.Audio) window.OOO.Audio.sfx.riddleFail();
+        if (onToast) onToast('🚫 Disqualified! Flying isn\'t allowed during a Footrace!', 'lich');
+        race.mesh.position.set(race.start.x, race.start.y, race.start.z);
+        continue;
+      }
+
+      race.elapsed += dt;
+      // Advance Rival along waypoints
+      const wp = race.waypoints[Math.min(race.rivalIdx + 1, race.waypoints.length - 1)];
+      const dx = wp.x - race.rivalX, dz = wp.z - race.rivalZ;
+      const distWp = Math.hypot(dx, dz);
+      if (distWp > 1.2) {
+        const step = Math.min(distWp, race.rivalSpeed * dt);
+        race.rivalX += (dx / distWp) * step;
+        race.rivalZ += (dz / distWp) * step;
+        race.rivalY = wp.y;
+        race.mesh.rotation.y = Math.atan2(dx, dz);
+        race.mesh.position.set(race.rivalX, race.rivalY + Math.abs(Math.sin(tSec * 12)) * 0.35, race.rivalZ);
+      } else if (race.rivalIdx + 1 < race.waypoints.length - 1) {
+        race.rivalIdx++;
+      }
+
+      const dPlayer = Math.hypot(player.x - race.finish.x, player.z - race.finish.z);
+      const dRival = Math.hypot(race.rivalX - race.finish.x, race.rivalZ - race.finish.z);
+      const remTime = Math.max(0, race.timeLimit - race.elapsed);
+      bannerText = `🏁 ${race.name}: ${dPlayer.toFixed(0)}m to Flag • ${remTime.toFixed(1)}s`;
+      bannerVariant = remTime < 6 ? 'urgent' : 'race';
+
+      if (dPlayer < 5.6 && Math.abs(player.y - race.finish.y) < 6.0) {
+        race.active = false;
+        sm.activeRace = null;
+        race.mesh.position.set(race.start.x, race.start.y, race.start.z);
+        const st = sm.stars.find(s => s.id === race.starId);
+        if (st && !st.collected) {
+          collectPowerStar(st, scene, state, sm, onToast, saveGame);
+        } else {
+          state.gems = (state.gems || 0) + 40;
+          if (window.OOO.Audio) window.OOO.Audio.sfx.victory();
+          if (onToast) onToast(`🏆 Won the Footrace in ${race.elapsed.toFixed(1)}s! (+40 Gems)`, 'good');
+          if (saveGame) saveGame();
+        }
+      } else if (dRival < 2.2 || race.elapsed >= race.timeLimit) {
+        race.active = false;
+        sm.activeRace = null;
+        race.mesh.position.set(race.start.x, race.start.y, race.start.z);
+        if (window.OOO.Audio) window.OOO.Audio.sfx.riddleFail();
+        if (onToast) onToast(`😅 ${race.name} won! Talk to them at the start line to rematch!`, 'lich');
+      }
+    }
+
+    // 9. Power Star Spin & Collection
+    for (const st of sm.stars) {
+      if (!st.spawned) continue;
+      st.mesh.rotation.y += dt * (st.collected ? 1.0 : 2.6);
+      st.mesh.position.y = st.baseY + Math.sin(tSec * 2.8 + st.x * 0.1) * 0.42;
+      if (!st.collected && Math.hypot(player.x - st.x, player.z - st.z) < 2.8 && Math.abs(player.y + 1.1 - st.y) < 3.4) {
+        collectPowerStar(st, scene, state, sm, onToast, saveGame);
+      }
+    }
+
+    // Update Activity Banner (unless player is inside Cannon mode, which sets its own banner)
+    if (!player.inCannon && window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) {
+      window.OOO.UI.setSm64ActivityBanner(bannerText, bannerVariant);
+    }
+  }
+
+  return {
+    WORLD_STARS,
+    WORLD_LABELS,
+    GRAVITY,
+    getSeesawSurfaceY,
+    updateCannonTrajectory,
+    populateWorld,
+    populateDungeonContraptions,
+    syncCollectedVisuals,
+    triggerSwitch,
+    onGroundPound,
+    startFootrace,
+    collectPowerStar,
+    update
+  };
+})();
+
+
 // ===== src/worlds_extra.js =====
 // Multi-World Portal System: Dedicated Loaded Worlds (Cloud Kingdom, Mountain Depths, Open Ocean) & Mountable Flying Animals (The Morrow & Lady Rainicorn)!
 window.OOO = window.OOO || {};
@@ -8278,6 +9688,9 @@ window.OOO.ExtraWorlds = (function () {
       ],
       portals: [{ id: 'return_ooo_cloud', targetWorld: 'ooo', returnPos: { x: -22, y: 90.5, z: -242 }, x: 0, y: 0, z: 24, radius: 6.8, label: '🌍 Return through Cloud Door to Land of Ooo!' }]
     };
+    if (window.OOO.SM64) {
+      window.OOO.SM64.populateWorld('cloud_kingdom', worldObj, null, () => 0, getChunk);
+    }
     updateExtraWorldChunks(worldObj, 0, 12, 470);
     return worldObj;
   }
@@ -8531,6 +9944,9 @@ window.OOO.ExtraWorlds = (function () {
       mounts: [{ id: 'lady_rainicorn', name: 'Lady Rainicorn (Cavern Steed)', mesh: caveRain, x: 24, y: crY + 1.0, z: 412, homeX: 24, homeY: crY + 1.0, homeZ: 412, speed: 56, vSpeed: 32, trailColor: 0x48e5ff }],
       portals: [{ id: 'return_ooo_mtn', targetWorld: 'ooo', returnPos: { x: 205, y: 4.5, z: -472 }, x: 0, y: exitY, z: 452, radius: 7.0, label: '🌍 Exit Mountain Door back to Land of Ooo!' }]
     };
+    if (window.OOO.SM64) {
+      window.OOO.SM64.populateWorld('mountain_depths', worldObj, null, getCavernHeight, getChunk);
+    }
     updateExtraWorldChunks(worldObj, 0, 425, 470);
     return worldObj;
   }
@@ -8655,7 +10071,7 @@ window.OOO.ExtraWorlds = (function () {
     });
 
     scene.add(group);
-    return {
+    const worldObj = {
       id: 'open_ocean',
       name: '🌊 The Great Open Ocean & Outer Atolls (1,200×2,600m)',
       group,
@@ -8679,6 +10095,10 @@ window.OOO.ExtraWorlds = (function () {
       mounts: [],
       portals: [{ id: 'return_ooo_ocean', targetWorld: 'ooo', returnPos: { x: 0, y: 2.0, z: window.OOO.World.SHORE_Z - 12 }, x: 0, y: 0.5, z: buoyGateZ, radius: 18, label: '⛵ Sail Back to Land of Ooo Harbor!' }]
     };
+    if (window.OOO.SM64) {
+      window.OOO.SM64.populateWorld('open_ocean', worldObj, null, window.OOO.World.getHeight, null);
+    }
+    return worldObj;
   }
 
   // Animate 3D rolling vertex waves inside the dedicated Open Ocean World!
@@ -9485,6 +10905,9 @@ window.OOO.World = (function () {
       archipelago: null,
       dockPos: { x: 0, z: SHORE_Z - 8 }
     };
+    if (window.OOO.SM64) {
+      window.OOO.SM64.populateWorld('ooo', ow, null, getHeight, getChunkGroup);
+    }
     updateChunkVisibility(ow, 0, 22, 430);
     return ow;
   }
@@ -11834,6 +13257,8 @@ window.OOO.UI = (function () {
   const $ = (id) => document.getElementById(id);
 
   let currentDialogue = null;
+  let lastStateRef = null;
+  let lastNpcsRef = [];
   let onSelectHeroCb = null;
   let onStartGameCb = null;
   let onContinueGameCb = null;
@@ -11877,7 +13302,7 @@ window.OOO.UI = (function () {
         document.querySelectorAll('.j-tab').forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
         const target = tab.dataset.jtab;
-        ['dungeons', 'story', 'sides'].forEach(p => {
+        ['dungeons', 'story', 'sides', 'stars'].forEach(p => {
           const el = $('journal-pane-' + p);
           if (el) el.classList.toggle('hidden', p !== target);
         });
@@ -12106,6 +13531,7 @@ window.OOO.UI = (function () {
   }
 
   function updateHud(state, hero, player, inputState, zoneName, activeBoss, promptInfo, cooldowns, dungeonHint) {
+    if (state) lastStateRef = state;
     const hpPct = Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100));
     $('hud-hp-fill').style.width = hpPct + '%';
     $('hud-hp-text').textContent = `${Math.ceil(state.hp)} / ${state.maxHp} HP`;
@@ -12122,6 +13548,20 @@ window.OOO.UI = (function () {
     const tiers = ['Mk.I', 'Mk.II', 'Mk.III', 'Mk.IV (Legend)'];
     $('hud-weapon-tier').textContent = `Weapon ${tiers[Math.min(3, state.weaponTier - 1)]}`;
     $('hud-gems').textContent = state.gems;
+    const starEl = $('hud-stars');
+    if (starEl) starEl.textContent = (state.powerStars || []).length;
+    const rcChip = $('hud-redcoins-chip');
+    const rcVal = $('hud-redcoins');
+    if (rcChip && rcVal) {
+      const wId = player.activeWorldId || 'ooo';
+      if (!player.inDungeon && !player.inVrWorld && state.redCoinsFound && window.OOO.SM64 && window.OOO.SM64.WORLD_STARS[wId]) {
+        const cnt = (state.redCoinsFound[wId] || []).length;
+        rcVal.textContent = cnt;
+        rcChip.classList.toggle('hidden', cnt <= 0 && cnt < 8);
+      } else {
+        rcChip.classList.add('hidden');
+      }
+    }
     $('hud-dungeons').textContent = state.dungeonsCleared.length;
     const dTotEl = $('hud-dungeons-total');
     if (dTotEl) dTotEl.textContent = state.elementsActive ? 20 : 10;
@@ -12221,6 +13661,7 @@ window.OOO.UI = (function () {
   }
 
   function renderMinimap(player, state, npcs, chests, inDungeon, dungeonArena, enemies) {
+    if (Array.isArray(npcs) && npcs.length) lastNpcsRef = npcs;
     const canvas = $('minimap-canvas');
     const ctx = canvas.getContext('2d');
     const w = canvas.width, h = canvas.height;
@@ -12576,7 +14017,9 @@ window.OOO.UI = (function () {
       modal.classList.add('hidden');
       return;
     }
-    if (state) populateJournal(state, npcs);
+    const useState = state || lastStateRef;
+    const useNpcs = npcs || lastNpcsRef;
+    if (useState) populateJournal(useState, useNpcs);
     modal.classList.remove('hidden');
   }
 
@@ -12599,6 +14042,8 @@ window.OOO.UI = (function () {
     if (dCnt) dCnt.textContent = `${state.dungeonsCleared.length}/${totD}`;
     const sCnt = $('jtab-s-count');
     if (sCnt) sCnt.textContent = `${(state.sideMissionsCompleted || []).length}/10`;
+    const stCnt = $('jtab-star-count');
+    if (stCnt) stCnt.textContent = `${(state.powerStars || []).length}/24`;
 
     window.OOO.Dungeons.DUNGEON_LIST.forEach(d => {
       const done = state.dungeonsCleared.includes(d.num);
@@ -12701,6 +14146,46 @@ window.OOO.UI = (function () {
           if (onFastTravelCb) onFastTravelCb(sm.x - 14, sm.z + 10, `Traveled near Side Mission: ${sm.title}!`);
         });
         smList.appendChild(item);
+      });
+    }
+
+    const starContainer = $('journal-power-stars');
+    if (starContainer && window.OOO.SM64) {
+      starContainer.innerHTML = '';
+      const collected = state.powerStars || [];
+      const activeW = state.currentWorldId || 'ooo';
+      Object.keys(window.OOO.SM64.WORLD_STARS).forEach(wId => {
+        const stars = window.OOO.SM64.WORLD_STARS[wId] || [];
+        const gotHere = stars.filter(s => collected.includes(s.id)).length;
+        const sec = document.createElement('div');
+        sec.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.12);"><strong style="color:#ffd447;font-size:13.5px;">${window.OOO.SM64.WORLD_LABELS[wId] || wId}</strong><span style="font-size:12px;color:#7ef2ff;font-weight:800;">⭐ ${gotHere} / ${stars.length}</span></div>`;
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;';
+        stars.forEach(st => {
+          const done = collected.includes(st.id);
+          const card = document.createElement('div');
+          card.className = 'j-item' + (done ? ' done' : '');
+          card.innerHTML = `
+            <div>
+              <div class="j-title">${st.icon} ${st.title}</div>
+              <div class="j-sub">${st.desc}</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${(wId === activeW && st.hintPos) ? '<button class="btn-ghost" style="padding:4px 9px;font-size:11px;">Go</button>' : ''}
+              <span class="j-badge">${done ? 'STAR ★' : 'OPEN'}</span>
+            </div>
+          `;
+          const btn = card.querySelector('button');
+          if (btn && st.hintPos) {
+            btn.addEventListener('click', () => {
+              closeJournalModal();
+              if (onFastTravelCb) onFastTravelCb(st.hintPos.x, st.hintPos.z + 8, `Fast-traveled near Star: ${st.title}!`);
+            });
+          }
+          grid.appendChild(card);
+        });
+        sec.appendChild(grid);
+        starContainer.appendChild(sec);
       });
     }
   }
@@ -12966,6 +14451,18 @@ window.OOO.UI = (function () {
     $('kick-warning-modal').classList.remove('hidden');
   }
 
+  function setSm64ActivityBanner(text, variant = '') {
+    const el = $('sm64-activity-bar');
+    if (!el) return;
+    if (!text) {
+      el.classList.add('hidden');
+      el.className = 'sm64-activity-bar hidden';
+      return;
+    }
+    el.textContent = text;
+    el.className = 'sm64-activity-bar' + (variant ? ' ' + variant : '');
+  }
+
   function showSiteBanScreen(message) {
     const scr = $('site-ban-screen');
     const msgEl = $('site-ban-message');
@@ -13011,6 +14508,7 @@ window.OOO.UI = (function () {
     showRoomReadyModal,
     updateLiveRoomPill,
     updateAimAndChargeHud,
+    setSm64ActivityBanner,
     showKickWarning,
     showSiteBanScreen
   };
@@ -13085,6 +14583,8 @@ window.OOO = window.OOO || {};
       elementsActive: false,
       elementsResetDone: false,
       sideMissionsCompleted: [],
+      powerStars: [],
+      redCoinsFound: {},
       bombersDefused: 0,
       jumpBoost: 1.0,
       adminUpdatedAt: ''
@@ -13167,7 +14667,18 @@ window.OOO = window.OOO || {};
     poisonSlow: false,
     poisonTick: 0,
     walkPhase: 0,
-    boundaryToastCd: 0
+    boundaryToastCd: 0,
+    // SM64 Phase 1 Acrobatics state
+    wallSlideTimer: 0,
+    wallNormalX: 0,
+    wallNormalZ: 0,
+    wallKickCooldown: 0,
+    ledgeHang: null,
+    diving: false,
+    diveTimer: 0,
+    inCannon: null,
+    cannonFlight: false,
+    activeWorldId: 'ooo'
   };
 
   let bossShockwaves = [];
@@ -13257,6 +14768,8 @@ window.OOO = window.OOO || {};
     merged.riddlesSolved = Array.from(new Set(cloudProg.riddlesSolved || state.riddlesSolved || []));
     merged.missionsCompleted = Array.from(new Set(cloudProg.missionsCompleted || state.missionsCompleted || []));
     merged.sideMissionsCompleted = Array.from(new Set(cloudProg.sideMissionsCompleted || state.sideMissionsCompleted || []));
+    merged.powerStars = Array.from(new Set([...(state.powerStars || []), ...(cloudProg.powerStars || [])]));
+    merged.redCoinsFound = Object.assign({}, state.redCoinsFound || {}, cloudProg.redCoinsFound || {});
     if (Array.isArray(cloudProg.unlockedSlots) && cloudProg.unlockedSlots.length === 4) {
       merged.unlockedSlots = cloudProg.unlockedSlots.map(Boolean);
     }
@@ -13433,6 +14946,7 @@ window.OOO = window.OOO || {};
     }
     activeEnemies = overworldEnemies;
     updateDungeonPortalVisuals();
+    if (window.OOO.SM64 && overworld) window.OOO.SM64.syncCollectedVisuals(overworld, state);
   }
 
   function dismountPlayer() {
@@ -13477,6 +14991,8 @@ window.OOO = window.OOO || {};
       player.subDriving = false;
       player.vy = 0;
       player.onGround = true;
+      player.activeWorldId = 'ooo';
+      state.currentWorldId = 'ooo';
       customSkyActive = false;
       scene.background = new THREE.Color(state.elementsActive && !state.elementsResetDone ? 0x9b66c7 : 0x6ecbff);
       scene.fog = new THREE.Fog(scene.background.getHex(), 95, 315);
@@ -13511,6 +15027,9 @@ window.OOO = window.OOO || {};
       activeExtraWorld.archipelago.skyShip.visible = true;
     }
     activeEnemies = activeExtraWorld.enemies || [];
+    if (window.OOO.SM64) window.OOO.SM64.syncCollectedVisuals(activeExtraWorld, state);
+    player.activeWorldId = activeWorldId;
+    state.currentWorldId = activeWorldId;
     scene.background = new THREE.Color(activeExtraWorld.skyColor);
     scene.fog = new THREE.Fog(activeExtraWorld.skyColor, activeExtraWorld.fogNear || 100, activeExtraWorld.fogFar || 380);
     camera.far = 920;
@@ -13566,6 +15085,15 @@ window.OOO = window.OOO || {};
     player.running = false;
     player.shieldOn = false;
     player.shieldSuppressTimer = 0;
+    player.wallSlideTimer = 0;
+    player.wallKickCooldown = 0;
+    player.ledgeHang = null;
+    player.diving = false;
+    player.diveTimer = 0;
+    player.inCannon = null;
+    player.cannonFlight = false;
+    player.activeWorldId = 'ooo';
+    state.currentWorldId = 'ooo';
     camRig.yaw = 0;
     camRig.pitch = 0.36;
 
@@ -13947,6 +15475,7 @@ window.OOO = window.OOO || {};
 
     // Build enclosed multi-chamber 3D tunnel dungeon
     dungeonArena = window.OOO.Dungeons.buildDungeonArena(dungeonDef);
+    if (window.OOO.SM64) window.OOO.SM64.populateDungeonContraptions(dungeonArena, dungeonDef);
     scene.add(dungeonArena.group);
     scene.background = new THREE.Color(dungeonDef.theme.fog);
     scene.fog = new THREE.Fog(dungeonDef.theme.fog, 22, 82);
@@ -14462,6 +15991,32 @@ window.OOO = window.OOO || {};
         }
       }
 
+      if (!bestInteract && !player.sailing && !player.subDriving && curW && curW.sm64) {
+        const sm = curW.sm64;
+        for (const c of sm.cannons) {
+          if (Math.hypot(player.x - c.x, player.z - c.z) < 4.5 && Math.abs(player.y - c.y) < 3.5) {
+            bestInteract = { type: 'sm64_cannon', cannon: c, label: `💣 Climb into ${c.label}` };
+            break;
+          }
+        }
+        if (!bestInteract) {
+          for (const sw of sm.switches) {
+            if (Math.hypot(player.x - sw.x, player.z - sw.z) < 3.6 && Math.abs(player.y - sw.y) < 2.8) {
+              bestInteract = { type: 'sm64_switch', sw, label: `❗ Press ${sw.label} (or Ground Pound!)` };
+              break;
+            }
+          }
+        }
+        if (!bestInteract && !sm.activeRace) {
+          for (const race of sm.races) {
+            if (Math.hypot(player.x - race.start.x, player.z - race.start.z) < 4.8 && Math.abs(player.y - race.start.y) < 3.5) {
+              bestInteract = { type: 'sm64_race', race, label: `🏁 Race ${race.name} for a Power Star!` };
+              break;
+            }
+          }
+        }
+      }
+
       if (activeExtraWorld) {
         // Dedicated Extra World interactables (Cloud Kingdom / Crystal Caverns / Open Ocean chests & archipelago!)
         if (!bestInteract && !player.sailing && !player.subDriving && activeExtraWorld.archipelago) {
@@ -14812,6 +16367,27 @@ window.OOO = window.OOO || {};
         window.OOO.LiveAPI.addHudBadge('mount', `🪽 RIDING ${m.name}: Space/B = Up • C/A = Down • Shift/R3 = Boost • Y/F = Dismount`, '#ffe066');
       }
       window.OOO.UI.toast(`Mounted ${m.name}! Fly up to the Cloud Platforms & enter the Cloud Door!`, 'good');
+    } else if (item.type === 'sm64_cannon' && item.cannon) {
+      if (player.mounted) dismountPlayer();
+      player.inCannon = item.cannon;
+      player.cannonFlight = false;
+      player.ledgeHang = null;
+      player.diving = false;
+      player.inCannon.previewGroup.visible = true;
+      if (window.OOO.SM64) window.OOO.SM64.updateCannonTrajectory(player.inCannon);
+      window.OOO.Audio.sfx.ui();
+      window.OOO.UI.toast(`💣 Inside ${item.cannon.label}! Aim with Stick/WASD • Jump/RT/Q = FIRE • Duck/Y = Exit`, 'magic');
+    } else if (item.type === 'sm64_switch' && item.sw) {
+      const curW = activeExtraWorld || overworld;
+      if (curW && curW.sm64 && window.OOO.SM64) {
+        window.OOO.SM64.triggerSwitch(item.sw, curW.sm64, window.OOO.UI.toast);
+      }
+    } else if (item.type === 'sm64_race' && item.race) {
+      const curW = activeExtraWorld || overworld;
+      if (player.mounted) dismountPlayer();
+      if (curW && curW.sm64 && window.OOO.SM64) {
+        window.OOO.SM64.startFootrace(item.race, curW.sm64, player, window.OOO.UI.toast);
+      }
     } else if (item.type === 'dismount_animal') {
       dismountPlayer();
     } else if (item.type === 'vr_talk_target' && vrArena) {
@@ -15526,6 +17102,47 @@ window.OOO = window.OOO || {};
     const paused = window.OOO.UI.isControlsOpen() || window.OOO.UI.isDialogueOpen() || window.OOO.UI.isJournalOpen() || window.OOO.UI.isProfileOpen() || !document.getElementById('end-modal').classList.contains('hidden');
 
     if (!paused) {
+      // ===== SM64 AIMABLE CANNON MODE =====
+      if (player.inCannon) {
+        const cn = player.inCannon;
+        cn.yaw -= (input.moveX * 1.45 + input.camX * 1.65) * dt + (input.mouseCamX || 0) * 0.9;
+        cn.pitch = Math.max(0.22, Math.min(1.18, cn.pitch - (input.moveY * 1.05 + input.camY * 1.05) * dt - (input.mouseCamY || 0) * 0.7));
+        const arc = window.OOO.SM64 ? window.OOO.SM64.updateCannonTrajectory(cn) : { vx: 0, vy: 28, vz: -30, startX: cn.x, startY: cn.y + 2, startZ: cn.z };
+        player.x = cn.x; player.y = cn.y + 1.2; player.z = cn.z;
+        player.yaw = cn.yaw;
+        if (player.mesh) player.mesh.visible = false;
+        const behind = new THREE.Vector3(-Math.sin(cn.yaw) * 11, 5.2, -Math.cos(cn.yaw) * 11);
+        camera.position.set(cn.x + behind.x, cn.y + behind.y, cn.z + behind.z);
+        camera.lookAt(cn.x + Math.sin(cn.yaw) * 28, cn.y + Math.sin(cn.pitch) * 20, cn.z + Math.cos(cn.yaw) * 28);
+        window.OOO.UI.setSm64ActivityBanner(`💣 ${cn.label}: Stick/WASD Aim • B/Space/RT/Q FIRE • A/C/Y Exit`, 'cannon');
+
+        if (input.actions.jump || input.actions.attackPrimary) {
+          cn.previewGroup.visible = false;
+          if (player.mesh) player.mesh.visible = true;
+          player.inCannon = null;
+          player.cannonFlight = true;
+          player.onGround = false;
+          player.x = arc.startX; player.y = arc.startY; player.z = arc.startZ;
+          player.dashVx = arc.vx; player.dashVz = arc.vz; player.vy = arc.vy;
+          player.jumpSpinMode = 'front'; player.jumpSpinTimer = 0.75;
+          window.OOO.Audio.sfx.cannonFire();
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(arc.startX, arc.startY, arc.startZ), 0xffae24, 24, 0.42);
+          window.OOO.UI.showJumpCombo('💣 CANNON BLAST!!');
+          window.OOO.UI.setSm64ActivityBanner('');
+        } else if (input.actions.duck || input.actions.interact) {
+          cn.previewGroup.visible = false;
+          if (player.mesh) player.mesh.visible = true;
+          player.x = cn.x - Math.sin(cn.yaw) * 3.8;
+          player.z = cn.z - Math.cos(cn.yaw) * 3.8;
+          player.y = cn.y;
+          player.inCannon = null;
+          window.OOO.UI.setSm64ActivityBanner('');
+          window.OOO.UI.toast('Exited cannon.', 'good');
+        }
+        renderer.render(scene, camera);
+        return;
+      }
+
       // 1. Camera Orbit (Left Joystick on Logitech / I-J-K-L velocity + frame-independent Pointer/Touch Drag)
       const isAimingNow = Boolean(input.actionsHeld.aim && !player.sailing);
       player.aimBlend = (player.aimBlend || 0) + ((isAimingNow ? 1 : 0) - (player.aimBlend || 0)) * Math.min(1, dt * 10);
@@ -15581,16 +17198,28 @@ window.OOO = window.OOO || {};
       const wishZ = camRightZ * input.moveX + camFwdZ * (-input.moveY);
       const wishLen = Math.hypot(wishX, wishZ);
 
-      // Toggle Shield (L3 / Z) and Toggle Running (R3 / Shift)!
+      // Toggle Shield (L3 / Z) and Toggle Running (R3 / Shift) — airborne Sprint triggers SM64 Mid-Air Dive!
       if (input.actions.shield && !player.sailing) {
         player.shieldOn = !player.shieldOn;
         window.OOO.Audio.sfx.shieldToggle(player.shieldOn);
         window.OOO.UI.toast(player.shieldOn ? '🛡️ Shield ON! (Moves aside for 1s when attacking)' : '🛡️ Shield OFF', 'magic');
       }
       if (input.actions.sprint && !player.sailing) {
-        player.running = !player.running;
-        window.OOO.Audio.sfx.sprint(player.running);
-        window.OOO.UI.toast(player.running ? '🏃 Running Mode ON!' : '🚶 Walking Mode', 'good');
+        if (!player.onGround && !player.mounted && !(liveMods.flight.enabled && liveMods.flight.active) && !player.groundPounding && !player.diving && !player.cannonFlight && !player.ledgeHang && wishLen > 0.2) {
+          player.diving = true;
+          player.diveTimer = 0.55;
+          player.vy = Math.max(player.vy, 5.2);
+          player.dashVx = (wishX / wishLen) * 24.0;
+          player.dashVz = (wishZ / wishLen) * 24.0;
+          player.yaw = Math.atan2(wishX, wishZ);
+          window.OOO.Audio.sfx.dive();
+          window.OOO.UI.showJumpCombo('🏊 DIVE!');
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.6, player.z), 0x38bdf8, 3.2, 0.26);
+        } else {
+          player.running = !player.running;
+          window.OOO.Audio.sfx.sprint(player.running);
+          window.OOO.UI.toast(player.running ? '🏃 Running Mode ON!' : '🚶 Walking Mode', 'good');
+        }
       }
 
       // Built-in Deep Free-Flight Toggle (double-tap Jump / B, or press G when toggleable)
@@ -15652,16 +17281,42 @@ window.OOO = window.OOO || {};
         player.iceVz = vz;
       }
 
-      // Apply dash impulses (Finn flip, Jake wrecking ball, BMO rocket, Marcy bat dash)
+      // Apply dash impulses (Finn flip, Jake wrecking ball, Cannonball Flight keeps momentum until landing!)
       vx += player.dashVx;
       vz += player.dashVz;
-      player.dashVx *= Math.pow(0.015, dt);
-      player.dashVz *= Math.pow(0.015, dt);
+      const dashDecay = player.cannonFlight ? Math.pow(0.88, dt) : Math.pow(0.015, dt);
+      player.dashVx *= dashDecay;
+      player.dashVz *= dashDecay;
+      if (player.wallKickCooldown > 0) player.wallKickCooldown = Math.max(0, player.wallKickCooldown - dt);
+      if (player.wallSlideTimer > 0) player.wallSlideTimer = Math.max(0, player.wallSlideTimer - dt);
+      if (player.diveTimer > 0) player.diveTimer = Math.max(0, player.diveTimer - dt);
 
-      let nextX = player.x + vx * dt;
-      let nextZ = player.z + vz * dt;
+      // Ledge Grab Hang State (jump/push toward platform to mantle, duck to drop!)
+      if (player.ledgeHang) {
+        const lh = player.ledgeHang;
+        player.vy = 0;
+        player.onGround = false;
+        player.x = lh.x; player.y = lh.y; player.z = lh.z;
+        const pushToward = (wishLen > 0.25 && ((wishX * lh.inX + wishZ * lh.inZ) > 0.35));
+        if (input.actions.jump || pushToward) {
+          player.x = lh.pl.x + Math.max(-lh.pl.w / 2 + 0.8, Math.min(lh.pl.w / 2 - 0.8, lh.x - lh.pl.x + lh.inX * 1.4));
+          player.z = lh.pl.z + Math.max(-lh.pl.d / 2 + 0.8, Math.min(lh.pl.d / 2 - 0.8, lh.z - lh.pl.z + lh.inZ * 1.4));
+          player.y = lh.pl.y + 0.15;
+          player.vy = 6.0;
+          player.ledgeHang = null;
+          window.OOO.Audio.sfx.jump();
+          window.OOO.UI.showJumpCombo('🧗 MANTLE!');
+        } else if (input.actions.duck) {
+          player.y -= 0.4;
+          player.vy = -3.0;
+          player.ledgeHang = null;
+        }
+      }
 
-      if (!modCtx.skipDefaultPhysics) {
+      let nextX = player.ledgeHang ? player.x : (player.x + vx * dt);
+      let nextZ = player.ledgeHang ? player.z : (player.z + vz * dt);
+
+      if (!modCtx.skipDefaultPhysics && !player.ledgeHang) {
         // ===== SUPER MARIO 64 JUMP & DIRECTIONAL COMBO SYSTEM! =====
         if (player.onGround && !isFlying) {
           if (player.landTimer > 0) {
@@ -15678,7 +17333,30 @@ window.OOO = window.OOO || {};
           window.OOO.UI.showJumpCombo('💥 GROUND POUND!');
         }
 
-        if (!isFlying && input.actions.jump && player.onGround && !player.sailing && !player.subDriving) {
+          if (player.onGround && player.diving && input.actions.jump) {
+            // Dive Rollout jump!
+            player.vy = 15.8 * ((state.jumpBoost || 1.0) * liveMods.jumpMult);
+            player.diving = false;
+            player.onGround = false;
+            player.jumpSpinMode = 'front'; player.jumpSpinTimer = 0.5;
+            window.OOO.Audio.sfx.doubleJump();
+            window.OOO.UI.showJumpCombo('⚡ DIVE ROLLOUT!');
+          } else if (!isFlying && input.actions.jump && !player.onGround && player.wallSlideTimer > 0 && !player.cannonFlight) {
+            // SM64 WALL KICK!!
+            const jBoost = (state.jumpBoost || 1.0) * liveMods.jumpMult;
+            player.vy = 19.6 * jBoost;
+            player.dashVx = player.wallNormalX * 15.5;
+            player.dashVz = player.wallNormalZ * 15.5;
+            player.yaw = Math.atan2(player.wallNormalX, player.wallNormalZ);
+            player.wallSlideTimer = 0;
+            player.wallKickCooldown = 0.22;
+            player.diving = false;
+            player.jumpSpinMode = 'side';
+            player.jumpSpinTimer = 0.45;
+            window.OOO.Audio.sfx.wallKick();
+            window.OOO.UI.showJumpCombo('🦵 WALL KICK!');
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.8, player.z), 0x38bdf8, 3.0, 0.22);
+          } else if (!isFlying && input.actions.jump && player.onGround && !player.sailing && !player.subDriving) {
           const jBoost = (state.jumpBoost || 1.0) * liveMods.jumpMult;
           const movingNow = wishLen > 0.2;
           const curDirX = movingNow ? wishX / wishLen : 0;
@@ -15901,8 +17579,11 @@ window.OOO = window.OOO || {};
         }
 
         let ridingPlatform = null;
+        let ridingTurntable = null;
+        let ridingCrumble = null;
         if (!player.sailing && !player.subDriving && !isFlying) {
           for (const pl of activePlatforms) {
+            if (pl.active === false) continue;
             if (Math.abs(player.x - pl.x) <= pl.w / 2 + 0.55 && Math.abs(player.z - pl.z) <= pl.d / 2 + 0.55) {
               if (player.y >= pl.y - 1.15 && player.vy <= 0.5) {
                 if (pl.y > groundY) {
@@ -15912,9 +17593,100 @@ window.OOO = window.OOO || {};
               }
             }
           }
+          // SM64 Mechanical Contraptions: Seesaws, Spinning Turntables, Crumbling Drop-Blocks!
+          const smObj = player.inDungeon && dungeonArena ? dungeonArena.sm64 : (curWorldObj ? curWorldObj.sm64 : null);
+          if (smObj && window.OOO.SM64) {
+            for (const s of (smObj.seesaws || [])) {
+              const surf = window.OOO.SM64.getSeesawSurfaceY(s, player.x, player.z);
+              if (surf && player.y >= surf.y - 1.4 && player.vy <= 1.0 && surf.y > groundY) {
+                groundY = surf.y;
+                ridingPlatform = null;
+              }
+            }
+            for (const tt of (smObj.turntables || [])) {
+              const dT = Math.hypot(player.x - tt.x, player.z - tt.z);
+              if (dT <= tt.radius + 0.8 && player.y >= tt.y - 1.15 && player.vy <= 0.5 && tt.y > groundY) {
+                groundY = tt.y;
+                ridingTurntable = tt;
+                ridingPlatform = null;
+              }
+            }
+            for (const cb of (smObj.crumbles || [])) {
+              if (cb.state === 'fallen') continue;
+              if (Math.abs(player.x - cb.x) <= cb.w / 2 + 0.55 && Math.abs(player.z - cb.z) <= cb.d / 2 + 0.55) {
+                if (player.y >= cb.y - 1.15 && player.vy <= 0.5 && cb.y > groundY) {
+                  groundY = cb.y;
+                  ridingCrumble = cb;
+                  ridingPlatform = null;
+                }
+              }
+            }
+          }
           if (ridingPlatform && player.y <= ridingPlatform.y + 0.35) {
             player.x += ridingPlatform.dx || 0;
             player.z += ridingPlatform.dz || 0;
+          }
+          if (ridingTurntable && player.y <= ridingTurntable.y + 0.35) {
+            const ang = ridingTurntable.rotSpeed * dt;
+            const rx = player.x - ridingTurntable.x;
+            const rz = player.z - ridingTurntable.z;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            player.x = ridingTurntable.x + (rx * ca + rz * sa);
+            player.z = ridingTurntable.z + (-rx * sa + rz * ca);
+            player.yaw += ang;
+          }
+          if (ridingCrumble && player.y <= ridingCrumble.y + 0.35 && ridingCrumble.state === 'solid') {
+            ridingCrumble.state = 'shaking';
+            ridingCrumble.timer = 0;
+            if (window.OOO.Audio) window.OOO.Audio.sfx.crumbleShake();
+          }
+
+          // SM64 Ledge Grab Detection (catch platform lips within 0.95m when falling!)
+          if (!player.onGround && !player.groundPounding && !player.cannonFlight && player.vy < 4.5 && !player.ledgeHang) {
+            for (const pl of activePlatforms) {
+              if (pl.active === false) continue;
+              const dyLip = pl.y - player.y;
+              if (dyLip >= 0.55 && dyLip <= 2.35) {
+                const dx = player.x - pl.x, dz = player.z - pl.z;
+                const hx = pl.w / 2, hz = pl.d / 2;
+                const insideX = Math.abs(dx) < hx;
+                const insideZ = Math.abs(dz) < hz;
+                const nearX = Math.abs(Math.abs(dx) - hx) < 0.95 && insideZ;
+                const nearZ = Math.abs(Math.abs(dz) - hz) < 0.95 && insideX;
+                if (nearX && !insideX) {
+                  const sgn = Math.sign(dx);
+                  player.ledgeHang = { pl, x: pl.x + sgn * (hx + 0.45), z: player.z, y: pl.y - 1.45, inX: -sgn, inZ: 0 };
+                  player.vy = 0; player.diving = false;
+                  window.OOO.Audio.sfx.ledgeGrab();
+                  window.OOO.UI.showJumpCombo('🧗 LEDGE GRAB!');
+                  break;
+                } else if (nearZ && !insideZ) {
+                  const sgn = Math.sign(dz);
+                  player.ledgeHang = { pl, x: player.x, z: pl.z + sgn * (hz + 0.45), y: pl.y - 1.45, inX: 0, inZ: -sgn };
+                  player.vy = 0; player.diving = false;
+                  window.OOO.Audio.sfx.ledgeGrab();
+                  window.OOO.UI.showJumpCombo('🧗 LEDGE GRAB!');
+                  break;
+                }
+              }
+            }
+          }
+
+          // SM64 Wall-Slide & Wall-Kick Proximity Check (Wall-Kick Chimneys!)
+          const wkList = (curWorldObj && curWorldObj.sm64 && curWorldObj.sm64.wallKickWalls) ? curWorldObj.sm64.wallKickWalls : [];
+          if (!player.onGround && !player.cannonFlight && player.wallKickCooldown <= 0 && wkList.length > 0) {
+            for (const w of wkList) {
+              if (player.y < w.yMin - 0.5 || player.y > w.yMax - 0.5) continue;
+              if (player.z < w.z1 - 0.4 || player.z > w.z2 + 0.4) continue;
+              const faceX = w.nx > 0 ? w.x2 : w.x1;
+              if (Math.abs(player.x - faceX) < 1.15) {
+                player.wallSlideTimer = 0.28;
+                player.wallNormalX = w.nx;
+                player.wallNormalZ = w.nz;
+                player.vy = Math.max(player.vy, -8.0);
+                break;
+              }
+            }
           }
         }
 
@@ -16025,10 +17797,15 @@ window.OOO = window.OOO || {};
               player.vy = 0;
               player.onGround = true;
               player.groundPounding = false;
+              player.cannonFlight = false;
+              if (player.diveTimer <= 0) player.diving = false;
               player.landTimer = 0.34;
               if (wasGroundPounding) {
                 window.OOO.Audio.sfx.groundPound();
                 window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffae24, 9.5, 0.42);
+                if (window.OOO.SM64 && curWorldObj) {
+                  window.OOO.SM64.onGroundPound(curWorldObj, player, state, window.OOO.UI.toast);
+                }
                 activeEnemies.forEach(e => {
                   if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 8.5) {
                     onDamageEnemy(e, 42, 0xffae24, 1.2);
@@ -16040,6 +17817,8 @@ window.OOO = window.OOO || {};
             player.y = groundY;
             player.vy = 0;
             player.onGround = true;
+            if (player.diveTimer <= 0) player.diving = false;
+            player.cannonFlight = false;
           }
         }
       }
@@ -16303,9 +18082,17 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // 5. Update SM64/OoT Traps, Hazards, Day/Night Cycle, Animated Textures, Enemies & Combat Projectiles!
+      // 5. Update SM64/OoT Traps, Hazards, SM64 Contraptions & Stars, Day/Night Cycle, Animated Textures, Enemies & Combat Projectiles!
       if (window.OOO.Graphics) window.OOO.Graphics.update(dt);
       updateTrapsAndHazards(dt, isFlying);
+      if (window.OOO.SM64 && !player.inVrWorld) {
+        const smWorld = player.inDungeon ? dungeonArena : (activeExtraWorld || overworld);
+        window.OOO.SM64.update(dt, {
+          scene, player, state, input, camera, camRig,
+          worldObj: smWorld, isFlying,
+          onToast: window.OOO.UI.toast, saveGame
+        });
+      }
       updateDayNightCycle(dt);
       const activeBoss = updateEnemies(dt);
       window.OOO.Combat.update(dt, scene, player, state, activeEnemies, onDamageEnemy, onDamagePlayer, dungeonArena, disableBossPylon, onHitDungeonTarget);
