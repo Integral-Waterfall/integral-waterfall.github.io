@@ -3756,107 +3756,190 @@ window.OOO.GLBLoader = (function () {
     emesius: './models/emesius.glb',
     grim_reaper: './models/grim_reaper.glb',
     spine_cactus: './models/spine_cactus.glb',
-    sea_dragon: './models/sea_dragon.glb'
+    sea_dragon: './models/sea_dragon.glb',
+    mutant_dragon: './models/mutant_dragon.glb',
+    prop_shield: './models/prop_shield.glb',
+    prop_cottage: './models/prop_cottage.glb',
+    prop_powerbox: './models/prop_powerbox.glb',
+    prop_special_tree: './models/prop_special_tree.glb',
+    prop_tree_1: './models/prop_tree_1.glb',
+    prop_tree_2: './models/prop_tree_2.glb',
+    prop_tree_3: './models/prop_tree_3.glb'
   };
 
   // Verified per-model facing rotation + normalized A-pose skeletal rig profiles
   // Normalized coords: yn = vy / H in [0, 1], xn = vx / H (centered), zn = vz / H (centered, facing +Z)
   const MODEL_PROFILES = {
     finn: {
-      rotY: Math.PI, rig: 'biped', hasLegs: true,
+      rotY: 0, rig: 'biped', hasLegs: true,
       torsoHalfW: 0.19, shoulderX: 0.20, shoulderY: 0.67,
       armMinY: 0.36, armMaxY: 0.74, armMinZ: -0.10,
       hipY: 0.44, hipX: 0.09, spineY: 0.50, neckY: 0.74,
       restArmDrop: 0.62, twoHandCast: false
     },
     jake: {
-      rotY: Math.PI, rig: 'biped', hasLegs: true,
+      rotY: 0, rig: 'biped', hasLegs: true,
       torsoHalfW: 0.25, shoulderX: 0.26, shoulderY: 0.58,
       armMinY: 0.22, armMaxY: 0.67,
       hipY: 0.29, hipX: 0.11, spineY: 0.38, neckY: 0.76,
       restArmDrop: 0.56, twoHandCast: false
     },
     bmo: {
-      rotY: Math.PI, rig: 'biped', hasLegs: true,
+      rotY: 0, rig: 'biped', hasLegs: true,
       torsoHalfW: 0.30, shoulderX: 0.30, shoulderY: 0.52,
       armMinY: 0.25, armMaxY: 0.61,
       hipY: 0.25, hipX: 0.13, spineY: 0.36, neckY: 1.05,
       restArmDrop: 0.48, twoHandCast: true
     },
     pb: {
-      rotY: Math.PI, rig: 'biped', hasLegs: false, skirtSway: true,
+      rotY: 0, rig: 'biped', hasLegs: false, skirtSway: true,
       torsoHalfW: 0.14, skirtFlare: 0.42, shoulderX: 0.13, shoulderY: 0.62,
       armMinY: 0.36, armMaxY: 0.66,
       hipY: 0.45, hipX: 0.08, spineY: 0.50, neckY: 0.70,
       restArmDrop: 0.55, twoHandCast: true
     },
     fp: {
-      rotY: Math.PI, rig: 'biped', hasLegs: true, skirtSway: true,
+      rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true,
       torsoHalfW: 0.115, skirtFlare: 0.36, shoulderX: 0.11, shoulderY: 0.62,
       armMinY: 0.37, armMaxY: 0.66,
       hipY: 0.20, hipX: 0.06, spineY: 0.46, neckY: 0.67,
       restArmDrop: 0.58, twoHandCast: true
     },
     lsp: {
-      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true,
+      rotY: 0, rig: 'biped', hasLegs: false, floats: true,
       torsoHalfW: 0.42, shoulderX: 0.42, shoulderY: 0.40,
       armMinY: 0.18, armMaxY: 0.48,
       hipY: 0.34, hipX: 0.15, spineY: 0.42, neckY: 1.05,
       restArmDrop: 0.36, twoHandCast: true
     },
     iceking: {
-      rotY: Math.PI, rig: 'biped', hasLegs: false, skirtSway: true,
+      rotY: 0, rig: 'biped', hasLegs: false, skirtSway: true,
       torsoHalfW: 0.26, skirtFlare: 0.30, shoulderX: 0.25, shoulderY: 0.62,
       armMinY: 0.28, armMaxY: 0.68,
       hipY: 0.35, hipX: 0.12, spineY: 0.48, neckY: 0.74,
       restArmDrop: 0.45, twoHandCast: true
     },
     lich: {
-      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
+      rotY: 0, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
       hipY: 0.32, spineY: 0.50, neckY: 0.74,
       restArmDrop: 0, twoHandCast: true
     },
     lich_phantom: {
-      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
+      rotY: 0, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
       hipY: 0.32, spineY: 0.50, neckY: 0.74,
       restArmDrop: 0, twoHandCast: true
     },
     morrow: {
-      rotY: Math.PI, rig: 'wings'
+      rotY: 0, rig: 'wings'
     },
     lady_rainicorn: {
       rotY: -Math.PI / 2, rig: 'serpent'
     },
     amanda_caterpillar: {
-      rotY: Math.PI, rig: 'serpent'
+      rotY: 0, rig: 'serpent'
     },
     sea_dragon: {
-      rotY: Math.PI, rig: 'serpent'
+      rotY: 0, rig: 'serpent'
     },
     owlex: {
-      rotY: Math.PI, rig: 'wings'
+      rotY: 0, rig: 'wings'
     },
     grim_reaper: {
-      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
+      rotY: 0, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
       hipY: 0.34, spineY: 0.50, neckY: 0.74, restArmDrop: 0, twoHandCast: true
     },
     tacks: {
-      rotY: Math.PI, rig: 'biped', hasLegs: false, noArmRig: true,
+      rotY: 0, rig: 'biped', hasLegs: false, noArmRig: true,
       hipY: 0.30, spineY: 0.50, neckY: 0.78, restArmDrop: 0, twoHandCast: false
     },
     emesius: {
-      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
+      rotY: 0, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
       hipY: 0.25, spineY: 0.45, neckY: 0.75, restArmDrop: 0, twoHandCast: false
     },
     spine_cactus: {
-      rotY: Math.PI, rig: 'biped', hasLegs: false, noArmRig: true,
+      rotY: 0, rig: 'biped', hasLegs: false, noArmRig: true,
       hipY: 0.28, spineY: 0.48, neckY: 0.78, restArmDrop: 0, twoHandCast: false
-    }
+    },
+    mutant_dragon: { rotY: 0, rig: 'wings' },
+    prop_shield: { rotY: 0, rig: 'static' },
+    prop_cottage: { rotY: 0, rig: 'static' },
+    prop_powerbox: { rotY: 0, rig: 'static' },
+    prop_special_tree: { rotY: 0, rig: 'static' },
+    prop_tree_1: { rotY: 0, rig: 'static' },
+    prop_tree_2: { rotY: 0, rig: 'static' },
+    prop_tree_3: { rotY: 0, rig: 'static' }
   };
 
   const cache = new Map(); // modelId -> Promise<{ scene, animations, rawBox } | null>
   const lastErrors = {};
+  const loadQueue = [];
+  let activeLoads = 0;
+  const MAX_CONCURRENT_LOADS = 3;
   let loaderInstance = null;
+  let blobShadowGeo = null;
+  let blobShadowMat = null;
+
+  function ensureBlobShadow(rootGroup, radius) {
+    if (!rootGroup || rootGroup.userData._hasBlobShadow || typeof THREE === 'undefined') return;
+    if (!blobShadowGeo) {
+      blobShadowGeo = new THREE.CircleGeometry(1, 14);
+      blobShadowGeo.rotateX(-Math.PI / 2);
+      blobShadowMat = new THREE.MeshBasicMaterial({
+        color: 0x0a121a,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false
+      });
+    }
+    const r = Math.max(0.55, radius || 0.9);
+    const sh = new THREE.Mesh(blobShadowGeo, blobShadowMat);
+    sh.scale.set(r, 1, r);
+    sh.position.y = 0.06;
+    sh.renderOrder = 1;
+    rootGroup.add(sh);
+    rootGroup.userData._hasBlobShadow = true;
+    rootGroup.userData.blobShadow = sh;
+  }
+
+  function pumpLoadQueue() {
+    while (activeLoads < MAX_CONCURRENT_LOADS && loadQueue.length > 0) {
+      const job = loadQueue.shift();
+      activeLoads++;
+      job.loader.load(
+        job.url,
+        (gltf) => {
+          activeLoads = Math.max(0, activeLoads - 1);
+          if (!gltf || !gltf.scene) {
+            job.resolve(null);
+            pumpLoadQueue();
+            return;
+          }
+          gltf.scene.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(gltf.scene);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          job.resolve({
+            scene: gltf.scene,
+            animations: gltf.animations || [],
+            rawBox: { size, center, minY: box.min.y }
+          });
+          pumpLoadQueue();
+        },
+        undefined,
+        (err) => {
+          activeLoads = Math.max(0, activeLoads - 1);
+          lastErrors[job.modelId] = String((err && err.message) || err || 'load failed');
+          if (typeof console !== 'undefined' && console.warn) {
+            console.warn('[GLBLoader] Failed to load', job.modelId, job.url, err);
+          }
+          job.resolve(null);
+          pumpLoadQueue();
+        }
+      );
+    }
+  }
 
   function smoothstep(edge0, edge1, x) {
     if (edge0 === edge1) return x < edge0 ? 0 : 1;
@@ -3876,7 +3959,7 @@ window.OOO.GLBLoader = (function () {
     return null;
   }
 
-  function loadTemplate(modelId) {
+  function loadTemplate(modelId, priority = false) {
     if (!MODEL_PATHS[modelId]) return Promise.resolve(null);
     if (cache.has(modelId)) return cache.get(modelId);
 
@@ -3885,46 +3968,31 @@ window.OOO.GLBLoader = (function () {
 
     const url = MODEL_PATHS[modelId];
     const prom = new Promise((resolve) => {
-      loader.load(
-        url,
-        (gltf) => {
-          if (!gltf || !gltf.scene) {
-            resolve(null);
-            return;
-          }
-          gltf.scene.updateMatrixWorld(true);
-          const box = new THREE.Box3().setFromObject(gltf.scene);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          resolve({
-            scene: gltf.scene,
-            animations: gltf.animations || [],
-            rawBox: { size, center, minY: box.min.y }
-          });
-        },
-        undefined,
-        (err) => {
-          lastErrors[modelId] = String((err && err.message) || err || 'load failed');
-          if (typeof console !== 'undefined' && console.warn) {
-            console.warn('[GLBLoader] Failed to load', modelId, url, err);
-          }
-          resolve(null);
-        }
-      );
+      const job = { modelId, loader, url, resolve };
+      if (priority) loadQueue.unshift(job);
+      else loadQueue.push(job);
+      pumpLoadQueue();
     });
     cache.set(modelId, prom);
     return prom;
   }
 
-  // Tune Tripo PBR materials so characters stay bright & vibrant in Three.js without an IBL env map
+  // Force 100% OPAQUE FrontSide matte-bright PBR materials (zero backface z-fighting & zero shadow acne!)
   function tuneTripoMaterial(mc) {
     if (mc.map && THREE.sRGBEncoding) mc.map.encoding = THREE.sRGBEncoding;
+    mc.transparent = false;
+    mc.opacity = 1.0;
+    mc.depthWrite = true;
+    mc.depthTest = true;
+    mc.alphaTest = 0;
+    mc.alphaMap = null;
+    mc.side = THREE.FrontSide;
     if (mc.isMeshStandardMaterial || mc.isMeshPhysicalMaterial) {
       mc.metalnessMap = null;
-      mc.metalness = 0.06;
-      mc.roughness = Math.max(0.62, mc.roughness || 0.72);
+      mc.roughnessMap = null;
+      mc.metalness = 0.05;
+      mc.roughness = 0.72;
+      if (mc.transmission !== undefined) mc.transmission = 0;
     }
     mc.needsUpdate = true;
   }
@@ -3945,8 +4013,8 @@ window.OOO.GLBLoader = (function () {
     const cloned = src.clone(true);
     cloned.traverse((obj) => {
       if (obj.isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+        obj.castShadow = false; // Crisp blob shadow disc used instead (huge FPS gain!)
+        obj.receiveShadow = !obj.isSkinnedMesh; // Avoid blocky self-shadow acne on animated heroes!
         if (obj.material) {
           const mats = Array.isArray(obj.material) ? obj.material.map((m) => m.clone()) : [obj.material.clone()];
           mats.forEach((m) => tuneTripoMaterial(m));
@@ -4252,8 +4320,8 @@ window.OOO.GLBLoader = (function () {
     baked.forEach(({ geo, material }) => {
       applyWeightsToGeometry(geo, weightFn);
       const sm = new THREE.SkinnedMesh(geo, material);
-      sm.castShadow = true;
-      sm.receiveShadow = true;
+      sm.castShadow = false; // Crisp blob shadow disc used instead (huge FPS gain!)
+      sm.receiveShadow = false; // Avoid blocky self-shadow acne on animated characters!
       sm.frustumCulled = false;
       rigRoot.add(sm);
       sm.bind(skeleton);
@@ -4426,10 +4494,14 @@ window.OOO.GLBLoader = (function () {
       scaleFactor: Math.max(0.01, clone.scale.y || 1),
       height: targetHeight,
       prevParentInv: new THREE.Quaternion(),
+      qP: new THREE.Quaternion(),
       qChar: new THREE.Quaternion(),
       qDesiredWorld: new THREE.Quaternion(),
       qTargetLocal: new THREE.Quaternion(),
-      qSpineCarry: new THREE.Quaternion(),
+      qCarry: new THREE.Quaternion(),
+      qStep: new THREE.Quaternion(),
+      tmpEuler: new THREE.Euler(0, 0, 0, 'YXZ'),
+      tmpChain: [],
       vDir: new THREE.Vector3(),
       vAxisX: new THREE.Vector3(1, 0, 0),
       vAxisY: new THREE.Vector3(0, 1, 0),
@@ -4438,62 +4510,54 @@ window.OOO.GLBLoader = (function () {
     };
   }
 
+  // Zero-allocation helper computing parent quaternion chain relative to glbPivot character space
+  function computeParentInvChar(nr, bone) {
+    const p = bone.parent;
+    if (!p) {
+      nr.prevParentInv.identity();
+      return;
+    }
+    const chain = nr.tmpChain;
+    chain.length = 0;
+    let cur = p;
+    const stop = nr.clone.parent;
+    while (cur && cur !== stop) {
+      chain.push(cur);
+      cur = cur.parent;
+    }
+    nr.qP.identity();
+    for (let i = chain.length - 1; i >= 0; i--) {
+      nr.qP.multiply(chain[i].quaternion);
+    }
+    nr.prevParentInv.copy(nr.qP).invert();
+  }
+
   // Aim a bone's bind direction toward desiredDirChar (in character space) cleanly regardless of bone roll/inversion!
   function aimBoneCharSpace(nr, key, desiredDirChar, rate, dt, carryQuat) {
     const e = nr.bones[key];
     if (!e || !e.restDirChar) return;
-    const bone = e.bone;
-    // Compute parent's current rotation in character space (strip glbPivot outer world transform)
-    const p = bone.parent;
-    if (p) {
-      // Build local-space parent chain quaternion relative to clone root (since clone has rotY inside glbPivot)
-      const qP = new THREE.Quaternion();
-      const chain = [];
-      let cur = p;
-      while (cur && cur !== nr.clone.parent) {
-        chain.push(cur);
-        cur = cur.parent;
-      }
-      for (let i = chain.length - 1; i >= 0; i--) qP.multiply(chain[i].quaternion);
-      nr.prevParentInv.copy(qP).invert();
-    } else {
-      nr.prevParentInv.identity();
-    }
+    computeParentInvChar(nr, e.bone);
     const baseDir = carryQuat ? nr.vTmp.copy(e.restDirChar).applyQuaternion(carryQuat) : e.restDirChar;
-    const targetDir = nr.vDir.copy(desiredDirChar).normalize();
+    const targetDir = nr.vDir.set(desiredDirChar[0], desiredDirChar[1], desiredDirChar[2]).normalize();
     nr.qChar.setFromUnitVectors(baseDir, targetDir);
     nr.qDesiredWorld.copy(nr.qChar);
     if (carryQuat) nr.qDesiredWorld.multiply(carryQuat);
     nr.qDesiredWorld.multiply(e.restWorldQuat);
     nr.qTargetLocal.copy(nr.prevParentInv).multiply(nr.qDesiredWorld);
-    bone.quaternion.slerp(nr.qTargetLocal, Math.min(1, dt * rate));
+    e.bone.quaternion.slerp(nr.qTargetLocal, Math.min(1, dt * rate));
   }
 
   // Apply a character-space Euler delta (pitch X, yaw Y, roll Z) cleanly even on 180-deg inverted bones!
   function rotateBoneCharSpace(nr, key, rx, ry, rz, rate, dt, carryQuat) {
     const e = nr.bones[key];
     if (!e) return;
-    const bone = e.bone;
-    const p = bone.parent;
-    if (p) {
-      const qP = new THREE.Quaternion();
-      const chain = [];
-      let cur = p;
-      while (cur && cur !== nr.clone.parent) {
-        chain.push(cur);
-        cur = cur.parent;
-      }
-      for (let i = chain.length - 1; i >= 0; i--) qP.multiply(chain[i].quaternion);
-      nr.prevParentInv.copy(qP).invert();
-    } else {
-      nr.prevParentInv.identity();
-    }
-    const euler = new THREE.Euler(rx, ry, rz, 'YXZ');
-    nr.qChar.setFromEuler(euler);
+    computeParentInvChar(nr, e.bone);
+    nr.tmpEuler.set(rx, ry, rz, 'YXZ');
+    nr.qChar.setFromEuler(nr.tmpEuler);
     if (carryQuat) nr.qChar.multiply(carryQuat);
     nr.qDesiredWorld.copy(nr.qChar).multiply(e.restWorldQuat);
     nr.qTargetLocal.copy(nr.prevParentInv).multiply(nr.qDesiredWorld);
-    bone.quaternion.slerp(nr.qTargetLocal, Math.min(1, dt * rate));
+    e.bone.quaternion.slerp(nr.qTargetLocal, Math.min(1, dt * rate));
   }
 
   /**
@@ -4509,11 +4573,12 @@ window.OOO.GLBLoader = (function () {
     if (rootGroup.userData._glbRequested === modelId) return;
     rootGroup.userData._glbRequested = modelId;
 
-    loadTemplate(modelId).then((tpl) => {
+    const isPriority = Boolean(opts.priority || modelId === 'finn' || modelId === 'jake' || modelId === 'bmo' || modelId === 'pb' || modelId === 'fp' || modelId === 'lsp');
+    loadTemplate(modelId, isPriority).then((tpl) => {
       if (!tpl || !rootGroup) return;
       if (rootGroup.userData.glbPivot) return;
 
-      const profile = MODEL_PROFILES[modelId] || { rotY: Math.PI, rig: 'biped' };
+      const profile = MODEL_PROFILES[modelId] || { rotY: 0, rig: 'biped' };
       const rotY = opts.rotY !== undefined ? opts.rotY : (profile.rotY || 0);
       const glbPivot = new THREE.Group();
       if (opts.offsetY) glbPivot.position.y = opts.offsetY;
@@ -4575,6 +4640,9 @@ window.OOO.GLBLoader = (function () {
       });
 
       rootGroup.add(glbPivot);
+      if (!opts.noShadow) {
+        ensureBlobShadow(rootGroup, opts.shadowRadius || Math.min(2.6, Math.max(0.65, targetHeight * 0.34)));
+      }
       rootGroup.userData.glbPivot = glbPivot;
       rootGroup.userData.glbModelId = modelId;
       rootGroup.userData.glbBaseY = opts.offsetY || 0;
@@ -4586,6 +4654,99 @@ window.OOO.GLBLoader = (function () {
       if (typeof console !== 'undefined' && console.warn) {
         console.warn('[GLBLoader] Failed to mount', modelId, err);
       }
+    });
+  }
+
+  /**
+   * Lightweight static prop loader (ZERO auto-rigging, ZERO skeleton animation overhead!).
+   * Ideal for prop_shield, prop_cottage, prop_powerbox, prop_special_tree, etc.
+   */
+  function attachStaticPropGlb(rootGroup, modelId, targetHeight = 2.5, opts = {}) {
+    if (!rootGroup || !MODEL_PATHS[modelId]) return;
+    if (rootGroup.userData._glbRequested === modelId) return;
+    rootGroup.userData._glbRequested = modelId;
+
+    loadTemplate(modelId, Boolean(opts.priority)).then((tpl) => {
+      if (!tpl || !rootGroup || rootGroup.userData.glbPivot) return;
+      const profile = MODEL_PROFILES[modelId] || { rotY: 0 };
+      const rotY = opts.rotY !== undefined ? opts.rotY : (profile.rotY || 0);
+      const clone = cloneGltfScene(tpl.scene);
+      const rawH = Math.max(0.001, tpl.rawBox.size.y);
+      const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
+      const scale = opts.fitMax ? (targetHeight / rawMax) : (targetHeight / rawH);
+      clone.scale.setScalar(scale);
+      clone.rotation.y = rotY;
+      const cOff = tpl.rawBox.center.clone().multiplyScalar(scale);
+      cOff.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+      clone.position.set(-cOff.x, -tpl.rawBox.minY * scale, -cOff.z);
+
+      const glbPivot = new THREE.Group();
+      if (opts.offsetY) glbPivot.position.y = opts.offsetY;
+      if (opts.tiltX) glbPivot.rotation.x = opts.tiltX;
+      if (opts.tiltZ) glbPivot.rotation.z = opts.tiltZ;
+      glbPivot.add(clone);
+
+      if (opts.hideFallback !== false) {
+        rootGroup.children.forEach((child) => {
+          if (child !== glbPivot && !shouldKeepVisible(child, rootGroup)) child.visible = false;
+        });
+      }
+      rootGroup.add(glbPivot);
+      rootGroup.userData.glbPivot = glbPivot;
+      rootGroup.userData.glbModelId = modelId;
+      if (typeof opts.onLoaded === 'function') opts.onLoaded(glbPivot, tpl.rawBox);
+    }).catch((err) => {
+      lastErrors[modelId] = 'prop: ' + String((err && err.message) || err || 'unknown');
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[GLBLoader] Failed to mount static prop', modelId, err);
+      }
+    });
+  }
+
+  /**
+   * Builds GPU-instanced Three.InstancedMesh copies of a static Tripo prop (e.g. trees, rocks, landscape)
+   * at 1 draw call per mesh! Transforms array elements: { x, y, z, scale, rotY }.
+   */
+  function buildInstancedProps(parentGroup, modelId, transforms, targetHeight = 8, opts = {}) {
+    if (!parentGroup || !MODEL_PATHS[modelId] || !transforms || !transforms.length) return;
+    loadTemplate(modelId, false).then((tpl) => {
+      if (!tpl || !parentGroup) return;
+      const rawH = Math.max(0.001, tpl.rawBox.size.y);
+      const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
+      const baseScale = opts.fitMax ? (targetHeight / rawMax) : (targetHeight / rawH);
+      const baseRotY = opts.rotY || 0;
+      const dummy = new THREE.Object3D();
+      const bake = new THREE.Matrix4();
+      const tC = new THREE.Matrix4().makeTranslation(-tpl.rawBox.center.x, -tpl.rawBox.minY, -tpl.rawBox.center.z);
+      const mS = new THREE.Matrix4().makeScale(baseScale, baseScale, baseScale);
+      const mR = new THREE.Matrix4().makeRotationY(baseRotY);
+      bake.multiplyMatrices(mR, mS).multiply(tC);
+
+      tpl.scene.updateMatrixWorld(true);
+      tpl.scene.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry) return;
+        const geo = obj.geometry.clone();
+        ensureFloat32Attribute(geo, 'position');
+        ensureFloat32Attribute(geo, 'normal');
+        geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(bake, obj.matrixWorld));
+        const srcMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+        const mat = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0xffffff });
+        tuneTripoMaterial(mat);
+        const im = new THREE.InstancedMesh(geo, mat, transforms.length);
+        im.castShadow = false;
+        im.receiveShadow = true;
+        for (let i = 0; i < transforms.length; i++) {
+          const tf = transforms[i];
+          dummy.position.set(tf.x, tf.y, tf.z);
+          dummy.rotation.set(0, tf.rotY || 0, 0);
+          const sc = tf.scale || 1;
+          dummy.scale.set(sc, sc, sc);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        parentGroup.add(im);
+      });
     });
   }
 
@@ -4786,13 +4947,32 @@ window.OOO.GLBLoader = (function () {
         }
       }
 
-      // Drive skeleton top-down so parent twists propagate naturally
-      rotateBoneCharSpace(nr, 'hips', hipPitch, hipYaw, hipRoll, rRate, dt, null);
-      rotateBoneCharSpace(nr, 'spine', spPitch * 0.45, spYaw * 0.45, -hipRoll * 0.4, rRate, dt, null);
-      rotateBoneCharSpace(nr, 'spine1', spPitch * 0.3, spYaw * 0.3, 0, rRate, dt, null);
-      rotateBoneCharSpace(nr, 'spine2', spPitch * 0.25, spYaw * 0.25, 0, rRate, dt, null);
-      rotateBoneCharSpace(nr, 'neck', hPitch * 0.35, hYaw * 0.35, 0, rRate, dt, null);
-      rotateBoneCharSpace(nr, 'head', hPitch * 0.65, hYaw * 0.65, 0, rRate, dt, null);
+      // Drive skeleton top-down WITH cumulative character-space carry rotation
+      // so spine NEVER counter-twists against hips or pinches/inverts waist triangles!
+      const qC = nr.qCarry;
+      const qS = nr.qStep;
+      qC.identity();
+      rotateBoneCharSpace(nr, 'hips', hipPitch, hipYaw, hipRoll, rRate, dt, qC);
+      qS.setFromEuler(nr.tmpEuler.set(hipPitch, hipYaw, hipRoll, 'YXZ'));
+      qC.premultiply(qS);
+
+      rotateBoneCharSpace(nr, 'spine', spPitch * 0.45, spYaw * 0.45, -hipRoll * 0.35, rRate, dt, qC);
+      qS.setFromEuler(nr.tmpEuler.set(spPitch * 0.45, spYaw * 0.45, -hipRoll * 0.35, 'YXZ'));
+      qC.premultiply(qS);
+
+      rotateBoneCharSpace(nr, 'spine1', spPitch * 0.3, spYaw * 0.3, 0, rRate, dt, qC);
+      qS.setFromEuler(nr.tmpEuler.set(spPitch * 0.3, spYaw * 0.3, 0, 'YXZ'));
+      qC.premultiply(qS);
+
+      rotateBoneCharSpace(nr, 'spine2', spPitch * 0.25, spYaw * 0.25, 0, rRate, dt, qC);
+      qS.setFromEuler(nr.tmpEuler.set(spPitch * 0.25, spYaw * 0.25, 0, 'YXZ'));
+      qC.premultiply(qS);
+
+      rotateBoneCharSpace(nr, 'neck', hPitch * 0.35, hYaw * 0.35, 0, rRate, dt, qC);
+      qS.setFromEuler(nr.tmpEuler.set(hPitch * 0.35, hYaw * 0.35, 0, 'YXZ'));
+      qC.premultiply(qS);
+
+      rotateBoneCharSpace(nr, 'head', hPitch * 0.65, hYaw * 0.65, 0, rRate, dt, qC);
 
       aimBoneCharSpace(nr, 'armL', armLDir, rRate, dt, null);
       aimBoneCharSpace(nr, 'foreArmL', foreLDir, rRate, dt, null);
@@ -5000,12 +5180,20 @@ window.OOO.GLBLoader = (function () {
     pivot.scale.set(1, 1 + (ducking ? -0.35 : 0), 1);
   }
 
+  function registerModelPath(modelId, url, profile) {
+    MODEL_PATHS[modelId] = url;
+    if (profile) MODEL_PROFILES[modelId] = profile;
+  }
+
   return {
     MODEL_PATHS,
     MODEL_PROFILES,
     lastErrors,
+    registerModelPath,
     loadTemplate,
     attachGlbToRoot,
+    attachStaticPropGlb,
+    buildInstancedProps,
     updateGlbMotion
   };
 })();
@@ -8674,6 +8862,27 @@ window.OOO.Dungeons = (function () {
       wmHand.visible = false;
       group.add(wmRing, wmHand);
       wallmaster = { ring: wmRing, hand: wmHand, timer: 9.0, state: 'idle', targetX: 0, targetZ: 0 };
+    }
+
+    // Place resting Tripo Shield prop leaning neatly in the corner of 5 selected dungeons!
+    if (window.OOO.GLBLoader && [1, 3, 5, 8, 12].includes(dungeonDef.num) && rooms && rooms.length > 0) {
+      const cr = rooms[0];
+      const shGroup = new THREE.Group();
+      // Subtle procedural fallback disc until prop_shield.glb loads
+      const fb = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.95, 0.95, 0.16, 12),
+        new THREE.MeshToonMaterial({ color: 0xb8862d })
+      );
+      fb.rotation.x = Math.PI / 2;
+      fb.position.y = 0.95;
+      shGroup.add(fb);
+      shGroup.position.set(cr.x1 + 1.85, cr.yFloor || 0, cr.z2 - 1.85);
+      shGroup.rotation.y = Math.PI * 0.75;
+      group.add(shGroup);
+      window.OOO.GLBLoader.attachStaticPropGlb(shGroup, 'prop_shield', 2.0, {
+        tiltX: -0.32,
+        offsetY: 0.04
+      });
     }
 
     return {
@@ -12650,6 +12859,131 @@ window.OOO.World = (function () {
       group.add(cg);
     }
 
+    // ===== 1. THE ONE SPECIAL CLEANED TREE (prop_special_tree.glb) + LEANING TRIPO SHIELD (prop_shield.glb) =====
+    const specialTreeX = -66, specialTreeZ = 48;
+    const specialTreeY = getHeight(specialTreeX, specialTreeZ);
+    const specialTreeGroup = new THREE.Group();
+    const stTrunkFb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 9, 8), barkMat);
+    stTrunkFb.position.y = 4.5;
+    const stCanopyFb = new THREE.Mesh(new THREE.DodecahedronGeometry(4.2, 1), pbr(0x3a853c, { roughness: 0.88 }));
+    stCanopyFb.position.y = 9.5;
+    specialTreeGroup.add(stTrunkFb, stCanopyFb);
+    specialTreeGroup.position.set(specialTreeX, specialTreeY, specialTreeZ);
+    getChunkGroup(specialTreeX, specialTreeZ).add(specialTreeGroup);
+    obstacles.push({ x: specialTreeX, z: specialTreeZ, r: 2.3 });
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachStaticPropGlb(specialTreeGroup, 'prop_special_tree', 13.5);
+    }
+
+    // Tripo Shield leaning naturally against the base of the ONE special tree!
+    const treeShieldGroup = new THREE.Group();
+    const tsFb = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.16, 12), pbr(0xb8862d, { roughness: 0.5 }));
+    tsFb.rotation.x = Math.PI / 2;
+    tsFb.position.y = 0.95;
+    treeShieldGroup.add(tsFb);
+    treeShieldGroup.position.set(specialTreeX + 1.15, specialTreeY, specialTreeZ + 1.65);
+    treeShieldGroup.rotation.y = 0.55;
+    getChunkGroup(specialTreeX, specialTreeZ).add(treeShieldGroup);
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachStaticPropGlb(treeShieldGroup, 'prop_shield', 2.05, {
+        tiltX: -0.30,
+        offsetY: 0.04
+      });
+    }
+
+    // ===== 2. COZY LITTLE COTTAGE (prop_cottage.glb) IN OOO MEADOW =====
+    const cotX = -148, cotZ = 112;
+    const cotY = getHeight(cotX, cotZ);
+    const cotGroup = new THREE.Group();
+    const cotFbBody = new THREE.Mesh(new THREE.BoxGeometry(6.8, 4.6, 5.6), pbr(0xd6bfa2, { roughness: 0.9 }));
+    cotFbBody.position.y = 2.3;
+    const cotFbRoof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 3.6, 4), pbr(0x8a3a2b, { roughness: 0.85 }));
+    cotFbRoof.rotation.y = Math.PI / 4;
+    cotFbRoof.position.y = 6.2;
+    cotGroup.add(cotFbBody, cotFbRoof);
+    cotGroup.position.set(cotX, cotY, cotZ);
+    cotGroup.rotation.y = 0.45;
+    getChunkGroup(cotX, cotZ).add(cotGroup);
+    obstacles.push({ x: cotX, z: cotZ, r: 4.8 });
+    const cotGlow = new THREE.PointLight(0xffcb78, 0.9, 18);
+    cotGlow.position.set(0, 2.8, 3.6);
+    cotGroup.add(cotGlow);
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachStaticPropGlb(cotGroup, 'prop_cottage', 8.8);
+    }
+
+    // ===== 3. 14 RANDOMIZED RARE POWER-UP BOXES (prop_powerbox.glb) ACROSS OOO =====
+    const powerBoxes = [];
+    const pbMatFb = toon(0xf59e0b, { emissive: 0x6b3500 });
+    const pbRingGeo = new THREE.RingGeometry(1.15, 1.48, 18);
+    pbRingGeo.rotateX(-Math.PI / 2);
+    const pbRingMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+    let tries = 0;
+    while (powerBoxes.length < 14 && tries < 240) {
+      tries++;
+      const bx = (Math.random() - 0.5) * 760;
+      const bz = -360 + Math.random() * 780;
+      if (bz > SHORE_Z - 32 || Math.hypot(bx, bz) < 42) continue;
+      if (Math.hypot(bx - specialTreeX, bz - specialTreeZ) < 16) continue;
+      if (Math.hypot(bx - cotX, bz - cotZ) < 16) continue;
+      if (distToRiver(bx, bz) < 24) continue;
+      const by = getHeight(bx, bz);
+      if (by < 0.6 || by > 24) continue;
+      if (powerBoxes.some(o => Math.hypot(o.x - bx, o.z - bz) < 42)) continue;
+      const bg = new THREE.Group();
+      const boxFb = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.85, 1.85), pbMatFb);
+      boxFb.position.y = 0.95;
+      const ring = new THREE.Mesh(pbRingGeo, pbRingMat);
+      ring.position.y = 0.12;
+      bg.add(boxFb, ring);
+      bg.position.set(bx, by, bz);
+      bg.rotation.y = Math.random() * Math.PI * 2;
+      getChunkGroup(bx, bz).add(bg);
+      if (window.OOO.GLBLoader) {
+        window.OOO.GLBLoader.attachStaticPropGlb(bg, 'prop_powerbox', 2.05, {
+          hideFallback: false,
+          onLoaded: () => { boxFb.visible = false; }
+        });
+      }
+      powerBoxes.push({ id: 'pbox_' + powerBoxes.length, x: bx, y: by, z: bz, mesh: bg, ring, fb: boxFb, opened: false });
+    }
+
+    // ===== 4. GPU-INSTANCED TRIPO PINE TREES (1 draw call/species!) =====
+    // Strictly NEVER instances prop_special_tree.glb — that lone tree stays unique at (-66, 48) with the shield!
+    if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
+      const tLists = { prop_tree_1: [], prop_tree_2: [], prop_tree_3: [] };
+      const tKeys = ['prop_tree_1', 'prop_tree_2', 'prop_tree_3'];
+      let tSeed = 0;
+      while (tSeed < 420 && (tLists.prop_tree_1.length + tLists.prop_tree_2.length + tLists.prop_tree_3.length) < 64) {
+        tSeed++;
+        const ang = (tSeed * 2.399963); // golden-angle even distribution
+        const rad = 52 + ((tSeed * 37) % 390);
+        const tx = Math.cos(ang) * rad;
+        const tz = Math.sin(ang) * rad - 40;
+        if (tz > SHORE_Z - 42 || tz < -440 || Math.abs(tx) > 460) continue;
+        if (Math.hypot(tx, tz) < 50) continue;
+        if (Math.hypot(tx - specialTreeX, tz - specialTreeZ) < 22) continue;
+        if (Math.hypot(tx - cotX, tz - cotZ) < 20) continue;
+        if (distToRiver(tx, tz) < 24 || distToRoad(tx, tz) < 18) continue;
+        // Skip candy pink zone center & ice kingdom center so pines fit grasslands/foothills!
+        if (Math.hypot(tx + 105, tz + 105) < 62) continue;
+        if (Math.hypot(tx - 245, tz + 60) < 62) continue;
+        const ty = getHeight(tx, tz);
+        if (ty < 0.8 || ty > 24) continue;
+        const key = tKeys[tSeed % 3];
+        tLists[key].push({
+          x: tx, y: ty, z: tz,
+          scale: 0.78 + ((tSeed * 19) % 10) * 0.055,
+          rotY: (tSeed * 1.13) % (Math.PI * 2)
+        });
+      }
+      tKeys.forEach(k => {
+        if (tLists[k].length) {
+          window.OOO.GLBLoader.buildInstancedProps(group, k, tLists[k], 11.5);
+        }
+      });
+    }
+
     scene.add(group);
     const ow = {
       group,
@@ -12659,6 +12993,9 @@ window.OOO.World = (function () {
       sideStars,
       traps,
       hazards,
+      powerBoxes,
+      cottagePos: { x: cotX, y: cotY, z: cotZ },
+      specialTreePos: { x: specialTreeX, y: specialTreeY, z: specialTreeZ },
       skyRig: { group: skyRig, sunOrb, moonOrb, starMat, skyDome },
       foliage,
       mounts: skyAndDoors.mounts,
@@ -12674,7 +13011,7 @@ window.OOO.World = (function () {
     if (window.OOO.SM64) {
       window.OOO.SM64.populateWorld('ooo', ow, null, getHeight, getChunkGroup);
     }
-    updateChunkVisibility(ow, 0, 22, 430);
+    updateChunkVisibility(ow, 0, 22, 250);
     return ow;
   }
 
@@ -13216,7 +13553,44 @@ window.OOO.Islands = (function () {
     wellGlow.position.set(0, throneY + 2.6, Z_MAINLAND + 72);
     group.add(throneBase, wellGlow);
 
-    return { interactables, subGroup, skyShip, crewOnIslands };
+    // ===== WATER-FEARING TRIPO DRAGON ON MUTANT ISLAND (refuses to fly over water!) =====
+    const dragonGroup = new THREE.Group();
+    const dFbBody = new THREE.Mesh(new THREE.ConeGeometry(2.0, 5.2, 8), toon(0x9a2c2c));
+    dFbBody.rotation.x = Math.PI / 2;
+    dFbBody.position.y = 3.0;
+    const dFbWL = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.35, 2.2), toon(0xc44536));
+    dFbWL.position.set(3.2, 3.4, -0.4);
+    const dFbWR = dFbWL.clone();
+    dFbWR.position.x = -3.2;
+    dragonGroup.add(dFbBody, dFbWL, dFbWR);
+    const dStartX = -22, dStartZ = Z_MUTANT_ISL + 18;
+    const dStartY = getMutantIslandHeight(dStartX, dStartZ) + 9.5;
+    dragonGroup.position.set(dStartX, dStartY, dStartZ);
+    group.add(dragonGroup);
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachGlbToRoot(dragonGroup, 'mutant_dragon', 6.8, {
+        fitMax: true,
+        shadowRadius: 2.6
+      });
+    }
+    const mutantDragon = {
+      mesh: dragonGroup,
+      x: dStartX,
+      y: dStartY,
+      z: dStartZ,
+      angle: 0.4,
+      warnCd: 0,
+      maxInlandRadius: 128 // Strictly refuses to cross onto the ocean shoreline!
+    };
+    interactables.push({
+      kind: 'mutant_dragon_chat',
+      x: dStartX,
+      y: dStartY - 8,
+      z: dStartZ,
+      label: 'Talk to the Water-Fearing Dragon'
+    });
+
+    return { interactables, subGroup, skyShip, crewOnIslands, mutantDragon };
   }
 
   // Better Reality Neon VR World Arena
@@ -16640,10 +17014,10 @@ window.OOO = window.OOO || {};
   function initThree() {
     const container = document.getElementById('game-container');
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
     if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
     if (THREE.ACESFilmicToneMapping) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -16653,9 +17027,9 @@ window.OOO = window.OOO || {};
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x6ecbff);
-    scene.fog = new THREE.Fog(0x6ecbff, 95, 315);
+    scene.fog = new THREE.Fog(0x6ecbff, 72, 245);
 
-    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.15, 560);
+    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 360);
 
     hemiLight = new THREE.HemisphereLight(0xfff9e6, 0x3b6e4c, 0.96);
     scene.add(hemiLight);
@@ -16833,8 +17207,8 @@ window.OOO = window.OOO || {};
       state.currentWorldId = 'ooo';
       customSkyActive = false;
       scene.background = new THREE.Color(state.elementsActive && !state.elementsResetDone ? 0x9b66c7 : 0x6ecbff);
-      scene.fog = new THREE.Fog(scene.background.getHex(), 95, 315);
-      camera.far = 560;
+      scene.fog = new THREE.Fog(scene.background.getHex(), 72, 245);
+      camera.far = 360;
       camera.updateProjectionMatrix();
       window.OOO.Audio.setMode('overworld');
       window.OOO.UI.toast('🌍 Returned to the Land of Ooo!', 'good');
@@ -16981,7 +17355,7 @@ window.OOO = window.OOO || {};
     });
     if (state.elementsActive && !state.elementsResetDone && !player.inDungeon && !player.inVrWorld) {
       scene.background = new THREE.Color(0x9b66c7);
-      scene.fog = new THREE.Fog(0x9b66c7, 115, 395);
+      scene.fog = new THREE.Fog(0x9b66c7, 72, 245);
     }
   }
 
@@ -17551,7 +17925,7 @@ window.OOO = window.OOO || {};
       enemy.mesh.position.x = enemy.x;
       enemy.mesh.position.z = enemy.z;
     }
-    enemy.hp -= Math.round(dmg * liveMods.damageMult);
+    enemy.hp -= Math.round(dmg * liveMods.damageMult * (player.rareDmgTimer > 0 ? 3.0 : 1.0));
     enemy.hitFlash = 0.14;
     if (stunSec > 0) enemy.stunTimer = Math.max(enemy.stunTimer, stunSec);
     if (slowSec > 0) enemy.slowTimer = Math.max(enemy.slowTimer, slowSec);
@@ -17600,6 +17974,14 @@ window.OOO = window.OOO || {};
   function onDamagePlayer(dmg, opts = {}) {
     if (player.invulnTimer > 0 && !opts.silentBurn) return;
     if (liveMods.godMode) return;
+    if (player.rareInvulnTimer > 0) {
+      if (!opts.silentBurn) {
+        player.invulnTimer = 0.25;
+        window.OOO.Audio.sfx.shieldBlock();
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0xffe066, 8, 0.2);
+      }
+      return;
+    }
     if (player.capPower === 'metal') {
       if (!opts.silentBurn) {
         player.invulnTimer = 0.28;
@@ -17998,6 +18380,22 @@ window.OOO = window.OOO || {};
         }
       }
 
+      if (!bestInteract && !player.sailing && !player.subDriving && overworld.powerBoxes) {
+        for (const pb of overworld.powerBoxes) {
+          if (!pb.opened && Math.hypot(player.x - pb.x, player.z - pb.z) < 4.0 && Math.abs(player.y - pb.y) < 3.5) {
+            bestInteract = { type: 'power_box', box: pb, label: '🎁 Open Rare Power-Up Box!' };
+            break;
+          }
+        }
+      }
+
+      if (!bestInteract && !player.sailing && !player.subDriving && overworld.cottagePos) {
+        const cp = overworld.cottagePos;
+        if (Math.hypot(player.x - cp.x, player.z - cp.z) < 7.8) {
+          bestInteract = { type: 'cottage_info', label: 'Inspect Cozy Meadow Cottage' };
+        }
+      }
+
       if (!bestInteract && !player.sailing && !player.subDriving) {
         for (const c of overworld.chests) {
           const cy = c.y !== undefined ? c.y : window.OOO.World.getHeight(c.x, c.z);
@@ -18258,6 +18656,15 @@ window.OOO = window.OOO || {};
           choices: []
         });
         saveGame();
+      } else if (it.kind === 'mutant_dragon_chat') {
+        window.OOO.Audio.sfx.ui();
+        window.OOO.UI.openDialogue({
+          speaker: 'Mutant Island Dragon (Aquaphobic!)',
+          role: 'Refuses to Fly Over Water',
+          color: '#ff6b4a',
+          text: '"Huff! Don\'t ask me to carry you off this island—NO WAY am I flying over that huge wet ocean! My wings get soggy, my fire goes out, and the sea splashes my scales! I\'ll patrol dry Mutant Island all day, but you\'ll have to take the Underwater Glass Tube to leave!"',
+          choices: []
+        });
       } else if (it.kind === 'return_to_elements_ooo') {
         state.elementsActive = true;
         state.islandsStage = 8;
@@ -18274,6 +18681,44 @@ window.OOO = window.OOO || {};
           choices: []
         });
       }
+    } else if (item.type === 'power_box' && item.box && !item.box.opened) {
+      const box = item.box;
+      box.opened = true;
+      box.mesh.visible = false;
+      window.OOO.Audio.sfx.victory();
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(box.x, box.y + 1.4, box.z), 0xffe066, 20, 0.34);
+      const roll = Math.floor(Math.random() * 6);
+      if (roll === 0) {
+        player.rareSpeedTimer = 20.0;
+        window.OOO.UI.toast('⚡ RARE POWER-UP: Hyper Speed Surge (1.85× speed for 20s)!', 'good');
+      } else if (roll === 1) {
+        player.rareDmgTimer = 20.0;
+        window.OOO.UI.toast('🔥 RARE POWER-UP: Triple-Damage Fury (3× damage for 20s)!', 'good');
+      } else if (roll === 2) {
+        player.rareInvulnTimer = 15.0;
+        window.OOO.UI.toast('⭐ RARE POWER-UP: Starlight Invincibility (zero damage for 15s)!', 'good');
+      } else if (roll === 3) {
+        state.gems = (state.gems || 0) + 150;
+        state.hp = state.maxHp;
+        window.OOO.UI.toast('💎 RARE POWER-UP: Gem Jackpot (+150 Gems & Full HP Heal)!', 'good');
+      } else if (roll === 4) {
+        state.mp = state.maxMp;
+        player.shieldSuppressTimer = 0;
+        window.OOO.UI.toast('✨ RARE POWER-UP: Instant Full Magic Charge!', 'magic');
+      } else {
+        player.rareJumpTimer = 20.0;
+        window.OOO.UI.toast('🦘 RARE POWER-UP: Sky-High Jump Boost (1.75× jump for 20s)!', 'good');
+      }
+      saveGame();
+    } else if (item.type === 'cottage_info') {
+      window.OOO.Audio.sfx.ui();
+      window.OOO.UI.openDialogue({
+        speaker: 'Cozy Meadow Cottage',
+        role: 'Quiet Hideaway in the Land of Ooo',
+        color: '#ffd485',
+        text: 'Smoke curls softly from the chimney while warm lantern light glows inside. A neat note pinned to the door reads: "Rest well, adventurer—look for the lone ancient tree with a resting shield nearby if you seek quiet shelter before the dungeons!"',
+        choices: []
+      });
     } else if (item.type === 'world_portal' && item.portal) {
       enterWorld(item.portal.targetWorld, { returnPos: item.portal.returnPos });
     } else if (item.type === 'mount_animal' && item.mount) {
@@ -18437,7 +18882,7 @@ window.OOO = window.OOO || {};
       if (e.dead) continue;
       const eDist = Math.hypot(e.x - player.x, e.z - player.z);
       if (!player.inDungeon && !player.inVrWorld && !activeExtraWorld) {
-        const farE = eDist > (e.type === 'colossus' ? 1400 : 330) && !e.isBoss;
+        const farE = eDist > (e.type === 'colossus' ? 1400 : 170) && !e.isBoss;
         e.mesh.visible = !farE;
         if (farE) continue;
       }
@@ -18474,12 +18919,13 @@ window.OOO = window.OOO || {};
         e.mesh.userData.bomberKey.rotation.x += dt * (e.lit ? 16 : 4);
       }
       if (window.OOO.GLBLoader && e.mesh.userData.glbPivot) {
-        const pDist = Math.hypot(player.x - e.x, player.z - e.z);
-        window.OOO.GLBLoader.updateGlbMotion(e.mesh, dt, {
-          moving: pDist < 32 && pDist > 2.2,
-          onGround: true,
-          swinging: e.attackCd > 0 && e.attackCd < 0.35
-        });
+        if (eDist < 55 || (eDist < 115 && ((e._animTick = (e._animTick || 0) + 1) % 4 === 0))) {
+          window.OOO.GLBLoader.updateGlbMotion(e.mesh, eDist < 55 ? dt : dt * 4, {
+            moving: eDist < 32 && eDist > 2.2,
+            onGround: true,
+            swinging: e.attackCd > 0 && e.attackCd < 0.35
+          });
+        }
       }
 
       if (e.explodes && e.lit) {
@@ -19339,7 +19785,8 @@ window.OOO = window.OOO || {};
       player.ducking = !player.sailing && !isFlying && !!input.actionsHeld.duck;
       const runMult = (player.running && !player.ducking) ? (isFlying ? 1.6 : 1.65) : 1.0;
       const mountSpeed = player.mounted ? player.mounted.speed : fl.speed;
-      const baseSpeed = (isFlying ? mountSpeed : (player.sailing ? 24.0 : currentHero.speed)) * state.speedBonus * liveMods.speedMult * runMult * poisonMult * (player.ducking ? 0.58 : 1.0);
+      const rareSpdMult = player.rareSpeedTimer > 0 ? 1.85 : 1.0;
+      const baseSpeed = (isFlying ? mountSpeed : (player.sailing ? 24.0 : currentHero.speed)) * state.speedBonus * liveMods.speedMult * rareSpdMult * runMult * poisonMult * (player.ducking ? 0.58 : 1.0);
 
       let vx = 0, vz = 0;
       if (!isFrozen && wishLen > 0.05) {
@@ -19422,7 +19869,7 @@ window.OOO = window.OOO || {};
             window.OOO.UI.showJumpCombo('⚡ DIVE ROLLOUT!');
           } else if (!isFlying && input.actions.jump && !player.onGround && player.wallSlideTimer > 0 && !player.cannonFlight) {
             // SM64 WALL KICK!!
-            const jBoost = (state.jumpBoost || 1.0) * liveMods.jumpMult;
+            const jBoost = (state.jumpBoost || 1.0) * liveMods.jumpMult * (player.rareJumpTimer > 0 ? 1.75 : 1.0);
             player.vy = 19.6 * jBoost;
             player.dashVx = player.wallNormalX * 15.5;
             player.dashVz = player.wallNormalZ * 15.5;
@@ -19436,7 +19883,7 @@ window.OOO = window.OOO || {};
             window.OOO.UI.showJumpCombo('🦵 WALL KICK!');
             window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.8, player.z), 0x38bdf8, 3.0, 0.22);
           } else if (!isFlying && input.actions.jump && player.onGround && !player.sailing && !player.subDriving) {
-          const jBoost = (state.jumpBoost || 1.0) * liveMods.jumpMult;
+          const jBoost = (state.jumpBoost || 1.0) * liveMods.jumpMult * (player.rareJumpTimer > 0 ? 1.75 : 1.0);
           const movingNow = wishLen > 0.2;
           const curDirX = movingNow ? wishX / wishLen : 0;
           const curDirZ = movingNow ? wishZ / wishLen : 0;
@@ -20280,7 +20727,8 @@ window.OOO = window.OOO || {};
       // Animate NPCs halos, HD GLB idle breathing & distance-cull far actors beyond fog!
       npcObjects.forEach((n, idx) => {
         if (player.inDungeon || player.inVrWorld || activeExtraWorld) return;
-        const far = Math.hypot(n.x - player.x, n.z - player.z) > 330;
+        const nDist = Math.hypot(n.x - player.x, n.z - player.z);
+        const far = nDist > 180;
         n.mesh.visible = !far;
         if (far) return;
         if (n.mesh.userData.halo) {
@@ -20288,7 +20736,9 @@ window.OOO = window.OOO || {};
           n.mesh.userData.halo.rotation.z += dt * 1.4;
         }
         if (window.OOO.GLBLoader && n.mesh.userData.glbPivot) {
-          window.OOO.GLBLoader.updateGlbMotion(n.mesh, dt, { moving: false, onGround: true });
+          if (nDist < 55 || (nDist < 115 && ((n._animTick = (n._animTick || 0) + 1) % 4 === 0))) {
+            window.OOO.GLBLoader.updateGlbMotion(n.mesh, nDist < 55 ? dt : dt * 4, { moving: false, onGround: true });
+          }
         }
       });
       if (dungeonArena) {
@@ -20537,6 +20987,88 @@ window.OOO = window.OOO || {};
         }
       });
 
+      // Tick rare power-up timers
+      if (player.rareSpeedTimer > 0) player.rareSpeedTimer = Math.max(0, player.rareSpeedTimer - dt);
+      if (player.rareDmgTimer > 0) player.rareDmgTimer = Math.max(0, player.rareDmgTimer - dt);
+      if (player.rareInvulnTimer > 0) player.rareInvulnTimer = Math.max(0, player.rareInvulnTimer - dt);
+      if (player.rareJumpTimer > 0) player.rareJumpTimer = Math.max(0, player.rareJumpTimer - dt);
+
+      // Gentle glow shimmer on unopened Rare Power-Up Boxes
+      if (overworld && overworld.powerBoxes && !player.inDungeon && !player.inVrWorld && !activeExtraWorld) {
+        const pbT = Date.now() * 0.003;
+        for (let i = 0; i < overworld.powerBoxes.length; i++) {
+          const pb = overworld.powerBoxes[i];
+          if (pb.opened) continue;
+          const d = Math.hypot(pb.x - player.x, pb.z - player.z);
+          if (d < 120) {
+            pb.mesh.rotation.y += dt * 0.7;
+            if (pb.ring) pb.ring.scale.setScalar(1 + Math.sin(pbT + i) * 0.1);
+            if (player.swingTimer > 0 && d < 4.2 && Math.abs(player.y - pb.y) < 3.5) {
+              handleInteract({ type: 'power_box', box: pb });
+            }
+          }
+        }
+      }
+
+      // Water-Fearing Mutant Island Dragon AI (refuses to fly over the ocean!)
+      const activeArch = (activeExtraWorld && activeExtraWorld.archipelago) || (overworld && overworld.archipelago);
+      if (activeArch && activeArch.mutantDragon && window.OOO.Islands) {
+        const dr = activeArch.mutantDragon;
+        const mZ = window.OOO.Islands.Z_MUTANT_ISL;
+        if (dr.warnCd > 0) dr.warnCd -= dt;
+        const dPlayerIsl = Math.hypot(player.x, player.z - mZ);
+        const onMutantIsl = dPlayerIsl < 220;
+        if (onMutantIsl || Math.hypot(dr.x - player.x, dr.z - player.z) < 220) {
+          dr.mesh.visible = true;
+          let tx, tz;
+          if (onMutantIsl && dPlayerIsl < dr.maxInlandRadius - 8) {
+            dr.angle += dt * 0.45;
+            tx = player.x + Math.cos(dr.angle) * 24;
+            tz = player.z + Math.sin(dr.angle) * 24;
+          } else {
+            dr.angle += dt * 0.65;
+            tx = Math.cos(dr.angle) * 65;
+            tz = mZ + Math.sin(dr.angle) * 65;
+            if (onMutantIsl && dPlayerIsl >= dr.maxInlandRadius - 8 && dr.warnCd <= 0 && Math.hypot(dr.x - player.x, dr.z - player.z) < 95) {
+              dr.warnCd = 6.5;
+              const quips = [
+                '🐉 Dragon: WHOA—WATER! I\'m NOT flying over the ocean! My wings hate getting wet!',
+                '🐉 Dragon: Nice try! You can\'t trick me over the waves—I\'m staying on dry Mutant Island!',
+                '🐉 Dragon: Nope! Too splashy out there! I\'ll wait right here on solid rock!'
+              ];
+              window.OOO.UI.toast(quips[Math.floor(Math.random() * quips.length)], 'magic');
+            }
+          }
+          const tDist = Math.hypot(tx, tz - mZ);
+          if (tDist > dr.maxInlandRadius) {
+            const sc = dr.maxInlandRadius / tDist;
+            tx *= sc;
+            tz = mZ + (tz - mZ) * sc;
+          }
+          const dx = tx - dr.x, dz = tz - dr.z;
+          const dLen = Math.hypot(dx, dz) || 1;
+          const step = Math.min(dLen, 16 * dt);
+          dr.x += (dx / dLen) * step;
+          dr.z += (dz / dLen) * step;
+          const curDist = Math.hypot(dr.x, dr.z - mZ);
+          if (curDist > dr.maxInlandRadius) {
+            const sc = dr.maxInlandRadius / curDist;
+            dr.x *= sc;
+            dr.z = mZ + (dr.z - mZ) * sc;
+          }
+          dr.y = window.OOO.Islands.getMutantIslandHeight(dr.x, dr.z) + 10.5 + Math.sin(Date.now() * 0.0025) * 1.4;
+          dr.mesh.position.set(dr.x, dr.y, dr.z);
+          dr.mesh.rotation.y = Math.atan2(dx, dz);
+          if (window.OOO.GLBLoader) {
+            window.OOO.GLBLoader.updateGlbMotion(dr.mesh, dt, { moving: true, flying: true });
+          }
+          const chatIt = activeArch.interactables && activeArch.interactables.find(it => it.kind === 'mutant_dragon_chat');
+          if (chatIt) { chatIt.x = dr.x; chatIt.y = dr.y - 8; chatIt.z = dr.z; }
+        } else {
+          dr.mesh.visible = false;
+        }
+      }
+
       // Player-tracking Directional Sun Shadows snapped to 4m grid + throttled 4x4 Chunk Culling!
       if (dirLight && !player.inDungeon) {
         const sx = Math.round(player.x / 4) * 4;
@@ -20546,8 +21078,17 @@ window.OOO = window.OOO || {};
         dirLight.target.updateMatrixWorld();
       }
       if (!activeExtraWorld && overworld && overworld.chunks && !player.inDungeon && !player.inVrWorld) {
-        if (window.OOO.World.updateChunkVisibility) {
-          window.OOO.World.updateChunkVisibility(overworld, player.x, player.z, 430);
+        const nowChunk = performance.now();
+        if (!window._oooChunkCheck || nowChunk - window._oooChunkCheck.t > 250 || Math.hypot(player.x - window._oooChunkCheck.x, player.z - window._oooChunkCheck.z) > 8) {
+          window._oooChunkCheck = { t: nowChunk, x: player.x, z: player.z };
+          if (window.OOO.World.updateChunkVisibility) {
+            window.OOO.World.updateChunkVisibility(overworld, player.x, player.z, 250);
+          }
+          const wantFar = (player.z > 280 || player.sailing || player.mounted || isFlying) ? 920 : 360;
+          if (camera.far !== wantFar) {
+            camera.far = wantFar;
+            camera.updateProjectionMatrix();
+          }
         }
       } else if (activeExtraWorld && activeExtraWorld.chunks && window.OOO.ExtraWorlds && window.OOO.ExtraWorlds.updateExtraWorldChunks) {
         window.OOO.ExtraWorlds.updateExtraWorldChunks(activeExtraWorld, player.x, player.z, 480);
