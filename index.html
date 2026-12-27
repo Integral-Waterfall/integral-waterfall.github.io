@@ -651,14 +651,16 @@ html, body {
 
 /* TOASTS */
 .toast-container {
-  position: absolute;
+  position: fixed;
   right: 16px;
   bottom: 16px;
+  z-index: 95;
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
   align-items: flex-end;
-  max-width: 340px;
+  max-width: 360px;
 }
 .toast {
   background: rgba(14, 22, 42, 0.94);
@@ -1112,6 +1114,39 @@ html, body {
   padding: 6px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
   background: rgba(244, 63, 94, 0.2); border: 1px solid rgba(251, 113, 133, 0.5); color: #fecdd3;
 }
+.lr-status { font-size: 11px; font-weight: 700; color: #7ef2ff; padding: 2px 2px 0; }
+.lr-status.err { color: #fda4af; }
+
+/* TOP-RIGHT JOINED ROOM STATUS CORNER CARD */
+.room-corner-status {
+  position: fixed; top: 14px; right: 16px; z-index: 38; width: 274px;
+  background: rgba(11, 19, 36, 0.94); backdrop-filter: blur(8px);
+  border: 2px solid #48e5ff; border-radius: 14px; padding: 10px 12px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.58);
+  display: flex; flex-direction: column; gap: 7px;
+}
+.rcs-top { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: #fff; }
+.rcs-top strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcs-dot {
+  width: 9px; height: 9px; border-radius: 999px; background: #4ef27c; flex-shrink: 0;
+  box-shadow: 0 0 10px rgba(78, 242, 124, 0.9);
+  animation: rcsPulse 1.6s ease-in-out infinite;
+}
+@keyframes rcsPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.65; } }
+.rcs-leave-btn {
+  background: rgba(244, 63, 94, 0.2); border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fecdd3; border-radius: 7px; padding: 2px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+}
+.rcs-leave-btn:hover { background: rgba(244, 63, 94, 0.35); }
+.rcs-count { font-size: 11.5px; font-weight: 700; color: #ffd447; }
+.rcs-names { display: flex; flex-wrap: wrap; gap: 5px; }
+.rcs-name-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(255,255,255,0.16); color: #f1f5f9;
+}
+.rcs-name-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+.rcs-enter-btn { width: 100%; padding: 7px 12px; font-size: 12px; border-radius: 10px; }
 .live-room-pill {
   background: rgba(14, 116, 144, 0.88) !important;
   border-color: #48e5ff !important;
@@ -1211,6 +1246,7 @@ html, body {
             <input id="lr-code-input" type="text" maxlength="10" placeholder="Enter private room code…" class="lr-code-input" />
             <button id="btn-join-code" class="btn-secondary lr-join-btn" type="button">Join Code</button>
           </div>
+          <div id="lr-status" class="lr-status hidden"></div>
           <div id="lr-rooms-list" class="lr-rooms-list">
             <div class="lr-empty">No live public or invited rooms open right now.</div>
           </div>
@@ -1241,6 +1277,18 @@ html, body {
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- TOP-RIGHT LIVE ROOM JOINED STATUS CORNER CARD (Home Screen) -->
+  <div id="room-corner-status" class="room-corner-status hidden">
+    <div class="rcs-top">
+      <span class="rcs-dot"></span>
+      <strong id="rcs-room-name">Joined: Live Room</strong>
+      <button id="rcs-leave-btn" type="button" class="rcs-leave-btn" title="Leave Room">Leave</button>
+    </div>
+    <div id="rcs-count-line" class="rcs-count">0 others in room (1/6)</div>
+    <div id="rcs-names" class="rcs-names"></div>
+    <button id="rcs-enter-btn" type="button" class="btn-primary rcs-enter-btn">⚔️ Join Game Now</button>
   </div>
 
   <!-- IN-GAME HUD -->
@@ -1385,9 +1433,31 @@ html, body {
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- Toast Feed -->
-    <div id="toast-container" class="toast-container"></div>
+  <!-- Global Toast Feed (visible on both Home Screen & In-Game) -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ROOM JOINED CONFIRMATION MODAL -->
+  <div id="room-ready-modal" class="modal-backdrop hidden" style="z-index:85;">
+    <div class="dialogue-box" style="max-width:460px;">
+      <div class="dialogue-header">
+        <div class="dlg-avatar" style="background:#10b981;color:#052e16;">✓</div>
+        <div>
+          <h3 id="rr-room-title">Joined Live Room!</h3>
+          <div id="rr-room-sub" class="dlg-role">Connected to live arena</div>
+        </div>
+      </div>
+      <div id="rr-body" class="dialogue-body">
+        <p style="margin:0 0 10px;font-weight:800;font-size:16px;color:#ffd447;">Are you ready to join game now?</p>
+        <div id="rr-roster-summary" style="font-size:13px;color:#d6e4ff;margin-bottom:8px;"></div>
+        <div id="rr-roster-names" class="rcs-names"></div>
+      </div>
+      <div class="dialogue-footer" style="gap:10px;">
+        <button id="btn-rr-stay" class="btn-ghost" type="button">Stay on Home Screen</button>
+        <button id="btn-rr-join-now" class="btn-primary" type="button">⚔️ Yes, Join Game Now!</button>
+      </div>
+    </div>
   </div>
 
   <!-- DIALOGUE & RIDDLE MODAL -->
@@ -11353,6 +11423,7 @@ window.OOO.Multiplayer = (function () {
   };
 
   let activeRoom = null;       // { roomId, name, worldId, visibility, maxPlayers }
+  let latestRoster = [];       // full player roster returned by server (including self)
   let sceneRef = null;
   let peers = new Map();       // visitorNum -> { data, mesh, nametag, hpBar, x, y, z, yaw, lastAtkSeq, heroId }
   let rtcPeers = new Map();    // visitorNum -> { pc, dc, remoteSet }
@@ -11556,6 +11627,7 @@ window.OOO.Multiplayer = (function () {
 
   function syncPlayerList(playersList) {
     if (!Array.isArray(playersList)) return;
+    latestRoster = playersList.slice();
     const myNum = getMyNumber();
     const seen = new Set();
     playersList.forEach(pl => {
@@ -11568,7 +11640,7 @@ window.OOO.Multiplayer = (function () {
     Array.from(peers.keys()).forEach(n => {
       if (!seen.has(n)) removePeer(n);
     });
-    if (callbacks.onRoomUpdated) callbacks.onRoomUpdated(activeRoom, playersList.length);
+    if (callbacks.onRoomUpdated) callbacks.onRoomUpdated(activeRoom, latestRoster.slice());
   }
 
   function notifyAttack(kind, beamDir = null) {
@@ -11655,15 +11727,21 @@ window.OOO.Multiplayer = (function () {
   }
 
   async function joinRoom({ roomId, code, heroId, worldId }) {
+    const cleanCode = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').trim();
     const snap = buildLocalSnapshot() || {};
-    const res = await window.OOO.Backend.callEndpoint({
-      action: 'joinRoom',
-      roomId: roomId || '',
-      code: code || '',
-      heroId: heroId || snap.heroId || 'finn',
-      worldId: worldId || snap.worldId || 'ooo',
-      x: snap.x || 0, y: snap.y || 0, z: snap.z || 12
-    });
+    let res = null;
+    try {
+      res = await window.OOO.Backend.callEndpoint({
+        action: 'joinRoom',
+        roomId: roomId || '',
+        code: cleanCode,
+        heroId: heroId || snap.heroId || 'finn',
+        worldId: worldId || snap.worldId || 'ooo',
+        x: snap.x || 0, y: snap.y || 0, z: snap.z || 12
+      });
+    } catch (e) {
+      return { ok: false, error: 'Connection error: ' + (e && e.message ? e.message : String(e)) };
+    }
     if (res && res.siteBanned) {
       if (callbacks.onSiteBanned) callbacks.onSiteBanned(res.banMessage || "I'm sorry, you have been banned.");
       return res;
@@ -11677,13 +11755,14 @@ window.OOO.Multiplayer = (function () {
 
     heartbeatTimer = setInterval(sendHeartbeat, 550);
     rtcSendTimer = setInterval(sendRtcTick, 60);
-    if (callbacks.onRoomJoined) callbacks.onRoomJoined(activeRoom);
+    if (callbacks.onRoomJoined) callbacks.onRoomJoined(activeRoom, latestRoster.slice());
     return res;
   }
 
   function leaveRoom(silent = false) {
     const prevId = activeRoom ? activeRoom.roomId : '';
     activeRoom = null;
+    latestRoster = [];
     if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
     if (rtcSendTimer) { clearInterval(rtcSendTimer); rtcSendTimer = null; }
     outgoingSignals = [];
@@ -11731,6 +11810,7 @@ window.OOO.Multiplayer = (function () {
 
   function getActiveRoom() { return activeRoom; }
   function getPeerCount() { return peers.size + (activeRoom ? 1 : 0); }
+  function getRoster() { return latestRoster.slice(); }
 
   return {
     init,
@@ -11740,7 +11820,8 @@ window.OOO.Multiplayer = (function () {
     notifyAttack,
     update,
     getActiveRoom,
-    getPeerCount
+    getPeerCount,
+    getRoster
   };
 })();
 
@@ -11835,19 +11916,54 @@ window.OOO.UI = (function () {
     const refRoomsBtn = $('btn-refresh-rooms');
     if (refRoomsBtn) refRoomsBtn.addEventListener('click', () => refreshLiveRoomsUI());
     const joinCodeBtn = $('btn-join-code');
+    const codeInputEl = $('lr-code-input');
     if (joinCodeBtn) {
-      joinCodeBtn.addEventListener('click', () => {
-        const code = ($('lr-code-input').value || '').trim().toUpperCase();
-        if (!code) { toast('Enter a private room code first!', 'lich'); return; }
-        if (onJoinRoomCb) onJoinRoomCb({ code });
+      joinCodeBtn.addEventListener('click', async () => {
+        const code = (codeInputEl ? codeInputEl.value : '').toUpperCase().replace(/[^A-Z0-9]/g, '').trim();
+        if (!code) {
+          setLiveRoomStatus('❌ Enter a private room code first!', true);
+          toast('Enter a private room code first!', 'lich');
+          return;
+        }
+        joinCodeBtn.disabled = true;
+        try {
+          if (onJoinRoomCb) await onJoinRoomCb({ code });
+        } finally {
+          joinCodeBtn.disabled = false;
+        }
       });
     }
+    if (codeInputEl && joinCodeBtn) {
+      codeInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); joinCodeBtn.click(); }
+      });
+    }
+    const rcsEnterBtn = $('rcs-enter-btn');
+    if (rcsEnterBtn) rcsEnterBtn.addEventListener('click', () => {
+      $('room-ready-modal').classList.add('hidden');
+      if (onConfirmJoinGameCb) onConfirmJoinGameCb();
+    });
+    const rrJoinNowBtn = $('btn-rr-join-now');
+    if (rrJoinNowBtn) rrJoinNowBtn.addEventListener('click', () => {
+      $('room-ready-modal').classList.add('hidden');
+      if (onConfirmJoinGameCb) onConfirmJoinGameCb();
+    });
+    const rrStayBtn = $('btn-rr-stay');
+    if (rrStayBtn) rrStayBtn.addEventListener('click', () => $('room-ready-modal').classList.add('hidden'));
+    const rcsLeaveBtn = $('rcs-leave-btn');
+    if (rcsLeaveBtn) rcsLeaveBtn.addEventListener('click', () => {
+      if (window.OOO.Multiplayer) window.OOO.Multiplayer.leaveRoom();
+      $('room-ready-modal').classList.add('hidden');
+      updateLiveRoomPill(null, []);
+      setLiveRoomStatus('Left live room.', false);
+      toast('Left Live Multiplayer room.', 'good');
+    });
     const leaveRoomBtn = $('btn-leave-room-controls');
     if (leaveRoomBtn) {
       leaveRoomBtn.addEventListener('click', () => {
         if (window.OOO.Multiplayer) window.OOO.Multiplayer.leaveRoom();
         toast('Left Live Multiplayer room.', 'good');
-        updateLiveRoomPill(null, 0);
+        updateLiveRoomPill(null, []);
       });
     }
     const dismissKickBtn = $('btn-dismiss-kick');
@@ -11949,11 +12065,16 @@ window.OOO.UI = (function () {
     $('title-screen').classList.remove('hidden');
     $('hud').classList.add('hidden');
     $('btn-continue-game').classList.toggle('hidden', !hasSave);
+    if (window.OOO.Multiplayer && window.OOO.Multiplayer.getActiveRoom()) {
+      updateLiveRoomPill(window.OOO.Multiplayer.getActiveRoom(), window.OOO.Multiplayer.getRoster());
+    }
   }
 
   function showHud(hero) {
     $('title-screen').classList.add('hidden');
     $('hud').classList.remove('hidden');
+    if ($('room-corner-status')) $('room-corner-status').classList.add('hidden');
+    if ($('room-ready-modal')) $('room-ready-modal').classList.add('hidden');
     $('hud-avatar').style.background = hero.color;
     $('hud-avatar').textContent = hero.icon;
     $('hud-hero-name').textContent = hero.name;
@@ -12662,7 +12783,18 @@ window.OOO.UI = (function () {
   }
 
   let onJoinRoomCb = null;
+  let onConfirmJoinGameCb = null;
   function setJoinRoomCallback(fn) { onJoinRoomCb = fn; }
+  function setConfirmJoinGameCallback(fn) { onConfirmJoinGameCb = fn; }
+
+  function setLiveRoomStatus(msg, isError) {
+    const el = $('lr-status');
+    if (!el) return;
+    if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+    el.textContent = msg;
+    el.classList.toggle('err', !!isError);
+    el.classList.remove('hidden');
+  }
 
   async function refreshLiveRoomsUI() {
     if (!window.OOO.Multiplayer) return;
@@ -12717,19 +12849,78 @@ window.OOO.UI = (function () {
     });
   }
 
-  function updateLiveRoomPill(room, count) {
+  function renderRosterPillsHtml(roster, myNum) {
+    if (!Array.isArray(roster) || !roster.length) {
+      return '<span class="rcs-name-pill">Just you so far</span>';
+    }
+    return roster.map(p => {
+      const isMe = myNum && Number(p.number) === myNum;
+      const nm = String(p.displayName || p.colorName || ('#' + p.number));
+      const col = String(p.colorHex || '#48e5ff');
+      const safeNm = nm.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return `<span class="rcs-name-pill"><span class="rcs-name-dot" style="background:${col}"></span>${safeNm}${isMe ? ' (You)' : ''}</span>`;
+    }).join('');
+  }
+
+  function updateLiveRoomPill(room, rosterOrCount) {
     const pill = $('pill-live-room');
     const leaveBtn = $('btn-leave-room-controls');
+    const corner = $('room-corner-status');
     if (!room) {
       if (pill) pill.classList.add('hidden');
       if (leaveBtn) leaveBtn.classList.add('hidden');
+      if (corner) corner.classList.add('hidden');
       return;
     }
+
+    const prof = window.OOO.Backend && window.OOO.Backend.getProfile ? window.OOO.Backend.getProfile() : null;
+    const myNum = prof ? Number(prof.number || 0) : 0;
+    const roster = Array.isArray(rosterOrCount)
+      ? rosterOrCount
+      : (window.OOO.Multiplayer && window.OOO.Multiplayer.getRoster ? window.OOO.Multiplayer.getRoster() : []);
+    const totalCount = roster.length || (typeof rosterOrCount === 'number' ? rosterOrCount : 1);
+    const others = roster.filter(p => Number(p.number) !== myNum);
+    const otherCount = roster.length ? others.length : Math.max(0, totalCount - 1);
+    const otherNames = others.map(p => p.displayName || p.colorName || ('#' + p.number));
+    const maxP = room.maxPlayers || 6;
+
     if (pill) {
-      pill.textContent = `🌐 LIVE: ${room.name} (${count || 1}/${room.maxPlayers || 6})`;
+      const namesTail = otherNames.length ? `: ${otherNames.slice(0, 4).join(', ')}` : '';
+      pill.textContent = `🌐 LIVE: ${room.name} • ${otherCount} other${otherCount === 1 ? '' : 's'} (${totalCount}/${maxP})${namesTail}`;
       pill.classList.remove('hidden');
     }
     if (leaveBtn) leaveBtn.classList.remove('hidden');
+
+    // Home Screen top-right corner status card!
+    const onTitle = $('title-screen') && !$('title-screen').classList.contains('hidden');
+    if (corner) {
+      const rn = $('rcs-room-name');
+      const cl = $('rcs-count-line');
+      const nl = $('rcs-names');
+      if (rn) rn.textContent = `Joined: ${room.name}`;
+      if (cl) cl.textContent = `${otherCount} other${otherCount === 1 ? '' : 's'} in room (${totalCount}/${maxP} total)`;
+      if (nl) nl.innerHTML = renderRosterPillsHtml(roster, myNum);
+      corner.classList.toggle('hidden', !onTitle);
+    }
+
+    // Also keep the Confirmation Modal roster fresh if currently open!
+    const rrModal = $('room-ready-modal');
+    if (rrModal && !rrModal.classList.contains('hidden')) {
+      const rs = $('rr-roster-summary');
+      const rns = $('rr-roster-names');
+      if (rs) rs.textContent = `${otherCount} other player${otherCount === 1 ? '' : 's'} in "${room.name}" right now (${totalCount}/${maxP} total):`;
+      if (rns) rns.innerHTML = renderRosterPillsHtml(roster, myNum);
+    }
+  }
+
+  function showRoomReadyModal(room, roster) {
+    const rrModal = $('room-ready-modal');
+    if (!rrModal || !room) return;
+    const worldNames = { ooo: 'Land of Ooo', cloud_kingdom: 'Cloud Kingdom', mountain_depths: 'Crystal Caverns', open_ocean: 'Open Ocean' };
+    if ($('rr-room-title')) $('rr-room-title').textContent = `Joined "${room.name}"!`;
+    if ($('rr-room-sub')) $('rr-room-sub').textContent = `Arena: ${worldNames[room.worldId] || room.worldId || 'Land of Ooo'} • Up to ${room.maxPlayers || 6} players`;
+    rrModal.classList.remove('hidden');
+    updateLiveRoomPill(room, roster || []);
   }
 
   function updateAimAndChargeHud(aimActive, isLocked, lockScreenPos, chargePct, chargeReady) {
@@ -12815,6 +13006,9 @@ window.OOO.UI = (function () {
     showEndModal,
     refreshLiveRoomsUI,
     setJoinRoomCallback,
+    setConfirmJoinGameCallback,
+    setLiveRoomStatus,
+    showRoomReadyModal,
     updateLiveRoomPill,
     updateAimAndChargeHud,
     showKickWarning,
@@ -16696,10 +16890,20 @@ window.OOO = window.OOO || {};
       } else {
         startNewOrLoadedGame(null);
       }
+      const rm = window.OOO.Multiplayer ? window.OOO.Multiplayer.getActiveRoom() : null;
+      if (rm) {
+        if (rm.worldId && rm.worldId !== activeWorldId) enterWorld(rm.worldId);
+        window.OOO.UI.updateLiveRoomPill(rm, window.OOO.Multiplayer.getRoster());
+      }
     },
     onContinueGame() {
       const data = loadSavedGame();
       startNewOrLoadedGame(data);
+      const rm = window.OOO.Multiplayer ? window.OOO.Multiplayer.getActiveRoom() : null;
+      if (rm) {
+        if (rm.worldId && rm.worldId !== activeWorldId) enterWorld(rm.worldId);
+        window.OOO.UI.updateLiveRoomPill(rm, window.OOO.Multiplayer.getRoster());
+      }
     },
     onChoiceAction(choice) {
       handleDialogueChoice(choice);
@@ -16806,12 +17010,11 @@ window.OOO = window.OOO || {};
         shieldOn: !!player.shieldOn
       }),
       {
-        onRoomJoined: (rm) => {
-          window.OOO.UI.updateLiveRoomPill(rm, window.OOO.Multiplayer.getPeerCount());
-          window.OOO.UI.toast(`🌐 Joined Live Room: ${rm.name}!`, 'good');
+        onRoomJoined: (rm, roster) => {
+          window.OOO.UI.updateLiveRoomPill(rm, roster);
         },
-        onRoomUpdated: (rm, cnt) => window.OOO.UI.updateLiveRoomPill(rm, cnt),
-        onRoomLeft: () => window.OOO.UI.updateLiveRoomPill(null, 0),
+        onRoomUpdated: (rm, roster) => window.OOO.UI.updateLiveRoomPill(rm, roster),
+        onRoomLeft: () => window.OOO.UI.updateLiveRoomPill(null, []),
         onKicked: (rName, warn) => handleModerationEvent('kicked', { roomName: rName, warning: warn }),
         onSiteBanned: (msg) => handleModerationEvent('siteBanned', { banMessage: msg }),
         onRemoteAttack: (peer, kind, dir) => {
@@ -16841,19 +17044,49 @@ window.OOO = window.OOO || {};
     );
   }
 
-  window.OOO.UI.setJoinRoomCallback(async ({ roomId, code }) => {
-    const res = await window.OOO.Multiplayer.joinRoom({
-      roomId, code, heroId: state.heroId, worldId: activeWorldId
-    });
-    if (!res || !res.ok) {
-      if (res && res.siteBanned) return;
-      window.OOO.UI.toast((res && res.error) || 'Could not join room.', 'lich');
-      return;
+  function enterJoinedRoomArena() {
+    const rm = window.OOO.Multiplayer ? window.OOO.Multiplayer.getActiveRoom() : null;
+    const targetWorld = (rm && rm.worldId) || 'ooo';
+    const existing = loadSavedGame();
+    if (existing && existing.state) {
+      startNewOrLoadedGame({ ...existing, overrideHeroId: selectedHeroId });
+    } else {
+      startNewOrLoadedGame(null);
     }
-    const targetWorld = (res.room && res.room.worldId) || 'ooo';
-    startGame(state.heroId, hasSavedGame());
     if (targetWorld && targetWorld !== activeWorldId) {
       enterWorld(targetWorld);
+    }
+    if (rm) {
+      window.OOO.UI.updateLiveRoomPill(rm, window.OOO.Multiplayer.getRoster());
+      window.OOO.UI.toast(`🌐 Entered Live Arena: ${rm.name}!`, 'good');
+    }
+  }
+
+  window.OOO.UI.setConfirmJoinGameCallback(() => enterJoinedRoomArena());
+
+  window.OOO.UI.setJoinRoomCallback(async ({ roomId, code }) => {
+    window.OOO.UI.setLiveRoomStatus('⏳ Connecting to live room…', false);
+    try {
+      const res = await window.OOO.Multiplayer.joinRoom({
+        roomId,
+        code,
+        heroId: selectedHeroId || state.heroId || 'finn',
+        worldId: activeWorldId
+      });
+      if (!res || !res.ok) {
+        if (res && res.siteBanned) return;
+        const errMsg = (res && res.error) || 'Could not join room. Check the room code and make sure the room is active.';
+        window.OOO.UI.setLiveRoomStatus('❌ ' + errMsg, true);
+        window.OOO.UI.toast(errMsg, 'lich');
+        return;
+      }
+      const roomName = (res.room && res.room.name) || 'Live Room';
+      window.OOO.UI.setLiveRoomStatus(`✅ Joined "${roomName}"!`, false);
+      window.OOO.UI.showRoomReadyModal(res.room, res.players || []);
+    } catch (err) {
+      const msg = 'Connection error joining room: ' + (err && err.message ? err.message : String(err));
+      window.OOO.UI.setLiveRoomStatus('❌ ' + msg, true);
+      window.OOO.UI.toast(msg, 'lich');
     }
   });
 
