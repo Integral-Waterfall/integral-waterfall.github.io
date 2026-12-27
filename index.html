@@ -1234,6 +1234,59 @@ html, body {
 }
 @keyframes urgentPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
 
+/* === SM64 PHASE 3 & 4: UNDERWATER OXYGEN METER & CAP POWER-UP PILL === */
+.o2-bar-wrap {
+  position: absolute;
+  bottom: 186px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  background: rgba(6, 28, 56, 0.9);
+  border: 2px solid #38bdf8;
+  border-radius: 999px;
+  padding: 5px 12px 7px;
+  pointer-events: none;
+  z-index: 24;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+.o2-bar-wrap.low {
+  border-color: #ff4d6d;
+  background: rgba(82, 16, 30, 0.92);
+  animation: urgentPulse 0.45s ease-in-out infinite alternate;
+}
+.o2-label {
+  font-size: 11px;
+  font-weight: 900;
+  color: #bae6fd;
+  letter-spacing: 0.06em;
+  text-align: center;
+  margin-bottom: 3px;
+}
+.o2-track {
+  height: 8px;
+  background: rgba(2, 12, 26, 0.85);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.o2-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8, #a5f3fc);
+  transition: width 0.08s linear;
+}
+.o2-bar-wrap.low .o2-fill {
+  background: linear-gradient(90deg, #ef4444, #fb7185);
+}
+.cap-pill {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-color: #cbd5e1 !important;
+  color: #f8fafc !important;
+}
+.cap-pill.phantom {
+  background: rgba(8, 51, 68, 0.92) !important;
+  border-color: #22d3ee !important;
+  color: #cffafe !important;
+}
+
 @media (max-width: 960px) {
   .title-layout, .controls-grid, .journal-columns { grid-template-columns: 1fr; }
   .hero-preview-spacer { height: 60px; }
@@ -1354,7 +1407,7 @@ html, body {
       </div>
       <div class="hud-stats-strip">
         <span class="stat-chip" title="Gems Collected">💎 <b id="hud-gems">0</b></span>
-        <span class="stat-chip star-chip" title="SM64 Power Stars Collected">⭐ <b id="hud-stars">0</b>/24</span>
+        <span class="stat-chip star-chip" title="SM64 Power Stars Collected">⭐ <b id="hud-stars">0</b>/<b id="hud-stars-total">34</b></span>
         <span class="stat-chip redcoin-chip hidden" id="hud-redcoins-chip" title="Red Coins in Current World">🔴 <b id="hud-redcoins">0</b>/8</span>
         <span class="stat-chip" title="Dungeons Cleared">🏰 <b id="hud-dungeons">0</b>/<b id="hud-dungeons-total">10</b></span>
         <span class="stat-chip" title="Hidden Boxes Found">📦 <b id="hud-chests">0</b>/<b id="hud-chests-total">30</b></span>
@@ -1395,6 +1448,11 @@ html, body {
     <div id="jump-combo-pill" class="jump-combo-pill hidden">TRIPLE JUMP!!</div>
     <!-- SM64 Live Activity Bar (Cannon Aim, Timed "!" Switch Countdown, Footrace Progress) -->
     <div id="sm64-activity-bar" class="sm64-activity-bar hidden"></div>
+    <!-- SM64 Underwater Oxygen Air Meter -->
+    <div id="o2-bar-wrap" class="o2-bar-wrap hidden">
+      <div class="o2-label">🫧 AIR <b id="o2-text">100%</b></div>
+      <div class="o2-track"><div id="o2-fill" class="o2-fill" style="width:100%"></div></div>
+    </div>
 
     <!-- Center Crosshair, 3rd-Person Aim Reticle, OoT Target Lock Diamond & 3s Weapon Charge Meter -->
     <div id="crosshair" class="crosshair"></div>
@@ -1415,6 +1473,7 @@ html, body {
     <!-- Ducking / Shield / Sprint / Sailing / Live Room Status Indicator -->
     <div id="status-pills" class="status-pills">
       <div id="pill-live-room" class="status-pill live-room-pill hidden">🌐 LIVE ROOM</div>
+      <div id="pill-cap" class="status-pill cap-pill hidden">🛡️ METAL ARMOR 20s</div>
       <div id="pill-shield" class="status-pill shield-pill hidden">🛡️ SHIELD ON (L3 / Z)</div>
       <div id="pill-sprint" class="status-pill sprint-pill hidden">🏃 RUNNING (R3 / Shift)</div>
       <div id="pill-duck" class="status-pill hidden">DUCKING (Low Profile)</div>
@@ -1621,7 +1680,7 @@ html, body {
         <button class="j-tab active" data-jtab="dungeons" type="button">🏰 Dungeons (<span id="jtab-d-count">0/10</span>)</button>
         <button class="j-tab" data-jtab="story" type="button">⛵ Story &amp; Islands Arc</button>
         <button class="j-tab" data-jtab="sides" type="button">⭐ 10 Side Missions (<span id="jtab-s-count">0/10</span>)</button>
-        <button class="j-tab" data-jtab="stars" type="button">🌟 Power Stars (<span id="jtab-star-count">0/24</span>)</button>
+        <button class="j-tab" data-jtab="stars" type="button">🌟 Power Stars (<span id="jtab-star-count">0/34</span>)</button>
       </div>
       <div id="journal-pane-dungeons" class="journal-columns">
         <div class="journal-col">
@@ -1649,7 +1708,7 @@ html, body {
         <div id="journal-side-missions" class="journal-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;"></div>
       </div>
       <div id="journal-pane-stars" class="hidden">
-        <h3 style="margin:0 0 10px;color:#ffd447;font-size:15px;">24 Super Mario 64–Style Power Stars (6 Per World: Red Coins, Footraces, Cannons, Switches &amp; Acrobatics!)</h3>
+        <h3 style="margin:0 0 10px;color:#ffd447;font-size:15px;">34 Super Mario 64–Style Power Stars (Climbable Landmarks, Ice Slide, Rainbow Carpet, Wet-Dry Flood, Cap Boxes, Swimming &amp; More!)</h3>
         <div id="journal-power-stars" class="journal-list" style="display:flex;flex-direction:column;gap:14px;"></div>
       </div>
     </div>
@@ -1946,6 +2005,29 @@ window.OOO.Audio = (function () {
       playTone(440, 0.12, 'square', 0.09);
       playTone(660, 0.12, 'square', 0.09, null, 0.14);
       playTone(880, 0.28, 'triangle', 0.13, 920, 0.28);
+    },
+    swimStroke() {
+      playTone(240, 0.14, 'sine', 0.08, 420);
+      playNoise(0.08, 0.045, 700);
+    },
+    splash() {
+      playTone(180, 0.22, 'sine', 0.12, 70);
+      playNoise(0.24, 0.11, 450);
+    },
+    powerUp(kind = 'metal') {
+      if (kind === 'phantom') {
+        [587, 740, 880, 1174].forEach((n, i) => playTone(n, 0.26, 'sine', 0.10, n * 1.04, i * 0.07));
+      } else {
+        [220, 330, 440, 660].forEach((n, i) => playTone(n, 0.24, 'triangle', 0.12, null, i * 0.065));
+      }
+    },
+    waterLevel() {
+      playTone(110, 0.45, 'triangle', 0.12, 260);
+      playNoise(0.45, 0.10, 300);
+    },
+    slideBoost() {
+      playTone(520, 0.14, 'sawtooth', 0.08, 1040);
+      playTone(780, 0.16, 'sine', 0.09, 1280, 0.04);
     },
     victory() {
       const melody = [523, 659, 784, 1046, 784, 1046, 1318];
@@ -7855,7 +7937,7 @@ window.OOO.SM64 = (function () {
   const pbr = (color, opts = {}) =>
     window.OOO.Graphics ? window.OOO.Graphics.pbr(color, opts) : new THREE.MeshStandardMaterial({ color, ...opts });
 
-  // ===== 24 POWER STARS (6 PER WORLD ACROSS ALL 4 WORLDS) =====
+  // ===== 34 POWER STARS ACROSS ALL 4 WORLDS (PHASES 2, 3 & 4) =====
   const WORLD_STARS = {
     ooo: [
       { id: 'ooo_red_coins', worldId: 'ooo', icon: '🔴', title: '8 Red Coins of Ooo', desc: 'Collect all 8 floating Red Coins scattered around the Central Grasslands & Tree Fort outskirts to spawn this Star!', hintPos: { x: 16, z: 30 } },
@@ -7863,7 +7945,11 @@ window.OOO.SM64 = (function () {
       { id: 'ooo_cannon',    worldId: 'ooo', icon: '💣', title: '5 Sky-Rings Cannon Flight', desc: 'Climb into the Harbor/Grasslands Cannon and blast straight through all 5 golden Sky-Rings!', hintPos: { x: 46, z: 26 } },
       { id: 'ooo_wallkick',  worldId: 'ooo', icon: '🦵', title: 'Wall-Kick Chimney of Candy Rim', desc: 'Bounce back and forth up the twin Wall-Kick Chimney walls just outside the Candy Kingdom!', hintPos: { x: -72, z: -48 } },
       { id: 'ooo_switch',    worldId: 'ooo', icon: '❗', title: 'Timed "!" Switch Over Ooo River', desc: 'Ground-Pound (or press Y/F) the River "!" Switch and race up the temporary golden stairs before time runs out!', hintPos: { x: 64, z: 120 } },
-      { id: 'ooo_100gems',   worldId: 'ooo', icon: '💎', title: '100-Gem Master Star of Ooo', desc: 'Collect 100 Gems in your adventure to awaken this shimmering Master Star right outside the Tree Fort!', hintPos: { x: -16, z: 12 } }
+      { id: 'ooo_100gems',   worldId: 'ooo', icon: '💎', title: '100-Gem Master Star of Ooo', desc: 'Collect 100 Gems in your adventure to awaken this shimmering Master Star right outside the Tree Fort!', hintPos: { x: -16, z: 12 } },
+      { id: 'ooo_treefort',  worldId: 'ooo', icon: '🌳', title: 'Tree Fort Canopy Summit', desc: 'Climb the wrap-around wooden balconies spiraling up Finn & Jake\'s Tree Fort to claim this summit Star!', hintPos: { x: 0, z: 4 } },
+      { id: 'ooo_ice_slide', worldId: 'ooo', icon: '❄️', title: 'Ice Kingdom Downhill Slide', desc: 'Climb Ice Castle to the Frost Summit, ride the banked Ice Slide down, and beat 24.0s!', hintPos: { x: 78, z: -378 } },
+      { id: 'ooo_phantom_cage', worldId: 'ooo', icon: '👻', title: 'Candy Castle Phantom Cage', desc: 'Grab the glowing Cyan Phantom Cap Box beside Candy Castle and phase straight through the iron cage bars!', hintPos: { x: -124, z: -84 } },
+      { id: 'ooo_underwater', worldId: 'ooo', icon: '🫧', title: 'Sunken Coastal Reef Dive', desc: 'Swim out into the Southern Coastal Lagoon and dive underwater through the sunken stone arch!', hintPos: { x: 34, z: 545 } }
     ],
     cloud_kingdom: [
       { id: 'ck_red_coins', worldId: 'cloud_kingdom', icon: '🔴', title: '8 Red Coins of Nimbus Isles', desc: 'Gather all 8 Red Coins around Nimbus Sanctuary and the North Cloud Bridge to summon the Star!', hintPos: { x: 0, z: -38 } },
@@ -7871,7 +7957,9 @@ window.OOO.SM64 = (function () {
       { id: 'ck_cannon',    worldId: 'cloud_kingdom', icon: '💣', title: 'Nimbus Cannon Sky-Rings', desc: 'Blast from the East Nimbus Cannon through 5 floating Sky-Rings toward the Hurricane Spire!', hintPos: { x: 24, z: -4 } },
       { id: 'ck_gears',     worldId: 'cloud_kingdom', icon: '⚙️', title: 'Clockwork Gears & Seesaw Summit', desc: 'Ride the spinning sky-gears and tilting seesaw plank near the North Sky Approach to claim this Star!', hintPos: { x: -24, z: -138 } },
       { id: 'ck_switch',    worldId: 'cloud_kingdom', icon: '❗', title: 'Timed Storm Bridge "!" Switch', desc: 'Stomp the purple "!" Switch on the Storm Bridge to materialize glowing stairs & Blue Coins before the timer hits 0!', hintPos: { x: -64, z: 0 } },
-      { id: 'ck_citadel',   worldId: 'cloud_kingdom', icon: '👑', title: 'Crown of Golden Sun Citadel', desc: 'Conquer the soaring climb (or fly with The Morrow) to the summit of Golden Sun Citadel!', hintPos: { x: 0, z: -510 } }
+      { id: 'ck_citadel',   worldId: 'cloud_kingdom', icon: '👑', title: 'Crown of Golden Sun Citadel', desc: 'Conquer the soaring climb (or fly with The Morrow) to the summit of Golden Sun Citadel!', hintPos: { x: 0, z: -510 } },
+      { id: 'ck_rainbow_ride', worldId: 'cloud_kingdom', icon: '🌈', title: 'Rainbow Track-Carpet Ride', desc: 'Board the hovering Rainicorn Magic Carpet along the 3D rainbow rail and dodge sky-barriers to reach the Shrine!', hintPos: { x: 68, z: -72 } },
+      { id: 'ck_metal_wind', worldId: 'cloud_kingdom', icon: '🛡️', title: 'Metal Armor Hurricane Vault', desc: 'Grab the Chrome Metal Cap Box on Hurricane Bridge to resist gale winds and smash the boulder blocking this Star!', hintPos: { x: 108, z: 0 } }
     ],
     mountain_depths: [
       { id: 'md_red_coins', worldId: 'mountain_depths', icon: '🔴', title: '8 Red Coins of Crystal Abyss', desc: 'Collect all 8 Red Coins glowing across the South Entry Grotto and Magma Rim!', hintPos: { x: 0, z: 400 } },
@@ -7879,7 +7967,9 @@ window.OOO.SM64 = (function () {
       { id: 'md_wallkick',  worldId: 'mountain_depths', icon: '🦵', title: 'Amethyst Wall-Kick Shaft', desc: 'Alternate Wall Kicks up the glowing Amethyst twin walls near the West Grotto ridge!', hintPos: { x: -68, z: 365 } },
       { id: 'md_cannon',    worldId: 'mountain_depths', icon: '💣', title: 'Magma Chasm Cannon Launch', desc: 'Fire yourself from the Chasm Rim Cannon through 5 underground Sky-Rings!', hintPos: { x: 26, z: 98 } },
       { id: 'md_switch',    worldId: 'mountain_depths', icon: '❗', title: 'Timed East Viaduct "!" Switch', desc: 'Ground-Pound the "!" Switch near the East Viaduct to reveal temporary crystal bridge stairs!', hintPos: { x: 185, z: 120 } },
-      { id: 'md_titan',     worldId: 'mountain_depths', icon: '💎', title: 'Heart of the Mountain Star', desc: 'Brave the far North Boss Sanctum behind the magma chasm to claim the Mountain Heart Star!', hintPos: { x: 0, z: -492 } }
+      { id: 'md_titan',     worldId: 'mountain_depths', icon: '💎', title: 'Heart of the Mountain Star', desc: 'Brave the far North Boss Sanctum behind the magma chasm to claim the Mountain Heart Star!', hintPos: { x: 0, z: -492 } },
+      { id: 'md_wet_dry',   worldId: 'mountain_depths', icon: '💧', title: 'Wet-Dry Flood Alcove Star', desc: 'Hit the High Wet-Dry Flood Crystal to raise the cavern water level to +19.5m and swim up to the high balcony!', hintPos: { x: -120, z: 310 } },
+      { id: 'md_underwater', worldId: 'mountain_depths', icon: '🫧', title: 'Emerald Biolume Deep-Dive', desc: 'Dive deep beneath the glowing Emerald Biolume Lagoon to recover this submerged Power Star!', hintPos: { x: -410, z: 10 } }
     ],
     open_ocean: [
       { id: 'oc_red_coins', worldId: 'open_ocean', icon: '🔴', title: '8 Red Coins of Mutant Island', desc: 'Hunt down all 8 Red Coins around Mutant Island\'s shipwreck beach and jungle valley!', hintPos: { x: 0, z: 1400 } },
@@ -7887,9 +7977,17 @@ window.OOO.SM64 = (function () {
       { id: 'oc_seesaw',    worldId: 'open_ocean', icon: '⚖️', title: 'Sunken Atoll Seesaw & Crumble', desc: 'Balance across the tilting seesaw and crumbling drop-blocks on Sunken Ruin Atoll!', hintPos: { x: -340, z: 1140 } },
       { id: 'oc_race',      worldId: 'open_ocean', icon: '🏁', title: 'Founders\' Mainland Beach Sprint', desc: 'Race Minerva\'s Runner Bot along Founders\' Mainland coast to the northern pier flag!', hintPos: { x: -24, z: 2560 } },
       { id: 'oc_switch',    worldId: 'open_ocean', icon: '❗', title: 'VR Hub Timed "!" Switch', desc: 'Hit the Better Reality VR Hub "!" Switch and sprint up the neon stairs before time runs out!', hintPos: { x: 24, z: 2040 } },
-      { id: 'oc_100gems',   worldId: 'open_ocean', icon: '⚙️', title: 'Coral Spire Gear Summit Star', desc: 'Ascend the spinning sea-gears at Coral Spire Island to seize this ocean Power Star!', hintPos: { x: 360, z: 1500 } }
+      { id: 'oc_100gems',   worldId: 'open_ocean', icon: '⚙️', title: 'Coral Spire Gear Summit Star', desc: 'Ascend the spinning sea-gears at Coral Spire Island to seize this ocean Power Star!', hintPos: { x: 360, z: 1500 } },
+      { id: 'oc_phantom_cage', worldId: 'open_ocean', icon: '👻', title: 'Mutant Island Phantom Vault', desc: 'Grab the Phantom Cap Box beside Dr. Gross\'s Bio-Dome and phase through the iron containment cage!', hintPos: { x: -96, z: 1496 } },
+      { id: 'oc_underwater', worldId: 'open_ocean', icon: '🫧', title: 'Coral Spire Reef Deep-Dive', desc: 'Dive beneath the waves beside Coral Spire Island and pass through the Bubble Rings for this sunken Star!', hintPos: { x: 332, z: 1500 } }
     ]
   };
+
+  function getTotalStarCount() {
+    let n = 0;
+    Object.keys(WORLD_STARS).forEach(k => { n += WORLD_STARS[k].length; });
+    return n;
+  }
 
   const WORLD_LABELS = {
     ooo: '🌍 Land of Ooo',
@@ -8454,7 +8552,387 @@ window.OOO.SM64 = (function () {
     };
   }
 
-  // ===== POPULATE ALL 4 WORLDS WITH SM64 CONTRAPTIONS & 6 POWER STARS EACH =====
+  // ===== PHASE 3 & 4 BUILDERS: ICE SLIDE, TRACK CARPET, WET-DRY FLOOD, CAP BOXES, CAGES, BOULDERS, AIR RINGS & CLIMBABLE LANDMARKS =====
+
+  function sampleSlideSpline(slide, t) {
+    const pts = slide.points;
+    const clamped = Math.max(0, Math.min(1, t));
+    const scaled = clamped * (pts.length - 1);
+    const i = Math.min(pts.length - 2, Math.floor(scaled));
+    const f = scaled - i;
+    const a = pts[i], b = pts[i + 1];
+    const x = a.x + (b.x - a.x) * f;
+    const y = a.y + (b.y - a.y) * f;
+    const z = a.z + (b.z - a.z) * f;
+    const tx = b.x - a.x, tz = b.z - a.z;
+    const len = Math.hypot(tx, tz) || 1;
+    return { x, y, z, tx: tx / len, tz: tz / len, yaw: Math.atan2(tx, tz) };
+  }
+
+  function buildIceSlideCourse(cfg) {
+    const g = new THREE.Group();
+    const pts = cfg.points;
+    const slideMat = pbr(0xa5f3fc, { roughness: 0.14, metalness: 0.18, emissive: 0x0e7490, emissiveIntensity: 0.18 });
+    const railMat = pbr(0xf0f9ff, { roughness: 0.55 });
+    const boostMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    const width = cfg.width || 11.0;
+    const speedPads = [];
+    const gems = [];
+
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+      const horiz = Math.hypot(dx, dz);
+      const len = Math.hypot(horiz, dy) + 1.4;
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, mz = (a.z + b.z) / 2;
+      const yaw = Math.atan2(dx, dz);
+      const slope = -Math.atan2(dy, horiz);
+
+      const segGroup = new THREE.Group();
+      segGroup.position.set(mx, my, mz);
+      segGroup.rotation.order = 'YXZ';
+      segGroup.rotation.y = yaw;
+      segGroup.rotation.x = slope;
+
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.8, len), slideMat);
+      deck.position.y = -0.4;
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, len), railMat);
+      railL.position.set(-width / 2 - 0.35, 0.8, 0);
+      const railR = railL.clone(); railR.position.x = width / 2 + 0.35;
+      segGroup.add(deck, railL, railR);
+
+      if (i === 1 || i === 3 || i === 4) {
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 4.2), boostMat);
+        pad.position.set(i === 3 ? -2.2 : 2.0, 0.08, 0);
+        segGroup.add(pad);
+        speedPads.push({ t: (i + 0.5) / (pts.length - 1), lat: i === 3 ? -2.2 : 2.0, hit: false });
+      }
+      g.add(segGroup);
+
+      if (i > 0 && i < pts.length - 1) {
+        const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.75), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        gm.position.set(mx + (i % 2 === 0 ? -2.2 : 2.2), my + 1.5, mz);
+        g.add(gm);
+        gems.push({ t: (i + 0.5) / (pts.length - 1), lat: i % 2 === 0 ? -2.2 : 2.2, mesh: gm, collected: false });
+      }
+    }
+
+    const st = pts[0], fin = pts[pts.length - 1];
+    const startArch = new THREE.Group();
+    const archT = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.55, 8, 20, Math.PI), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    archT.position.y = 0.5;
+    startArch.add(archT);
+    startArch.position.set(st.x, st.y, st.z);
+    g.add(startArch);
+
+    const finGroup = new THREE.Group();
+    const fPoleL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 8.5, 8), pbr(0xe2e8f0)); fPoleL.position.set(-5.8, 4.25, 0);
+    const fPoleR = fPoleL.clone(); fPoleR.position.x = 5.8;
+    const fBanner = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 2.2), new THREE.MeshBasicMaterial({ map: makeCheckeredTexture(8, 2), side: THREE.DoubleSide }));
+    fBanner.position.set(0, 7.2, 0);
+    finGroup.add(fPoleL, fPoleR, fBanner);
+    finGroup.position.set(fin.x, fin.y, fin.z);
+    g.add(finGroup);
+
+    return {
+      id: cfg.id,
+      name: cfg.name || 'Ice Kingdom Downhill Slide',
+      starId: cfg.starId,
+      targetTime: cfg.targetTime || 24.0,
+      width,
+      points: pts,
+      speedPads,
+      gems,
+      mesh: g,
+      start: st,
+      finish: fin
+    };
+  }
+
+  function buildTrackCarpet(cfg, worldObj) {
+    const g = new THREE.Group();
+    const pts = cfg.points;
+    const rainbowCols = [0xff4b6e, 0xff9b24, 0xffe63b, 0x52e06b, 0x48b8ff, 0xa864ff];
+    const samples = 42;
+    for (let i = 0; i < samples; i++) {
+      const f = i / (samples - 1);
+      const scaled = f * (pts.length - 1);
+      const idx = Math.min(pts.length - 2, Math.floor(scaled));
+      const lf = scaled - idx;
+      const a = pts[idx], b = pts[idx + 1];
+      const bead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.55, 8, 6),
+        new THREE.MeshBasicMaterial({ color: rainbowCols[i % rainbowCols.length] })
+      );
+      bead.position.set(a.x + (b.x - a.x) * lf, a.y + (b.y - a.y) * lf - 0.9, a.z + (b.z - a.z) * lf);
+      g.add(bead);
+    }
+
+    const barriers = [];
+    (cfg.barriers || []).forEach(bf => {
+      const scaled = bf * (pts.length - 1);
+      const idx = Math.min(pts.length - 2, Math.floor(scaled));
+      const lf = scaled - idx;
+      const a = pts[idx], b = pts[idx + 1];
+      const bx = a.x + (b.x - a.x) * lf, by = a.y + (b.y - a.y) * lf + 1.5, bz = a.z + (b.z - a.z) * lf;
+      const bm = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.35, 1.2), new THREE.MeshBasicMaterial({ color: 0xff4b6e }));
+      bm.position.set(bx, by, bz);
+      bm.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+      g.add(bm);
+      barriers.push({ x: bx, y: by, z: bz, mesh: bm });
+    });
+
+    const endPt = pts[pts.length - 1];
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(20, 1.6, 20), pbr(0xfde047, { emissive: 0x664400, emissiveIntensity: 0.25 }));
+    deck.position.set(endPt.x, endPt.y - 0.8, endPt.z);
+    g.add(deck);
+    if (worldObj.platforms) {
+      worldObj.platforms.push({ x: endPt.x, y: endPt.y, z: endPt.z, baseX: endPt.x, baseY: endPt.y, baseZ: endPt.z, w: 20, d: 20, mesh: deck, phase: 0, active: true });
+    }
+
+    const startPt = pts[0];
+    const cm = new THREE.Group();
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.7, 9.5), pbr(0xff62cf, { emissive: 0x9d174d, emissiveIntensity: 0.35 }));
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(10.1, 0.38, 10.1), new THREE.MeshBasicMaterial({ color: 0xfef08a, wireframe: true }));
+    cm.add(rug, trim);
+    cm.position.set(startPt.x, startPt.y - 0.6, startPt.z);
+    g.add(cm);
+
+    const platObj = {
+      x: startPt.x, y: startPt.y, z: startPt.z,
+      baseX: startPt.x, baseY: startPt.y, baseZ: startPt.z,
+      w: 9.5, d: 9.5, mesh: cm, phase: 0, active: true, isCarpet: true,
+      dx: 0, dy: 0, dz: 0
+    };
+    if (worldObj.platforms) worldObj.platforms.push(platObj);
+
+    return {
+      points: pts,
+      speed: cfg.speed || 15.5,
+      progress: 0,
+      moving: false,
+      idleTimer: 0,
+      totalLen: pts.slice(1).reduce((acc, p, i) => acc + Math.hypot(p.x - pts[i].x, p.y - pts[i].y, p.z - pts[i].z), 0) || 100,
+      barriers,
+      plat: platObj,
+      mesh: g
+    };
+  }
+
+  function buildWetDrySystem(cfg, worldObj) {
+    const g = new THREE.Group();
+    const waterMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(760, 760, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.56, side: THREE.DoubleSide })
+    );
+    waterMesh.rotation.x = -Math.PI / 2;
+    waterMesh.position.set(cfg.cx || -110, cfg.initialY !== undefined ? cfg.initialY : -2.5, cfg.cz || 260);
+    g.add(waterMesh);
+
+    const levels = [
+      { id: 'low',  label: 'LOW (-2.5m)',   y: -2.5, x: -120, z: 336, py: 0.5, col: 0x38bdf8 },
+      { id: 'mid',  label: 'MID (+8.5m)',   y: 8.5,  x: -120, z: 312, py: 9.2, col: 0x22d3ee },
+      { id: 'high', label: 'HIGH (+19.5m)', y: 19.5, x: -120, z: 288, py: 18.0, col: 0x67e8f9 }
+    ];
+    const diamonds = [];
+    levels.forEach(lv => {
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(10, 1.4, 10), pbr(0x312e81, { emissive: 0x1e1b4b }));
+      ped.position.set(lv.x, lv.py - 0.7, lv.z);
+      g.add(ped);
+      if (worldObj.platforms) {
+        worldObj.platforms.push({ x: lv.x, y: lv.py, z: lv.z, baseX: lv.x, baseY: lv.py, baseZ: lv.z, w: 10, d: 10, mesh: ped, phase: 0, active: true });
+      }
+      const dm = new THREE.Mesh(new THREE.OctahedronGeometry(1.45), new THREE.MeshBasicMaterial({ color: lv.col }));
+      dm.position.set(lv.x, lv.py + 2.4, lv.z);
+      g.add(dm);
+      diamonds.push({ ...lv, y: lv.py + 2.4, waterTargetY: lv.y, mesh: dm });
+    });
+
+    const balc = new THREE.Mesh(new THREE.BoxGeometry(18, 1.8, 18), pbr(0x67e8f9, { emissive: 0x0e7490, emissiveIntensity: 0.35 }));
+    balc.position.set(-120, 19.6, 260);
+    g.add(balc);
+    if (worldObj.platforms) {
+      worldObj.platforms.push({ x: -120, y: 20.5, z: 260, baseX: -120, baseY: 20.5, baseZ: 260, w: 18, d: 18, mesh: balc, phase: 0, active: true });
+    }
+
+    return {
+      cx: cfg.cx || -110, cz: cfg.cz || 260, halfW: 380, halfD: 380,
+      curY: cfg.initialY !== undefined ? cfg.initialY : -2.5,
+      targetY: cfg.initialY !== undefined ? cfg.initialY : -2.5,
+      waterMesh,
+      diamonds,
+      mesh: g
+    };
+  }
+
+  function buildCapBox(cfg) {
+    const isMetal = cfg.kind === 'metal';
+    const g = new THREE.Group();
+    const tex = makeDecalTexture(isMetal ? '#64748b' : '#0891b2', isMetal ? '#f8fafc' : '#cffafe', isMetal ? 'M' : 'P');
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(2.3, 2.3, 2.3),
+      new THREE.MeshStandardMaterial({
+        map: tex,
+        metalness: isMetal ? 0.9 : 0.25,
+        roughness: isMetal ? 0.18 : 0.22,
+        transparent: !isMetal,
+        opacity: isMetal ? 1.0 : 0.84,
+        emissive: isMetal ? 0x334155 : 0x06b6d4,
+        emissiveIntensity: isMetal ? 0.25 : 0.6
+      })
+    );
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(2.0, 0.1, 6, 20),
+      new THREE.MeshBasicMaterial({ color: isMetal ? 0xe2e8f0 : 0x22d3ee, transparent: true, opacity: 0.72 })
+    );
+    halo.rotation.x = Math.PI / 2;
+    g.add(box, halo);
+    g.position.set(cfg.x, cfg.y + 1.8, cfg.z);
+    return {
+      kind: cfg.kind,
+      label: isMetal ? 'Metal Armor Cap Box (20s)' : 'Phantom Phase Cap Box (20s)',
+      x: cfg.x, y: cfg.y + 1.8, z: cfg.z, baseY: cfg.y + 1.8,
+      mesh: g, box, halo,
+      cooldown: 0
+    };
+  }
+
+  function buildPhantomCage(cfg) {
+    const g = new THREE.Group();
+    const hw = cfg.halfW || 3.8, hd = cfg.halfD || 3.8, h = cfg.height || 6.5;
+    const barMat = pbr(0x334155, { metalness: 0.82, roughness: 0.28 });
+    for (let i = -2; i <= 2; i++) {
+      const ox = (i / 2) * hw;
+      const oz = (i / 2) * hd;
+      const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, h, 8), barMat); b1.position.set(ox, h / 2, hd);
+      const b2 = b1.clone(); b2.position.set(ox, h / 2, -hd);
+      const b3 = b1.clone(); b3.position.set(hw, h / 2, oz);
+      const b4 = b1.clone(); b4.position.set(-hw, h / 2, oz);
+      g.add(b1, b2, b3, b4);
+    }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.5, 0.45, hd * 2 + 0.5), barMat);
+    roof.position.y = h;
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 0.2), new THREE.MeshBasicMaterial({ map: makeDecalTexture('#083344', '#67e8f9', '👻') }));
+    sign.position.set(0, h + 1.1, hd);
+    g.add(roof, sign);
+    g.position.set(cfg.x, cfg.y, cfg.z);
+    return { x: cfg.x, y: cfg.y, z: cfg.z, halfW: hw, halfD: hd, height: h, mesh: g };
+  }
+
+  function buildBreakableBoulder(cfg) {
+    const r = cfg.radius || 3.2;
+    const g = new THREE.Group();
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(r, 1),
+      pbr(0x475569, { roughness: 0.88, emissive: 0x1e293b })
+    );
+    const band = new THREE.Mesh(
+      new THREE.TorusGeometry(r * 0.96, 0.22, 6, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfb923c })
+    );
+    g.add(rock, band);
+    g.position.set(cfg.x, cfg.y + r * 0.72, cfg.z);
+    return { x: cfg.x, y: cfg.y, z: cfg.z, radius: r, mesh: g, broken: false };
+  }
+
+  function buildAirRing(cfg) {
+    const g = new THREE.Group();
+    const r = cfg.radius || 2.3;
+    const torus = new THREE.Mesh(
+      new THREE.TorusGeometry(r, 0.28, 8, 22),
+      new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.82 })
+    );
+    g.add(torus);
+    g.position.set(cfg.x, cfg.y, cfg.z);
+    return { x: cfg.x, y: cfg.y, z: cfg.z, radius: r, mesh: g, cooldown: 0 };
+  }
+
+  function buildClimbableLandmarkPlatforms(worldObj, safeH, sm, addStar) {
+    function addLedge(x, y, z, w, d, color) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.0, d), pbr(color, { roughness: 0.72 }));
+      m.position.set(x, y - 0.5, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      worldObj.group.add(m);
+      if (worldObj.platforms) {
+        worldObj.platforms.push({ x, y, z, baseX: x, baseY: y, baseZ: z, w, d, mesh: m, phase: 0, active: true });
+      }
+    }
+
+    // 1. TREE FORT (0, -8)
+    const tfBase = safeH(0, -8);
+    const tfSteps = [
+      [0, tfBase + 3.5, 0], [6.8, tfBase + 7.2, -3], [6.2, tfBase + 11.0, -12],
+      [-2.5, tfBase + 14.8, -15.5], [-6.8, tfBase + 18.8, -8], [0, tfBase + 22.8, 0.5],
+      [0, tfBase + 26.8, -7.5]
+    ];
+    tfSteps.forEach(([ox, oy, oz], idx) => {
+      addLedge(ox, oy, oz, idx === tfSteps.length - 1 ? 10 : 6.2, idx === tfSteps.length - 1 ? 10 : 6.2, idx % 2 === 0 ? 0x9a6434 : 0x4ca64a);
+    });
+    addStar({ id: 'ooo_treefort', title: 'Tree Fort Canopy Summit', x: 0, y: tfBase + 27.6, z: -7.5 });
+
+    // 2. CANDY CASTLE (-105, -105)
+    const ccBase = safeH(-105, -105);
+    for (let i = 0; i < 6; i++) {
+      const a = i * 0.95;
+      const rad = i < 2 ? 20.5 : 11.5;
+      const lx = -105 + Math.cos(a) * rad;
+      const lz = -105 + Math.sin(a) * rad;
+      addLedge(lx, ccBase + 4.5 + i * 3.8, lz, 6.5, 6.5, i % 2 === 0 ? 0xff7ad9 : 0xfef08a);
+    }
+
+    // 3. ICE CASTLE (22, -260) -> Ice Slide Start Summit (78, 36, -378)
+    const icBase = safeH(22, -260);
+    for (let i = 0; i < 6; i++) {
+      const a = i * 0.9;
+      addLedge(22 + Math.cos(a) * 14.5, icBase + 4.2 + i * 4.0, -260 + Math.sin(a) * 14.5, 6.8, 6.8, i % 2 === 0 ? 0xbae6fd : 0x7dd3fc);
+    }
+    addLedge(42, 28, -305, 8, 8, 0xa5f3fc);
+    addLedge(60, 32, -342, 8, 8, 0xa5f3fc);
+    addLedge(78, 36, -378, 16, 16, 0xe0f2fe);
+  }
+
+  function applyCapVisuals(player, kind) {
+    if (!player || !player.mesh) return;
+    player.mesh.traverse(obj => {
+      if (!obj.isMesh || !obj.material) return;
+      if (!kind) {
+        if (obj.userData._origCapMat) {
+          obj.material = obj.userData._origCapMat;
+          delete obj.userData._origCapMat;
+        }
+        return;
+      }
+      if (!obj.userData._origCapMat) obj.userData._origCapMat = obj.material;
+      if (kind === 'metal') {
+        obj.material = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.14 });
+      } else if (kind === 'phantom') {
+        obj.material = new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x06b6d4, emissiveIntensity: 0.5, transparent: true, opacity: 0.42 });
+      }
+    });
+  }
+
+  function getWaterSurfaceAt(worldObj, x, z) {
+    if (!worldObj || !worldObj.sm64) return null;
+    const sm = worldObj.sm64;
+    if (sm.wetDry) {
+      const wd = sm.wetDry;
+      if (Math.abs(x - wd.cx) <= wd.halfW && Math.abs(z - wd.cz) <= wd.halfD && wd.curY > -2.0) {
+        const floorY = worldObj.getHeight ? worldObj.getHeight(x, z) : -6.0;
+        if (wd.curY > floorY + 0.8) return { surfaceY: wd.curY, floorY };
+      }
+    }
+    for (const wz of (sm.waterZones || [])) {
+      if (wz.radius !== undefined) {
+        if (Math.hypot(x - wz.x, z - wz.z) <= wz.radius) return { surfaceY: wz.surfaceY, floorY: wz.floorY };
+      } else if (x >= wz.x1 && x <= wz.x2 && z >= wz.z1 && z <= wz.z2) {
+        return { surfaceY: wz.surfaceY, floorY: wz.floorY };
+      }
+    }
+    return null;
+  }
+
+  // ===== POPULATE ALL 4 WORLDS WITH SM64 CONTRAPTIONS & 34 POWER STARS =====
   function populateWorld(worldId, worldObj, state, getHeightFn, chunkFn) {
     if (!worldObj || !worldObj.group) return null;
     const safeH = (x, z, fallback = 0) => {
@@ -8481,6 +8959,14 @@ window.OOO.SM64 = (function () {
       stars: [],
       skyRings: [],
       races: [],
+      capBoxes: [],
+      phantomCages: [],
+      breakableBoulders: [],
+      airRings: [],
+      carpets: [],
+      iceSlides: [],
+      wetDry: null,
+      waterZones: [],
       activeSwitch: null,
       activeRace: null,
       redCoinStarId: null,
@@ -8604,6 +9090,43 @@ window.OOO.SM64 = (function () {
 
       // 7. 100-Gem Master Star of Ooo (hidden until state.gems >= 100; offset clear of spawn camera!)
       addStar({ id: 'ooo_100gems', title: '100-Gem Master Star', x: -16, y: safeH(-16, 12) + 0.6, z: 12, initiallyVisible: false });
+
+      // ===== PHASE 3 & 4 IN LAND OF OOO =====
+      buildClimbableLandmarkPlatforms(worldObj, safeH, sm, addStar);
+
+      const iceSlide = buildIceSlideCourse({
+        id: 'ooo_ice_slide', name: 'Ice Kingdom Downhill Slide', starId: 'ooo_ice_slide', targetTime: 24.0,
+        points: [
+          { x: 78, y: 36, z: -378 }, { x: 84, y: 32, z: -350 }, { x: 72, y: 27, z: -322 },
+          { x: 96, y: 22, z: -294 }, { x: 108, y: 17, z: -268 }, { x: 94, y: 12, z: -242 },
+          { x: 112, y: 6.5, z: -210 }
+        ]
+      });
+      worldObj.group.add(iceSlide.mesh);
+      sm.iceSlides.push(iceSlide);
+
+      const pBox = buildCapBox({ kind: 'phantom', x: -116, y: safeH(-116, -76), z: -76 });
+      const cage = buildPhantomCage({ x: -124, y: safeH(-124, -84), z: -84, halfW: 3.8, halfD: 3.8, height: 6.5 });
+      worldObj.group.add(pBox.mesh, cage.mesh);
+      sm.capBoxes.push(pBox); sm.phantomCages.push(cage);
+      addStar({ id: 'ooo_phantom_cage', title: 'Candy Phantom Cage Star', x: -124, y: safeH(-124, -84) + 0.4, z: -84 });
+
+      const mDock = buildCapBox({ kind: 'metal', x: 12, y: 1.0, z: 500 });
+      const mWind = buildCapBox({ kind: 'metal', x: -340, y: 7.2, z: -6 });
+      const rBld = buildBreakableBoulder({ x: 140, y: safeH(140, 136), z: 136, radius: 3.2 });
+      worldObj.group.add(mDock.mesh, mWind.mesh, rBld.mesh);
+      sm.capBoxes.push(mDock, mWind); sm.breakableBoulders.push(rBld);
+
+      sm.waterZones.push({ x1: -420, x2: 420, z1: 506, z2: 608, surfaceY: -0.5, floorY: -10.5 });
+      const sArch = new THREE.Mesh(new THREE.TorusGeometry(6.5, 1.35, 8, 18, Math.PI), pbr(0x64748b, { roughness: 0.9 }));
+      sArch.position.set(34, -9.8, 545);
+      worldObj.group.add(sArch);
+      [[18, -5.5, 526], [28, -7.2, 536], [38, -7.2, 558], [12, -4.5, 550]].forEach(([ax, ay, az]) => {
+        const ar = buildAirRing({ x: ax, y: ay, z: az });
+        worldObj.group.add(ar.mesh);
+        sm.airRings.push(ar);
+      });
+      addStar({ id: 'ooo_underwater', title: 'Sunken Coastal Reef Star', x: 34, y: -8.2, z: 545 });
     }
 
     if (worldId === 'cloud_kingdom') {
@@ -8655,6 +9178,25 @@ window.OOO.SM64 = (function () {
       addStar({ id: 'ck_switch', title: 'Storm Bridge Switch Star', x: -102, y: 14.2, z: -22 });
 
       addStar({ id: 'ck_citadel', title: 'Crown of Sun Citadel', x: 0, y: 49.0, z: -510 });
+
+      const carpet = buildTrackCarpet({
+        points: [
+          { x: 68, y: 6, z: -72 }, { x: 112, y: 12, z: -112 },
+          { x: 162, y: 20, z: -156 }, { x: 200, y: 27, z: -200 },
+          { x: 230, y: 32, z: -240 }
+        ],
+        barriers: [0.35, 0.72],
+        speed: 16.0
+      }, worldObj);
+      worldObj.group.add(carpet.mesh);
+      sm.carpets.push(carpet);
+      addStar({ id: 'ck_rainbow_ride', title: 'Rainbow Track-Carpet Star', x: 230, y: 33.2, z: -240 });
+
+      const ckM = buildCapBox({ kind: 'metal', x: 108, y: 4.5, z: 0 });
+      const ckB = buildBreakableBoulder({ x: 146, y: 4.5, z: 0, radius: 3.4 });
+      worldObj.group.add(ckM.mesh, ckB.mesh);
+      sm.capBoxes.push(ckM); sm.breakableBoulders.push(ckB);
+      addStar({ id: 'ck_metal_wind', title: 'Metal Hurricane Vault Star', x: 158, y: 5.2, z: 0 });
     }
 
     if (worldId === 'mountain_depths') {
@@ -8714,6 +9256,23 @@ window.OOO.SM64 = (function () {
       addStar({ id: 'md_switch', title: 'East Viaduct Switch Star', x: 222, y: mswY + 9.5, z: 86 });
 
       addStar({ id: 'md_titan', title: 'Heart of the Mountain Star', x: 0, y: safeH(0, -492) + 2.0, z: -492 });
+
+      const wd = buildWetDrySystem({ cx: -110, cz: 260, initialY: -2.5 }, worldObj);
+      worldObj.group.add(wd.mesh);
+      sm.wetDry = wd;
+      addStar({ id: 'md_wet_dry', title: 'Wet-Dry Flood Alcove Star', x: -120, y: 21.2, z: 260 });
+
+      const mdM = buildCapBox({ kind: 'metal', x: 28, y: safeH(28, 390), z: 390 });
+      worldObj.group.add(mdM.mesh);
+      sm.capBoxes.push(mdM);
+
+      sm.waterZones.push({ x: -410, z: 10, radius: 95, surfaceY: -0.5, floorY: -10.5 });
+      [[-392, -4.5, 10], [-424, -6.5, 22], [-418, -6.5, -14]].forEach(([ax, ay, az]) => {
+        const ar = buildAirRing({ x: ax, y: ay, z: az });
+        worldObj.group.add(ar.mesh);
+        sm.airRings.push(ar);
+      });
+      addStar({ id: 'md_underwater', title: 'Emerald Biolume Deep-Dive', x: -434, y: -7.5, z: 12 });
     }
 
     if (worldId === 'open_ocean') {
@@ -8778,6 +9337,21 @@ window.OOO.SM64 = (function () {
       }, worldObj, host(24, vrZ));
       sm.switches.push(vsw);
       addStar({ id: 'oc_switch', title: 'VR Hub Switch Star', x: 32, y: vswY + 8.8, z: vrZ - 34 });
+
+      const opBox = buildCapBox({ kind: 'phantom', x: -86, y: safeH(-86, mZ - 16), z: mZ - 16 });
+      const opCage = buildPhantomCage({ x: -96, y: safeH(-96, mZ - 24), z: mZ - 24, halfW: 3.8, halfD: 3.8, height: 6.5 });
+      const omBox = buildCapBox({ kind: 'metal', x: -352, y: 6.5, z: 1144 });
+      worldObj.group.add(opBox.mesh, opCage.mesh, omBox.mesh);
+      sm.capBoxes.push(opBox, omBox); sm.phantomCages.push(opCage);
+      addStar({ id: 'oc_phantom_cage', title: 'Mutant Island Phantom Vault', x: -96, y: safeH(-96, mZ - 24) + 0.5, z: mZ - 24 });
+
+      sm.waterZones.push({ x: 360, z: 1500, radius: 92, surfaceY: -0.6, floorY: -10.5 });
+      [[336, -5.0, 1488], [322, -7.0, 1508], [344, -6.5, 1528]].forEach(([ax, ay, az]) => {
+        const ar = buildAirRing({ x: ax, y: ay, z: az });
+        worldObj.group.add(ar.mesh);
+        sm.airRings.push(ar);
+      });
+      addStar({ id: 'oc_underwater', title: 'Coral Spire Reef Deep-Dive', x: 332, y: -8.0, z: 1500 });
     }
 
     worldObj.sm64 = sm;
@@ -9124,7 +9698,100 @@ window.OOO.SM64 = (function () {
       }
     }
 
-    // 9. Power Star Spin & Collection
+    // 9. Phase 3 & 4 Updates: Cap Boxes, Breakable Boulders, Track Carpets, Wet-Dry Flood, Air Rings!
+    for (const cb of (sm.capBoxes || [])) {
+      if (cb.cooldown > 0) {
+        cb.cooldown -= dt;
+        cb.mesh.visible = cb.cooldown <= 0;
+        continue;
+      }
+      cb.box.rotation.y += dt * 1.8;
+      cb.halo.rotation.z += dt * 2.1;
+      cb.mesh.position.y = cb.baseY + Math.sin(tSec * 2.6 + cb.x) * 0.28;
+      if (Math.hypot(player.x - cb.x, player.z - cb.z) < 2.6 && Math.abs(player.y + 1.0 - cb.y) < 2.8) {
+        cb.cooldown = 4.5;
+        cb.mesh.visible = false;
+        player.capPower = cb.kind;
+        player.capTimer = 20.0;
+        applyCapVisuals(player, cb.kind);
+        if (window.OOO.Audio) window.OOO.Audio.sfx.powerUp(cb.kind);
+        if (window.OOO.Combat && scene) window.OOO.Combat.spawnBurst(scene, cb.mesh.position, cb.kind === 'metal' ? 0xe2e8f0 : 0x22d3ee, 18, 0.3);
+        if (onToast) onToast(
+          cb.kind === 'metal'
+            ? '🛡️ METAL ARMOR (20s)! Heavy wind immunity, smash boulders & walk on the ocean floor!'
+            : '👻 PHANTOM PHASE (20s)! Walk straight through iron cages & phase past danger!',
+          'magic'
+        );
+      }
+    }
+
+    for (const bb of (sm.breakableBoulders || [])) {
+      if (bb.broken) continue;
+      if (player.capPower === 'metal' && Math.hypot(player.x - bb.x, player.z - bb.z) < bb.radius + 1.4 && Math.abs(player.y - bb.y) < bb.radius + 2.0) {
+        bb.broken = true;
+        bb.mesh.visible = false;
+        state.gems = (state.gems || 0) + 25;
+        if (window.OOO.Audio) window.OOO.Audio.sfx.explosion();
+        if (window.OOO.Combat && scene) window.OOO.Combat.spawnBurst(scene, bb.mesh.position, 0xfb923c, 24, 0.4);
+        if (onToast) onToast('💥 SMASHED Boulder with Metal Armor! (+25 Gems)', 'good');
+      }
+    }
+
+    for (const cp of (sm.carpets || [])) {
+      const p = cp.plat;
+      const onCarpet = !isFlying && Math.abs(player.x - p.x) <= p.w / 2 + 0.6 && Math.abs(player.z - p.z) <= p.d / 2 + 0.6 && Math.abs(player.y - p.y) < 1.25;
+      if (onCarpet) { cp.moving = true; cp.idleTimer = 0; }
+      else if (cp.moving) {
+        cp.idleTimer += dt;
+        if (cp.idleTimer > 6.0) { cp.moving = false; cp.progress = 0; }
+      }
+      const oldX = p.x, oldY = p.y, oldZ = p.z;
+      if (cp.moving && cp.progress < 1) {
+        cp.progress = Math.min(1, cp.progress + (cp.speed / cp.totalLen) * dt);
+      }
+      const scaled = cp.progress * (cp.points.length - 1);
+      const idx = Math.min(cp.points.length - 2, Math.floor(scaled));
+      const lf = scaled - idx;
+      const a = cp.points[idx], b = cp.points[idx + 1];
+      p.x = a.x + (b.x - a.x) * lf;
+      p.y = a.y + (b.y - a.y) * lf;
+      p.z = a.z + (b.z - a.z) * lf;
+      p.baseX = p.x; p.baseY = p.y; p.baseZ = p.z;
+      p.dx = p.x - oldX; p.dy = p.y - oldY; p.dz = p.z - oldZ;
+      p.mesh.position.set(p.x, p.y - 0.6, p.z);
+    }
+
+    if (sm.wetDry) {
+      const wd = sm.wetDry;
+      if (Math.abs(wd.curY - wd.targetY) > 0.05) {
+        wd.curY += Math.sign(wd.targetY - wd.curY) * Math.min(Math.abs(wd.targetY - wd.curY), 6.5 * dt);
+        wd.waterMesh.position.y = wd.curY;
+      }
+      wd.diamonds.forEach(dm => {
+        dm.mesh.rotation.y += dt * 2.2;
+        if (Math.hypot(player.x - dm.x, player.z - dm.z) < 2.6 && Math.abs(player.y + 1.0 - dm.y) < 2.8) {
+          if (Math.abs(wd.targetY - dm.waterTargetY) > 0.5) {
+            wd.targetY = dm.waterTargetY;
+            if (window.OOO.Audio) window.OOO.Audio.sfx.waterLevel();
+            if (onToast) onToast(`💧 Cavern Water Level moving to ${dm.label}!`, 'magic');
+          }
+        }
+      });
+    }
+
+    for (const ar of (sm.airRings || [])) {
+      if (ar.cooldown > 0) { ar.cooldown -= dt; continue; }
+      ar.mesh.rotation.y += dt * 1.6;
+      if (Math.hypot(player.x - ar.x, player.y + 1.0 - ar.y, player.z - ar.z) < ar.radius + 1.2) {
+        ar.cooldown = 5.0;
+        player.oxygen = 100;
+        state.gems = (state.gems || 0) + 5;
+        if (window.OOO.Audio) window.OOO.Audio.sfx.swimStroke();
+        if (onToast) onToast('🫧 Bubble Ring! Air refilled to 100% (+5 Gems)', 'good');
+      }
+    }
+
+    // 10. Power Star Spin & Collection
     for (const st of sm.stars) {
       if (!st.spawned) continue;
       st.mesh.rotation.y += dt * (st.collected ? 1.0 : 2.6);
@@ -9134,8 +9801,8 @@ window.OOO.SM64 = (function () {
       }
     }
 
-    // Update Activity Banner (unless player is inside Cannon mode, which sets its own banner)
-    if (!player.inCannon && window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) {
+    // Update Activity Banner (unless player is inside Cannon/Slide mode, which sets its own banner)
+    if (!player.inCannon && !player.slidingCourse && window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) {
       window.OOO.UI.setSm64ActivityBanner(bannerText, bannerVariant);
     }
   }
@@ -9144,6 +9811,10 @@ window.OOO.SM64 = (function () {
     WORLD_STARS,
     WORLD_LABELS,
     GRAVITY,
+    getTotalStarCount,
+    sampleSlideSpline,
+    getWaterSurfaceAt,
+    applyCapVisuals,
     getSeesawSurfaceY,
     updateCannonTrajectory,
     populateWorld,
@@ -10177,6 +10848,11 @@ window.OOO.World = (function () {
 
   function getHeight(x, z) {
     if (z > SHORE_Z + 6) {
+      if (z <= SHORE_Z + 110 && Math.abs(x) <= 440) {
+        // Swimmable Southern Coastal Lagoon seabed sloping down to -10m!
+        const t = Math.min(1, (z - (SHORE_Z + 6)) / 42);
+        return -1.4 - t * 8.6 + Math.sin(x * 0.06) * Math.cos(z * 0.06) * 0.65;
+      }
       const I = window.OOO.Islands;
       if (I && I.getIslandHeight) return I.getIslandHeight(x, z);
       return -2.0;
@@ -10257,9 +10933,9 @@ window.OOO.World = (function () {
       if (z < -532) { z = -532; blockedMsg = 'Unclimbable Ice Kingdom Mountains tower ahead!'; }
     }
     if (!oceanUnlocked) {
-      if (z > SHORE_Z - 4) {
-        z = SHORE_Z - 4;
-        blockedMsg = 'Wild Distant Ocean! Conquer all 10 Dungeons so Susan Strong can draw the map to the Human Homeland!';
+      if (z > SHORE_Z + 96) {
+        z = SHORE_Z + 96;
+        blockedMsg = 'Deep Open Ocean! Conquer all 10 Dungeons so Susan Strong can draw the map to the Human Homeland!';
       }
     } else {
       const I = window.OOO.Islands;
@@ -10551,7 +11227,7 @@ window.OOO.World = (function () {
     treeFort.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     treeFort.position.set(0, getHeight(0, -8), -8);
     group.add(treeFort);
-    obstacles.push({ x: 0, z: -8, r: 6.2 });
+    obstacles.push({ x: 0, z: -8, r: 5.0, maxY: 16.5 });
 
     const candyCastle = new THREE.Group();
     const spire = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 8.2, 34, 20), pbr(0xf5a2dc, candyTex ? { map: candyTex, roughness: 0.62 } : {})); spire.position.y = 17;
@@ -10560,7 +11236,8 @@ window.OOO.World = (function () {
     candyCastle.add(spire, candyTop, wallRing);
     candyCastle.position.set(-105, getHeight(-105, -105), -105);
     getChunkGroup(-105, -105).add(candyCastle);
-    obstacles.push({ x: -105, z: -105, r: 19.0 });
+    obstacles.push({ x: -105, z: -105, r: 17.5, maxY: 9.5 });
+    obstacles.push({ x: -105, z: -105, r: 6.8, maxY: 34.5 });
 
     const iceCastle = new THREE.Group();
     const iceCastleMat = pbr(0x9ce2f7, iceMaps ? { map: iceMaps.map, bumpMap: iceMaps.bump, bumpScale: 0.16, roughness: 0.25, metalness: 0.12 } : { roughness: 0.25 });
@@ -10571,7 +11248,7 @@ window.OOO.World = (function () {
     });
     iceCastle.position.set(22, getHeight(22, -260), -260);
     getChunkGroup(22, -260).add(iceCastle);
-    obstacles.push({ x: 22, z: -260, r: 13.5 });
+    obstacles.push({ x: 22, z: -260, r: 11.5, maxY: 22.0 });
 
     const firePalace = new THREE.Group();
     const vol = G ? G.buildCraggyMountain(28, 42, 0x45221a, false) : new THREE.Mesh(new THREE.ConeGeometry(28, 42, 12), pbr(0x45221a));
@@ -13549,7 +14226,40 @@ window.OOO.UI = (function () {
     $('hud-weapon-tier').textContent = `Weapon ${tiers[Math.min(3, state.weaponTier - 1)]}`;
     $('hud-gems').textContent = state.gems;
     const starEl = $('hud-stars');
+    const starTotEl = $('hud-stars-total');
+    const totalStars = (window.OOO.SM64 && window.OOO.SM64.getTotalStarCount) ? window.OOO.SM64.getTotalStarCount() : 34;
     if (starEl) starEl.textContent = (state.powerStars || []).length;
+    if (starTotEl) starTotEl.textContent = totalStars;
+
+    // Underwater Oxygen Air Meter
+    const o2Wrap = $('o2-bar-wrap');
+    const o2Fill = $('o2-fill');
+    const o2Text = $('o2-text');
+    if (o2Wrap && o2Fill && o2Text) {
+      if (player.underwater) {
+        const pct = Math.max(0, Math.min(100, Math.round(player.oxygen || 0)));
+        o2Wrap.classList.remove('hidden');
+        o2Wrap.classList.toggle('low', pct <= 25);
+        o2Fill.style.width = pct + '%';
+        o2Text.textContent = pct + '%';
+      } else {
+        o2Wrap.classList.add('hidden');
+      }
+    }
+
+    // Active Cap Power-Up Pill (Metal Armor / Phantom Phase)
+    const capPill = $('pill-cap');
+    if (capPill) {
+      if (player.capPower && player.capTimer > 0) {
+        capPill.classList.remove('hidden');
+        capPill.classList.toggle('phantom', player.capPower === 'phantom');
+        capPill.textContent = player.capPower === 'metal'
+          ? `🛡️ METAL ARMOR (${Math.ceil(player.capTimer)}s)`
+          : `👻 PHANTOM PHASE (${Math.ceil(player.capTimer)}s)`;
+      } else {
+        capPill.classList.add('hidden');
+      }
+    }
     const rcChip = $('hud-redcoins-chip');
     const rcVal = $('hud-redcoins');
     if (rcChip && rcVal) {
@@ -14043,7 +14753,8 @@ window.OOO.UI = (function () {
     const sCnt = $('jtab-s-count');
     if (sCnt) sCnt.textContent = `${(state.sideMissionsCompleted || []).length}/10`;
     const stCnt = $('jtab-star-count');
-    if (stCnt) stCnt.textContent = `${(state.powerStars || []).length}/24`;
+    const totSt = (window.OOO.SM64 && window.OOO.SM64.getTotalStarCount) ? window.OOO.SM64.getTotalStarCount() : 34;
+    if (stCnt) stCnt.textContent = `${(state.powerStars || []).length}/${totSt}`;
 
     window.OOO.Dungeons.DUNGEON_LIST.forEach(d => {
       const done = state.dungeonsCleared.includes(d.num);
@@ -14678,7 +15389,22 @@ window.OOO = window.OOO || {};
     diveTimer: 0,
     inCannon: null,
     cannonFlight: false,
-    activeWorldId: 'ooo'
+    activeWorldId: 'ooo',
+    // SM64 Phase 3 & 4 state (Cap Boxes, Ice Slide, 3D Swimming & Oxygen)
+    capPower: null,
+    capTimer: 0,
+    swimming: false,
+    underwater: false,
+    oxygen: 100,
+    oxygenDmgTick: 0,
+    preSwimFogHex: null,
+    preSwimFogNear: 95,
+    preSwimFogFar: 315,
+    slidingCourse: null,
+    slideT: 0,
+    slideLat: 0,
+    slideSpeed: 0,
+    slideElapsed: 0
   };
 
   let bossShockwaves = [];
@@ -15043,6 +15769,11 @@ window.OOO = window.OOO || {};
     player.onGround = true;
     player.sailing = Boolean(opts.startSailing);
     player.subDriving = false;
+    player.swimming = false;
+    player.underwater = false;
+    player.oxygen = 100;
+    player.slidingCourse = null;
+    player.inCannon = null;
     window.OOO.Audio.sfx.magic();
     window.OOO.UI.toast(`Loaded World: ${activeExtraWorld.name}!`, 'magic');
   }
@@ -15092,6 +15823,13 @@ window.OOO = window.OOO || {};
     player.diveTimer = 0;
     player.inCannon = null;
     player.cannonFlight = false;
+    player.slidingCourse = null;
+    player.swimming = false;
+    player.underwater = false;
+    player.oxygen = 100;
+    if (player.capPower && window.OOO.SM64) window.OOO.SM64.applyCapVisuals(player, null);
+    player.capPower = null;
+    player.capTimer = 0;
     player.activeWorldId = 'ooo';
     state.currentWorldId = 'ooo';
     camRig.yaw = 0;
@@ -15740,6 +16478,17 @@ window.OOO = window.OOO || {};
 
   function onDamagePlayer(dmg) {
     if (player.invulnTimer > 0 || liveMods.godMode) return;
+    if (player.capPower === 'metal') {
+      player.invulnTimer = 0.28;
+      window.OOO.Audio.sfx.shieldBlock();
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0xe2e8f0, 8, 0.2);
+      return;
+    }
+    if (player.capPower === 'phantom') {
+      player.invulnTimer = 0.22;
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0x22d3ee, 6, 0.2);
+      return;
+    }
     // Toggle Shield blocks incoming hits unless suppressed during the 1-second attack window!
     if (player.shieldOn && player.shieldSuppressTimer <= 0) {
       state.shieldsBlocked = (state.shieldsBlocked || 0) + 1;
@@ -15997,6 +16746,22 @@ window.OOO = window.OOO || {};
           if (Math.hypot(player.x - c.x, player.z - c.z) < 4.5 && Math.abs(player.y - c.y) < 3.5) {
             bestInteract = { type: 'sm64_cannon', cannon: c, label: `💣 Climb into ${c.label}` };
             break;
+          }
+        }
+        if (!bestInteract) {
+          for (const sl of (sm.iceSlides || [])) {
+            if (Math.hypot(player.x - sl.start.x, player.z - sl.start.z) < 6.0 && Math.abs(player.y - sl.start.y) < 4.0) {
+              bestInteract = { type: 'sm64_slide', slide: sl, label: `❄️ Ride ${sl.name}! (Beat ${sl.targetTime.toFixed(0)}s)` };
+              break;
+            }
+          }
+        }
+        if (!bestInteract && sm.wetDry) {
+          for (const dm of sm.wetDry.diamonds) {
+            if (Math.hypot(player.x - dm.x, player.z - dm.z) < 4.0 && Math.abs(player.y + 1.0 - dm.y) < 3.5) {
+              bestInteract = { type: 'sm64_wetdry', diamond: dm, label: `💧 Set Cavern Water Level: ${dm.label}` };
+              break;
+            }
           }
         }
         if (!bestInteract) {
@@ -16367,6 +17132,24 @@ window.OOO = window.OOO || {};
         window.OOO.LiveAPI.addHudBadge('mount', `🪽 RIDING ${m.name}: Space/B = Up • C/A = Down • Shift/R3 = Boost • Y/F = Dismount`, '#ffe066');
       }
       window.OOO.UI.toast(`Mounted ${m.name}! Fly up to the Cloud Platforms & enter the Cloud Door!`, 'good');
+    } else if (item.type === 'sm64_slide' && item.slide) {
+      if (player.mounted) dismountPlayer();
+      player.slidingCourse = item.slide;
+      player.slideT = 0;
+      player.slideLat = 0;
+      player.slideSpeed = 22.0;
+      player.slideElapsed = 0;
+      item.slide.speedPads.forEach(p => { p.hit = false; });
+      item.slide.gems.forEach(gm => { gm.collected = false; gm.mesh.visible = true; });
+      window.OOO.Audio.sfx.raceGo();
+      window.OOO.UI.toast(`❄️ GO!! Steer Left/Right down the Ice Slide & beat ${item.slide.targetTime.toFixed(0)}s!`, 'good');
+    } else if (item.type === 'sm64_wetdry' && item.diamond) {
+      const curW = activeExtraWorld || overworld;
+      if (curW && curW.sm64 && curW.sm64.wetDry) {
+        curW.sm64.wetDry.targetY = item.diamond.waterTargetY;
+        window.OOO.Audio.sfx.waterLevel();
+        window.OOO.UI.toast(`💧 Cavern Water Level moving to ${item.diamond.label}!`, 'magic');
+      }
     } else if (item.type === 'sm64_cannon' && item.cannon) {
       if (player.mounted) dismountPlayer();
       player.inCannon = item.cannon;
@@ -16884,10 +17667,11 @@ window.OOO = window.OOO || {};
         const inZ = Math.abs(player.z - h.z) <= h.d / 2;
         if (!inX || !inZ) continue;
         if (h.kind === 'wind' && player.y >= h.baseY - 1.2 && player.y <= h.baseY + 8) {
-          player.x += h.windVx * dt;
+          if (player.capPower !== 'metal') player.x += h.windVx * dt;
           continue;
         }
         if (player.y > h.baseY + 0.72) continue; // Safely above hazard on stepping platform or jumping!
+        if (player.capPower === 'metal' && (h.kind === 'lava' || h.kind === 'poison' || h.kind === 'spikes')) continue;
         if (h.kind === 'lava') {
           onDamagePlayer(14);
           player.vy = 18.5; // Classic SM64 fiery lava hop!
@@ -16914,7 +17698,7 @@ window.OOO = window.OOO || {};
 
   // Ocarina of Time Dynamic Day -> Golden Sunset -> Starry Night Overworld Cycle!
   function updateDayNightCycle(dt) {
-    if (!overworld || !overworld.skyRig || player.inDungeon || player.inVrWorld || customSkyActive || (state.elementsActive && !state.elementsResetDone)) return;
+    if (player.underwater || !overworld || !overworld.skyRig || player.inDungeon || player.inVrWorld || customSkyActive || (state.elementsActive && !state.elementsResetDone)) return;
     dayNightTime = (dayNightTime + dt / 260) % 1; // ~4.3 min full OoT day/night cycle
     const angle = dayNightTime * Math.PI * 2;
     const sunElev = Math.sin(angle); // 1 = noon, 0 = dawn/sunset, -1 = midnight
@@ -17102,6 +17886,79 @@ window.OOO = window.OOO || {};
     const paused = window.OOO.UI.isControlsOpen() || window.OOO.UI.isDialogueOpen() || window.OOO.UI.isJournalOpen() || window.OOO.UI.isProfileOpen() || !document.getElementById('end-modal').classList.contains('hidden');
 
     if (!paused) {
+      // ===== PHASE 4 CAP POWER-UP TIMER =====
+      if (player.capPower && player.capTimer > 0) {
+        player.capTimer -= dt;
+        if (player.capTimer <= 0) {
+          const oldCap = player.capPower;
+          player.capPower = null;
+          player.capTimer = 0;
+          if (window.OOO.SM64) window.OOO.SM64.applyCapVisuals(player, null);
+          window.OOO.UI.toast(oldCap === 'metal' ? 'Metal Armor wore off!' : 'Phantom Phase wore off!', 'good');
+        }
+      }
+
+      // ===== PHASE 3 ICE KINGDOM DOWNHILL SLIDE MODE =====
+      if (player.slidingCourse && window.OOO.SM64) {
+        const sl = player.slidingCourse;
+        player.slideElapsed += dt;
+        player.slideSpeed = Math.min(39, player.slideSpeed + 4.8 * dt);
+        player.slideLat = Math.max(-sl.width * 0.44, Math.min(sl.width * 0.44, player.slideLat + input.moveX * 14.5 * dt));
+        player.slideT += (player.slideSpeed / 195) * dt;
+        const samp = window.OOO.SM64.sampleSlideSpline(sl, player.slideT);
+        const rightX = Math.cos(samp.yaw), rightZ = -Math.sin(samp.yaw);
+        player.x = samp.x + rightX * player.slideLat;
+        player.z = samp.z + rightZ * player.slideLat;
+        player.y = samp.y + 0.25;
+        player.yaw = samp.yaw;
+        if (player.mesh) {
+          player.mesh.position.set(player.x, player.y, player.z);
+          player.mesh.rotation.set(0.32, player.yaw, -input.moveX * 0.28);
+        }
+        sl.speedPads.forEach(pd => {
+          if (!pd.hit && Math.abs(player.slideT - pd.t) < 0.04 && Math.abs(player.slideLat - pd.lat) < 2.8) {
+            pd.hit = true;
+            player.slideSpeed = Math.min(44, player.slideSpeed + 8.5);
+            window.OOO.Audio.sfx.slideBoost();
+            window.OOO.UI.showJumpCombo('⚡ SLIDE BOOST!!');
+          }
+        });
+        sl.gems.forEach(gm => {
+          if (!gm.collected && Math.abs(player.slideT - gm.t) < 0.04 && Math.abs(player.slideLat - gm.lat) < 2.6) {
+            gm.collected = true; gm.mesh.visible = false;
+            state.gems += 5;
+            window.OOO.Audio.sfx.redCoin(4);
+          }
+        });
+        camera.position.set(player.x - samp.tx * 12, player.y + 6.0, player.z - samp.tz * 12);
+        camera.lookAt(player.x + samp.tx * 14, player.y + 1.2, player.z + samp.tz * 14);
+        window.OOO.UI.setSm64ActivityBanner(`❄️ ICE SLIDE: ${player.slideElapsed.toFixed(1)}s / ${sl.targetTime.toFixed(0)}s • Steer A/D • Duck/Y Exit`, player.slideElapsed > sl.targetTime - 5 ? 'urgent' : 'cannon');
+
+        if (player.slideT >= 1.0) {
+          const finT = player.slideElapsed;
+          player.slidingCourse = null;
+          window.OOO.UI.setSm64ActivityBanner('');
+          if (finT <= sl.targetTime) {
+            const curW = activeExtraWorld || overworld;
+            const st = curW && curW.sm64 && curW.sm64.stars.find(s => s.id === sl.starId);
+            if (st && !st.collected) window.OOO.SM64.collectPowerStar(st, scene, state, curW.sm64, window.OOO.UI.toast, saveGame);
+            else {
+              state.gems += 30;
+              window.OOO.Audio.sfx.victory();
+              window.OOO.UI.toast(`❄️ Finished Ice Slide in ${finT.toFixed(1)}s! (+30 Gems)`, 'good');
+            }
+          } else {
+            window.OOO.Audio.sfx.riddleFail();
+            window.OOO.UI.toast(`❄️ Finished in ${finT.toFixed(1)}s — beat ${sl.targetTime.toFixed(0)}s to earn the Power Star!`, 'lich');
+          }
+        } else if (input.actions.duck || input.actions.interact) {
+          player.slidingCourse = null;
+          window.OOO.UI.setSm64ActivityBanner('');
+        }
+        renderer.render(scene, camera);
+        return;
+      }
+
       // ===== SM64 AIMABLE CANNON MODE =====
       if (player.inCannon) {
         const cn = player.inCannon;
@@ -17501,11 +18358,44 @@ window.OOO = window.OOO || {};
             }
             if (!player.sailing && !player.subDriving && !isFlying && curWorldObj.obstacles) {
               for (const ob of curWorldObj.obstacles) {
+                if (ob.maxY !== undefined && player.y >= ob.maxY) continue;
                 const dx = nextX - ob.x, dz = nextZ - ob.z;
                 const d = Math.hypot(dx, dz);
                 if (d < ob.r + 0.85 && d > 0.01) {
                   nextX = ob.x + (dx / d) * (ob.r + 0.85);
                   nextZ = ob.z + (dz / d) * (ob.r + 0.85);
+                }
+              }
+            }
+            // Phase 4 Phantom Iron Cages (solid unless Phantom Phase is active!)
+            if (!player.sailing && !player.subDriving && !isFlying && player.capPower !== 'phantom' && curWorldObj.sm64 && curWorldObj.sm64.phantomCages) {
+              for (const cg of curWorldObj.sm64.phantomCages) {
+                if (player.y > cg.y + cg.height) continue;
+                const inX = Math.abs(nextX - cg.x) < cg.halfW + 0.65;
+                const inZ = Math.abs(nextZ - cg.z) < cg.halfD + 0.65;
+                if (inX && inZ) {
+                  nextX = player.x;
+                  nextZ = player.z;
+                  if (player.boundaryToastCd <= 0) {
+                    window.OOO.UI.toast('👻 Solid Iron Cage! Grab the nearby Phantom Cap Box (P) to phase right through!', 'magic');
+                    player.boundaryToastCd = 2.6;
+                  }
+                }
+              }
+            }
+            // Phase 4 Breakable Boulders (solid unless Metal Armor is active!)
+            if (!player.sailing && !player.subDriving && !isFlying && player.capPower !== 'metal' && curWorldObj.sm64 && curWorldObj.sm64.breakableBoulders) {
+              for (const bb of curWorldObj.sm64.breakableBoulders) {
+                if (bb.broken) continue;
+                const dx = nextX - bb.x, dz = nextZ - bb.z;
+                const d = Math.hypot(dx, dz);
+                if (d < bb.radius + 0.8 && Math.abs(player.y - bb.y) < bb.radius + 1.5 && d > 0.01) {
+                  nextX = bb.x + (dx / d) * (bb.radius + 0.8);
+                  nextZ = bb.z + (dz / d) * (bb.radius + 0.8);
+                  if (player.boundaryToastCd <= 0) {
+                    window.OOO.UI.toast('🪨 Cracked Boulder! Grab a Metal Armor Cap Box (M) to smash right through!', 'magic');
+                    player.boundaryToastCd = 2.6;
+                  }
                 }
               }
             }
@@ -17700,6 +18590,80 @@ window.OOO = window.OOO || {};
           window.OOO.UI.toast('☁️ Whoops! Caught by a cloud breeze—back to Nimbus Plaza!', 'magic');
         }
 
+        // ===== PHASE 4: FULL 3D UNDERWATER SWIMMING & OXYGEN METER =====
+        const waterInfo = (!isFlying && !player.sailing && !player.subDriving && !player.inDungeon && !player.inVrWorld && window.OOO.SM64)
+          ? window.OOO.SM64.getWaterSurfaceAt(curWorldObj, player.x, player.z)
+          : null;
+        const wasUnderwater = player.underwater;
+        if (waterInfo && player.y < waterInfo.surfaceY - 0.55) {
+          if (player.capPower === 'metal') {
+            // Metal Hero sinks & walks freely on the seabed with unlimited air!
+            player.swimming = false;
+            player.underwater = false;
+            player.oxygen = 100;
+          } else {
+            if (!player.swimming) {
+              player.swimming = true;
+              player.groundPounding = false;
+              player.diving = false;
+              window.OOO.Audio.sfx.splash();
+              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, waterInfo.surfaceY, player.z), 0x7ef2ff, 4.0, 0.32);
+            }
+            const upHeld = !!(input.actionsHeld.jump || (input.keysDown && input.keysDown.has('Space')));
+            const downHeld = !!(input.actionsHeld.duck || (input.keysDown && (input.keysDown.has('KeyC') || input.keysDown.has('ControlLeft'))));
+            if (input.actions.jump && player.y >= waterInfo.surfaceY - 1.1) {
+              // Leap cleanly out of the water surface!
+              player.vy = 15.8;
+              player.swimming = false;
+              player.underwater = false;
+              window.OOO.Audio.sfx.jump();
+            } else {
+              if (input.actions.jump) window.OOO.Audio.sfx.swimStroke();
+              if (upHeld) player.vy = 8.5;
+              else if (downHeld) player.vy = -9.2;
+              else player.vy += (0.85 - player.vy) * Math.min(1, dt * 3.0); // gentle buoyancy
+              player.y += player.vy * dt;
+              const minFloor = Math.max(groundY, waterInfo.floorY);
+              if (player.y < minFloor) { player.y = minFloor; player.vy = 0; }
+              if (player.y > waterInfo.surfaceY - 0.35) { player.y = waterInfo.surfaceY - 0.35; if (player.vy > 0) player.vy = 0; }
+              player.onGround = false;
+            }
+            player.underwater = player.y < waterInfo.surfaceY - 1.15;
+            if (player.underwater) {
+              player.oxygen = Math.max(0, player.oxygen - 4.5 * dt);
+              if (player.oxygen <= 0) {
+                player.oxygenDmgTick = (player.oxygenDmgTick || 0) - dt;
+                if (player.oxygenDmgTick <= 0) {
+                  player.oxygenDmgTick = 1.0;
+                  onDamagePlayer(6);
+                  window.OOO.UI.toast('🫧 Out of Air! Swim up or through a Bubble Ring!', 'lich');
+                }
+              }
+            } else {
+              player.oxygen = Math.min(100, player.oxygen + 45 * dt);
+            }
+          }
+        } else {
+          player.swimming = false;
+          player.underwater = false;
+          player.oxygen = Math.min(100, player.oxygen + 60 * dt);
+        }
+
+        // Underwater deep-blue fog tint transition
+        if (player.underwater && !wasUnderwater && scene.fog) {
+          player.preSwimFogHex = scene.fog.color.getHex();
+          player.preSwimFogNear = scene.fog.near;
+          player.preSwimFogFar = scene.fog.far;
+          scene.fog.color.setHex(0x0b3b66);
+          scene.fog.near = 14;
+          scene.fog.far = 75;
+        } else if (!player.underwater && wasUnderwater && scene.fog && player.preSwimFogHex !== null) {
+          scene.fog.color.setHex(player.preSwimFogHex);
+          scene.fog.near = player.preSwimFogNear;
+          scene.fog.far = player.preSwimFogFar;
+          player.preSwimFogHex = null;
+        }
+
         if (isFlying) {
           // TRUE ZERO-GRAVITY 3D FREE-FLIGHT PHYSICS (Mod Flight OR Flying Animal Mount!)
           let vertVel = 0;
@@ -17774,7 +18738,7 @@ window.OOO = window.OOO || {};
               });
             }
           }
-        } else if (!player.sailing && !player.subDriving) {
+        } else if (!player.sailing && !player.subDriving && !player.swimming) {
           const zeroGrav = liveMods.gravityDisabled || liveMods.gravityMult === 0;
           if (zeroGrav) {
             // True Zero-Gravity mode: player floats freely with zero downward pull!
