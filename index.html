@@ -3832,10 +3832,10 @@ window.OOO.GLBLoader = (function () {
       restArmDrop: 0, twoHandCast: true
     },
     morrow: {
-      rotY: 0, rig: 'wings'
+      rotY: -Math.PI / 2, rig: 'wings'
     },
     lady_rainicorn: {
-      rotY: -Math.PI / 2, rig: 'serpent'
+      rotY: 0, rig: 'serpent'
     },
     amanda_caterpillar: {
       rotY: 0, rig: 'serpent'
@@ -4825,7 +4825,18 @@ window.OOO.GLBLoader = (function () {
   function buildInstancedProps(parentGroup, modelId, transforms, targetHeight = 8, opts = {}) {
     if (!parentGroup || !MODEL_PATHS[modelId] || !transforms || !transforms.length) return;
     loadTemplate(modelId, false).then((tpl) => {
-      if (!tpl || !parentGroup) return;
+      if (!tpl) {
+        if (opts.fallbackModelId && opts.fallbackModelId !== modelId && MODEL_PATHS[opts.fallbackModelId]) {
+          const fbOpts = Object.assign({}, opts, { fallbackModelId: null });
+          if (opts.fallbackTargetHeight) targetHeight = opts.fallbackTargetHeight;
+          if (fbOpts.treeShader && opts.fallbackTargetHeight) {
+            fbOpts.treeShader = Object.assign({}, fbOpts.treeShader, { height: opts.fallbackTargetHeight });
+          }
+          buildInstancedProps(parentGroup, opts.fallbackModelId, transforms, targetHeight, fbOpts);
+        }
+        return;
+      }
+      if (!parentGroup) return;
       const rawH = Math.max(0.001, tpl.rawBox.size.y);
       const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
       const baseScale = opts.fitMax ? (targetHeight / rawMax) : (targetHeight / rawH);
@@ -4962,11 +4973,11 @@ window.OOO.GLBLoader = (function () {
         foreLDir = [0.12, -0.18, 0.97];
         armRDir = [-0.22, -0.35, 0.90];
         foreRDir = [-0.12, -0.18, 0.97];
-        legLDir = [0.58, -0.56, 0.56];
-        shinLDir = [0.42, -0.82, -0.36];
-        legRDir = [-0.58, -0.56, 0.56];
-        shinRDir = [-0.42, -0.82, -0.36];
-        bodyBounceY = bob * 0.8;
+        legLDir = [0.62, -0.56, 0.48];
+        shinLDir = [0.46, -0.84, -0.26];
+        legRDir = [-0.62, -0.56, 0.48];
+        shinRDir = [-0.46, -0.84, -0.26];
+        bodyBounceY = bob * 0.35;
       } else if (inMinecart) {
         // Seated neatly inside the open-top minecart gripping the front rim!
         hipPitch = 0.05;
@@ -11389,7 +11400,9 @@ window.OOO.ExtraWorlds = (function () {
     g.add(body, chest, neck, head, crest, beak, eyeL, eyeR, saddle, wingL, wingR, tail, legL, legR);
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.045, color: 0x161924 });
     g.userData.wings = [wingL, wingR];
-    g.userData.seatOffset = new THREE.Vector3(0, 2.25, -0.1);
+    g.userData.seatOffset = new THREE.Vector3(0, 0.50, -0.10);
+    g.userData.mountBackY = 1.48;
+    g.userData.seatZ = -0.10;
     if (window.OOO.GLBLoader) window.OOO.GLBLoader.attachGlbToRoot(g, 'morrow', 7.2, { fitMax: true });
     return g;
   }
@@ -11432,7 +11445,9 @@ window.OOO.ExtraWorlds = (function () {
     g.add(head, horn, maneMesh, eyeL, eyeR, tail);
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.048, color: 0x1a1428 });
     g.userData.rainbowSegs = segs;
-    g.userData.seatOffset = new THREE.Vector3(0, 2.05, 0.15);
+    g.userData.seatOffset = new THREE.Vector3(0, 0.18, 0.15);
+    g.userData.mountBackY = 1.16;
+    g.userData.seatZ = 0.15;
     if (window.OOO.GLBLoader) window.OOO.GLBLoader.attachGlbToRoot(g, 'lady_rainicorn', 6.8, { fitMax: true });
     return g;
   }
@@ -13014,68 +13029,139 @@ window.OOO.World = (function () {
       return sp;
     }
 
-    // Stylized Soul Eater-inspired Mischievous Grinning Moon Sprite (512x512, jagged toothy grin & eerie crimson aura!)
+    // Stylized Soul Eater-inspired Mischievous Grinning Moon Sprite (512x512)
+    // Supports real-time Northern Hemisphere lunar phase shading (0=New, 0.25=First Qtr Waxing, 0.5=Full, 0.75=Last Qtr Waning)!
     function makeSoulEaterMoonSprite() {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, 512, 512);
-      const aura = ctx.createRadialGradient(256, 256, 115, 256, 256, 248);
-      aura.addColorStop(0, 'rgba(255, 240, 175, 0.45)');
-      aura.addColorStop(0.55, 'rgba(220, 48, 68, 0.28)');
-      aura.addColorStop(1, 'rgba(180, 20, 40, 0)');
-      ctx.fillStyle = aura;
-      ctx.beginPath(); ctx.arc(256, 256, 248, 0, Math.PI * 2); ctx.fill();
-      const mg = ctx.createRadialGradient(220, 210, 20, 256, 256, 145);
-      mg.addColorStop(0, '#fffce0');
-      mg.addColorStop(0.75, '#f4e095');
-      mg.addColorStop(1, '#c9aa58');
-      ctx.fillStyle = mg;
-      ctx.strokeStyle = '#18141c';
-      ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.arc(256, 256, 142, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(120, 96, 48, 0.22)';
-      ctx.beginPath(); ctx.arc(178, 185, 24, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(345, 205, 16, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#18141c';
-      ctx.beginPath();
-      ctx.moveTo(164, 198); ctx.quadraticCurveTo(206, 224, 240, 214); ctx.quadraticCurveTo(206, 244, 168, 226); ctx.closePath(); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(348, 198); ctx.quadraticCurveTo(306, 224, 272, 214); ctx.quadraticCurveTo(306, 244, 344, 226); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ff6b6b';
-      ctx.beginPath(); ctx.arc(204, 221, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(308, 221, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.save();
-      ctx.fillStyle = '#1a0a10';
-      ctx.strokeStyle = '#18141c';
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(132, 266);
-      ctx.quadraticCurveTo(256, 398, 380, 266);
-      ctx.quadraticCurveTo(256, 310, 132, 266);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.clip();
-      ctx.fillStyle = '#fff9e6';
-      for (let t = 0; t < 9; t++) {
-        const tx = 136 + t * 28;
-        ctx.strokeStyle = '#18141c';
-        ctx.lineWidth = 5;
-        ctx.fillRect(tx, 272, 24, 88);
-        ctx.strokeRect(tx, 272, 24, 88);
-      }
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(200, 32, 56, 0.72)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(352, 294);
-      ctx.lineTo(356, 326);
-      ctx.stroke();
       const tex = new THREE.CanvasTexture(c);
       if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      let lastDrawnPhase = -1;
+
+      function drawMoonPhase(phaseInput) {
+        const phase = (((Number(phaseInput) || 0) % 1) + 1) % 1;
+        if (lastDrawnPhase >= 0 && Math.abs(phase - lastDrawnPhase) < 0.002) return;
+        lastDrawnPhase = phase;
+
+        const theta = phase * Math.PI * 2;
+        const illum = (1 - Math.cos(theta)) * 0.5;
+        ctx.clearRect(0, 0, 512, 512);
+
+        // Outer eerie crimson aura scales with how full the real Moon is!
+        const auraAlpha = 0.20 + illum * 0.80;
+        const aura = ctx.createRadialGradient(256, 256, 115, 256, 256, 248);
+        aura.addColorStop(0, `rgba(255, 240, 175, ${(0.45 * auraAlpha).toFixed(3)})`);
+        aura.addColorStop(0.55, `rgba(220, 48, 68, ${(0.28 * auraAlpha).toFixed(3)})`);
+        aura.addColorStop(1, 'rgba(180, 20, 40, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath(); ctx.arc(256, 256, 248, 0, Math.PI * 2); ctx.fill();
+
+        // Moon disk & Soul Eater grinning face
+        const mg = ctx.createRadialGradient(220, 210, 20, 256, 256, 145);
+        mg.addColorStop(0, '#fffce0');
+        mg.addColorStop(0.75, '#f4e095');
+        mg.addColorStop(1, '#c9aa58');
+        ctx.fillStyle = mg;
+        ctx.strokeStyle = '#18141c';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(256, 256, 142, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = 'rgba(120, 96, 48, 0.22)';
+        ctx.beginPath(); ctx.arc(178, 185, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(345, 205, 16, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#18141c';
+        ctx.beginPath();
+        ctx.moveTo(164, 198); ctx.quadraticCurveTo(206, 224, 240, 214); ctx.quadraticCurveTo(206, 244, 168, 226); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(348, 198); ctx.quadraticCurveTo(306, 224, 272, 214); ctx.quadraticCurveTo(306, 244, 344, 226); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff6b6b';
+        ctx.beginPath(); ctx.arc(204, 221, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(308, 221, 9, 0, Math.PI * 2); ctx.fill();
+
+        ctx.save();
+        ctx.fillStyle = '#1a0a10';
+        ctx.strokeStyle = '#18141c';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(132, 266);
+        ctx.quadraticCurveTo(256, 398, 380, 266);
+        ctx.quadraticCurveTo(256, 310, 132, 266);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.clip();
+        ctx.fillStyle = '#fff9e6';
+        for (let t = 0; t < 9; t++) {
+          const tx = 136 + t * 28;
+          ctx.strokeStyle = '#18141c';
+          ctx.lineWidth = 5;
+          ctx.fillRect(tx, 272, 24, 88);
+          ctx.strokeRect(tx, 272, 24, 88);
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(200, 32, 56, 0.72)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(352, 294);
+        ctx.lineTo(356, 326);
+        ctx.stroke();
+
+        // Northern Hemisphere lunar terminator shadow clipped inside r = 142
+        // Waxing (0 < phase < 0.5): shadow on LEFT, lit on RIGHT
+        // Waning (0.5 <= phase < 1): shadow on RIGHT, lit on LEFT
+        if (illum < 0.992) {
+          const R = 142;
+          const cx = 256, cy = 256;
+          const cosT = Math.cos(theta);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, R + 1, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = 'rgba(10, 12, 26, 0.90)';
+          ctx.beginPath();
+          if (phase < 0.5) {
+            // Left semicircle (from bottom to top)
+            ctx.arc(cx, cy, R + 2, Math.PI * 0.5, Math.PI * 1.5, false);
+            // Terminator from top (-pi/2) to bottom (+pi/2)
+            for (let i = 0; i <= 32; i++) {
+              const a = -Math.PI * 0.5 + (i / 32) * Math.PI;
+              const px = cx + cosT * R * Math.cos(a);
+              const py = cy + R * Math.sin(a);
+              ctx.lineTo(px, py);
+            }
+          } else {
+            // Right semicircle (from top to bottom)
+            ctx.arc(cx, cy, R + 2, -Math.PI * 0.5, Math.PI * 0.5, false);
+            // Terminator from bottom (+pi/2) to top (-pi/2)
+            for (let i = 0; i <= 32; i++) {
+              const a = Math.PI * 0.5 - (i / 32) * Math.PI;
+              const px = cx - cosT * R * Math.cos(a);
+              const py = cy + R * Math.sin(a);
+              ctx.lineTo(px, py);
+            }
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Near New Moon: two faint eerie crimson eye glints so the Soul Eater silhouette stays cheeky!
+        if (illum < 0.06) {
+          ctx.fillStyle = 'rgba(255, 80, 90, 0.42)';
+          ctx.beginPath(); ctx.arc(204, 221, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(308, 221, 7, 0, Math.PI * 2); ctx.fill();
+        }
+
+        tex.needsUpdate = true;
+      }
+
+      drawMoonPhase(0.5);
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false });
       const sp = new THREE.Sprite(mat);
       sp.scale.set(58, 58, 1);
+      sp.userData.updatePhase = drawMoonPhase;
       return sp;
     }
 
@@ -13270,12 +13356,21 @@ window.OOO.World = (function () {
     treeRegistry.push({ x: specialTreeX, y: specialTreeY, z: specialTreeZ, r: 3.4, snowy: false, burning: false, snowCd: 0 });
     if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
       const normalTrees = [];
+      const normalAcacias = [];
       const snowTrees = [];
+      const snowAcacias = [];
       const fireNormalTrees = [];
+      const fireNormalAcacias = [];
       const fireBurningTrees = [];
+      const fireBurningAcacias = [];
       let tSeed = 0;
       const maxTotal = 192;
-      while (tSeed < 1100 && (normalTrees.length + snowTrees.length + fireNormalTrees.length + fireBurningTrees.length) < maxTotal) {
+      const totalCount = () =>
+        normalTrees.length + normalAcacias.length +
+        snowTrees.length + snowAcacias.length +
+        fireNormalTrees.length + fireNormalAcacias.length +
+        fireBurningTrees.length + fireBurningAcacias.length;
+      while (tSeed < 1100 && totalCount() < maxTotal) {
         tSeed++;
         const ang = tSeed * 2.399963;
         const rad = 46 + ((tSeed * 43) % 445);
@@ -13294,21 +13389,22 @@ window.OOO.World = (function () {
         if (ty < 0.7 || ty > 28) continue;
         if (treeRegistry.some(tr => Math.hypot(tr.x - tx, tr.z - tz) < 15)) continue;
 
+        const isAcacia = ((tSeed * 3 + 1) % 5) < 3; // ~60% grand Acacia trees (prop_tree_4), ~40% standard Tripo trees (prop_tree_1)
         const scale = 0.80 + ((tSeed * 19) % 10) * 0.06;
         const rotY = (tSeed * 1.13) % (Math.PI * 2);
         const tf = { x: tx, y: ty, z: tz, scale, rotY };
         const isIce = tz < -170 && tx > -220 && tx < 250;
         const isFire = !isIce && tx > 165 && tz < 140;
 
-        if (isIce && snowTrees.length < 44) {
-          snowTrees.push(tf);
-          treeRegistry.push({ x: tx, y: ty, z: tz, r: 3.1 * scale, snowy: true, burning: false, snowCd: 0 });
-        } else if (isFire && (fireNormalTrees.length + fireBurningTrees.length) < 36) {
-          const willBurn = ((tSeed * 7 + 3) % 10) < 3 && fireBurningTrees.length < 11;
+        if (isIce && (snowTrees.length + snowAcacias.length) < 44) {
+          if (isAcacia) snowAcacias.push(tf); else snowTrees.push(tf);
+          treeRegistry.push({ x: tx, y: ty, z: tz, r: (isAcacia ? 3.6 : 3.1) * scale, snowy: true, burning: false, snowCd: 0 });
+        } else if (isFire && (fireNormalTrees.length + fireNormalAcacias.length + fireBurningTrees.length + fireBurningAcacias.length) < 36) {
+          const willBurn = ((tSeed * 7 + 3) % 10) < 3 && (fireBurningTrees.length + fireBurningAcacias.length) < 11;
           if (willBurn) {
-            fireBurningTrees.push(tf);
-            treeRegistry.push({ x: tx, y: ty, z: tz, r: 3.1 * scale, snowy: false, burning: true, snowCd: 0 });
-            const flameH = 11.5 * scale;
+            if (isAcacia) fireBurningAcacias.push(tf); else fireBurningTrees.push(tf);
+            treeRegistry.push({ x: tx, y: ty, z: tz, r: (isAcacia ? 3.6 : 3.1) * scale, snowy: false, burning: true, snowCd: 0 });
+            const flameH = (isAcacia ? 15.5 : 11.6) * scale;
             const fg = new THREE.Group();
             const fOuter = new THREE.Mesh(
               new THREE.ConeGeometry(0.95 * scale, 2.8 * scale, 7),
@@ -13324,26 +13420,38 @@ window.OOO.World = (function () {
             group.add(fg);
             burningTreeTips.push({ mesh: fg, baseY: ty + flameH * 0.92, phase: tSeed * 1.37, scale });
           } else {
-            fireNormalTrees.push(tf);
-            treeRegistry.push({ x: tx, y: ty, z: tz, r: 3.1 * scale, snowy: false, burning: false, snowCd: 0 });
+            if (isAcacia) fireNormalAcacias.push(tf); else fireNormalTrees.push(tf);
+            treeRegistry.push({ x: tx, y: ty, z: tz, r: (isAcacia ? 3.6 : 3.1) * scale, snowy: false, burning: false, snowCd: 0 });
           }
-        } else if (normalTrees.length < 112) {
-          normalTrees.push(tf);
-          treeRegistry.push({ x: tx, y: ty, z: tz, r: 3.1 * scale, snowy: false, burning: false, snowCd: 0 });
+        } else if ((normalTrees.length + normalAcacias.length) < 112) {
+          if (isAcacia) normalAcacias.push(tf); else normalTrees.push(tf);
+          treeRegistry.push({ x: tx, y: ty, z: tz, r: (isAcacia ? 3.6 : 3.1) * scale, snowy: false, burning: false, snowCd: 0 });
         }
       }
 
       if (normalTrees.length) {
         window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', normalTrees, 11.8, { treeShader: { height: 11.8 } });
       }
+      if (normalAcacias.length) {
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', normalAcacias, 15.5, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 11.8, treeShader: { height: 15.5 } });
+      }
       if (snowTrees.length) {
         window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', snowTrees, 12.0, { treeShader: { height: 12.0, snowy: true } });
+      }
+      if (snowAcacias.length) {
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', snowAcacias, 15.8, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 12.0, treeShader: { height: 15.8, snowy: true } });
       }
       if (fireNormalTrees.length) {
         window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', fireNormalTrees, 11.6, { treeShader: { height: 11.6 } });
       }
+      if (fireNormalAcacias.length) {
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', fireNormalAcacias, 15.5, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 11.6, treeShader: { height: 15.5 } });
+      }
       if (fireBurningTrees.length) {
         window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', fireBurningTrees, 11.6, { treeShader: { height: 11.6, burning: true } });
+      }
+      if (fireBurningAcacias.length) {
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', fireBurningAcacias, 15.5, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 11.6, treeShader: { height: 15.5, burning: true } });
       }
     }
 
@@ -13362,7 +13470,7 @@ window.OOO.World = (function () {
       burningTreeTips,
       cottagePos: { x: cotX, y: cotY, z: cotZ },
       specialTreePos: { x: specialTreeX, y: specialTreeY, z: specialTreeZ },
-      skyRig: { group: skyRig, sunOrb, moonOrb, starMat, skyDome },
+      skyRig: { group: skyRig, sunOrb, moonOrb, updateMoonPhase: moonOrb.userData.updatePhase, starMat, skyDome },
       foliage,
       mounts: skyAndDoors.mounts,
       worldPortals: skyAndDoors.worldPortals,
@@ -14152,6 +14260,9 @@ window.OOO.Combat = (function () {
       slow: opts.slow || 0,
       healOnHit: opts.healOnHit || 0,
       homingTarget: opts.homingTarget || null,
+      ignoreShield: Boolean(opts.ignoreShield),
+      acidBurn: Boolean(opts.acidBurn),
+      stealGems: Number(opts.stealGems || 0),
       color: opts.color,
       isBeam: opts.shape === 'beam'
     });
@@ -14793,9 +14904,11 @@ window.OOO.Combat = (function () {
       } else if (!hit) {
         // Enemy projectile vs Player (Ducking dodges high bolts, Jumping clears low bolts!)
         const dist = Math.hypot(player.x - p.mesh.position.x, player.z - p.mesh.position.z);
-        const duckSafe = player.ducking && p.mesh.position.y > player.y + 1.35;
-        const jumpSafe = player.y > p.mesh.position.y + p.radius + 0.4;
-        if (dist < 1.25 + p.radius && !duckSafe && !jumpSafe) {
+        const pY = p.mesh.position.y;
+        const heroBot = player.y - 0.35;
+        const heroTop = player.y + (player.ducking ? 1.32 : 2.38);
+        const verticalHit = (pY + p.radius >= heroBot) && (pY - p.radius <= heroTop);
+        if (dist < 1.35 + p.radius && verticalHit) {
           hit = true;
           onDamagePlayer(p.dmg, {
             sourcePos: { x: p.mesh.position.x - p.vx * 0.12, z: p.mesh.position.z - p.vz * 0.12 },
@@ -17027,6 +17140,25 @@ window.OOO.UI = (function () {
     el.className = 'sm64-activity-bar' + (variant ? ' ' + variant : '');
   }
 
+  let _dmgFlashTimer = null;
+  function flashDamage(color = '#ff2b47') {
+    let el = $('damage-flash-overlay');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'damage-flash-overlay';
+      el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:45;opacity:0;transition:opacity 0.22s ease-out;';
+      document.body.appendChild(el);
+    }
+    el.style.background = `radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, ${color} 120%)`;
+    el.style.transition = 'none';
+    el.style.opacity = '0.72';
+    void el.offsetWidth;
+    el.style.transition = 'opacity 0.26s ease-out';
+    el.style.opacity = '0';
+    if (_dmgFlashTimer) clearTimeout(_dmgFlashTimer);
+    _dmgFlashTimer = setTimeout(() => { if (el) el.style.opacity = '0'; }, 300);
+  }
+
   function showSiteBanScreen(message) {
     const scr = $('site-ban-screen');
     const msgEl = $('site-ban-message');
@@ -17047,6 +17179,7 @@ window.OOO.UI = (function () {
     updateHud,
     renderMinimap,
     toast,
+    flashDamage,
     openDialogue,
     closeDialogue,
     isDialogueOpen,
@@ -17679,10 +17812,24 @@ window.OOO = window.OOO || {};
     window.OOO.UI.toast(`Hopped out of ${mc.name}`, 'good');
   }
 
+  const HERO_HIP_Y = { finn: 0.98, jake: 0.64, bmo: 0.40, pb: 1.02, fp: 0.94, lsp: 0.68 };
+  function computeMountSeatOffset(mount, heroId) {
+    const backY = (mount && mount.mesh && mount.mesh.userData.mountBackY !== undefined)
+      ? mount.mesh.userData.mountBackY
+      : (mount && mount.id === 'lady_rainicorn' ? 1.16 : 1.48);
+    const seatZ = (mount && mount.mesh && mount.mesh.userData.seatZ !== undefined)
+      ? mount.mesh.userData.seatZ
+      : (mount && mount.id === 'lady_rainicorn' ? 0.15 : -0.10);
+    const hipY = HERO_HIP_Y[heroId] || 0.88;
+    return new THREE.Vector3(0, Math.max(0.05, backY - hipY), seatZ);
+  }
+
   function dismountPlayer() {
     if (player.minecart) { exitMinecart(); return; }
     if (!player.mounted) return;
     const m = player.mounted;
+    m.wasRidden = true;
+    m.airAloneTimer = 0;
     if (player.mesh && player.mesh.parent !== scene) {
       scene.add(player.mesh);
     }
@@ -17690,6 +17837,7 @@ window.OOO = window.OOO || {};
     player.mesh.rotation.x = 0;
     player.mesh.rotation.z = 0;
     player.mounted = null;
+    player.mountSeatOffset = null;
     if (window.OOO.LiveAPI) window.OOO.LiveAPI.removeHudBadge('mount');
     window.OOO.UI.toast(`Dismounted ${m.name}`, 'good');
   }
@@ -18491,7 +18639,7 @@ window.OOO = window.OOO || {};
   }
 
   function onDamagePlayer(dmg, opts = {}) {
-    if (player.invulnTimer > 0 && !opts.silentBurn) return;
+    if (player.invulnTimer > 0 && !opts.silentBurn && !opts.bypassInvuln) return;
     if (liveMods.godMode) return;
     if (player.rareInvulnTimer > 0) {
       if (!opts.silentBurn) {
@@ -18555,8 +18703,14 @@ window.OOO = window.OOO || {};
       state.gems = Math.max(0, (state.gems || 0) - stolen);
       player.invulnTimer = 0.55;
       window.OOO.Audio.sfx.hurt();
+      if (window.OOO.UI.flashDamage) window.OOO.UI.flashDamage('#facc15');
       window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0xfacc15, 14, 0.28);
-      window.OOO.UI.toast(opts.tackMsg || `📌 Tacks stole ${stolen} Gems!`, 'lich');
+      window.OOO.UI.toast(
+        stolen > 0
+          ? (opts.tackMsg || `📌 Tacks stole ${stolen} Gems!`)
+          : '📌 Tacks poked you with its point! (0 Gems left!)',
+        'lich'
+      );
       saveGame();
       return;
     }
@@ -18566,6 +18720,7 @@ window.OOO = window.OOO || {};
     state.hp = Math.max(0, state.hp - finalDmg);
     if (!opts.silentBurn) player.invulnTimer = 0.55;
     window.OOO.Audio.sfx.hurt();
+    if (window.OOO.UI.flashDamage) window.OOO.UI.flashDamage('#ff2b47');
 
     if (state.hp <= 0) {
       window.OOO.UI.showEndModal(false, state, currentHero);
@@ -19271,14 +19426,17 @@ window.OOO = window.OOO || {};
     } else if (item.type === 'mount_animal' && item.mount) {
       if (player.minecart) exitMinecart();
       const m = item.mount;
+      m.wasRidden = true;
+      m.airAloneTimer = 0;
       player.mounted = m;
       player.sailing = false;
       player.subDriving = false;
       player.onGround = false;
       player.yaw = m.mesh.rotation.y;
       player.y = Math.max(player.y, m.y + 0.8);
+      const seat = computeMountSeatOffset(m, state.heroId);
+      player.mountSeatOffset = seat;
       if (player.mesh) {
-        const seat = m.mesh.userData.seatOffset || new THREE.Vector3(0, 2.25, -0.1);
         m.mesh.add(player.mesh);
         player.mesh.position.copy(seat);
         player.mesh.rotation.set(0, 0, 0);
@@ -19561,7 +19719,7 @@ window.OOO = window.OOO || {};
             window.OOO.Audio.sfx.jump();
           }
         } else if (e.tacksState === 'air' || e.tacksState === 'slam') {
-          e.mesh.rotation.x = Math.PI; // Flip sharp metal point STRAIGHT DOWN!
+          e.mesh.rotation.x = 0; // Keep Tacks UPRIGHT — its sharp metal point is ALREADY on the bottom (y = 0)!
           if (e.tacksState === 'air') {
             e.tacksVy -= 36 * dt;
             // Smoothly home horizontally toward player near jump apex
@@ -19576,6 +19734,7 @@ window.OOO = window.OOO || {};
             }
           } else {
             e.tacksVy = -36.0;
+            e.mesh.rotation.y += dt * 14; // Spinning point-first drill slam!
           }
           e.tacksH += e.tacksVy * dt;
           if (!player.inDungeon) e.y = window.OOO.World.getHeight(e.x, e.z);
@@ -19590,19 +19749,20 @@ window.OOO = window.OOO || {};
             window.OOO.Audio.sfx.groundPound();
             window.OOO.Combat.spawnRing(scene, new THREE.Vector3(e.x, e.y + 0.2, e.z), 0xfacc15, 4.8, 0.35);
             window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(e.x, e.y + 0.6, e.z), 0xfacc15, 14, 0.26);
-            if (dist < 3.4 && player.y < e.y + 2.8) {
+            if (dist < 3.8 && player.y < e.y + 3.2) {
               onDamagePlayer(0, {
                 sourcePos: { x: e.x, z: e.z },
                 stealGems: 60,
                 ignoreShield: true,
+                bypassInvuln: true,
                 tackMsg: '📌💥 Tacks STOMPED you with its point! -60 Gems!'
               });
-              e.tacksContactCd = 1.0;
+              e.tacksContactCd = 1.1;
             }
           }
         }
-        // Any regular contact touch steals 10 Gems!
-        if (e.tacksContactCd <= 0 && dist < 2.4 && Math.abs((e.y + (e.tacksH || 0)) - player.y) < 2.3) {
+        // Any regular contact touch steals 10 Gems! (Skipped during air/slam so it never eats invuln before the -60 stomp!)
+        if (e.tacksState !== 'air' && e.tacksState !== 'slam' && e.tacksContactCd <= 0 && dist < 2.8 && Math.abs(e.y - player.y) < 2.5) {
           e.tacksContactCd = 0.85;
           onDamagePlayer(0, {
             sourcePos: { x: e.x, z: e.z },
@@ -19625,7 +19785,7 @@ window.OOO = window.OOO || {};
         }
         e.mesh.rotation.y = Math.atan2(dx, dz);
         const spd = e.speed * (e.slowTimer > 0 ? 0.45 : 1.0);
-        const stopDist = e.shoots ? Math.min(11, e.range * 0.65) : 2.1;
+        const stopDist = e.shoots ? Math.min(11, e.range * 0.65) : 1.75;
 
         if (dist > stopDist) {
           const prevEX = e.x, prevEZ = e.z;
@@ -19703,6 +19863,14 @@ window.OOO = window.OOO || {};
 
         // Attack logic
         e.attackCd -= dt;
+        const meleeReach = e.armoredFront ? 4.1 : 3.6;
+        if (!e.shoots) {
+          const inMelee = dist < meleeReach && Math.abs(player.y - e.y) < 3.2;
+          if (inMelee && !e._inMelee) {
+            e.attackCd = Math.min(e.attackCd, 0.25);
+          }
+          e._inMelee = inMelee;
+        }
         if (e.attackCd <= 0) {
           if (e.shoots && dist < e.range + 4) {
             const isLich = e.type === 'lich' || e.type === 'lich_phantom';
@@ -19710,14 +19878,18 @@ window.OOO = window.OOO || {};
             const isAcid = Boolean(e.acidAttack);
             e.attackCd = isLich ? (e.hp < e.maxHp * 0.5 ? 1.15 : 1.65) : (isCactus ? 2.4 : 2.1);
             const bolts = e.type === 'lich' ? (e.hp < e.maxHp * 0.5 ? 5 : 3) : (isCactus ? 3 : 1);
+            const projSpd = isLich ? 22 : (isCactus ? 21 : 17);
+            const flightT = Math.max(0.15, dist / projSpd);
+            const aimVy = Math.max(-12, Math.min(12, ((player.y + 1.18) - (e.y + 1.65)) / flightT));
             for (let b = 0; b < bolts; b++) {
               const spread = (b - (bolts - 1) / 2) * 0.22;
               const ang = Math.atan2(dx, dz) + spread;
               window.OOO.Combat.spawnProjectile(scene, {
                 fromPlayer: false,
                 x: e.x, y: e.y + 1.65, z: e.z,
-                vx: Math.sin(ang) * (isLich ? 22 : (isCactus ? 21 : 17)),
-                vz: Math.cos(ang) * (isLich ? 22 : (isCactus ? 21 : 17)),
+                vx: Math.sin(ang) * projSpd,
+                vy: aimVy,
+                vz: Math.cos(ang) * projSpd,
                 dmg: e.dmg,
                 radius: isLich ? 0.62 : (isAcid ? 0.55 : 0.42),
                 life: 2.6,
@@ -19727,7 +19899,7 @@ window.OOO = window.OOO || {};
                 acidBurn: isAcid
               });
             }
-          } else if (!e.shoots && dist < (e.armoredFront ? 3.7 : 3.0)) {
+          } else if (!e.shoots && dist < meleeReach && Math.abs(player.y - e.y) < 3.2) {
             e.attackCd = e.armoredFront ? 1.45 : 1.15;
             if (e.shoves) {
               const sx = dx / (dist || 1), sz = dz / (dist || 1);
@@ -19737,6 +19909,7 @@ window.OOO = window.OOO || {};
               player.onGround = false;
               window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.6, player.z), 0xffae24, 3.6, 0.25);
             }
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.25, player.z), e.projColor || 0xff4d6d, 8, 0.2);
             onDamagePlayer(e.dmg, { sourcePos: { x: e.x, z: e.z }, stealGems: e.stealsGems || 0 });
           }
         }
@@ -19960,26 +20133,121 @@ window.OOO = window.OOO || {};
     }
   }
 
-  // Ocarina of Time Dynamic Day -> Golden Sunset -> Starry Night Overworld Cycle!
+  // Real-Time Denver, Colorado Astronomical Ephemeris (39.7392° N, -104.9903° E)
+  // Computes exact seasonal Sun & Moon altitude/azimuth + real lunar phase year-round offline!
+  let _astroCache = null;
+  let _astroLastMs = 0;
+  let _lastMoonPhaseDrawn = -1;
+  function computeDenverAstronomy(date) {
+    const D2R = Math.PI / 180;
+    const R2D = 180 / Math.PI;
+    const norm360 = (a) => ((a % 360) + 360) % 360;
+    const lat = 39.7392 * D2R;
+    const lonDeg = -104.9903;
+    const jd = date.getTime() / 86400000 + 2440587.5;
+    const d = jd - 2451545.0;
+
+    // Mean obliquity of the ecliptic
+    const eps = (23.4393 - 0.0000004 * d) * D2R;
+
+    // Solar ecliptic longitude -> RA/Dec
+    const gSun = norm360(357.529 + 0.98560028 * d) * D2R;
+    const qSun = norm360(280.459 + 0.98564736 * d);
+    const lamSun = norm360(qSun + 1.915 * Math.sin(gSun) + 0.020 * Math.sin(2 * gSun));
+    const lamSunR = lamSun * D2R;
+    const raSun = Math.atan2(Math.cos(eps) * Math.sin(lamSunR), Math.cos(lamSunR));
+    const decSun = Math.asin(Math.sin(eps) * Math.sin(lamSunR));
+
+    // Greenwich & Local Sidereal Time (Denver)
+    const gmstDeg = norm360(280.46061837 + 360.98564736629 * d);
+    const lstRad = norm360(gmstDeg + lonDeg) * D2R;
+
+    function eqToHoriz(ra, dec) {
+      const ha = lstRad - ra;
+      const sinAlt = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha);
+      const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+      const y = -Math.sin(ha);
+      const x = Math.tan(dec) * Math.cos(lat) - Math.sin(lat) * Math.cos(ha);
+      const az = Math.atan2(y, x); // 0 = North, +pi/2 = East, pi = South, -pi/2 = West
+      return { alt, altDeg: alt * R2D, az };
+    }
+
+    const sun = eqToHoriz(raSun, decSun);
+
+    // Lunar ecliptic coordinates (with major evection, variation & annual equation terms)
+    const lM = norm360(218.316 + 13.176396 * d);
+    const mM = norm360(134.963 + 13.064993 * d) * D2R;
+    const fM = norm360(93.272 + 13.229350 * d) * D2R;
+    const dM = norm360(297.850 + 12.190749 * d) * D2R;
+    const lamM = norm360(
+      lM +
+      6.289 * Math.sin(mM) +
+      1.274 * Math.sin(2 * dM - mM) +
+      0.658 * Math.sin(2 * dM) +
+      0.214 * Math.sin(2 * mM) -
+      0.186 * Math.sin(gSun) -
+      0.114 * Math.sin(2 * fM)
+    );
+    const betM = (5.128 * Math.sin(fM) + 0.280 * Math.sin(mM + fM) + 0.277 * Math.sin(mM - fM)) * D2R;
+    const lamMR = lamM * D2R;
+    const raMoon = Math.atan2(Math.sin(lamMR) * Math.cos(eps) - Math.tan(betM) * Math.sin(eps), Math.cos(lamMR));
+    const decMoon = Math.asin(Math.max(-1, Math.min(1, Math.sin(betM) * Math.cos(eps) + Math.cos(betM) * Math.sin(eps) * Math.sin(lamMR))));
+    const moon = eqToHoriz(raMoon, decMoon);
+
+    const moonPhase = norm360(lamM - lamSun) / 360; // 0=New, 0.25=First Qtr Waxing, 0.5=Full, 0.75=Last Qtr Waning
+    return {
+      sunAlt: sun.alt, sunAltDeg: sun.altDeg, sunAz: sun.az,
+      moonAlt: moon.alt, moonAltDeg: moon.altDeg, moonAz: moon.az,
+      moonPhase
+    };
+  }
+
+  // Real-Time Denver, CO Sky Cycle (Sunrise, Sunset, Season Length, & Real Moon Visibility/Phase!)
   function updateDayNightCycle(dt) {
     if (player.underwater || !overworld || !overworld.skyRig || player.inDungeon || player.inVrWorld || customSkyActive || (state.elementsActive && !state.elementsResetDone)) return;
-    dayNightTime = (dayNightTime + dt / 260) % 1; // ~4.3 min full OoT day/night cycle
-    const angle = dayNightTime * Math.PI * 2;
-    const sunElev = Math.sin(angle); // 1 = noon, 0 = dawn/sunset, -1 = midnight
+    const nowMs = Date.now();
+    if (!_astroCache || nowMs - _astroLastMs > 1000) {
+      _astroCache = computeDenverAstronomy(new Date(nowMs));
+      _astroLastMs = nowMs;
+    }
+    const astro = _astroCache;
     const rig = overworld.skyRig;
     const cx = player.x, cz = player.z;
-    rig.sunOrb.position.set(cx + Math.cos(angle) * 205, Math.max(-90, sunElev * 165), cz - 95);
-    rig.moonOrb.position.set(cx - Math.cos(angle) * 205, Math.max(-90, -sunElev * 165), cz - 95);
-    rig.starMat.opacity = sunElev < -0.1 ? Math.min(0.9, (-sunElev - 0.1) * 1.4) : 0;
+    const R = 235;
+
+    // Compass mapping: North = -Z, South = +Z, East = +X, West = -X, Up = +Y
+    const cosSun = Math.cos(astro.sunAlt);
+    rig.sunOrb.position.set(
+      cx + R * cosSun * Math.sin(astro.sunAz),
+      R * Math.sin(astro.sunAlt),
+      cz - R * cosSun * Math.cos(astro.sunAz)
+    );
+    rig.sunOrb.visible = astro.sunAltDeg > -4.0;
+
+    const cosMoon = Math.cos(astro.moonAlt);
+    rig.moonOrb.position.set(
+      cx + R * cosMoon * Math.sin(astro.moonAz),
+      R * Math.sin(astro.moonAlt),
+      cz - R * cosMoon * Math.cos(astro.moonAz)
+    );
+    rig.moonOrb.visible = astro.moonAltDeg > -1.0;
+
+    if (rig.updateMoonPhase && (_lastMoonPhaseDrawn < 0 || Math.abs(astro.moonPhase - _lastMoonPhaseDrawn) > 0.004)) {
+      _lastMoonPhaseDrawn = astro.moonPhase;
+      rig.updateMoonPhase(astro.moonPhase);
+    }
+
+    const altDeg = astro.sunAltDeg;
+    rig.starMat.opacity = altDeg < -2.0 ? Math.min(0.92, (-altDeg - 2.0) / 14.0) : 0;
 
     const dayCol = new THREE.Color(0x6ecbff);
     const sunsetCol = new THREE.Color(0xff8e53);
     const nightCol = new THREE.Color(0x131d3b);
     let skyCol;
-    if (sunElev >= 0.25) {
+    if (altDeg >= 12) {
       skyCol = dayCol;
-    } else if (sunElev >= -0.15) {
-      const f = (sunElev + 0.15) / 0.40;
+    } else if (altDeg >= -6) {
+      const f = (altDeg + 6) / 18;
       skyCol = f > 0.5 ? sunsetCol.clone().lerp(dayCol, (f - 0.5) * 2) : nightCol.clone().lerp(sunsetCol, f * 2);
     } else {
       skyCol = nightCol;
@@ -19990,11 +20258,12 @@ window.OOO = window.OOO || {};
       rig.skyDome.mesh.position.set(cx, 0, cz);
       const u = rig.skyDome.uniforms;
       u.midColor.value.copy(skyCol);
-      u.topColor.value.copy(skyCol).multiplyScalar(sunElev > 0 ? 0.58 : 0.42);
-      u.bottomColor.value.copy(skyCol).lerp(new THREE.Color(sunElev > 0 ? 0xfff5dc : 0x2a325c), 0.45);
+      u.topColor.value.copy(skyCol).multiplyScalar(altDeg > 0 ? 0.58 : 0.42);
+      u.bottomColor.value.copy(skyCol).lerp(new THREE.Color(altDeg > 0 ? 0xfff5dc : 0x2a325c), 0.45);
     }
-    if (dirLight) dirLight.intensity = Math.max(0.42, 0.68 + sunElev * 0.44);
-    if (hemiLight) hemiLight.intensity = Math.max(0.48, 0.74 + sunElev * 0.24);
+    const elevNorm = Math.max(-1, Math.min(1, altDeg / 45));
+    if (dirLight) dirLight.intensity = Math.max(0.46, 0.72 + elevNorm * 0.42);
+    if (hemiLight) hemiLight.intensity = Math.max(0.54, 0.76 + elevNorm * 0.22);
   }
 
   // Main Animation & Simulation Loop
@@ -21243,7 +21512,9 @@ window.OOO = window.OOO || {};
 
       // Animate player model (walking, ducking, flipping, Jake morphing, weapon swings, AND HD GLB living motion!)
       if (player.mesh && player.mounted) {
+        if (player.mountSeatOffset) player.mesh.position.copy(player.mountSeatOffset);
         player.mesh.rotation.set(0, 0, 0);
+        if (player.mesh.userData.glbPivot) player.mesh.userData.glbPivot.rotation.set(0, 0, 0);
         if (window.OOO.GLBLoader) {
           window.OOO.GLBLoader.updateGlbMotion(player.mesh, dt, {
             riding: true,
@@ -21681,27 +21952,62 @@ window.OOO = window.OOO || {};
       }
 
       // Animate idle unmounted Flying Animals (Morrow wings & Lady Rainicorn rainbow bob!)
-      // ALSO auto-respawn unattended mounts left floating unreachable in the sky back near the ground!
-      const idleMounts = (activeExtraWorld || overworld) ? ((activeExtraWorld || overworld).mounts || []) : [];
+      // ALSO auto-respawn unattended previously-ridden mounts left floating unreachable away from platforms/home!
+      const curWorldForMounts = activeExtraWorld || overworld;
+      const idleMounts = curWorldForMounts ? (curWorldForMounts.mounts || []) : [];
+      function getMountSupportY(mx, mz, mt) {
+        let supportY = (activeExtraWorld && activeExtraWorld.getHeight)
+          ? activeExtraWorld.getHeight(mx, mz)
+          : window.OOO.World.getHeight(mx, mz);
+        const plats = curWorldForMounts && curWorldForMounts.platforms;
+        if (plats) {
+          for (let pi = 0; pi < plats.length; pi++) {
+            const p = plats[pi];
+            if (Math.abs(mx - p.x) <= p.w * 0.5 + 1.8 && Math.abs(mz - p.z) <= p.d * 0.5 + 1.8) {
+              if (p.y > supportY) supportY = p.y;
+            }
+          }
+        }
+        if (mt.homeY !== undefined && Math.hypot(mx - mt.homeX, mz - mt.homeZ) < 28) {
+          supportY = Math.max(supportY, mt.homeY);
+        }
+        return supportY;
+      }
       idleMounts.forEach((mt, idx) => {
+        if (mt.returnToastCd > 0) mt.returnToastCd -= dt;
         if (player.mounted === mt) { mt.airAloneTimer = 0; return; }
-        const gY = (activeExtraWorld && activeExtraWorld.getHeight)
-          ? activeExtraWorld.getHeight(mt.x, mt.z)
-          : window.OOO.World.getHeight(mt.x, mt.z);
-        if (mt.y > gY + 4.2) {
+        const supportY = getMountSupportY(mt.x, mt.z, mt);
+        if (mt.wasRidden && mt.y > supportY + 5.0) {
           mt.airAloneTimer = (mt.airAloneTimer || 0) + dt;
-          const dP = Math.hypot(mt.x - player.x, mt.z - player.z);
-          if (mt.airAloneTimer > 1.6 || dP > 14) {
-            const safeX = (player.z < (window.OOO.World.SHORE_Z - 10) && !player.sailing && !player.subDriving && !player.inDungeon) ? player.x + 4.5 : (mt.homeX !== undefined ? mt.homeX : 12);
-            const safeZ = (player.z < (window.OOO.World.SHORE_Z - 10) && !player.sailing && !player.subDriving && !player.inDungeon) ? player.z + 2.5 : (mt.homeZ !== undefined ? mt.homeZ : 24);
-            const safeY = ((activeExtraWorld && activeExtraWorld.getHeight) ? activeExtraWorld.getHeight(safeX, safeZ) : window.OOO.World.getHeight(safeX, safeZ)) + 1.4;
-            mt.x = safeX; mt.z = safeZ; mt.y = Math.max(1.4, safeY);
+          if (mt.airAloneTimer > 2.2) {
+            const sendHome = (activeExtraWorld && activeExtraWorld.id === 'cloud_kingdom') ||
+              Boolean(player.mounted) ||
+              !player.onGround ||
+              player.sailing ||
+              player.subDriving ||
+              player.inDungeon ||
+              player.z >= window.OOO.World.SHORE_Z - 10;
+            let safeX, safeZ, safeY;
+            if (sendHome) {
+              safeX = mt.homeX !== undefined ? mt.homeX : 12;
+              safeZ = mt.homeZ !== undefined ? mt.homeZ : 24;
+              safeY = mt.homeY !== undefined ? mt.homeY : Math.max(1.4, getMountSupportY(safeX, safeZ, mt) + 0.6);
+            } else {
+              safeX = player.x + 5.5;
+              safeZ = player.z + 3.0;
+              safeY = Math.max(1.4, window.OOO.World.getHeight(safeX, safeZ) + 0.6);
+            }
+            mt.x = safeX; mt.z = safeZ; mt.y = safeY;
+            mt.wasRidden = false;
             mt.airAloneTimer = 0;
             mt.mesh.position.set(mt.x, mt.y, mt.z);
             mt.mesh.rotation.x = 0;
             mt.mesh.rotation.z = 0;
             window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(mt.x, mt.y + 1.2, mt.z), 0xffe066, 12, 0.25);
-            window.OOO.UI.toast(`🦅 ${mt.name || 'The Morrow'} swooped back down near the ground!`, 'good');
+            if ((mt.returnToastCd || 0) <= 0) {
+              mt.returnToastCd = 8.0;
+              window.OOO.UI.toast(`🦅 ${mt.name || 'The Morrow'} returned safely to ${sendHome ? 'its perch' : 'the ground'}!`, 'good');
+            }
           }
         } else {
           mt.airAloneTimer = 0;
@@ -21974,7 +22280,11 @@ window.OOO = window.OOO || {};
     setJumpMultiplier(m) { liveMods.jumpMult = Math.max(0.2, Math.min(6.0, Number(m) || 1)); },
     setDamageMultiplier(m) { liveMods.damageMult = Math.max(0.1, Math.min(25.0, Number(m) || 1)); },
     setPlayerScale(s) { liveMods.playerScale = Math.max(0.2, Math.min(5.0, Number(s) || 1)); },
-    setGodMode(enabled) { liveMods.godMode = Boolean(enabled); },
+    setGodMode(enabled) {
+      liveMods.godMode = Boolean(enabled);
+      if (liveMods.godMode) this.addHudBadge('godmode', '🛡️ GOD MODE ACTIVE (Personal Mod)', '#ffd447');
+      else this.removeHudBadge('godmode');
+    },
     setInfiniteMagic(enabled) {
       liveMods.infiniteMagic = Boolean(enabled);
       if (enabled) { state.magicUnlocked = true; state.mp = state.maxMp; }
