@@ -1407,7 +1407,7 @@ html, body {
       </div>
       <div class="hud-stats-strip">
         <span class="stat-chip" title="Gems Collected">💎 <b id="hud-gems">0</b></span>
-        <span class="stat-chip star-chip" title="SM64 Power Stars Collected">⭐ <b id="hud-stars">0</b>/<b id="hud-stars-total">34</b></span>
+        <span class="stat-chip star-chip" title="Power Stars Collected">⭐ <b id="hud-stars">0</b>/<b id="hud-stars-total">34</b></span>
         <span class="stat-chip redcoin-chip hidden" id="hud-redcoins-chip" title="Red Coins in Current World">🔴 <b id="hud-redcoins">0</b>/8</span>
         <span class="stat-chip" title="Dungeons Cleared">🏰 <b id="hud-dungeons">0</b>/<b id="hud-dungeons-total">10</b></span>
         <span class="stat-chip" title="Hidden Boxes Found">📦 <b id="hud-chests">0</b>/<b id="hud-chests-total">30</b></span>
@@ -1708,7 +1708,7 @@ html, body {
         <div id="journal-side-missions" class="journal-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;"></div>
       </div>
       <div id="journal-pane-stars" class="hidden">
-        <h3 style="margin:0 0 10px;color:#ffd447;font-size:15px;">34 Super Mario 64–Style Power Stars (Climbable Landmarks, Ice Slide, Rainbow Carpet, Wet-Dry Flood, Cap Boxes, Swimming &amp; More!)</h3>
+        <h3 style="margin:0 0 10px;color:#ffd447;font-size:15px;">34 Hidden Power Stars (Climbable Landmarks, Ice Slide, Rainbow Carpet, Wet-Dry Flood, Cap Boxes, Swimming &amp; More!)</h3>
         <div id="journal-power-stars" class="journal-list" style="display:flex;flex-direction:column;gap:14px;"></div>
       </div>
     </div>
@@ -2029,6 +2029,11 @@ window.OOO.Audio = (function () {
       playTone(520, 0.14, 'sawtooth', 0.08, 1040);
       playTone(780, 0.16, 'sine', 0.09, 1280, 0.04);
     },
+    laserBlast() {
+      playTone(920, 0.65, 'sawtooth', 0.16, 65);
+      playTone(460, 0.75, 'square', 0.11, 48, 0.05);
+      playNoise(0.55, 0.14, 240);
+    },
     victory() {
       const melody = [523, 659, 784, 1046, 784, 1046, 1318];
       melody.forEach((n, i) => playTone(n, 0.2, 'triangle', 0.13, null, i * 0.11));
@@ -2039,29 +2044,44 @@ window.OOO.Audio = (function () {
     overworld: [392, 440, 494, 587, 523, 494, 440, 392, 330, 392, 440, 494, 440, 392, 330, 294],
     dungeon:   [220, 0, 233, 220, 196, 0, 185, 196, 220, 261, 247, 220, 196, 175, 165, 0],
     boss:      [147, 147, 175, 165, 147, 139, 147, 220, 196, 175, 165, 147, 131, 147, 110, 147],
-    ocean:     [294, 330, 392, 440, 494, 440, 392, 330, 349, 392, 440, 523, 494, 440, 392, 294]
+    ocean:     [294, 330, 392, 440, 494, 440, 392, 330, 349, 392, 440, 523, 494, 440, 392, 294],
+    annoying_dragon: [587, 622, 587, 932, 622, 587, 988, 659, 622, 1046, 587, 622, 1175, 523, 932, 554]
   };
 
-  function startBgm(mode = 'overworld') {
-    bgmMode = mode;
-    if (bgmTimer) return;
+  let bgmIntervalMs = 280;
+  function restartBgmTimer() {
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+    bgmIntervalMs = bgmMode === 'annoying_dragon' ? 175 : 280;
     bgmTimer = setInterval(() => {
       if (muted || !ctx || ctx.state !== 'running') return;
       const seq = MELODIES[bgmMode] || MELODIES.overworld;
       const note = seq[stepIdx % seq.length];
       stepIdx++;
       if (note > 0) {
-        const wave = bgmMode === 'boss' ? 'sawtooth' : (bgmMode === 'dungeon' ? 'square' : 'triangle');
-        playTone(note, 0.20, wave, bgmMode === 'boss' ? 0.04 : 0.032);
-        if (stepIdx % 4 === 1) {
-          playTone(note * 0.5, 0.24, 'sine', 0.035);
+        if (bgmMode === 'annoying_dragon') {
+          playTone(note, 0.13, 'square', 0.055, note * (stepIdx % 2 === 0 ? 1.18 : 0.84));
+          if (stepIdx % 3 === 0) playTone(note * 0.52, 0.14, 'sawtooth', 0.04, note * 0.62);
+        } else {
+          const wave = bgmMode === 'boss' ? 'sawtooth' : (bgmMode === 'dungeon' ? 'square' : 'triangle');
+          playTone(note, 0.20, wave, bgmMode === 'boss' ? 0.04 : 0.032);
+          if (stepIdx % 4 === 1) {
+            playTone(note * 0.5, 0.24, 'sine', 0.035);
+          }
         }
       }
-    }, 280);
+    }, bgmIntervalMs);
+  }
+
+  function startBgm(mode = 'overworld') {
+    bgmMode = mode;
+    if (bgmTimer) return;
+    restartBgmTimer();
   }
 
   function setMode(mode) {
+    if (bgmMode === mode) return;
     bgmMode = mode;
+    if (bgmTimer) restartBgmTimer();
   }
 
   function toggleMute() {
@@ -3538,7 +3558,14 @@ window.OOO.GLBLoader = (function () {
     lich: './models/lich.glb',
     lich_phantom: './models/lich.glb',
     lady_rainicorn: './models/lady_rainicorn.glb',
-    morrow: './models/morrow.glb'
+    morrow: './models/morrow.glb',
+    amanda_caterpillar: './models/amanda_caterpillar.glb',
+    owlex: './models/owlex.glb',
+    tacks: './models/tacks.glb',
+    emesius: './models/emesius.glb',
+    grim_reaper: './models/grim_reaper.glb',
+    spine_cactus: './models/spine_cactus.glb',
+    sea_dragon: './models/sea_dragon.glb'
   };
 
   // Verified per-model facing rotation + normalized A-pose skeletal rig profiles
@@ -3608,6 +3635,31 @@ window.OOO.GLBLoader = (function () {
     },
     lady_rainicorn: {
       rotY: -Math.PI / 2, rig: 'serpent'
+    },
+    amanda_caterpillar: {
+      rotY: Math.PI, rig: 'serpent'
+    },
+    sea_dragon: {
+      rotY: Math.PI, rig: 'serpent'
+    },
+    owlex: {
+      rotY: Math.PI, rig: 'wings'
+    },
+    grim_reaper: {
+      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
+      hipY: 0.34, spineY: 0.50, neckY: 0.74, restArmDrop: 0, twoHandCast: true
+    },
+    tacks: {
+      rotY: Math.PI, rig: 'biped', hasLegs: false, noArmRig: true,
+      hipY: 0.30, spineY: 0.50, neckY: 0.78, restArmDrop: 0, twoHandCast: false
+    },
+    emesius: {
+      rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
+      hipY: 0.25, spineY: 0.45, neckY: 0.75, restArmDrop: 0, twoHandCast: false
+    },
+    spine_cactus: {
+      rotY: Math.PI, rig: 'biped', hasLegs: false, noArmRig: true,
+      hipY: 0.28, spineY: 0.48, neckY: 0.78, restArmDrop: 0, twoHandCast: false
     }
   };
 
@@ -3694,6 +3746,30 @@ window.OOO.GLBLoader = (function () {
           });
           obj.material = Array.isArray(obj.material) ? mats : mats[0];
         }
+      }
+    });
+    return cloned;
+  }
+
+  // Deep-clone a rigged GLTF scene AND rebind every SkinnedMesh skeleton to the cloned bones
+  // so multiple instances of a Tripo rigged/animated .glb animate smoothly & independently!
+  function cloneSkinnedScene(src) {
+    const cloned = cloneGltfScene(src);
+    const origNodes = [];
+    const cloneNodes = [];
+    src.traverse(n => origNodes.push(n));
+    cloned.traverse(n => cloneNodes.push(n));
+    const nodeMap = new Map();
+    for (let i = 0; i < Math.min(origNodes.length, cloneNodes.length); i++) {
+      nodeMap.set(origNodes[i], cloneNodes[i]);
+    }
+    cloned.traverse((obj) => {
+      if (obj.isSkinnedMesh && obj.skeleton && Array.isArray(obj.skeleton.bones)) {
+        const newBones = obj.skeleton.bones.map(b => nodeMap.get(b) || b);
+        const newInverses = obj.skeleton.boneInverses
+          ? obj.skeleton.boneInverses.map(m => m.clone())
+          : [];
+        obj.bind(new THREE.Skeleton(newBones, newInverses), obj.bindMatrix.clone());
       }
     });
     return cloned;
@@ -4011,7 +4087,7 @@ window.OOO.GLBLoader = (function () {
 
       const hasBakedAnims = tpl.animations && tpl.animations.length > 0;
       if (hasBakedAnims) {
-        const clone = cloneGltfScene(tpl.scene);
+        const clone = cloneSkinnedScene(tpl.scene);
         const rawH = Math.max(0.001, tpl.rawBox.size.y);
         const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
         const scale = opts.fitMax ? (targetHeight / rawMax) : (targetHeight / rawH);
@@ -4026,6 +4102,7 @@ window.OOO.GLBLoader = (function () {
         const action = mixer.clipAction(tpl.animations[0]);
         action.play();
         rootGroup.userData.glbMixer = mixer;
+        rootGroup.userData.glbClips = tpl.animations;
       } else {
         const rig = buildAutoRiggedModel(tpl, modelId, targetHeight, opts);
         if (!rig) return;
@@ -4062,7 +4139,10 @@ window.OOO.GLBLoader = (function () {
   function updateGlbMotion(rootGroup, dt, animState = {}) {
     if (!rootGroup) return;
     const mixer = rootGroup.userData.glbMixer;
-    if (mixer) mixer.update(dt);
+    if (mixer) {
+      const rateMult = animState.moving ? (animState.running ? 1.55 : 1.25) : 0.65;
+      mixer.update(dt * rateMult);
+    }
 
     const pivot = rootGroup.userData.glbPivot;
     if (!pivot) return;
@@ -4240,9 +4320,10 @@ window.OOO.GLBLoader = (function () {
       return;
     }
 
-    // Fallback motion for GLBs that already include baked AnimationMixer clips
+    // Fallback motion for GLBs that already include baked Tripo AnimationMixer clips
     const br = Math.sin(t * 2.5);
     pivot.position.y = baseY + (preview ? br * 0.05 : 0);
+    pivot.rotation.x = damp(pivot.rotation.x, swinging ? 0.24 : (moving ? 0.08 : 0), 14, dt);
     pivot.scale.set(1, 1 + (ducking ? -0.35 : 0), 1);
   }
 
@@ -5204,8 +5285,8 @@ window.OOO.NPCs = (function () {
       legL.position.set(-0.24, 0.22, 0);
       const legR = legL.clone(); legR.position.x = 0.24;
       g.add(bun, frosting, legL, legR);
-    } else if (type === 'cosmic') {
-      // Cosmic Owl: glowing golden owl spirit!
+    } else if (type === 'cosmic' || type === 'owlex') {
+      // Owlex: glowing golden celestial owl spirit!
       const owl = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 12), toon(0xffdf40, { emissive: 0x775500 }));
       owl.scale.set(1, 1.25, 0.95);
       owl.position.y = 1.8;
@@ -5241,9 +5322,9 @@ window.OOO.NPCs = (function () {
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.052, color: 0x11131d });
     g.traverse(obj => { if (obj.isMesh && !obj.userData._isOutline) obj.castShadow = true; });
     if (window.OOO.GLBLoader) {
-      const npcHeights = { iceking: 2.75, lsp: 2.25 };
+      const npcHeights = { iceking: 2.75, lsp: 2.25, owlex: 2.4, cosmic: 2.4 };
       if (npcHeights[type]) {
-        window.OOO.GLBLoader.attachGlbToRoot(g, type, npcHeights[type]);
+        window.OOO.GLBLoader.attachGlbToRoot(g, type === 'cosmic' ? 'owlex' : type, npcHeights[type]);
       }
     }
     return g;
@@ -5434,9 +5515,9 @@ window.OOO.NPCs = (function () {
         }
       },
       {
-        id: 'cosmic',
-        type: 'cosmic',
-        name: 'Cosmic Owl',
+        id: 'owlex',
+        type: 'owlex',
+        name: 'Owlex',
         role: 'Herald of Premonition Dreams',
         color: '#ffdf40',
         x: 2, z: -18,
@@ -5931,6 +6012,103 @@ window.OOO.Enemies = (function () {
       blade.position.set(0.68, 1.65, 0.42); blade.rotation.x = 0.45;
       g.add(rib, skull, eyeL, eyeR, shield, blade);
       g.userData.guardShield = shield;
+    } else if (type === 'amanda_caterpillar') {
+      // Amanda Caterpillar wearing a vintage olive-drab Cuban military hat (kepi)!
+      const green = toon(0x52c445);
+      const yellow = toon(0xfacc15);
+      const olive = toon(0x4b5d31);
+      for (let i = 0; i < 4; i++) {
+        const seg = new THREE.Mesh(new THREE.SphereGeometry(0.56 - i * 0.04, 14, 12), i % 2 === 0 ? green : yellow);
+        seg.position.set(0, 0.56 + i * 0.58, i === 0 ? 0.25 : 0);
+        g.add(seg);
+      }
+      // Vintage Cuban military kepi hat!
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.48, 0.42, 12), olive);
+      cap.position.set(0, 2.75, 0);
+      const brim = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.1, 0.55), olive);
+      brim.position.set(0, 2.58, 0.42);
+      const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), toon(0xffd447, { emissive: 0x664400 }));
+      badge.position.set(0, 2.78, 0.52);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0x111827 }));
+      eyeL.position.set(-0.2, 2.38, 0.44);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.2;
+      g.add(cap, brim, badge, eyeL, eyeR);
+    } else if (type === 'tacks') {
+      // Tacks: giant menacing metallic thumbtack that steals Gems instead of HP!
+      const redDome = toon(0xe11d48, { emissive: 0x4c0519 });
+      const metal = toon(0xe2e8f0);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), redDome);
+      dome.position.y = 1.68;
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.24, 16), redDome);
+      rim.position.y = 1.62;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.55, 10), metal);
+      spike.rotation.x = Math.PI;
+      spike.position.y = 0.85;
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+      eyeL.position.set(-0.34, 1.98, 0.78);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.34;
+      g.add(dome, rim, spike, eyeL, eyeR);
+    } else if (type === 'emesius') {
+      // Emesius: comical slimy bubbling pile of vomit throwing shield-piercing acid!
+      const ooze = toon(0xa3e635, { emissive: 0x365314 });
+      const darkOoze = toon(0x65a30d, { emissive: 0x1a2e05 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.38, 0.75, 14), darkOoze);
+      base.position.y = 0.38;
+      const mid = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 12), ooze);
+      mid.scale.set(1.1, 0.82, 1.0); mid.position.y = 0.95;
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), ooze);
+      top.position.set(0.12, 1.65, -0.05);
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), ooze); b1.position.set(-0.72, 1.15, 0.45);
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), darkOoze); b2.position.set(0.75, 1.28, 0.32);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      eyeL.position.set(-0.28, 1.48, 0.62);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      eyeR.position.set(0.32, 1.56, 0.56);
+      const pupL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0x111827 }));
+      pupL.position.set(-0.28, 1.48, 0.8);
+      const pupR = pupL.clone(); pupR.position.set(0.32, 1.56, 0.68);
+      g.add(base, mid, top, b1, b2, eyeL, eyeR, pupL, pupR);
+    } else if (type === 'grim_reaper') {
+      // Grim Reaper: tattered dark hooded cloak + gleaming curved scythe!
+      const cloak = toon(0x1e1b2e, { emissive: 0x0f0a1e });
+      const robe = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.5, 12), cloak);
+      robe.position.y = 1.25;
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 12), cloak);
+      hood.position.y = 2.68;
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+      eyeL.position.set(-0.18, 2.7, 0.52);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.18;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.6, 8), toon(0x475569));
+      pole.position.set(0.92, 1.85, 0.35); pole.rotation.z = -0.18;
+      const blade = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.14, 6, 12, Math.PI * 0.72), toon(0xcbd5e1, { emissive: 0x4c1d95 }));
+      blade.position.set(0.45, 3.35, 0.35); blade.rotation.z = 0.6;
+      g.add(robe, hood, eyeL, eyeR, pole, blade);
+      g.scale.setScalar(1.22);
+    } else if (type === 'spine_cactus') {
+      // Spine Cactus: grumpy living saguaro shooting 3-way spine fan volleys!
+      const cGreen = toon(0x22c55e);
+      const spMat = toon(0xfef9c3);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 2.6, 12), cGreen);
+      trunk.position.y = 1.3;
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), cGreen);
+      top.position.y = 2.6;
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 1.15, 10), cGreen);
+      armL.position.set(-0.92, 1.78, 0);
+      const armLConn = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 0.35), cGreen);
+      armLConn.position.set(-0.65, 1.35, 0);
+      const armR = armL.clone(); armR.position.x = 0.92;
+      const armRConn = armLConn.clone(); armRConn.position.x = 0.65;
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.1), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+      eyeL.position.set(-0.22, 2.2, 0.6);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.22;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.42, 4), spMat);
+        sp.position.set(Math.cos(a) * 0.78, 0.9 + (i % 3) * 0.65, Math.sin(a) * 0.78);
+        sp.rotation.z = -Math.cos(a) * 1.4;
+        g.add(sp);
+      }
+      g.add(trunk, top, armL, armLConn, armR, armRConn, eyeL, eyeR);
     } else if (type === 'bully') {
       // Super Mario 64 Magma Bully: Horned Metallic Sphere-Brute that SHOVES you off ledges!
       const dark = toon(0x222633);
@@ -5998,8 +6176,22 @@ window.OOO.Enemies = (function () {
     shieldBubble.userData._noOutline = true;
     if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.05, color: 0x0d0f18 });
     g.traverse(obj => { if (obj.isMesh && !obj.userData._isOutline && obj !== hpBg && obj !== hpFill && obj !== shieldBubble) obj.castShadow = true; });
-    if (window.OOO.GLBLoader && (type === 'lich' || type === 'lich_phantom')) {
-      window.OOO.GLBLoader.attachGlbToRoot(g, type, type === 'lich' ? 4.2 : 3.2);
+    if (window.OOO.GLBLoader) {
+      if (type === 'lich' || type === 'lich_phantom') {
+        window.OOO.GLBLoader.attachGlbToRoot(g, type, type === 'lich' ? 4.2 : 3.2);
+      } else if (type === 'amanda_caterpillar') {
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'amanda_caterpillar', 2.4, { fitMax: true });
+      } else if (type === 'tacks') {
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'tacks', 2.5);
+      } else if (type === 'emesius') {
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'emesius', 2.3);
+      } else if (type === 'grim_reaper') {
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'grim_reaper', 3.4);
+      } else if (type === 'spine_cactus') {
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'spine_cactus', 2.9);
+      } else if (type === 'sea_dragon') {
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'sea_dragon', 5.2, { fitMax: true });
+      }
     }
     return g;
   }
@@ -6020,7 +6212,7 @@ window.OOO.Enemies = (function () {
     ghost_captain: { name: 'Shoko\'s Ghost Captain',hp: 210, speed: 6.0, dmg: 15, range: 19, shoots: true,  projColor: 0x70f8ff, gems: 45, isBoss: true, baseMesh: 'ghost' },
     candy_warden:  { name: 'Candy Vault Colossus',  hp: 240, speed: 5.4, dmg: 16, range: 18, shoots: true,  projColor: 0xff70d9, gems: 50, isBoss: true, baseMesh: 'candyzombie' },
     lubglub_queen: { name: 'Lub Glub Matriarch',    hp: 380, speed: 6.4, dmg: 21, range: 19, shoots: true,  projColor: 0x9b5cff, gems: 85, isBoss: true, baseMesh: 'lubglub' },
-    bomber:        { name: 'Exploding Bob-Omb',     hp: 45,  speed: 7.4, dmg: 28, range: 3.4,shoots: false, projColor: 0xff6224, gems: 18, explodes: true },
+    bomber:        { name: 'Fuse Boomer',           hp: 45,  speed: 7.4, dmg: 28, range: 3.4,shoots: false, projColor: 0xff6224, gems: 18, explodes: true },
     candy_bomber:  { name: 'Pop-Rock Bomber',       hp: 50,  speed: 7.8, dmg: 28, range: 3.4,shoots: false, projColor: 0xff52b8, gems: 20, explodes: true },
     magma_bomber:  { name: 'Magma Boomer',          hp: 55,  speed: 8.0, dmg: 30, range: 3.4,shoots: false, projColor: 0xff5214, gems: 22, explodes: true },
     sea_mine:      { name: 'Deep Sea Mine',         hp: 35,  speed: 2.5, dmg: 26, range: 4.5,shoots: false, projColor: 0xff3b5c, gems: 15, explodes: true },
@@ -6035,10 +6227,15 @@ window.OOO.Enemies = (function () {
     feral_flame:   { name: 'Feral Flame Dragon',               hp: 480, speed: 7.4, dmg: 26, range: 26, shoots: true, projColor: 0xff5214, gems: 130, isBoss: true },
     candy_titan:   { name: 'Elemental Candy Entity',           hp: 500, speed: 5.6, dmg: 25, range: 26, shoots: true, projColor: 0xff62cf, gems: 135, isBoss: true },
     kraken:        { name: 'Lich Sea Leviathan',    hp: 220, speed: 5.5, dmg: 16, range: 26, shoots: true,  projColor: 0x9aff3b, gems: 50, isBoss: false },
-    iron_knight:   { name: 'Iron Knuckle Guardian', hp: 165, speed: 4.4, dmg: 24, range: 3.8,shoots: false, projColor: 0xffc93b, gems: 38, armoredFront: true },
-    redead:        { name: 'Necro ReDead Shrieker', hp: 95,  speed: 4.2, dmg: 18, range: 8.0,shoots: false, projColor: 0xff2b5c, gems: 26, shrieks: true },
-    stalfos:       { name: 'Stalfos Bone Duelist',  hp: 105, speed: 6.8, dmg: 16, range: 3.5,shoots: false, projColor: 0xebe6d5, gems: 25, blocksOften: true },
-    bully:         { name: 'Horned Magma Bully',    hp: 110, speed: 7.2, dmg: 15, range: 3.4,shoots: false, projColor: 0xff9b24, gems: 24, shoves: true },
+    iron_knight:   { name: 'Obsidian Juggernaut',   hp: 165, speed: 4.4, dmg: 24, range: 3.8,shoots: false, projColor: 0xffc93b, gems: 38, armoredFront: true },
+    redead:        { name: 'Shriek Husk',           hp: 95,  speed: 4.2, dmg: 18, range: 8.0,shoots: false, projColor: 0xff2b5c, gems: 26, shrieks: true },
+    stalfos:       { name: 'Bone Duelist',          hp: 105, speed: 6.8, dmg: 16, range: 3.5,shoots: false, projColor: 0xebe6d5, gems: 25, blocksOften: true },
+    bully:         { name: 'Cinder Rammer',         hp: 110, speed: 7.2, dmg: 15, range: 3.4,shoots: false, projColor: 0xff9b24, gems: 24, shoves: true },
+    amanda_caterpillar: { name: 'Amanda Caterpillar', hp: 85, speed: 5.8, dmg: 12, range: 18, shoots: true, projColor: 0xfde047, gems: 24 },
+    tacks:              { name: 'Tacks',              hp: 75, speed: 7.4, dmg: 0,  range: 3.2,shoots: false, projColor: 0xfacc15, gems: 28, stealsGems: 18 },
+    emesius:            { name: 'Emesius',            hp: 95, speed: 4.8, dmg: 12, range: 20, shoots: true,  projColor: 0xa3e635, gems: 30, acidAttack: true },
+    grim_reaper:        { name: 'Grim Reaper',        hp: 185,speed: 6.4, dmg: 22, range: 22, shoots: true,  projColor: 0xc084fc, gems: 45 },
+    spine_cactus:       { name: 'Spine Cactus',       hp: 105,speed: 4.0, dmg: 11, range: 22, shoots: true,  projColor: 0x84cc16, gems: 26, spineVolley: true },
     lich:          { name: 'THE LICH — Horned Lord of Ruin', hp: 780, speed: 6.4, dmg: 24, range: 32, shoots: true, projColor: 0x9aff3b, gems: 300, isBoss: true }
   };
 
@@ -6076,6 +6273,9 @@ window.OOO.Enemies = (function () {
       guardTimer: 0,
       guarding: false,
       shoves: !!base.shoves,
+      stealsGems: Number(base.stealsGems || 0),
+      acidAttack: !!base.acidAttack,
+      spineVolley: !!base.spineVolley,
       shockwaveCd: 5.5,
       fuseTimer: 0,
       lit: false,
@@ -8847,6 +9047,143 @@ window.OOO.SM64 = (function () {
     return { x: cfg.x, y: cfg.y, z: cfg.z, radius: r, mesh: g, cooldown: 0 };
   }
 
+  // Sliding-Out Earth/Stone Pusher (cycles retracted -> slides out across trail -> holds -> retracts; pushes player off unless jumped over!)
+  function buildPushWall(cfg) {
+    const w = cfg.w || 6.5, h = cfg.h || 2.8, d = cfg.d || 5.2;
+    const axis = cfg.axis || 'x'; // slides along X or Z
+    const slideDist = cfg.slideDist !== undefined ? cfg.slideDist : 6.4;
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      pbr(cfg.color || 0x785238, { roughness: 0.92 })
+    );
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.14, 0.36, d + 0.14),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    );
+    stripe.position.y = h * 0.25;
+    g.add(body, stripe);
+    g.position.set(cfg.x, cfg.y + h / 2, cfg.z);
+    return {
+      kind: 'push_wall',
+      x: cfg.x, y: cfg.y, z: cfg.z,
+      baseX: cfg.x, baseZ: cfg.z,
+      w, h, d, axis, slideDist,
+      phase: cfg.phase || 0,
+      offset: 0,
+      prevOffset: 0,
+      mesh: g
+    };
+  }
+
+  // Disappearing Ground Tile (SOLID 3.2s -> WARNING FLASH 1.2s -> GONE 2.3s!)
+  function buildVanishFloor(cfg, worldObj) {
+    const w = cfg.w || 7.2, d = cfg.d || 7.2;
+    const mat = new THREE.MeshStandardMaterial({
+      color: cfg.color || 0x38bdf8,
+      emissive: 0x0e7490,
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.95,
+      roughness: 0.4
+    });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), mat);
+    m.position.set(cfg.x, cfg.y - 0.55, cfg.z);
+    m.receiveShadow = true;
+    const plat = {
+      x: cfg.x, y: cfg.y, z: cfg.z,
+      baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z,
+      w, d, mesh: m, phase: 0, active: true, isVanishPlat: true
+    };
+    if (worldObj.platforms) worldObj.platforms.push(plat);
+    return {
+      kind: 'vanish_floor',
+      x: cfg.x, y: cfg.y, z: cfg.z,
+      w, d,
+      solidDur: cfg.solidDur || 3.2,
+      warnDur: cfg.warnDur || 1.2,
+      goneDur: cfg.goneDur || 2.3,
+      phase: cfg.phase || 0,
+      baseColor: cfg.color || 0x38bdf8,
+      mesh: m, mat, plat
+    };
+  }
+
+  // Builds a long continuous 20-24 platform obstacle gauntlet with mixed motion, sliding-out earth pushers & disappearing ground!
+  function buildPlatformGauntlet(worldObj, sm, cfg) {
+    const count = cfg.count || 20;
+    let cx = cfg.startX, cy = cfg.startY, cz = cfg.startZ;
+    const dirX = cfg.dirX !== undefined ? cfg.dirX : 1;
+    const dirZ = cfg.dirZ !== undefined ? cfg.dirZ : 0;
+    let pushCount = 0;
+    let vanishCount = 0;
+
+    for (let i = 0; i < count; i++) {
+      const waveOff = Math.sin(i * 0.65) * 6.5;
+      const px = cx + (dirZ !== 0 ? waveOff : 0);
+      const pz = cz + (dirX !== 0 ? waveOff : 0);
+      const py = cy;
+
+      if (i > 1 && i % 4 === 0 && vanishCount < (cfg.vanishCount || 4)) {
+        // Disappearing Ground Tile!
+        const vf = buildVanishFloor({ x: px, y: py, z: pz, w: 6.8, d: 6.8, phase: i * 1.1, color: cfg.vanishColor || 0x38bdf8 }, worldObj);
+        worldObj.group.add(vf.mesh);
+        sm.vanishFloors.push(vf);
+        vanishCount++;
+      } else if (i > 2 && i % 6 === 2) {
+        // Crumbling Drop-Block!
+        const cb = buildCrumbleBlock({ x: px, y: py, z: pz, w: 6.8, d: 6.8, color: cfg.crumbleColor || 0x94a3b8 });
+        worldObj.group.add(cb.mesh);
+        sm.crumbles.push(cb);
+      } else {
+        const w = (i % 5 === 0) ? 8.2 : 6.4;
+        const d = (i % 5 === 0) ? 8.2 : 6.4;
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(w, 1.1, d),
+          pbr(i % 2 === 0 ? (cfg.colorA || 0xf59e0b) : (cfg.colorB || 0x22c55e), { roughness: 0.6 })
+        );
+        m.position.set(px, py - 0.55, pz);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        worldObj.group.add(m);
+        const moveMode = i % 3;
+        const plat = {
+          x: px, y: py, z: pz,
+          baseX: px, baseY: py, baseZ: pz,
+          w, d, mesh: m, phase: i * 0.9, active: true
+        };
+        if (i > 0 && moveMode === 1) { plat.moveAxis = dirX !== 0 ? 'z' : 'x'; plat.moveAmp = 4.8; plat.moveSpeed = 1.25 + (i % 3) * 0.18; }
+        else if (i > 0 && moveMode === 2) { plat.moveAxis = 'y'; plat.moveAmp = 2.1; plat.moveSpeed = 1.15 + (i % 2) * 0.25; }
+        if (worldObj.platforms) worldObj.platforms.push(plat);
+
+        // Attach Sliding-Out Earth Pusher along trail edge!
+        if (i > 1 && (i % 5 === 0) && pushCount < (cfg.pushCount || 3)) {
+          const slideAxis = dirX !== 0 ? 'z' : 'x';
+          const pw = buildPushWall({
+            x: px + (slideAxis === 'x' ? -7.2 : 0),
+            y: py,
+            z: pz + (slideAxis === 'z' ? -7.2 : 0),
+            w: slideAxis === 'x' ? 4.8 : 6.2,
+            h: 2.6,
+            d: slideAxis === 'z' ? 4.8 : 6.2,
+            axis: slideAxis,
+            slideDist: 7.4,
+            phase: i * 1.4,
+            color: cfg.pushColor || 0x785238
+          });
+          worldObj.group.add(pw.mesh);
+          sm.pushWalls.push(pw);
+          pushCount++;
+        }
+      }
+
+      cx += dirX * (9.5 + (i % 3) * 1.15);
+      cz += dirZ * (9.5 + (i % 3) * 1.15);
+      cy += cfg.stepY !== undefined ? cfg.stepY : 1.05;
+    }
+    return { endX: cx, endY: cy, endZ: cz };
+  }
+
   function buildClimbableLandmarkPlatforms(worldObj, safeH, sm, addStar) {
     function addLedge(x, y, z, w, d, color) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.0, d), pbr(color, { roughness: 0.72 }));
@@ -8967,6 +9304,8 @@ window.OOO.SM64 = (function () {
       iceSlides: [],
       wetDry: null,
       waterZones: [],
+      pushWalls: [],
+      vanishFloors: [],
       activeSwitch: null,
       activeRace: null,
       redCoinStarId: null,
@@ -9105,11 +9444,22 @@ window.OOO.SM64 = (function () {
       worldObj.group.add(iceSlide.mesh);
       sm.iceSlides.push(iceSlide);
 
-      const pBox = buildCapBox({ kind: 'phantom', x: -116, y: safeH(-116, -76), z: -76 });
+      // Candy Castle Phantom Box HIDDEN FAR AWAY behind rocky hollow (-186, -158)!
+      const pHideY = safeH(-186, -158);
+      const pBox = buildCapBox({ kind: 'phantom', x: -186, y: pHideY, z: -158 });
+      const hideRock = new THREE.Mesh(new THREE.DodecahedronGeometry(3.8, 0), pbr(0x52525b, { roughness: 0.92 }));
+      hideRock.position.set(-191, pHideY + 2.2, -162);
       const cage = buildPhantomCage({ x: -124, y: safeH(-124, -84), z: -84, halfW: 3.8, halfD: 3.8, height: 6.5 });
-      worldObj.group.add(pBox.mesh, cage.mesh);
+      worldObj.group.add(pBox.mesh, hideRock, cage.mesh);
       sm.capBoxes.push(pBox); sm.phantomCages.push(cage);
       addStar({ id: 'ooo_phantom_cage', title: 'Candy Phantom Cage Star', x: -124, y: safeH(-124, -84) + 0.4, z: -84 });
+
+      // Long 24-Platform Sky-Trail Gauntlet (sliding-out earth pushers + disappearing ground!)
+      buildPlatformGauntlet(worldObj, sm, {
+        count: 24, startX: -72, startY: safeH(-72, 200) + 3.5, startZ: 200,
+        dirX: 1, dirZ: 0.25, stepY: 1.15, pushCount: 4, vanishCount: 5,
+        colorA: 0xd97706, colorB: 0x16a34a, vanishColor: 0x38bdf8, pushColor: 0x6b4226
+      });
 
       const mDock = buildCapBox({ kind: 'metal', x: 12, y: 1.0, z: 500 });
       const mWind = buildCapBox({ kind: 'metal', x: -340, y: 7.2, z: -6 });
@@ -9197,6 +9547,13 @@ window.OOO.SM64 = (function () {
       worldObj.group.add(ckM.mesh, ckB.mesh);
       sm.capBoxes.push(ckM); sm.breakableBoulders.push(ckB);
       addStar({ id: 'ck_metal_wind', title: 'Metal Hurricane Vault Star', x: 158, y: 5.2, z: 0 });
+
+      // Cloud Kingdom 22-Platform Continuous Sky Gauntlet!
+      buildPlatformGauntlet(worldObj, sm, {
+        count: 22, startX: -88, startY: 9.0, startZ: -64,
+        dirX: -0.95, dirZ: -0.35, stepY: 0.9, pushCount: 3, vanishCount: 4,
+        colorA: 0x38bdf8, colorB: 0xfde047, vanishColor: 0xc084fc, pushColor: 0x475569
+      });
     }
 
     if (worldId === 'mountain_depths') {
@@ -9272,6 +9629,12 @@ window.OOO.SM64 = (function () {
         worldObj.group.add(ar.mesh);
         sm.airRings.push(ar);
       });
+      // Crystal Caverns 20-Platform Abyssal Gauntlet above the magma chasm!
+      buildPlatformGauntlet(worldObj, sm, {
+        count: 20, startX: -145, startY: 5.5, startZ: 88,
+        dirX: 0.98, dirZ: -0.2, stepY: 0.85, pushCount: 3, vanishCount: 4,
+        colorA: 0x7c3aed, colorB: 0x0ea5e9, vanishColor: 0xf43f5e, pushColor: 0x3f3f46
+      });
       addStar({ id: 'md_underwater', title: 'Emerald Biolume Deep-Dive', x: -434, y: -7.5, z: 12 });
     }
 
@@ -9338,7 +9701,8 @@ window.OOO.SM64 = (function () {
       sm.switches.push(vsw);
       addStar({ id: 'oc_switch', title: 'VR Hub Switch Star', x: 32, y: vswY + 8.8, z: vrZ - 34 });
 
-      const opBox = buildCapBox({ kind: 'phantom', x: -86, y: safeH(-86, mZ - 16), z: mZ - 16 });
+      // Mutant Island Phantom Box HIDDEN FAR AWAY behind Western Sea Bluff (-138, mZ+48)!
+      const opBox = buildCapBox({ kind: 'phantom', x: -138, y: safeH(-138, mZ + 48), z: mZ + 48 });
       const opCage = buildPhantomCage({ x: -96, y: safeH(-96, mZ - 24), z: mZ - 24, halfW: 3.8, halfD: 3.8, height: 6.5 });
       const omBox = buildCapBox({ kind: 'metal', x: -352, y: 6.5, z: 1144 });
       worldObj.group.add(opBox.mesh, opCage.mesh, omBox.mesh);
@@ -9712,14 +10076,14 @@ window.OOO.SM64 = (function () {
         cb.cooldown = 4.5;
         cb.mesh.visible = false;
         player.capPower = cb.kind;
-        player.capTimer = 20.0;
+        player.capTimer = cb.kind === 'phantom' ? 28.0 : 22.0;
         applyCapVisuals(player, cb.kind);
         if (window.OOO.Audio) window.OOO.Audio.sfx.powerUp(cb.kind);
         if (window.OOO.Combat && scene) window.OOO.Combat.spawnBurst(scene, cb.mesh.position, cb.kind === 'metal' ? 0xe2e8f0 : 0x22d3ee, 18, 0.3);
         if (onToast) onToast(
           cb.kind === 'metal'
-            ? '🛡️ METAL ARMOR (20s)! Heavy wind immunity, smash boulders & walk on the ocean floor!'
-            : '👻 PHANTOM PHASE (20s)! Walk straight through iron cages & phase past danger!',
+            ? '🛡️ METAL ARMOR (22s)! Heavy wind immunity, smash boulders & walk on the ocean floor!'
+            : '👻 PHANTOM PHASE (28s)! Hurry—walk straight through the hidden iron cage!',
           'magic'
         );
       }
@@ -9777,6 +10141,51 @@ window.OOO.SM64 = (function () {
           }
         }
       });
+    }
+
+    // Sliding-Out Earth/Stone Pushers (push player off platform edge unless jumped over!)
+    for (const pw of (sm.pushWalls || [])) {
+      pw.prevOffset = pw.offset;
+      const cycle = 3.95; // retracted 1.8s -> out 0.55s -> hold 0.7s -> retract 0.9s
+      const ph = (tSec + pw.phase) % cycle;
+      if (ph < 1.8) pw.offset = 0;
+      else if (ph < 2.35) pw.offset = ((ph - 1.8) / 0.55) * pw.slideDist;
+      else if (ph < 3.05) pw.offset = pw.slideDist;
+      else pw.offset = (1 - (ph - 3.05) / 0.9) * pw.slideDist;
+
+      pw.x = pw.baseX + (pw.axis === 'x' ? pw.offset : 0);
+      pw.z = pw.baseZ + (pw.axis === 'z' ? pw.offset : 0);
+      pw.mesh.position.set(pw.x, pw.y + pw.h / 2, pw.z);
+
+      if (!isFlying && Math.abs(player.y - pw.y) < pw.h - 0.15) {
+        if (Math.abs(player.x - pw.x) < pw.w / 2 + 0.65 && Math.abs(player.z - pw.z) < pw.d / 2 + 0.65) {
+          const pushSign = pw.slideDist >= 0 ? 1 : -1;
+          if (pw.axis === 'x') player.dashVx = pushSign * 22;
+          else player.dashVz = pushSign * 22;
+          if (window.OOO.Audio) window.OOO.Audio.sfx.crumbleShake();
+        }
+      }
+    }
+
+    // Disappearing Ground Tiles (SOLID -> FLASH WARNING -> GONE!)
+    for (const vf of (sm.vanishFloors || [])) {
+      const cycle = vf.solidDur + vf.warnDur + vf.goneDur;
+      const ph = (tSec + vf.phase) % cycle;
+      if (ph < vf.solidDur) {
+        vf.plat.active = true;
+        vf.mesh.visible = true;
+        vf.mat.color.setHex(vf.baseColor);
+        vf.mat.opacity = 0.95;
+      } else if (ph < vf.solidDur + vf.warnDur) {
+        vf.plat.active = true;
+        vf.mesh.visible = true;
+        const blink = Math.floor(tSec * 12) % 2 === 0;
+        vf.mat.color.setHex(blink ? 0xfbbf24 : 0xff4d6d);
+        vf.mat.opacity = blink ? 0.95 : 0.45;
+      } else {
+        vf.plat.active = false;
+        vf.mesh.visible = false;
+      }
     }
 
     for (const ar of (sm.airRings || [])) {
@@ -10313,6 +10722,7 @@ window.OOO.ExtraWorlds = (function () {
       ['bomber', -322, 8, 19.0], ['ghost', 0, 162, 7.0], ['stalfos', 0, 412, 22.0],
       ['iron_knight', -340, -330, 24.0], ['iron_knight', 340, -330, 24.0],
       ['bomber', -22, -496, 48.0], ['bomber', 22, -496, 48.0],
+      ['amanda_caterpillar', -140, 0, 9.0], ['spine_cactus', 220, 0, 14.0], ['emesius', -290, 0, 19.0], ['grim_reaper', 340, -310, 24.0],
       ['bully', 0, -325, 28.0], ['magicman', 0, -514, 48.0]
     ].forEach(([type, ex, ez, ey]) => {
       const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, () => ey, type === 'magicman' ? 1.45 : 1.18);
@@ -10574,6 +10984,7 @@ window.OOO.ExtraWorlds = (function () {
       ['ghost', -392, 18], ['redead', -428, -4], ['stalfos', 410, 0],
       ['bomber', -160, -220], ['iron_knight', 165, -225], ['bully', 0, -270],
       ['iron_knight', -75, -395], ['iron_knight', 75, -395], ['magma_bomber', 0, -340],
+      ['tacks', -110, 210], ['emesius', 135, 190], ['grim_reaper', -42, -310], ['spine_cactus', 180, -250],
       ['hunson_warden', 0, -472]
     ].forEach(([type, ex, ez]) => {
       const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, getCavernHeight, type === 'hunson_warden' ? 1.5 : 1.2);
@@ -10643,13 +11054,13 @@ window.OOO.ExtraWorlds = (function () {
       group.add(skyDome.mesh);
     }
 
-    const oceanGeo = new THREE.PlaneGeometry(3000, 3400, 66, 78);
+    const oceanGeo = new THREE.PlaneGeometry(3400, 4400, 68, 86);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMat = G
-      ? G.makeWaterMaterial(68, 76, 0x1a7cc4)
+      ? G.makeWaterMaterial(72, 92, 0x1a7cc4)
       : new THREE.MeshStandardMaterial({ color: 0x1982cf, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.92 });
     const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
-    oceanMesh.position.set(0, -0.75, 1650);
+    oceanMesh.position.set(0, -0.75, 2150);
     group.add(oceanMesh);
 
     // 3 Distant Explorable Outer Atolls / Sea Islands (wide lateral ocean exploration!)
@@ -10680,8 +11091,8 @@ window.OOO.ExtraWorlds = (function () {
       oceanChunks.push({ cx: at.x, cz: at.z, group: cg });
     });
 
-    // Towering Sea Stacks & Glowing Nautical Buoys lining the Great Ocean Voyage!
-    [[-135, 680], [142, 740], [-145, 960], [150, 1020], [-130, 1840], [138, 1920]].forEach(([sx, sz]) => {
+    // Towering Sea Stacks & Glowing Nautical Buoys lining the long Sea Dragon ocean chase!
+    [[-135, 680], [142, 740], [-145, 920], [150, 980], [-138, 1180], [146, 1260], [-142, 1440], [148, 1520], [-130, 2420], [138, 2500]].forEach(([sx, sz]) => {
       const stack = G ? G.buildCraggyMountain(22, 68, 0x525b66, false) : new THREE.Mesh(new THREE.ConeGeometry(22, 68, 8), toon(0x475569));
       stack.position.set(sx, 24, sz);
       group.add(stack);
@@ -10933,7 +11344,11 @@ window.OOO.World = (function () {
       if (z < -532) { z = -532; blockedMsg = 'Unclimbable Ice Kingdom Mountains tower ahead!'; }
     }
     if (!oceanUnlocked) {
-      if (z > SHORE_Z + 96) {
+      if (isFlying) {
+        if (x < -560) x = -560;
+        if (x > 560)  x = 560;
+        if (z > 1220) z = 1220;
+      } else if (z > SHORE_Z + 96) {
         z = SHORE_Z + 96;
         blockedMsg = 'Deep Open Ocean! Conquer all 10 Dungeons so Susan Strong can draw the map to the Human Homeland!';
       }
@@ -11178,14 +11593,14 @@ window.OOO.World = (function () {
       return chunkGrid[iz][ix];
     }
 
-    // 2. Reflective PBR Southern Ocean near shore (dedicated Open Ocean World loads past harbor buoy!)
-    const oceanGeo = new THREE.PlaneGeometry(1800, 900, 18, 12);
+    // 2. Reflective PBR Southern Ocean stretching far south past the distant Colossus horizon!
+    const oceanGeo = new THREE.PlaneGeometry(1800, 1650, 20, 18);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMesh = new THREE.Mesh(
       oceanGeo,
-      G ? G.makeWaterMaterial(40, 22, 0x1a7cc4) : pbr(0x1a7cc4, { roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.92 })
+      G ? G.makeWaterMaterial(40, 34, 0x1a7cc4) : pbr(0x1a7cc4, { roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.92 })
     );
-    oceanMesh.position.set(0, -0.75, SHORE_Z + 410);
+    oceanMesh.position.set(0, -0.75, SHORE_Z + 720);
     group.add(oceanMesh);
 
     // 3. CRAGGY PBR MOUNTAIN RING placed into outer chunks so distant ranges cull behind fog!
@@ -11611,13 +12026,13 @@ window.OOO.Islands = (function () {
   const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
   const pbr = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.pbr(color, opts) : new THREE.MeshStandardMaterial({ color, ...opts });
 
-  // Vastly expanded ocean spacing across the Southern Sea!
-  const Z_DRAGON     = 760;
-  const Z_COLOSSUS   = 1080;
-  const Z_MUTANT_ISL = 1520;
-  const Z_VR_HUB     = 2040;
-  const Z_SUB_START  = 2165;
-  const Z_MAINLAND   = 2620;
+  // Vastly expanded ocean spacing across the Southern Sea (long Annoying Sea Dragon chase before Colossus!)
+  const Z_DRAGON     = 690;
+  const Z_COLOSSUS   = 1620;
+  const Z_MUTANT_ISL = 2120;
+  const Z_VR_HUB     = 2640;
+  const Z_SUB_START  = 2765;
+  const Z_MAINLAND   = 3220;
 
   const MUTANT_RADIUS = 185;
   const VR_RADIUS = 105;
@@ -12960,7 +13375,12 @@ window.OOO.Combat = (function () {
         const jumpSafe = player.y > p.mesh.position.y + p.radius + 0.4;
         if (dist < 1.25 + p.radius && !duckSafe && !jumpSafe) {
           hit = true;
-          onDamagePlayer(p.dmg);
+          onDamagePlayer(p.dmg, {
+            sourcePos: { x: p.mesh.position.x - p.vx * 0.12, z: p.mesh.position.z - p.vz * 0.12 },
+            ignoreShield: Boolean(p.ignoreShield),
+            acidBurn: Boolean(p.acidBurn),
+            stealGems: Number(p.stealGems || 0)
+          });
           spawnBurst(scene, p.mesh.position, p.color, 6, 0.2);
         }
       }
@@ -15404,7 +15824,10 @@ window.OOO = window.OOO || {};
     slideT: 0,
     slideLat: 0,
     slideSpeed: 0,
-    slideElapsed: 0
+    slideElapsed: 0,
+    acidBurnTimer: 0,
+    acidTick: 0,
+    backHitToastCd: 0
   };
 
   let bossShockwaves = [];
@@ -15433,6 +15856,21 @@ window.OOO = window.OOO || {};
   const camRaycaster = new THREE.Raycaster();
   let shieldToastCd = 0;
   const colossusCutscene = { active: false, timer: 0, boatX: 0, boatZ: 0, slammed: false, splashed: false };
+  const colossusLaserCutscene = { active: false, timer: 0, beamMesh: null, splashed: false, startX: 0, startY: 0, startZ: 0 };
+  let dragonChatterTimer = 0;
+  let dragonChatterIdx = 0;
+  const DRAGON_CHATTER = [
+    '🐲 Sea Dragon: "HEY!! ARE WE THERE YET? ARE WE THERE YET?"',
+    '🐲 Sea Dragon: "Nice wooden bathtub, losers!! HONK HONK!"',
+    '🐲 Sea Dragon: "I know a song that gets on everybody\'s nerves… LA LA LA!"',
+    '🐲 Sea Dragon: "Oops, did I splash your tiny sail? HAHAHA!"',
+    '🐲 Sea Dragon: "Who steers a boat that slow?! My grandma swims faster!"',
+    '🐲 Sea Dragon: "SQUEEEEEK! Just checking if your speakers still work!"',
+    '🐲 Sea Dragon: "Wait till you meet the giant metal guy ahead… spoiler alert!"',
+    '🐲 Sea Dragon: "Left! No, right! No, straight! Just kidding, you\'re lost!"',
+    '🐲 Sea Dragon: "DOOT DOOT DOOT! I\'m following you forever!!"',
+    '🐲 Sea Dragon: "Is that a hero or a wet marshmallow on deck?!"'
+  ];
 
   function saveGame(skipCloud = false) {
     try {
@@ -15890,8 +16328,14 @@ window.OOO = window.OOO || {};
       ['stalfos', 66, 268], ['stalfos', 132, 136], ['stalfos', -372, -295], ['stalfos', 168, 136],
       ['iron_knight', 150, 156], ['iron_knight', 396, 272], ['iron_knight', -418, -295],
       ['redead', -272, -202], ['redead', 272, 162], ['redead', -340, -52],
-      ['sea_dragon', 0, I ? I.Z_DRAGON : 760],
-      ['colossus', 0, I ? I.Z_COLOSSUS : 1080],
+      // Brand-New Custom Enemies across the Land of Ooo!
+      ['amanda_caterpillar', 44, -6], ['amanda_caterpillar', -48, -32], ['amanda_caterpillar', 82, -162],
+      ['tacks', -18, 42], ['tacks', -86, -84], ['tacks', 124, 62],
+      ['emesius', -58, 52], ['emesius', 178, 86], ['emesius', -164, 14],
+      ['grim_reaper', -172, -196], ['grim_reaper', 184, -184],
+      ['spine_cactus', 112, 164], ['spine_cactus', -216, 128], ['spine_cactus', 262, -110],
+      // Distant Towering Guardian Colossus visible far out on the southern ocean horizon from Ooo!
+      ['colossus', 0, 1120],
       // Giant Animals & Dr. Gross Hybrids spread across Mutant Island's beach, West gorge & canyon!
       ['giant_bear',   -28, mZ - 118],
       ['giant_boar',   -58, mZ - 82],
@@ -15908,7 +16352,10 @@ window.OOO = window.OOO || {};
     spots.forEach(([type, x, z]) => {
       const e = window.OOO.Enemies.spawnEnemy(scene, type, x, z, window.OOO.World.getHeight, 1.0);
       if (type === 'sea_dragon') seaDragonBoss = e;
-      if (type === 'colossus') colossusBoss = e;
+      if (type === 'colossus') {
+        colossusBoss = e;
+        if (e.mesh) e.mesh.scale.setScalar(1.65);
+      }
       overworldEnemies.push(e);
     });
   }
@@ -16401,7 +16848,7 @@ window.OOO = window.OOO || {};
         window.OOO.Audio.sfx.shieldBlock();
         window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(enemy.x, enemy.y + 1.8, enemy.z), 0xffd447, 7, 0.2);
         if (shieldToastCd <= 0) {
-          window.OOO.UI.toast('🛡️ Iron Knuckle blocked! Flank BEHIND it or use Special / Magic / Ground Pound to shatter its armor!', 'magic');
+          window.OOO.UI.toast('🛡️ Obsidian Juggernaut blocked! Flank BEHIND it or use Special / Magic / Ground Pound to shatter its armor!', 'magic');
           shieldToastCd = 2.6;
         }
         return;
@@ -16413,7 +16860,7 @@ window.OOO = window.OOO || {};
         if (enemy.mesh.userData.frontShield) enemy.mesh.userData.frontShield.visible = false;
         window.OOO.Audio.sfx.explosion();
         window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(enemy.x, enemy.y + 1.8, enemy.z), 0xffd447, 16, 0.3);
-        window.OOO.UI.toast('💥 IRON KNUCKLE ARMOR SHATTERED! Watch out—it moves faster now!', 'good');
+        window.OOO.UI.toast('💥 OBSIDIAN JUGGERNAUT ARMOR SHATTERED! Watch out—it moves faster now!', 'good');
       }
     } else if (enemy.blocksOften && enemy.guarding && dmg < 30) {
       window.OOO.Audio.sfx.shieldBlock();
@@ -16476,21 +16923,36 @@ window.OOO = window.OOO || {};
     }
   }
 
-  function onDamagePlayer(dmg) {
-    if (player.invulnTimer > 0 || liveMods.godMode) return;
+  function onDamagePlayer(dmg, opts = {}) {
+    if (player.invulnTimer > 0 && !opts.silentBurn) return;
+    if (liveMods.godMode) return;
     if (player.capPower === 'metal') {
-      player.invulnTimer = 0.28;
-      window.OOO.Audio.sfx.shieldBlock();
-      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0xe2e8f0, 8, 0.2);
+      if (!opts.silentBurn) {
+        player.invulnTimer = 0.28;
+        window.OOO.Audio.sfx.shieldBlock();
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0xe2e8f0, 8, 0.2);
+      }
       return;
     }
     if (player.capPower === 'phantom') {
-      player.invulnTimer = 0.22;
-      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0x22d3ee, 6, 0.2);
+      if (!opts.silentBurn) {
+        player.invulnTimer = 0.22;
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0x22d3ee, 6, 0.2);
+      }
       return;
     }
-    // Toggle Shield blocks incoming hits unless suppressed during the 1-second attack window!
-    if (player.shieldOn && player.shieldSuppressTimer <= 0) {
+
+    // Strict FRONT-ONLY directional shield check!
+    // Shield ONLY blocks when active, NOT moved aside (attacking), NOT pierced by Emesius acid, AND incoming attack hits the front cone!
+    const shieldUp = player.shieldOn && player.shieldSuppressTimer <= 0;
+    let hitFromFront = true;
+    if (opts.sourcePos) {
+      const fwdX = Math.sin(player.yaw), fwdZ = Math.cos(player.yaw);
+      const toX = opts.sourcePos.x - player.x, toZ = opts.sourcePos.z - player.z;
+      const len = Math.hypot(toX, toZ) || 1;
+      hitFromFront = ((toX / len) * fwdX + (toZ / len) * fwdZ) > 0.35;
+    }
+    if (shieldUp && !opts.ignoreShield && hitFromFront) {
       state.shieldsBlocked = (state.shieldsBlocked || 0) + 1;
       player.invulnTimer = 0.25;
       window.OOO.Audio.sfx.shieldBlock();
@@ -16498,10 +16960,36 @@ window.OOO = window.OOO || {};
       if (state.shieldsBlocked === 3) saveGame();
       return;
     }
+    if (shieldUp && opts.ignoreShield && !opts.silentBurn) {
+      window.OOO.UI.toast('🤮 Acid burned straight through your shield!', 'lich');
+    } else if (shieldUp && !hitFromFront && opts.sourcePos && (player.backHitToastCd || 0) <= 0 && !opts.silentBurn) {
+      player.backHitToastCd = 2.0;
+      window.OOO.UI.toast('⚠️ Hit from the side/back! Your shield only protects the FRONT!', 'lich');
+    }
+
+    // Emesius Acid Burn applies 3-second DoT through shields!
+    if (opts.acidBurn) {
+      player.acidBurnTimer = 3.0;
+      player.acidTick = 0.5;
+      window.OOO.UI.toast('🤢 ACID BURN! Taking damage for 3 seconds!', 'lich');
+    }
+
+    // Tacks steals Gems instead of taking HP!
+    if (opts.stealGems && opts.stealGems > 0) {
+      const stolen = Math.min(state.gems || 0, opts.stealGems);
+      state.gems = Math.max(0, (state.gems || 0) - stolen);
+      player.invulnTimer = 0.55;
+      window.OOO.Audio.sfx.hurt();
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0xfacc15, 14, 0.28);
+      window.OOO.UI.toast(`📌 Tacks stole ${stolen} Gems!`, 'lich');
+      saveGame();
+      return;
+    }
+
     // Ducking reduces incoming damage by 35% as well as dodging high projectiles!
     const finalDmg = Math.max(1, Math.round(player.ducking ? dmg * 0.65 : dmg));
     state.hp = Math.max(0, state.hp - finalDmg);
-    player.invulnTimer = 0.55;
+    if (!opts.silentBurn) player.invulnTimer = 0.55;
     window.OOO.Audio.sfx.hurt();
 
     if (state.hp <= 0) {
@@ -17108,7 +17596,7 @@ window.OOO = window.OOO || {};
           speaker: 'ACT III: ELEMENTS GONE CRAZY!',
           role: 'Return to the Land of Ooo',
           color: '#d48aff',
-          text: 'WHOA!! While you were on Founders\' Mainland with Minerva Campbell, Patience St. Pim\'s Elemental Spell went completely wild across the Land of Ooo!!\n\nCandy, Fire, Ice, and Slime powers have warped the entire continent!\n\nNEW CONTENT UNLOCKED:\n• 10 BRAND-NEW ELEMENTAL DUNGEONS (Dungeons 11–20)!\n• 10 SM64 Platforming, Exploding Bomber & Adventure SIDE MISSIONS (press M → Side Missions tab)!\n• Conquer Elemental Dungeons and visit Lumpy Space Princess (LSP) for her Anti-Elemental Reset!',
+          text: 'WHOA!! While you were on Founders\' Mainland with Minerva Campbell, Patience St. Pim\'s Elemental Spell went completely wild across the Land of Ooo!!\n\nCandy, Fire, Ice, and Slime powers have warped the entire continent!\n\nNEW CONTENT UNLOCKED:\n• 10 BRAND-NEW ELEMENTAL DUNGEONS (Dungeons 11–20)!\n• 10 Platforming, Exploding Boomer & Adventure SIDE MISSIONS (press M → Side Missions tab)!\n• Conquer Elemental Dungeons and visit Lumpy Space Princess (LSP) for her Anti-Elemental Reset!',
           choices: []
         });
       }
@@ -17275,9 +17763,18 @@ window.OOO = window.OOO || {};
       if (e.dead) continue;
       const eDist = Math.hypot(e.x - player.x, e.z - player.z);
       if (!player.inDungeon && !player.inVrWorld && !activeExtraWorld) {
-        const farE = eDist > 330 && !e.isBoss;
+        const farE = eDist > (e.type === 'colossus' ? 1400 : 330) && !e.isBoss;
         e.mesh.visible = !farE;
         if (farE) continue;
+      }
+      // Keep the towering Guardian Colossus far out tracking flying heroes' X position!
+      if (e.type === 'colossus' && !colossusCutscene.active && !colossusLaserCutscene.active) {
+        if (player.mounted || (liveMods.flight.enabled && liveMods.flight.active)) {
+          e.x += (player.x - e.x) * Math.min(1, dt * 1.4);
+          e.mesh.position.x = e.x;
+          e.mesh.lookAt(player.x, player.y, player.z);
+        }
+        continue;
       }
       if (e.isBoss && eDist < 60) {
         bossCandidate = e;
@@ -17410,11 +17907,11 @@ window.OOO = window.OOO || {};
               if (dist < 7.6 && Math.abs(player.y - e.y) < 3.5) {
                 if (player.shieldOn && player.shieldSuppressTimer <= 0) {
                   window.OOO.Audio.sfx.shieldBlock();
-                  window.OOO.UI.toast('🛡️ Shield blocked the ReDead\'s Paralyzing Shriek!', 'good');
+                  window.OOO.UI.toast('🛡️ Shield blocked the Shriek Husk\'s Paralyzing Shriek!', 'good');
                 } else {
                   player.freezeTimer = 1.55;
                   window.OOO.Audio.sfx.lich();
-                  window.OOO.UI.toast('😱 PARALYZED by ReDead Shriek! Raise Shield (L3 / Z) next time!', 'lich');
+                  window.OOO.UI.toast('😱 PARALYZED by Shriek Husk! Raise Shield (L3 / Z) next time!', 'lich');
                 }
               }
             }
@@ -17446,26 +17943,30 @@ window.OOO = window.OOO || {};
         if (e.attackCd <= 0) {
           if (e.shoots && dist < e.range + 4) {
             const isLich = e.type === 'lich' || e.type === 'lich_phantom';
-            e.attackCd = isLich ? (e.hp < e.maxHp * 0.5 ? 1.15 : 1.65) : 2.1;
-            const bolts = e.type === 'lich' ? (e.hp < e.maxHp * 0.5 ? 5 : 3) : 1;
+            const isCactus = Boolean(e.spineVolley);
+            const isAcid = Boolean(e.acidAttack);
+            e.attackCd = isLich ? (e.hp < e.maxHp * 0.5 ? 1.15 : 1.65) : (isCactus ? 2.4 : 2.1);
+            const bolts = e.type === 'lich' ? (e.hp < e.maxHp * 0.5 ? 5 : 3) : (isCactus ? 3 : 1);
             for (let b = 0; b < bolts; b++) {
               const spread = (b - (bolts - 1) / 2) * 0.22;
               const ang = Math.atan2(dx, dz) + spread;
               window.OOO.Combat.spawnProjectile(scene, {
                 fromPlayer: false,
                 x: e.x, y: e.y + 1.65, z: e.z,
-                vx: Math.sin(ang) * (isLich ? 22 : 17),
-                vz: Math.cos(ang) * (isLich ? 22 : 17),
+                vx: Math.sin(ang) * (isLich ? 22 : (isCactus ? 21 : 17)),
+                vz: Math.cos(ang) * (isLich ? 22 : (isCactus ? 21 : 17)),
                 dmg: e.dmg,
-                radius: isLich ? 0.62 : 0.42,
+                radius: isLich ? 0.62 : (isAcid ? 0.55 : 0.42),
                 life: 2.6,
-                color: e.projColor
+                color: e.projColor,
+                shape: isCactus ? 'box' : undefined,
+                ignoreShield: isAcid,
+                acidBurn: isAcid
               });
             }
           } else if (!e.shoots && dist < (e.armoredFront ? 3.7 : 3.0)) {
             e.attackCd = e.armoredFront ? 1.45 : 1.15;
             if (e.shoves) {
-              // SM64 Magma Bully SHOVE! Launches hero backward!
               const sx = dx / (dist || 1), sz = dz / (dist || 1);
               player.dashVx = sx * 24;
               player.dashVz = sz * 24;
@@ -17473,7 +17974,7 @@ window.OOO = window.OOO || {};
               player.onGround = false;
               window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.6, player.z), 0xffae24, 3.6, 0.25);
             }
-            onDamagePlayer(e.dmg);
+            onDamagePlayer(e.dmg, { sourcePos: { x: e.x, z: e.z }, stealGems: e.stealsGems || 0 });
           }
         }
       }
@@ -17488,7 +17989,7 @@ window.OOO = window.OOO || {};
       const pDist = Math.hypot(player.x - sw.x, player.z - sw.z);
       if (!sw.hit && Math.abs(pDist - sw.r) < 1.35 && player.y < sw.y + 1.35) {
         sw.hit = true;
-        onDamagePlayer(sw.dmg);
+        onDamagePlayer(sw.dmg, { sourcePos: { x: sw.x, z: sw.z } });
       }
       if (sw.r >= sw.maxR) {
         scene.remove(sw.mesh);
@@ -17522,7 +18023,7 @@ window.OOO = window.OOO || {};
         traps.forEach(tr => { if (tr.kind === 'thwomp' || tr.kind === 'beamos') tr.stunTimer = 12.0; });
         window.OOO.Audio.sfx.riddleOk();
         window.OOO.Combat.spawnRing(scene, new THREE.Vector3(pp.x, 0.3, pp.z), 0x5cf28c, 8, 0.45);
-        window.OOO.UI.toast('🟢 FLOOR WEIGHT SWITCH PRESSED! Dungeon Thwomps & Beamos Lasers stunned for 12 seconds!', 'good');
+        window.OOO.UI.toast('🟢 FLOOR WEIGHT SWITCH PRESSED! Crag Crushers & Cyclops Laser Totems stunned for 12 seconds!', 'good');
       } else if (pp.cooldown <= 0) {
         pp.mesh.material.color.setHex(0x5cf28c);
       }
@@ -17593,7 +18094,7 @@ window.OOO = window.OOO || {};
         if (player.swingTimer > 0 && Math.hypot(player.x - tr.x, player.z - tr.z) < 4.2) {
           tr.stunTimer = 6.0;
           window.OOO.Audio.sfx.riddleOk();
-          window.OOO.UI.toast('⚡ Beamos Laser Eye stunned for 6 seconds!', 'good');
+          window.OOO.UI.toast('⚡ Cyclops Laser Totem stunned for 6 seconds!', 'good');
         }
       } else if (tr.kind === 'boulder') {
         const totalLen = Math.hypot(tr.ex - tr.sx, tr.ez - tr.sz) || 1;
@@ -17638,7 +18139,7 @@ window.OOO = window.OOO || {};
         wm.targetZ = player.z;
         wm.ring.position.set(wm.targetX, 0.12, wm.targetZ);
         wm.ring.visible = true;
-        window.OOO.UI.toast('👁️ SHADOW WALLMASTER ABOVE! Move out of the purple ring!', 'lich');
+        window.OOO.UI.toast('👁️ SHADOW GRABBER ABOVE! Move out of the purple ring!', 'lich');
       } else if (wm.state === 'warning') {
         const s = 0.5 + (1 - wm.timer / 2.2) * 1.1;
         wm.ring.scale.setScalar(s);
@@ -17783,6 +18284,41 @@ window.OOO = window.OOO || {};
       return;
     }
 
+    // Live 3D Cutscene: ANTI-AIR COLOSSUS LASER BEAM SHOTS DOWN FLYING MOUNTS & WASHES YOU BACK TO OOO!
+    if (colossusLaserCutscene.active) {
+      colossusLaserCutscene.timer += dt;
+      const lt = colossusLaserCutscene.timer;
+      if (colossusLaserCutscene.beamMesh) {
+        colossusLaserCutscene.beamMesh.visible = lt < 1.3;
+        colossusLaserCutscene.beamMesh.material.opacity = Math.max(0.25, 0.9 - lt * 0.45);
+      }
+      if (lt >= 1.15) {
+        const df = lt - 1.15;
+        player.y = Math.max(-1.2, colossusLaserCutscene.startY - df * 32);
+        if (player.mesh) {
+          player.mesh.visible = true;
+          player.mesh.position.set(player.x, player.y, player.z);
+          player.mesh.rotation.x = df * 10;
+        }
+        if (player.y <= -0.2 && !colossusLaserCutscene.splashed) {
+          colossusLaserCutscene.splashed = true;
+          window.OOO.Audio.sfx.splash();
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, 0.2, player.z), 0x7ef2ff, 14, 0.55);
+        }
+      }
+      camera.position.set(player.x - 24, Math.max(12, player.y + 10), player.z - 22);
+      camera.lookAt(player.x, Math.max(2, player.y), player.z + 6);
+      renderer.render(scene, camera);
+
+      if (lt >= 2.65) {
+        if (colossusLaserCutscene.beamMesh) { scene.remove(colossusLaserCutscene.beamMesh); colossusLaserCutscene.beamMesh = null; }
+        colossusLaserCutscene.active = false;
+        enterWorld('ooo', { returnPos: { x: 0, y: 1.5, z: window.OOO.World.SHORE_Z - 14 } });
+        window.OOO.UI.toast('⚡ The Colossus shot you out of the sky! You washed ashore back on the Land of Ooo — take the S.S. Ooo boat to reach Mutant Island!', 'lich');
+      }
+      return;
+    }
+
     // Live 3D Cutscene: WATCH THE GUARDIAN COLOSSUS SLAM & DUMP YOU INTO THE SEA!
     const oceanWorldRef = activeExtraWorld && activeExtraWorld.id === 'open_ocean' ? activeExtraWorld : overworld;
     if (colossusCutscene.active && oceanWorldRef) {
@@ -17886,6 +18422,18 @@ window.OOO = window.OOO || {};
     const paused = window.OOO.UI.isControlsOpen() || window.OOO.UI.isDialogueOpen() || window.OOO.UI.isJournalOpen() || window.OOO.UI.isProfileOpen() || !document.getElementById('end-modal').classList.contains('hidden');
 
     if (!paused) {
+      // Tick Emesius 3-Second Acid Burn DoT (pierces shields!)
+      if (player.backHitToastCd > 0) player.backHitToastCd = Math.max(0, player.backHitToastCd - dt);
+      if (player.acidBurnTimer > 0) {
+        player.acidBurnTimer = Math.max(0, player.acidBurnTimer - dt);
+        player.acidTick = (player.acidTick || 0) - dt;
+        if (player.acidTick <= 0) {
+          player.acidTick = 0.6;
+          onDamagePlayer(5, { ignoreShield: true, silentBurn: true });
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.3, player.z), 0xa3e635, 6, 0.22);
+        }
+      }
+
       // ===== PHASE 4 CAP POWER-UP TIMER =====
       if (player.capPower && player.capTimer > 0) {
         player.capTimer -= dt;
@@ -18417,9 +18965,32 @@ window.OOO = window.OOO || {};
             }
 
             const I = window.OOO.Islands;
-            // 1. Annoying Sea Dragon intercepts ANY S.S. Ooo voyage before Colossus Waters!
-            if (activeWorldId === 'open_ocean' && I && (state.islandsStage || 0) <= 1 && player.z >= I.Z_DRAGON + 12) {
+            // 1. Extended Annoying Sea Dragon ocean chase (circles boat, won't stop talking, annoying music!)
+            if (activeWorldId === 'open_ocean' && I && player.z >= 590 && player.z < I.Z_COLOSSUS - 150) {
+              window.OOO.Audio.setMode('annoying_dragon');
+              if (seaDragonBoss && seaDragonBoss.mesh) {
+                const tt = Date.now() * 0.001;
+                seaDragonBoss.dead = false;
+                seaDragonBoss.x = player.x + Math.sin(tt * 1.55) * 19;
+                seaDragonBoss.z = player.z + 17 + Math.cos(tt * 1.2) * 8;
+                seaDragonBoss.y = 3.2 + Math.sin(tt * 2.8) * 1.4;
+                seaDragonBoss.mesh.visible = true;
+                seaDragonBoss.mesh.position.set(seaDragonBoss.x, seaDragonBoss.y, seaDragonBoss.z);
+                seaDragonBoss.mesh.lookAt(player.x, 1.5, player.z);
+              }
+              dragonChatterTimer -= dt;
+              const line = DRAGON_CHATTER[dragonChatterIdx % DRAGON_CHATTER.length];
+              window.OOO.UI.setSm64ActivityBanner(line, 'urgent');
+              if (dragonChatterTimer <= 0) {
+                dragonChatterTimer = 4.6;
+                dragonChatterIdx++;
+                window.OOO.UI.toast(line, 'magic');
+                window.OOO.Audio.sfx.fuseTick();
+              }
+            } else if (activeWorldId === 'open_ocean' && I && (state.islandsStage || 0) <= 1 && player.z >= I.Z_COLOSSUS - 150) {
               state.islandsStage = 2;
+              window.OOO.Audio.setMode('boss');
+              window.OOO.UI.setSm64ActivityBanner('');
               player.z = I.Z_COLOSSUS - 115;
               curWorldObj.boat.position.z = player.z;
               if (colossusBoss) {
@@ -18432,7 +19003,7 @@ window.OOO = window.OOO || {};
                 speaker: 'The Annoying Sea Dragon',
                 role: 'Distant Ocean Hazard',
                 color: '#36c7a8',
-                text: '"HAHAHA! Nice boat, losers—WHOOOOSH!!"\n\n*The Annoying Dragon blasts a gigantic gale gust that blows the S.S. Ooo straight into the Guardian Colossus\'s restricted waters!! Try to steer away—the giant Colossus is charging straight at you!*',
+                text: '"HAHAHA! Nice boat, losers—WHOOOOSH!!"\n\n*After tormenting you all across the sea, the Annoying Dragon blasts a gigantic gale gust pushing the S.S. Ooo straight into the Guardian Colossus\'s restricted waters!! Try to steer away—the giant Colossus is charging straight at you!*',
                 choices: []
               });
               saveGame();
@@ -18440,7 +19011,8 @@ window.OOO = window.OOO || {};
               player.z >= I.Z_COLOSSUS - 14 ||
               (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 38)
             )) {
-              // 2. UNESCAPABLE Guardian Colossus interception! Always charges faster than the boat & dumps you into the sea!
+              window.OOO.UI.setSm64ActivityBanner('');
+              window.OOO.Audio.setMode('boss');
               if (colossusBoss) {
                 colossusBoss.x = player.x;
                 colossusBoss.z = player.z + 15;
@@ -18665,6 +19237,41 @@ window.OOO = window.OOO || {};
         }
 
         if (isFlying) {
+          // ANTI-FLY COLOSSUS LASER SHOT-DOWN! (You must take the boat to wash up on Mutant Island!)
+          const IRef = window.OOO.Islands;
+          const tooCloseFly = !colossusLaserCutscene.active && (
+            (activeWorldId === 'ooo' && (player.z > 940 || (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 165))) ||
+            (activeWorldId === 'open_ocean' && IRef && player.z > IRef.Z_COLOSSUS - 180)
+          );
+          if (tooCloseFly) {
+            const cx = colossusBoss ? colossusBoss.x : player.x;
+            const cz = colossusBoss ? colossusBoss.z : (player.z + 120);
+            const startP = new THREE.Vector3(cx, 33.0, cz);
+            const endP = new THREE.Vector3(player.x, player.y + 1.0, player.z);
+            const distBeam = startP.distanceTo(endP);
+            const beamGeo = new THREE.CylinderGeometry(1.1, 1.8, distBeam, 10);
+            beamGeo.translate(0, distBeam / 2, 0);
+            beamGeo.rotateX(Math.PI / 2);
+            const beamMesh = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xff2b5c, transparent: true, opacity: 0.9 }));
+            beamMesh.position.copy(startP);
+            beamMesh.lookAt(endP);
+            scene.add(beamMesh);
+
+            if (player.mounted) dismountPlayer();
+            if (liveMods.flight) liveMods.flight.active = false;
+            colossusLaserCutscene.active = true;
+            colossusLaserCutscene.timer = 0;
+            colossusLaserCutscene.beamMesh = beamMesh;
+            colossusLaserCutscene.splashed = false;
+            colossusLaserCutscene.startX = player.x;
+            colossusLaserCutscene.startY = player.y;
+            colossusLaserCutscene.startZ = player.z;
+            window.OOO.Audio.sfx.laserBlast();
+            window.OOO.Combat.spawnBurst(scene, endP, 0xff2b5c, 24, 0.45);
+            window.OOO.UI.toast('⚡ COLOSSUS ANTI-AIR LASER! SHOT OUT OF THE SKY!', 'lich');
+            return;
+          }
+
           // TRUE ZERO-GRAVITY 3D FREE-FLIGHT PHYSICS (Mod Flight OR Flying Animal Mount!)
           let vertVel = 0;
           const upHeld = !!(input.actionsHeld.jump || (input.keysDown && input.keysDown.has('Space')));
