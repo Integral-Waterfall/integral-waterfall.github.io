@@ -1789,6 +1789,197 @@ html, body {
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
   <script>window.THREE || document.write('<script src="https://unpkg.com/three@0.148.0/build/three.min.js"><\/script>');</script>
+  <script>
+// This file is part of meshoptimizer library and is distributed under the terms of MIT License.
+// Copyright (C) 2016-2022, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
+var MeshoptDecoder = (function() {
+	"use strict";
+
+	// Built with clang version 14.0.4
+	// Built from meshoptimizer 0.18
+	var wasm_base = "b9H79Tebbbe8Fv9Gbb9Gvuuuuueu9Giuuub9Geueu9Giuuueuikqbeeedddillviebeoweuec:q;iekr;leDo9TW9T9VV95dbH9F9F939H79T9F9J9H229F9Jt9VV7bb8A9TW79O9V9Wt9F9KW9J9V9KW9wWVtW949c919M9MWVbeY9TW79O9V9Wt9F9KW9J9V9KW69U9KW949c919M9MWVbdE9TW79O9V9Wt9F9KW9J9V9KW69U9KW949tWG91W9U9JWbiL9TW79O9V9Wt9F9KW9J9V9KWS9P2tWV9p9JtblK9TW79O9V9Wt9F9KW9J9V9KWS9P2tWV9r919HtbvL9TW79O9V9Wt9F9KW9J9V9KWS9P2tWVT949Wbol79IV9Rbrq:P8Yqdbk;3sezu8Jjjjjbcj;eb9Rgv8Kjjjjbc9:hodnadcefal0mbcuhoaiRbbc:Ge9hmbavaialfgrad9Radz1jjjbhwcj;abad9UhoaicefhldnadTmbaoc;WFbGgocjdaocjd6EhDcbhqinaqae9pmeaDaeaq9RaqaDfae6Egkcsfgocl4cifcd4hxdndndndnaoc9WGgmTmbcbhPcehsawcjdfhzalhHinaraH9Rax6midnaraHaxfgl9RcK6mbczhoinawcj;cbfaogifgoc9WfhOdndndndndnaHaic9WfgAco4fRbbaAci4coG4ciGPlbedibkaO9cb83ibaOcwf9cb83ibxikaOalRblalRbbgAco4gCaCciSgCE86bbaocGfalclfaCfgORbbaAcl4ciGgCaCciSgCE86bbaocVfaOaCfgORbbaAcd4ciGgCaCciSgCE86bbaoc7faOaCfgORbbaAciGgAaAciSgAE86bbaoctfaOaAfgARbbalRbegOco4gCaCciSgCE86bbaoc91faAaCfgARbbaOcl4ciGgCaCciSgCE86bbaoc4faAaCfgARbbaOcd4ciGgCaCciSgCE86bbaoc93faAaCfgARbbaOciGgOaOciSgOE86bbaoc94faAaOfgARbbalRbdgOco4gCaCciSgCE86bbaoc95faAaCfgARbbaOcl4ciGgCaCciSgCE86bbaoc96faAaCfgARbbaOcd4ciGgCaCciSgCE86bbaoc97faAaCfgARbbaOciGgOaOciSgOE86bbaoc98faAaOfgORbbalRbiglco4gAaAciSgAE86bbaoc99faOaAfgORbbalcl4ciGgAaAciSgAE86bbaoc9:faOaAfgORbbalcd4ciGgAaAciSgAE86bbaocufaOaAfgoRbbalciGglalciSglE86bbaoalfhlxdkaOalRbwalRbbgAcl4gCaCcsSgCE86bbaocGfalcwfaCfgORbbaAcsGgAaAcsSgAE86bbaocVfaOaAfgORbbalRbegAcl4gCaCcsSgCE86bbaoc7faOaCfgORbbaAcsGgAaAcsSgAE86bbaoctfaOaAfgORbbalRbdgAcl4gCaCcsSgCE86bbaoc91faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc4faOaAfgORbbalRbigAcl4gCaCcsSgCE86bbaoc93faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc94faOaAfgORbbalRblgAcl4gCaCcsSgCE86bbaoc95faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc96faOaAfgORbbalRbvgAcl4gCaCcsSgCE86bbaoc97faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc98faOaAfgORbbalRbogAcl4gCaCcsSgCE86bbaoc99faOaCfgORbbaAcsGgAaAcsSgAE86bbaoc9:faOaAfgORbbalRbrglcl4gAaAcsSgAE86bbaocufaOaAfgoRbbalcsGglalcsSglE86bbaoalfhlxekaOal8Pbb83bbaOcwfalcwf8Pbb83bbalczfhlkdnaiam9pmbaiczfhoaral9RcL0mekkaiam6mialTmidnakTmbawaPfRbbhOcbhoazhiinaiawcj;cbfaofRbbgAce4cbaAceG9R7aOfgO86bbaiadfhiaocefgoak9hmbkkazcefhzaPcefgPad6hsalhHaPad9hmexvkkcbhlasceGmdxikalaxad2fhCdnakTmbcbhHcehsawcjdfhminaral9Rax6mialTmdalaxfhlawaHfRbbhOcbhoamhiinaiawcj;cbfaofRbbgAce4cbaAceG9R7aOfgO86bbaiadfhiaocefgoak9hmbkamcefhmaHcefgHad6hsaHad9hmbkaChlxikcbhocehsinaral9Rax6mdalTmealaxfhlaocefgoad6hsadao9hmbkaChlxdkcbhlasceGTmekc9:hoxikabaqad2fawcjdfakad2z1jjjb8Aawawcjdfakcufad2fadz1jjjb8Aakaqfhqalmbkc9:hoxekcbc99aral9Radcaadca0ESEhokavcj;ebf8Kjjjjbaok;yzeHu8Jjjjjbc;ae9Rgv8Kjjjjbc9:hodnaeci9UgrcHfal0mbcuhoaiRbbgwc;WeGc;Ge9hmbawcsGgDce0mbavc;abfcFecjez:jjjjb8AavcUf9cu83ibavc8Wf9cu83ibavcyf9cu83ibavcaf9cu83ibavcKf9cu83ibavczf9cu83ibav9cu83iwav9cu83ibaialfc9WfhqaicefgwarfhodnaeTmbcmcsaDceSEhkcbhxcbhmcbhDcbhicbhlindnaoaq9nmbc9:hoxikdndnawRbbgrc;Ve0mbavc;abfalarcl4cu7fcsGcitfgPydlhsaPydbhzdnarcsGgPak9pmbavaiarcu7fcsGcdtfydbaxaPEhraPThPdndnadcd9hmbabaDcetfgHaz87ebaHcdfas87ebaHclfar87ebxekabaDcdtfgHazBdbaHclfasBdbaHcwfarBdbkaxaPfhxavc;abfalcitfgHarBdbaHasBdlavaicdtfarBdbavc;abfalcefcsGglcitfgHazBdbaHarBdlaiaPfhialcefhlxdkdndnaPcsSmbamaPfaPc987fcefhmxekaocefhrao8SbbgPcFeGhHdndnaPcu9mmbarhoxekaocvfhoaHcFbGhHcrhPdninar8SbbgOcFbGaPtaHVhHaOcu9kmearcefhraPcrfgPc8J9hmbxdkkarcefhokaHce4cbaHceG9R7amfhmkdndnadcd9hmbabaDcetfgraz87ebarcdfas87ebarclfam87ebxekabaDcdtfgrazBdbarclfasBdbarcwfamBdbkavc;abfalcitfgramBdbarasBdlavaicdtfamBdbavc;abfalcefcsGglcitfgrazBdbaramBdlaicefhialcefhlxekdnarcpe0mbaxcefgOavaiaqarcsGfRbbgPcl49RcsGcdtfydbaPcz6gHEhravaiaP9RcsGcdtfydbaOaHfgsaPcsGgOEhPaOThOdndnadcd9hmbabaDcetfgzax87ebazcdfar87ebazclfaP87ebxekabaDcdtfgzaxBdbazclfarBdbazcwfaPBdbkavaicdtfaxBdbavc;abfalcitfgzarBdbazaxBdlavaicefgicsGcdtfarBdbavc;abfalcefcsGcitfgzaPBdbazarBdlavaiaHfcsGgicdtfaPBdbavc;abfalcdfcsGglcitfgraxBdbaraPBdlalcefhlaiaOfhiasaOfhxxekaxcbaoRbbgzEgAarc;:eSgrfhsazcsGhCazcl4hXdndnazcs0mbascefhOxekashOavaiaX9RcsGcdtfydbhskdndnaCmbaOcefhxxekaOhxavaiaz9RcsGcdtfydbhOkdndnarTmbaocefhrxekaocdfhrao8SbegHcFeGhPdnaHcu9kmbaocofhAaPcFbGhPcrhodninar8SbbgHcFbGaotaPVhPaHcu9kmearcefhraocrfgoc8J9hmbkaAhrxekarcefhrkaPce4cbaPceG9R7amfgmhAkdndnaXcsSmbarhPxekarcefhPar8SbbgocFeGhHdnaocu9kmbarcvfhsaHcFbGhHcrhodninaP8SbbgrcFbGaotaHVhHarcu9kmeaPcefhPaocrfgoc8J9hmbkashPxekaPcefhPkaHce4cbaHceG9R7amfgmhskdndnaCcsSmbaPhoxekaPcefhoaP8SbbgrcFeGhHdnarcu9kmbaPcvfhOaHcFbGhHcrhrdninao8SbbgPcFbGartaHVhHaPcu9kmeaocefhoarcrfgrc8J9hmbkaOhoxekaocefhokaHce4cbaHceG9R7amfgmhOkdndnadcd9hmbabaDcetfgraA87ebarcdfas87ebarclfaO87ebxekabaDcdtfgraABdbarclfasBdbarcwfaOBdbkavc;abfalcitfgrasBdbaraABdlavaicdtfaABdbavc;abfalcefcsGcitfgraOBdbarasBdlavaicefgicsGcdtfasBdbavc;abfalcdfcsGcitfgraABdbaraOBdlavaiazcz6aXcsSVfgicsGcdtfaOBdbaiaCTaCcsSVfhialcifhlkawcefhwalcsGhlaicsGhiaDcifgDae6mbkkcbc99aoaqSEhokavc;aef8Kjjjjbaok:llevu8Jjjjjbcz9Rhvc9:hodnaecvfal0mbcuhoaiRbbc;:eGc;qe9hmbav9cb83iwaicefhraialfc98fhwdnaeTmbdnadcdSmbcbhDindnaraw6mbc9:skarcefhoar8SbbglcFeGhidndnalcu9mmbaohrxekarcvfhraicFbGhicrhldninao8SbbgdcFbGaltaiVhiadcu9kmeaocefhoalcrfglc8J9hmbxdkkaocefhrkabaDcdtfaicd4cbaice4ceG9R7avcwfaiceGcdtVgoydbfglBdbaoalBdbaDcefgDae9hmbxdkkcbhDindnaraw6mbc9:skarcefhoar8SbbglcFeGhidndnalcu9mmbaohrxekarcvfhraicFbGhicrhldninao8SbbgdcFbGaltaiVhiadcu9kmeaocefhoalcrfglc8J9hmbxdkkaocefhrkabaDcetfaicd4cbaice4ceG9R7avcwfaiceGcdtVgoydbfgl87ebaoalBdbaDcefgDae9hmbkkcbc99arawSEhokaok:Lvoeue99dud99eud99dndnadcl9hmbaeTmeindndnabcdfgd8Sbb:Yab8Sbbgi:Ygl:l:tabcefgv8Sbbgo:Ygr:l:tgwJbb;:9cawawNJbbbbawawJbbbb9GgDEgq:mgkaqaicb9iEalMgwawNakaqaocb9iEarMgqaqNMM:r:vglNJbbbZJbbb:;aDEMgr:lJbbb9p9DTmbar:Ohixekcjjjj94hikadai86bbdndnaqalNJbbbZJbbb:;aqJbbbb9GEMgq:lJbbb9p9DTmbaq:Ohdxekcjjjj94hdkavad86bbdndnawalNJbbbZJbbb:;awJbbbb9GEMgw:lJbbb9p9DTmbaw:Ohdxekcjjjj94hdkabad86bbabclfhbaecufgembxdkkaeTmbindndnabclfgd8Ueb:Yab8Uebgi:Ygl:l:tabcdfgv8Uebgo:Ygr:l:tgwJb;:FSawawNJbbbbawawJbbbb9GgDEgq:mgkaqaicb9iEalMgwawNakaqaocb9iEarMgqaqNMM:r:vglNJbbbZJbbb:;aDEMgr:lJbbb9p9DTmbar:Ohixekcjjjj94hikadai87ebdndnaqalNJbbbZJbbb:;aqJbbbb9GEMgq:lJbbb9p9DTmbaq:Ohdxekcjjjj94hdkavad87ebdndnawalNJbbbZJbbb:;awJbbbb9GEMgw:lJbbb9p9DTmbaw:Ohdxekcjjjj94hdkabad87ebabcwfhbaecufgembkkk;siliui99iue99dnaeTmbcbhiabhlindndnJ;Zl81Zalcof8UebgvciV:Y:vgoal8Ueb:YNgrJb;:FSNJbbbZJbbb:;arJbbbb9GEMgw:lJbbb9p9DTmbaw:OhDxekcjjjj94hDkalclf8Uebhqalcdf8UebhkabavcefciGaiVcetfaD87ebdndnaoak:YNgwJb;:FSNJbbbZJbbb:;awJbbbb9GEMgx:lJbbb9p9DTmbax:Ohkxekcjjjj94hkkabavcdfciGaiVcetfak87ebdndnaoaq:YNgoJb;:FSNJbbbZJbbb:;aoJbbbb9GEMgx:lJbbb9p9DTmbax:Ohqxekcjjjj94hqkabavcufciGaiVcetfaq87ebdndnJbbjZararN:tawawN:taoaoN:tgrJbbbbarJbbbb9GE:rJb;:FSNJbbbZMgr:lJbbb9p9DTmbar:Ohqxekcjjjj94hqkabavciGaiVcetfaq87ebalcwfhlaiclfhiaecufgembkkk9mbdnadcd4ae2geTmbinababydbgdcwtcw91:Yadce91cjjj;8ifcjjj98G::NUdbabclfhbaecufgembkkk9teiucbcbydj1jjbgeabcifc98GfgbBdj1jjbdndnabZbcztgd9nmbcuhiabad9RcFFifcz4nbcuSmekaehikaik;LeeeudndnaeabVciGTmbabhixekdndnadcz9pmbabhixekabhiinaiaeydbBdbaiclfaeclfydbBdbaicwfaecwfydbBdbaicxfaecxfydbBdbaiczfhiaeczfheadc9Wfgdcs0mbkkadcl6mbinaiaeydbBdbaeclfheaiclfhiadc98fgdci0mbkkdnadTmbinaiaeRbb86bbaicefhiaecefheadcufgdmbkkabk;aeedudndnabciGTmbabhixekaecFeGc:b:c:ew2hldndnadcz9pmbabhixekabhiinaialBdbaicxfalBdbaicwfalBdbaiclfalBdbaiczfhiadc9Wfgdcs0mbkkadcl6mbinaialBdbaiclfhiadc98fgdci0mbkkdnadTmbinaiae86bbaicefhiadcufgdmbkkabkkkebcjwklz9Kbb";
+	var wasm_simd = "b9H79TebbbeKl9Gbb9Gvuuuuueu9Giuuub9Geueuikqbbebeedddilve9Weeeviebeoweuec:q;Aekr;leDo9TW9T9VV95dbH9F9F939H79T9F9J9H229F9Jt9VV7bb8A9TW79O9V9Wt9F9KW9J9V9KW9wWVtW949c919M9MWVbdY9TW79O9V9Wt9F9KW9J9V9KW69U9KW949c919M9MWVblE9TW79O9V9Wt9F9KW9J9V9KW69U9KW949tWG91W9U9JWbvL9TW79O9V9Wt9F9KW9J9V9KWS9P2tWV9p9JtboK9TW79O9V9Wt9F9KW9J9V9KWS9P2tWV9r919HtbrL9TW79O9V9Wt9F9KW9J9V9KWS9P2tWVT949Wbwl79IV9RbDq;t9tqlbzik9:evu8Jjjjjbcz9Rhbcbheincbhdcbhiinabcwfadfaicjuaead4ceGglE86bbaialfhiadcefgdcw9hmbkaec:q:yjjbfai86bbaecitc:q1jjbfab8Piw83ibaecefgecjd9hmbkk;h8JlHud97euo978Jjjjjbcj;kb9Rgv8Kjjjjbc9:hodnadcefal0mbcuhoaiRbbc:Ge9hmbavaialfgrad9Rad;8qbbcj;abad9UhoaicefhldnadTmbaoc;WFbGgocjdaocjd6EhwcbhDinaDae9pmeawaeaD9RaDawfae6Egqcsfgoc9WGgkci2hxakcethmaocl4cifcd4hPabaDad2fhscbhzdnincehHalhOcbhAdninaraO9RaP6miavcj;cbfaAak2fhCaOaPfhlcbhidnakc;ab6mbaral9Rc;Gb6mbcbhoinaCaofhidndndndndnaOaoco4fRbbgXciGPlbedibkaipxbbbbbbbbbbbbbbbbpklbxikaialpbblalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLgQcdp:meaQpmbzeHdOiAlCvXoQrLpxiiiiiiiiiiiiiiiip9ogLpxiiiiiiiiiiiiiiiip8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibaKc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spklbalclfaYpQbfaKc:q:yjjbfRbbfhlxdkaialpbbwalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLpxssssssssssssssssp9ogLpxssssssssssssssssp8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibaKc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spklbalcwfaYpQbfaKc:q:yjjbfRbbfhlxekaialpbbbpklbalczfhlkdndndndndnaXcd4ciGPlbedibkaipxbbbbbbbbbbbbbbbbpklzxikaialpbblalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLgQcdp:meaQpmbzeHdOiAlCvXoQrLpxiiiiiiiiiiiiiiiip9ogLpxiiiiiiiiiiiiiiiip8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibaKc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spklzalclfaYpQbfaKc:q:yjjbfRbbfhlxdkaialpbbwalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLpxssssssssssssssssp9ogLpxssssssssssssssssp8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibaKc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spklzalcwfaYpQbfaKc:q:yjjbfRbbfhlxekaialpbbbpklzalczfhlkdndndndndnaXcl4ciGPlbedibkaipxbbbbbbbbbbbbbbbbpklaxikaialpbblalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLgQcdp:meaQpmbzeHdOiAlCvXoQrLpxiiiiiiiiiiiiiiiip9ogLpxiiiiiiiiiiiiiiiip8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibaKc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spklaalclfaYpQbfaKc:q:yjjbfRbbfhlxdkaialpbbwalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLpxssssssssssssssssp9ogLpxssssssssssssssssp8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibaKc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spklaalcwfaYpQbfaKc:q:yjjbfRbbfhlxekaialpbbbpklaalczfhlkdndndndndnaXco4Plbedibkaipxbbbbbbbbbbbbbbbbpkl8WxikaialpbblalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLgQcdp:meaQpmbzeHdOiAlCvXoQrLpxiiiiiiiiiiiiiiiip9ogLpxiiiiiiiiiiiiiiiip8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgXcitc:q1jjbfpbibaXc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgXcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spkl8WalclfaYpQbfaXc:q:yjjbfRbbfhlxdkaialpbbwalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLpxssssssssssssssssp9ogLpxssssssssssssssssp8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgXcitc:q1jjbfpbibaXc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgXcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spkl8WalcwfaYpQbfaXc:q:yjjbfRbbfhlxekaialpbbbpkl8Walczfhlkaoc;abfhiaocjefak0meaihoaral9Rc;Fb0mbkkdndnaiak9pmbaici4hoinaral9RcK6mdaCaifhXdndndndndnaOaico4fRbbaocoG4ciGPlbedibkaXpxbbbbbbbbbbbbbbbbpklbxikaXalpbblalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLgQcdp:meaQpmbzeHdOiAlCvXoQrLpxiiiiiiiiiiiiiiiip9ogLpxiiiiiiiiiiiiiiiip8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibaKc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spklbalclfaYpQbfaKc:q:yjjbfRbbfhlxdkaXalpbbwalpbbbgQclp:meaQpmbzeHdOiAlCvXoQrLpxssssssssssssssssp9ogLpxssssssssssssssssp8JgQp5b9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibaKc:q:yjjbfpbbbgYaYpmbbbbbbbbbbbbbbbbaQp5e9cjF;8;4;W;G;ab9:9cU1:NgKcitc:q1jjbfpbibp9UpmbedilvorzHOACXQLpPaLaQp9spklbalcwfaYpQbfaKc:q:yjjbfRbbfhlxekaXalpbbbpklbalczfhlkaocdfhoaiczfgiak6mbkkalTmbaAci6hHalhOaAcefgohAaoclSmdxekkcbhlaHceGmdkdnakTmbavcjdfazfhiavazfpbdbhYcbhXinaiavcj;cbfaXfgopblbgLcep9TaLpxeeeeeeeeeeeeeeeegQp9op9Hp9rgLaoakfpblbg8Acep9Ta8AaQp9op9Hp9rg8ApmbzeHdOiAlCvXoQrLgEaoamfpblbg3cep9Ta3aQp9op9Hp9rg3aoaxfpblbg5cep9Ta5aQp9op9Hp9rg5pmbzeHdOiAlCvXoQrLg8EpmbezHdiOAlvCXorQLgQaQpmbedibedibedibediaYp9UgYp9AdbbaiadfgoaYaQaQpmlvorlvorlvorlvorp9UgYp9AdbbaoadfgoaYaQaQpmwDqkwDqkwDqkwDqkp9UgYp9AdbbaoadfgoaYaQaQpmxmPsxmPsxmPsxmPsp9UgYp9AdbbaoadfgoaYaEa8EpmwDKYqk8AExm35Ps8E8FgQaQpmbedibedibedibedip9UgYp9AdbbaoadfgoaYaQaQpmlvorlvorlvorlvorp9UgYp9AdbbaoadfgoaYaQaQpmwDqkwDqkwDqkwDqkp9UgYp9AdbbaoadfgoaYaQaQpmxmPsxmPsxmPsxmPsp9UgYp9AdbbaoadfgoaYaLa8ApmwKDYq8AkEx3m5P8Es8FgLa3a5pmwKDYq8AkEx3m5P8Es8Fg8ApmbezHdiOAlvCXorQLgQaQpmbedibedibedibedip9UgYp9AdbbaoadfgoaYaQaQpmlvorlvorlvorlvorp9UgYp9AdbbaoadfgoaYaQaQpmwDqkwDqkwDqkwDqkp9UgYp9AdbbaoadfgoaYaQaQpmxmPsxmPsxmPsxmPsp9UgYp9AdbbaoadfgoaYaLa8ApmwDKYqk8AExm35Ps8E8FgQaQpmbedibedibedibedip9UgYp9AdbbaoadfgoaYaQaQpmlvorlvorlvorlvorp9UgYp9AdbbaoadfgoaYaQaQpmwDqkwDqkwDqkwDqkp9UgYp9AdbbaoadfgoaYaQaQpmxmPsxmPsxmPsxmPsp9UgYp9AdbbaoadfhiaXczfgXak6mbkkazclfgzad6mbkasavcjdfaqad2;8qbbavavcjdfaqcufad2fad;8qbbaqaDfhDc9:hoalmexikkc9:hoxekcbc99aral9Radcaadca0ESEhokavcj;kbf8Kjjjjbaokwbz:bjjjbk;uzeHu8Jjjjjbc;ae9Rgv8Kjjjjbc9:hodnaeci9UgrcHfal0mbcuhoaiRbbgwc;WeGc;Ge9hmbawcsGgDce0mbavc;abfcFecje;8kbavcUf9cu83ibavc8Wf9cu83ibavcyf9cu83ibavcaf9cu83ibavcKf9cu83ibavczf9cu83ibav9cu83iwav9cu83ibaialfc9WfhqaicefgwarfhodnaeTmbcmcsaDceSEhkcbhxcbhmcbhDcbhicbhlindnaoaq9nmbc9:hoxikdndnawRbbgrc;Ve0mbavc;abfalarcl4cu7fcsGcitfgPydlhsaPydbhzdnarcsGgPak9pmbavaiarcu7fcsGcdtfydbaxaPEhraPThPdndnadcd9hmbabaDcetfgHaz87ebaHcdfas87ebaHclfar87ebxekabaDcdtfgHazBdbaHclfasBdbaHcwfarBdbkaxaPfhxavc;abfalcitfgHarBdbaHasBdlavaicdtfarBdbavc;abfalcefcsGglcitfgHazBdbaHarBdlaiaPfhialcefhlxdkdndnaPcsSmbamaPfaPc987fcefhmxekaocefhrao8SbbgPcFeGhHdndnaPcu9mmbarhoxekaocvfhoaHcFbGhHcrhPdninar8SbbgOcFbGaPtaHVhHaOcu9kmearcefhraPcrfgPc8J9hmbxdkkarcefhokaHce4cbaHceG9R7amfhmkdndnadcd9hmbabaDcetfgraz87ebarcdfas87ebarclfam87ebxekabaDcdtfgrazBdbarclfasBdbarcwfamBdbkavc;abfalcitfgramBdbarasBdlavaicdtfamBdbavc;abfalcefcsGglcitfgrazBdbaramBdlaicefhialcefhlxekdnarcpe0mbaxcefgOavaiaqarcsGfRbbgPcl49RcsGcdtfydbaPcz6gHEhravaiaP9RcsGcdtfydbaOaHfgsaPcsGgOEhPaOThOdndnadcd9hmbabaDcetfgzax87ebazcdfar87ebazclfaP87ebxekabaDcdtfgzaxBdbazclfarBdbazcwfaPBdbkavaicdtfaxBdbavc;abfalcitfgzarBdbazaxBdlavaicefgicsGcdtfarBdbavc;abfalcefcsGcitfgzaPBdbazarBdlavaiaHfcsGgicdtfaPBdbavc;abfalcdfcsGglcitfgraxBdbaraPBdlalcefhlaiaOfhiasaOfhxxekaxcbaoRbbgzEgAarc;:eSgrfhsazcsGhCazcl4hXdndnazcs0mbascefhOxekashOavaiaX9RcsGcdtfydbhskdndnaCmbaOcefhxxekaOhxavaiaz9RcsGcdtfydbhOkdndnarTmbaocefhrxekaocdfhrao8SbegHcFeGhPdnaHcu9kmbaocofhAaPcFbGhPcrhodninar8SbbgHcFbGaotaPVhPaHcu9kmearcefhraocrfgoc8J9hmbkaAhrxekarcefhrkaPce4cbaPceG9R7amfgmhAkdndnaXcsSmbarhPxekarcefhPar8SbbgocFeGhHdnaocu9kmbarcvfhsaHcFbGhHcrhodninaP8SbbgrcFbGaotaHVhHarcu9kmeaPcefhPaocrfgoc8J9hmbkashPxekaPcefhPkaHce4cbaHceG9R7amfgmhskdndnaCcsSmbaPhoxekaPcefhoaP8SbbgrcFeGhHdnarcu9kmbaPcvfhOaHcFbGhHcrhrdninao8SbbgPcFbGartaHVhHaPcu9kmeaocefhoarcrfgrc8J9hmbkaOhoxekaocefhokaHce4cbaHceG9R7amfgmhOkdndnadcd9hmbabaDcetfgraA87ebarcdfas87ebarclfaO87ebxekabaDcdtfgraABdbarclfasBdbarcwfaOBdbkavc;abfalcitfgrasBdbaraABdlavaicdtfaABdbavc;abfalcefcsGcitfgraOBdbarasBdlavaicefgicsGcdtfasBdbavc;abfalcdfcsGcitfgraABdbaraOBdlavaiazcz6aXcsSVfgicsGcdtfaOBdbaiaCTaCcsSVfhialcifhlkawcefhwalcsGhlaicsGhiaDcifgDae6mbkkcbc99aoaqSEhokavc;aef8Kjjjjbaok:llevu8Jjjjjbcz9Rhvc9:hodnaecvfal0mbcuhoaiRbbc;:eGc;qe9hmbav9cb83iwaicefhraialfc98fhwdnaeTmbdnadcdSmbcbhDindnaraw6mbc9:skarcefhoar8SbbglcFeGhidndnalcu9mmbaohrxekarcvfhraicFbGhicrhldninao8SbbgdcFbGaltaiVhiadcu9kmeaocefhoalcrfglc8J9hmbxdkkaocefhrkabaDcdtfaicd4cbaice4ceG9R7avcwfaiceGcdtVgoydbfglBdbaoalBdbaDcefgDae9hmbxdkkcbhDindnaraw6mbc9:skarcefhoar8SbbglcFeGhidndnalcu9mmbaohrxekarcvfhraicFbGhicrhldninao8SbbgdcFbGaltaiVhiadcu9kmeaocefhoalcrfglc8J9hmbxdkkaocefhrkabaDcetfaicd4cbaice4ceG9R7avcwfaiceGcdtVgoydbfgl87ebaoalBdbaDcefgDae9hmbkkcbc99arawSEhokaok:EPliuo97eue978Jjjjjbca9Rhidndnadcl9hmbdnaec98GglTmbcbhvabhdinadadpbbbgocKp:RecKp:Sep;6egraocwp:RecKp:Sep;6earp;Geaoczp:RecKp:Sep;6egwp;Gep;Kep;LegDpxbbbbbbbbbbbbbbbbp:2egqarpxbbbjbbbjbbbjbbbjgkp9op9rp;Kegrpxbb;:9cbb;:9cbb;:9cbb;:9cararp;MeaDaDp;Meawaqawakp9op9rp;Kegrarp;Mep;Kep;Kep;Jep;Negwp;Mepxbbn0bbn0bbn0bbn0gqp;KepxFbbbFbbbFbbbFbbbp9oaopxbbbFbbbFbbbFbbbFp9op9qarawp;Meaqp;Kecwp:RepxbFbbbFbbbFbbbFbbp9op9qaDawp;Meaqp;Keczp:RepxbbFbbbFbbbFbbbFbp9op9qpkbbadczfhdavclfgval6mbkkalae9pmeaiaeciGgvcdtgdVcbczad9R;8kbaiabalcdtfglad;8qbbdnavTmbaiaipblbgocKp:RecKp:Sep;6egraocwp:RecKp:Sep;6earp;Geaoczp:RecKp:Sep;6egwp;Gep;Kep;LegDpxbbbbbbbbbbbbbbbbp:2egqarpxbbbjbbbjbbbjbbbjgkp9op9rp;Kegrpxbb;:9cbb;:9cbb;:9cbb;:9cararp;MeaDaDp;Meawaqawakp9op9rp;Kegrarp;Mep;Kep;Kep;Jep;Negwp;Mepxbbn0bbn0bbn0bbn0gqp;KepxFbbbFbbbFbbbFbbbp9oaopxbbbFbbbFbbbFbbbFp9op9qarawp;Meaqp;Kecwp:RepxbFbbbFbbbFbbbFbbp9op9qaDawp;Meaqp;Keczp:RepxbbFbbbFbbbFbbbFbp9op9qpklbkalaiad;8qbbskdnaec98GgxTmbcbhvabhdinadczfglalpbbbgopxbbbbbbFFbbbbbbFFgkp9oadpbbbgDaopmlvorxmPsCXQL358E8FpxFubbFubbFubbFubbp9op;6eaDaopmbediwDqkzHOAKY8AEgoczp:Sep;6egrp;Geaoczp:Reczp:Sep;6egwp;Gep;Kep;Legopxb;:FSb;:FSb;:FSb;:FSawaopxbbbbbbbbbbbbbbbbp:2egqawpxbbbjbbbjbbbjbbbjgmp9op9rp;Kegwawp;Meaoaop;Mearaqaramp9op9rp;Kegoaop;Mep;Kep;Kep;Jep;Negrp;Mepxbbn0bbn0bbn0bbn0gqp;Keczp:Reawarp;Meaqp;KepxFFbbFFbbFFbbFFbbp9op9qgwaoarp;Meaqp;KepxFFbbFFbbFFbbFFbbp9ogopmwDKYqk8AExm35Ps8E8Fp9qpkbbadaDakp9oawaopmbezHdiOAlvCXorQLp9qpkbbadcafhdavclfgvax6mbkkaxae9pmbaiaeciGgvcitgdfcbcaad9R;8kbaiabaxcitfglad;8qbbdnavTmbaiaipblzgopxbbbbbbFFbbbbbbFFgkp9oaipblbgDaopmlvorxmPsCXQL358E8FpxFubbFubbFubbFubbp9op;6eaDaopmbediwDqkzHOAKY8AEgoczp:Sep;6egrp;Geaoczp:Reczp:Sep;6egwp;Gep;Kep;Legopxb;:FSb;:FSb;:FSb;:FSawaopxbbbbbbbbbbbbbbbbp:2egqawpxbbbjbbbjbbbjbbbjgmp9op9rp;Kegwawp;Meaoaop;Mearaqaramp9op9rp;Kegoaop;Mep;Kep;Kep;Jep;Negrp;Mepxbbn0bbn0bbn0bbn0gqp;Keczp:Reawarp;Meaqp;KepxFFbbFFbbFFbbFFbbp9op9qgwaoarp;Meaqp;KepxFFbbFFbbFFbbFFbbp9ogopmwDKYqk8AExm35Ps8E8Fp9qpklzaiaDakp9oawaopmbezHdiOAlvCXorQLp9qpklbkalaiad;8qbbkk;4wllue97euv978Jjjjjbc8W9Rhidnaec98GglTmbcbhvabhoinaiaopbbbgraoczfgwpbbbgDpmlvorxmPsCXQL358E8Fgqczp:Segkclp:RepklbaopxbbjZbbjZbbjZbbjZpx;Zl81Z;Zl81Z;Zl81Z;Zl81Zakpxibbbibbbibbbibbbp9qp;6ep;NegkaraDpmbediwDqkzHOAKY8AEgrczp:Reczp:Sep;6ep;MegDaDp;Meakarczp:Sep;6ep;Megxaxp;Meakaqczp:Reczp:Sep;6ep;Megqaqp;Mep;Kep;Kep;Lepxbbbbbbbbbbbbbbbbp:4ep;Jepxb;:FSb;:FSb;:FSb;:FSgkp;Mepxbbn0bbn0bbn0bbn0grp;KepxFFbbFFbbFFbbFFbbgmp9oaxakp;Mearp;Keczp:Rep9qgxaqakp;Mearp;Keczp:ReaDakp;Mearp;Keamp9op9qgkpmbezHdiOAlvCXorQLgrp5baipblbpEb:T:j83ibaocwfarp5eaipblbpEe:T:j83ibawaxakpmwDKYqk8AExm35Ps8E8Fgkp5baipblbpEd:T:j83ibaocKfakp5eaipblbpEi:T:j83ibaocafhoavclfgval6mbkkdnalae9pmbaiaeciGgvcitgofcbcaao9R;8kbaiabalcitfgwao;8qbbdnavTmbaiaipblbgraipblzgDpmlvorxmPsCXQL358E8Fgqczp:Segkclp:RepklaaipxbbjZbbjZbbjZbbjZpx;Zl81Z;Zl81Z;Zl81Z;Zl81Zakpxibbbibbbibbbibbbp9qp;6ep;NegkaraDpmbediwDqkzHOAKY8AEgrczp:Reczp:Sep;6ep;MegDaDp;Meakarczp:Sep;6ep;Megxaxp;Meakaqczp:Reczp:Sep;6ep;Megqaqp;Mep;Kep;Kep;Lepxbbbbbbbbbbbbbbbbp:4ep;Jepxb;:FSb;:FSb;:FSb;:FSgkp;Mepxbbn0bbn0bbn0bbn0grp;KepxFFbbFFbbFFbbFFbbgmp9oaxakp;Mearp;Keczp:Rep9qgxaqakp;Mearp;Keczp:ReaDakp;Mearp;Keamp9op9qgkpmbezHdiOAlvCXorQLgrp5baipblapEb:T:j83ibaiarp5eaipblapEe:T:j83iwaiaxakpmwDKYqk8AExm35Ps8E8Fgkp5baipblapEd:T:j83izaiakp5eaipblapEi:T:j83iKkawaiao;8qbbkk:Pddiue978Jjjjjbc;ab9Rhidnadcd4ae2glc98GgvTmbcbhdabheinaeaepbbbgocwp:Recwp:Sep;6eaocep:SepxbbjZbbjZbbjZbbjZp:UepxbbjFbbjFbbjFbbjFp9op;Mepkbbaeczfheadclfgdav6mbkkdnaval9pmbaialciGgdcdtgeVcbc;abae9R;8kbaiabavcdtfgvae;8qbbdnadTmbaiaipblbgocwp:Recwp:Sep;6eaocep:SepxbbjZbbjZbbjZbbjZp:UepxbbjFbbjFbbjFbbjFp9op;Mepklbkavaiae;8qbbkk9teiucbcbydj1jjbgeabcifc98GfgbBdj1jjbdndnabZbcztgd9nmbcuhiabad9RcFFifcz4nbcuSmekaehikaikkkebcjwklz9Tbb";
+
+	var detector = new Uint8Array([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,3,2,0,0,5,3,1,0,1,12,1,0,10,22,2,12,0,65,0,65,0,65,0,252,10,0,0,11,7,0,65,0,253,15,26,11]);
+	var wasmpack = new Uint8Array([32,0,65,2,1,106,34,33,3,128,11,4,13,64,6,253,10,7,15,116,127,5,8,12,40,16,19,54,20,9,27,255,113,17,42,67,24,23,146,148,18,14,22,45,70,69,56,114,101,21,25,63,75,136,108,28,118,29,73,115]);
+
+	if (typeof WebAssembly !== 'object') {
+		return {
+			supported: false,
+		};
+	}
+
+	var wasm = WebAssembly.validate(detector) ? wasm_simd : wasm_base;
+
+	var instance;
+
+	var ready =
+		WebAssembly.instantiate(unpack(wasm), {})
+		.then(function(result) {
+			instance = result.instance;
+			instance.exports.__wasm_call_ctors();
+		});
+
+	function unpack(data) {
+		var result = new Uint8Array(data.length);
+		for (var i = 0; i < data.length; ++i) {
+			var ch = data.charCodeAt(i);
+			result[i] = ch > 96 ? ch - 97 : ch > 64 ? ch - 39 : ch + 4;
+		}
+		var write = 0;
+		for (var i = 0; i < data.length; ++i) {
+			result[write++] = (result[i] < 60) ? wasmpack[result[i]] : (result[i] - 60) * 64 + result[++i];
+		}
+		return result.buffer.slice(0, write);
+	}
+
+	function decode(fun, target, count, size, source, filter) {
+		var sbrk = instance.exports.sbrk;
+		var count4 = (count + 3) & ~3;
+		var tp = sbrk(count4 * size);
+		var sp = sbrk(source.length);
+		var heap = new Uint8Array(instance.exports.memory.buffer);
+		heap.set(source, sp);
+		var res = fun(tp, count, size, sp, source.length);
+		if (res == 0 && filter) {
+			filter(tp, count4, size);
+		}
+		target.set(heap.subarray(tp, tp + count * size));
+		sbrk(tp - sbrk(0));
+		if (res != 0) {
+			throw new Error("Malformed buffer data: " + res);
+		}
+	}
+
+	var filters = {
+		NONE: "",
+		OCTAHEDRAL: "meshopt_decodeFilterOct",
+		QUATERNION: "meshopt_decodeFilterQuat",
+		EXPONENTIAL: "meshopt_decodeFilterExp",
+	};
+
+	var decoders = {
+		ATTRIBUTES: "meshopt_decodeVertexBuffer",
+		TRIANGLES: "meshopt_decodeIndexBuffer",
+		INDICES: "meshopt_decodeIndexSequence",
+	};
+
+	var workers = [];
+	var requestId = 0;
+
+	function createWorker(url) {
+		var worker = {
+			object: new Worker(url),
+			pending: 0,
+			requests: {}
+		};
+
+		worker.object.onmessage = function(event) {
+			var data = event.data;
+
+			worker.pending -= data.count;
+			worker.requests[data.id][data.action](data.value);
+
+			delete worker.requests[data.id];
+		};
+
+		return worker;
+	}
+
+	function initWorkers(count) {
+		var source =
+			"var instance; var ready = WebAssembly.instantiate(new Uint8Array([" + new Uint8Array(unpack(wasm)) + "]), {})" +
+			".then(function(result) { instance = result.instance; instance.exports.__wasm_call_ctors(); });" +
+			"self.onmessage = workerProcess;" +
+			decode.toString() + workerProcess.toString();
+
+		var blob = new Blob([source], {type: 'text/javascript'});
+		var url = URL.createObjectURL(blob);
+
+		for (var i = 0; i < count; ++i) {
+			workers[i] = createWorker(url);
+		}
+
+		URL.revokeObjectURL(url);
+	}
+
+	function decodeWorker(count, size, source, mode, filter) {
+		var worker = workers[0];
+
+		for (var i = 1; i < workers.length; ++i) {
+			if (workers[i].pending < worker.pending) {
+				worker = workers[i];
+			}
+		}
+
+		return new Promise(function (resolve, reject) {
+			var data = new Uint8Array(source);
+			var id = requestId++;
+
+			worker.pending += count;
+			worker.requests[id] = { resolve: resolve, reject: reject };
+			worker.object.postMessage({ id: id, count: count, size: size, source: data, mode: mode, filter: filter }, [ data.buffer ]);
+		});
+	}
+
+	function workerProcess(event) {
+		ready.then(function() {
+			var data = event.data;
+			try {
+				var target = new Uint8Array(data.count * data.size);
+				decode(instance.exports[data.mode], target, data.count, data.size, data.source, instance.exports[data.filter]);
+				self.postMessage({ id: data.id, count: data.count, action: "resolve", value: target }, [ target.buffer ]);
+			} catch (error) {
+				self.postMessage({ id: data.id, count: data.count, action: "reject", value: error });
+			}
+		});
+	}
+
+	return {
+		ready: ready,
+		supported: true,
+		useWorkers: function(count) {
+			initWorkers(count);
+		},
+		decodeVertexBuffer: function(target, count, size, source, filter) {
+			decode(instance.exports.meshopt_decodeVertexBuffer, target, count, size, source, instance.exports[filters[filter]]);
+		},
+		decodeIndexBuffer: function(target, count, size, source) {
+			decode(instance.exports.meshopt_decodeIndexBuffer, target, count, size, source);
+		},
+		decodeIndexSequence: function(target, count, size, source) {
+			decode(instance.exports.meshopt_decodeIndexSequence, target, count, size, source);
+		},
+		decodeGltfBuffer: function(target, count, size, source, mode, filter) {
+			decode(instance.exports[decoders[mode]], target, count, size, source, instance.exports[filters[filter]]);
+		},
+		decodeGltfBufferAsync: function(count, size, source, mode, filter) {
+			if (workers.length > 0) {
+				return decodeWorker(count, size, source, decoders[mode], filters[filter]);
+			}
+
+			return ready.then(function() {
+				var target = new Uint8Array(count * size);
+				decode(instance.exports[decoders[mode]], target, count, size, source, instance.exports[filters[filter]]);
+				return target;
+			});
+		}
+	};
+})();
+
+// UMD-style export
+if (typeof exports === 'object' && typeof module === 'object')
+	module.exports = MeshoptDecoder;
+else if (typeof define === 'function' && define['amd'])
+	define([], function() {
+		return MeshoptDecoder;
+	});
+else if (typeof exports === 'object')
+	exports["MeshoptDecoder"] = MeshoptDecoder;
+else
+	(typeof self !== 'undefined' ? self : this).MeshoptDecoder = MeshoptDecoder;
+
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
   <script>(window.THREE && THREE.GLTFLoader) || document.write('<script src="https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js"><\/script>');</script>
   <script>
@@ -3576,49 +3767,49 @@ window.OOO.GLBLoader = (function () {
       torsoHalfW: 0.19, shoulderX: 0.20, shoulderY: 0.67,
       armMinY: 0.36, armMaxY: 0.74, armMinZ: -0.10,
       hipY: 0.44, hipX: 0.09, spineY: 0.50, neckY: 0.74,
-      restArmDrop: 0.16, twoHandCast: false
+      restArmDrop: 0.62, twoHandCast: false
     },
     jake: {
       rotY: Math.PI, rig: 'biped', hasLegs: true,
       torsoHalfW: 0.25, shoulderX: 0.26, shoulderY: 0.58,
       armMinY: 0.22, armMaxY: 0.67,
       hipY: 0.29, hipX: 0.11, spineY: 0.38, neckY: 0.76,
-      restArmDrop: 0.14, twoHandCast: false
+      restArmDrop: 0.56, twoHandCast: false
     },
     bmo: {
       rotY: Math.PI, rig: 'biped', hasLegs: true,
       torsoHalfW: 0.30, shoulderX: 0.30, shoulderY: 0.52,
       armMinY: 0.25, armMaxY: 0.61,
       hipY: 0.25, hipX: 0.13, spineY: 0.36, neckY: 1.05,
-      restArmDrop: 0.12, twoHandCast: true
+      restArmDrop: 0.48, twoHandCast: true
     },
     pb: {
       rotY: Math.PI, rig: 'biped', hasLegs: false, skirtSway: true,
       torsoHalfW: 0.14, skirtFlare: 0.42, shoulderX: 0.13, shoulderY: 0.62,
       armMinY: 0.36, armMaxY: 0.66,
       hipY: 0.45, hipX: 0.08, spineY: 0.50, neckY: 0.70,
-      restArmDrop: 0.15, twoHandCast: true
+      restArmDrop: 0.55, twoHandCast: true
     },
     fp: {
       rotY: Math.PI, rig: 'biped', hasLegs: true, skirtSway: true,
       torsoHalfW: 0.115, skirtFlare: 0.36, shoulderX: 0.11, shoulderY: 0.62,
       armMinY: 0.37, armMaxY: 0.66,
       hipY: 0.20, hipX: 0.06, spineY: 0.46, neckY: 0.67,
-      restArmDrop: 0.15, twoHandCast: true
+      restArmDrop: 0.58, twoHandCast: true
     },
     lsp: {
       rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true,
       torsoHalfW: 0.42, shoulderX: 0.42, shoulderY: 0.40,
       armMinY: 0.18, armMaxY: 0.48,
       hipY: 0.34, hipX: 0.15, spineY: 0.42, neckY: 1.05,
-      restArmDrop: 0.08, twoHandCast: true
+      restArmDrop: 0.36, twoHandCast: true
     },
     iceking: {
       rotY: Math.PI, rig: 'biped', hasLegs: false, skirtSway: true,
       torsoHalfW: 0.26, skirtFlare: 0.30, shoulderX: 0.25, shoulderY: 0.62,
       armMinY: 0.28, armMaxY: 0.68,
       hipY: 0.35, hipX: 0.12, spineY: 0.48, neckY: 0.74,
-      restArmDrop: 0.10, twoHandCast: true
+      restArmDrop: 0.45, twoHandCast: true
     },
     lich: {
       rotY: Math.PI, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
@@ -3664,6 +3855,7 @@ window.OOO.GLBLoader = (function () {
   };
 
   const cache = new Map(); // modelId -> Promise<{ scene, animations, rawBox } | null>
+  const lastErrors = {};
   let loaderInstance = null;
 
   function smoothstep(edge0, edge1, x) {
@@ -3676,6 +3868,9 @@ window.OOO.GLBLoader = (function () {
     if (loaderInstance) return loaderInstance;
     if (typeof THREE !== 'undefined' && typeof THREE.GLTFLoader === 'function') {
       loaderInstance = new THREE.GLTFLoader();
+      if (typeof MeshoptDecoder !== 'undefined' && typeof loaderInstance.setMeshoptDecoder === 'function') {
+        loaderInstance.setMeshoptDecoder(MeshoptDecoder);
+      }
       return loaderInstance;
     }
     return null;
@@ -3710,8 +3905,11 @@ window.OOO.GLBLoader = (function () {
           });
         },
         undefined,
-        () => {
-          // Missing model (404) or offline file:// -> keep procedural fallback silently
+        (err) => {
+          lastErrors[modelId] = String((err && err.message) || err || 'load failed');
+          if (typeof console !== 'undefined' && console.warn) {
+            console.warn('[GLBLoader] Failed to load', modelId, url, err);
+          }
           resolve(null);
         }
       );
@@ -3720,11 +3918,22 @@ window.OOO.GLBLoader = (function () {
     return prom;
   }
 
+  // Tune Tripo PBR materials so characters stay bright & vibrant in Three.js without an IBL env map
+  function tuneTripoMaterial(mc) {
+    if (mc.map && THREE.sRGBEncoding) mc.map.encoding = THREE.sRGBEncoding;
+    if (mc.isMeshStandardMaterial || mc.isMeshPhysicalMaterial) {
+      mc.metalnessMap = null;
+      mc.metalness = 0.06;
+      mc.roughness = Math.max(0.62, mc.roughness || 0.72);
+    }
+    mc.needsUpdate = true;
+  }
+
   function cloneMaterialList(mat) {
     const srcArr = Array.isArray(mat) ? mat : [mat];
     const cloned = srcArr.map((m) => {
       const mc = m.clone();
-      if (mc.map && THREE.sRGBEncoding) mc.map.encoding = THREE.sRGBEncoding;
+      tuneTripoMaterial(mc);
       mc.skinning = true;
       mc.needsUpdate = true;
       return mc;
@@ -3740,10 +3949,7 @@ window.OOO.GLBLoader = (function () {
         obj.receiveShadow = true;
         if (obj.material) {
           const mats = Array.isArray(obj.material) ? obj.material.map((m) => m.clone()) : [obj.material.clone()];
-          mats.forEach((m) => {
-            if (m.map && THREE.sRGBEncoding) m.map.encoding = THREE.sRGBEncoding;
-            m.needsUpdate = true;
-          });
+          mats.forEach((m) => tuneTripoMaterial(m));
           obj.material = Array.isArray(obj.material) ? mats : mats[0];
         }
       }
@@ -3775,6 +3981,23 @@ window.OOO.GLBLoader = (function () {
     return cloned;
   }
 
+  // Ensure quantized / interleaved buffer attributes (KHR_mesh_quantization) are unpacked to Float32
+  function ensureFloat32Attribute(geo, attrName) {
+    const attr = geo.attributes[attrName];
+    if (!attr) return;
+    if (attr.isInterleavedBufferAttribute || attr.normalized || !(attr.array instanceof Float32Array)) {
+      const itemSize = attr.itemSize;
+      const arr = new Float32Array(attr.count * itemSize);
+      for (let i = 0; i < attr.count; i++) {
+        arr[i * itemSize] = attr.getX(i);
+        if (itemSize > 1) arr[i * itemSize + 1] = attr.getY(i);
+        if (itemSize > 2) arr[i * itemSize + 2] = attr.getZ(i);
+        if (itemSize > 3) arr[i * itemSize + 3] = attr.getW(i);
+      }
+      geo.setAttribute(attrName, new THREE.BufferAttribute(arr, itemSize));
+    }
+  }
+
   // Bake all template meshes into normalized character-local space (y in [0, H], centered X/Z, facing +Z)
   function collectBakedMeshes(tpl, scale, rotY) {
     tpl.scene.updateMatrixWorld(true);
@@ -3792,6 +4015,8 @@ window.OOO.GLBLoader = (function () {
     tpl.scene.traverse((obj) => {
       if (!obj.isMesh || !obj.geometry) return;
       const geo = obj.geometry.clone();
+      ensureFloat32Attribute(geo, 'position');
+      ensureFloat32Attribute(geo, 'normal');
       const meshMat = new THREE.Matrix4().multiplyMatrices(bakeMat, obj.matrixWorld);
       geo.applyMatrix4(meshMat);
       geo.computeBoundingBox();
@@ -4066,10 +4291,218 @@ window.OOO.GLBLoader = (function () {
     return false;
   }
 
+  function hasNativeSkinnedRig(scene) {
+    let found = false;
+    scene.traverse((obj) => {
+      if (obj.isSkinnedMesh && obj.skeleton && obj.skeleton.bones && obj.skeleton.bones.length >= 6) {
+        found = true;
+      }
+    });
+    return found;
+  }
+
+  // Case-insensitive matcher for Mixamo / Tripo / Blender humanoid skeletons
+  function buildNativeHumanoidRig(glbPivot, clone, modelId, profile, targetHeight) {
+    const bonesByKey = {};
+    const allBones = [];
+    const seen = new Set();
+    clone.traverse((obj) => {
+      if (obj.isBone && !seen.has(obj)) {
+        seen.add(obj);
+        allBones.push(obj);
+      }
+      if (obj.isSkinnedMesh && obj.skeleton && Array.isArray(obj.skeleton.bones)) {
+        obj.skeleton.bones.forEach((b) => {
+          if (b && !seen.has(b)) {
+            seen.add(b);
+            allBones.push(b);
+          }
+        });
+      }
+    });
+
+    const patterns = {
+      hips: /(?:^|[:_.\s])(hips|pelvis|mixamorig:?hips)$/i,
+      spine: /(?:^|[:_.\s])(spine|spine_?0?1|torso)$/i,
+      spine1: /(?:^|[:_.\s])(spine1|spine_?0?2)$/i,
+      spine2: /(?:^|[:_.\s])(spine2|spine_?0?3|chest|upper_?chest)$/i,
+      neck: /(?:^|[:_.\s])(neck)$/i,
+      head: /(?:^|[:_.\s])(head)$/i,
+      armL: /(left|l_).*upper.*arm|leftarm$|^arm_?l$|l_arm$/i,
+      foreArmL: /(left|l_).*(forearm|lower.*arm)|leftforearm$|^forearm_?l$/i,
+      armR: /(right|r_).*upper.*arm|rightarm$|^arm_?r$|r_arm$/i,
+      foreArmR: /(right|r_).*(forearm|lower.*arm)|rightforearm$|^forearm_?r$/i,
+      legL: /(left|l_).*(upleg|thigh|upper.*leg)|leftupleg$|^upleg_?l$/i,
+      shinL: /(left|l_).*(lower.*leg|calf|shin)|leftleg$|^shin_?l$/i,
+      legR: /(right|r_).*(upleg|thigh|upper.*leg)|rightupleg$|^upleg_?r$/i,
+      shinR: /(right|r_).*(lower.*leg|calf|shin)|rightleg$|^shin_?r$/i
+    };
+    const fingerExclude = /(index|middle|pinky|ring|thumb|toe|end|twist|roll|hand)/i;
+
+    Object.keys(patterns).forEach((key) => {
+      const rx = patterns[key];
+      const match = allBones.find((b) => {
+        const nm = (b.name || '').replace(/^mixamorig:?/i, '');
+        if (key !== 'head' && fingerExclude.test(nm)) return false;
+        return rx.test(b.name || '') || rx.test(nm);
+      });
+      if (match) bonesByKey[key] = match;
+    });
+
+    if (!bonesByKey.armL || !bonesByKey.armR) return null;
+
+    // Measure bind-pose transforms strictly in glbPivot character space (+Y up, +Z forward, +X left)
+    const savedParent = glbPivot.parent;
+    if (savedParent) savedParent.remove(glbPivot);
+    const savedPos = glbPivot.position.clone();
+    const savedRot = glbPivot.rotation.clone();
+    const savedScale = glbPivot.scale.clone();
+    glbPivot.position.set(0, 0, 0);
+    glbPivot.rotation.set(0, 0, 0);
+    glbPivot.scale.set(1, 1, 1);
+    glbPivot.updateMatrixWorld(true);
+
+    const record = {};
+    const tmpP = new THREE.Vector3();
+    const tmpC = new THREE.Vector3();
+    const tmpQ = new THREE.Quaternion();
+
+    function captureBone(key, childKey) {
+      const bone = bonesByKey[key];
+      if (!bone) return;
+      bone.getWorldPosition(tmpP);
+      bone.getWorldQuaternion(tmpQ);
+      const entry = {
+        bone,
+        restPos: bone.position.clone(),
+        restQuat: bone.quaternion.clone(),
+        restWorldQuat: tmpQ.clone(),
+        restWorldPos: tmpP.clone(),
+        parentRestWorldQuat: new THREE.Quaternion(),
+        restDirChar: null
+      };
+      if (bone.parent) bone.parent.getWorldQuaternion(entry.parentRestWorldQuat);
+
+      let childBone = childKey ? bonesByKey[childKey] : null;
+      if (!childBone && bone.children) {
+        childBone = bone.children.find((c) => c.isBone && !/end/i.test(c.name || '')) || bone.children.find((c) => c.isBone);
+      }
+      if (childBone) {
+        childBone.getWorldPosition(tmpC);
+        const dir = tmpC.clone().sub(tmpP);
+        if (dir.lengthSq() > 1e-6) {
+          entry.restDirChar = dir.normalize();
+        }
+      }
+      record[key] = entry;
+    }
+
+    captureBone('hips', 'spine');
+    captureBone('spine', 'spine1');
+    captureBone('spine1', 'spine2');
+    captureBone('spine2', 'neck');
+    captureBone('neck', 'head');
+    captureBone('head', null);
+    captureBone('armL', 'foreArmL');
+    captureBone('foreArmL', null);
+    captureBone('armR', 'foreArmR');
+    captureBone('foreArmR', null);
+    captureBone('legL', 'shinL');
+    captureBone('shinL', null);
+    captureBone('legR', 'shinR');
+    captureBone('shinR', null);
+
+    // Restore glbPivot placement
+    glbPivot.position.copy(savedPos);
+    glbPivot.rotation.copy(savedRot);
+    glbPivot.scale.copy(savedScale);
+    if (savedParent) savedParent.add(glbPivot);
+
+    // Scratch math objects reused each frame (zero GC!)
+    return {
+      clone,
+      profile,
+      bones: record,
+      scaleFactor: Math.max(0.01, clone.scale.y || 1),
+      height: targetHeight,
+      prevParentInv: new THREE.Quaternion(),
+      qChar: new THREE.Quaternion(),
+      qDesiredWorld: new THREE.Quaternion(),
+      qTargetLocal: new THREE.Quaternion(),
+      qSpineCarry: new THREE.Quaternion(),
+      vDir: new THREE.Vector3(),
+      vAxisX: new THREE.Vector3(1, 0, 0),
+      vAxisY: new THREE.Vector3(0, 1, 0),
+      vAxisZ: new THREE.Vector3(0, 0, 1),
+      vTmp: new THREE.Vector3()
+    };
+  }
+
+  // Aim a bone's bind direction toward desiredDirChar (in character space) cleanly regardless of bone roll/inversion!
+  function aimBoneCharSpace(nr, key, desiredDirChar, rate, dt, carryQuat) {
+    const e = nr.bones[key];
+    if (!e || !e.restDirChar) return;
+    const bone = e.bone;
+    // Compute parent's current rotation in character space (strip glbPivot outer world transform)
+    const p = bone.parent;
+    if (p) {
+      // Build local-space parent chain quaternion relative to clone root (since clone has rotY inside glbPivot)
+      const qP = new THREE.Quaternion();
+      const chain = [];
+      let cur = p;
+      while (cur && cur !== nr.clone.parent) {
+        chain.push(cur);
+        cur = cur.parent;
+      }
+      for (let i = chain.length - 1; i >= 0; i--) qP.multiply(chain[i].quaternion);
+      nr.prevParentInv.copy(qP).invert();
+    } else {
+      nr.prevParentInv.identity();
+    }
+    const baseDir = carryQuat ? nr.vTmp.copy(e.restDirChar).applyQuaternion(carryQuat) : e.restDirChar;
+    const targetDir = nr.vDir.copy(desiredDirChar).normalize();
+    nr.qChar.setFromUnitVectors(baseDir, targetDir);
+    nr.qDesiredWorld.copy(nr.qChar);
+    if (carryQuat) nr.qDesiredWorld.multiply(carryQuat);
+    nr.qDesiredWorld.multiply(e.restWorldQuat);
+    nr.qTargetLocal.copy(nr.prevParentInv).multiply(nr.qDesiredWorld);
+    bone.quaternion.slerp(nr.qTargetLocal, Math.min(1, dt * rate));
+  }
+
+  // Apply a character-space Euler delta (pitch X, yaw Y, roll Z) cleanly even on 180-deg inverted bones!
+  function rotateBoneCharSpace(nr, key, rx, ry, rz, rate, dt, carryQuat) {
+    const e = nr.bones[key];
+    if (!e) return;
+    const bone = e.bone;
+    const p = bone.parent;
+    if (p) {
+      const qP = new THREE.Quaternion();
+      const chain = [];
+      let cur = p;
+      while (cur && cur !== nr.clone.parent) {
+        chain.push(cur);
+        cur = cur.parent;
+      }
+      for (let i = chain.length - 1; i >= 0; i--) qP.multiply(chain[i].quaternion);
+      nr.prevParentInv.copy(qP).invert();
+    } else {
+      nr.prevParentInv.identity();
+    }
+    const euler = new THREE.Euler(rx, ry, rz, 'YXZ');
+    nr.qChar.setFromEuler(euler);
+    if (carryQuat) nr.qChar.multiply(carryQuat);
+    nr.qDesiredWorld.copy(nr.qChar).multiply(e.restWorldQuat);
+    nr.qTargetLocal.copy(nr.prevParentInv).multiply(nr.qDesiredWorld);
+    bone.quaternion.slerp(nr.qTargetLocal, Math.min(1, dt * rate));
+  }
+
   /**
    * Asynchronously loads and mounts an HD .glb inside rootGroup.
-   * Automatically rigs unrigged A-pose GLBs as THREE.SkinnedMesh so limbs animate naturally!
-   * If a GLB already contains skeletal animation clips (e.g. from Mixamo / Blender), uses AnimationMixer automatically.
+   * Priority:
+   *   1. Native Tripo / Mixamo humanoid SkinnedMesh skeleton -> driven live by buildNativeHumanoidRig()
+   *      (arms flat at sides w/ human-like breathing when idle, arm swing on walk, arms UP when falling!)
+   *   2. Baked AnimationMixer clips on non-humanoid rigged models
+   *   3. Automatic procedural THREE.SkinnedMesh rigging for static meshes (fp, lsp, enemies, mounts)
    */
   function attachGlbToRoot(rootGroup, modelId, targetHeight = 2.5, opts = {}) {
     if (!rootGroup || !MODEL_PATHS[modelId]) return;
@@ -4086,7 +4519,31 @@ window.OOO.GLBLoader = (function () {
       if (opts.offsetY) glbPivot.position.y = opts.offsetY;
 
       const hasBakedAnims = tpl.animations && tpl.animations.length > 0;
-      if (hasBakedAnims) {
+      const isNativeSkinned = hasNativeSkinnedRig(tpl.scene);
+
+      if (isNativeSkinned) {
+        const clone = cloneSkinnedScene(tpl.scene);
+        const rawH = Math.max(0.001, tpl.rawBox.size.y);
+        const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
+        const scale = opts.fitMax ? (targetHeight / rawMax) : (targetHeight / rawH);
+        clone.scale.setScalar(scale);
+        clone.rotation.y = rotY;
+        const cOff = tpl.rawBox.center.clone().multiplyScalar(scale);
+        cOff.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+        clone.position.set(-cOff.x, -tpl.rawBox.minY * scale, -cOff.z);
+        clone.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; });
+        glbPivot.add(clone);
+
+        const nativeRig = buildNativeHumanoidRig(glbPivot, clone, modelId, profile, targetHeight);
+        if (nativeRig) {
+          rootGroup.userData.glbNativeRig = nativeRig;
+        } else if (hasBakedAnims) {
+          const mixer = new THREE.AnimationMixer(clone);
+          mixer.clipAction(tpl.animations[0]).play();
+          rootGroup.userData.glbMixer = mixer;
+          rootGroup.userData.glbClips = tpl.animations;
+        }
+      } else if (hasBakedAnims) {
         const clone = cloneSkinnedScene(tpl.scene);
         const rawH = Math.max(0.001, tpl.rawBox.size.y);
         const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
@@ -4099,8 +4556,7 @@ window.OOO.GLBLoader = (function () {
         glbPivot.add(clone);
 
         const mixer = new THREE.AnimationMixer(clone);
-        const action = mixer.clipAction(tpl.animations[0]);
-        action.play();
+        mixer.clipAction(tpl.animations[0]).play();
         rootGroup.userData.glbMixer = mixer;
         rootGroup.userData.glbClips = tpl.animations;
       } else {
@@ -4125,6 +4581,11 @@ window.OOO.GLBLoader = (function () {
       rootGroup.userData.glbPhase = Math.random() * Math.PI * 2;
       rootGroup.userData.glbPrevGround = true;
       rootGroup.userData.glbSquash = 0;
+    }).catch((err) => {
+      lastErrors[modelId] = 'mount: ' + String((err && err.message) || err || 'unknown');
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[GLBLoader] Failed to mount', modelId, err);
+      }
     });
   }
 
@@ -4152,10 +4613,208 @@ window.OOO.GLBLoader = (function () {
     const moving = Boolean(animState.moving);
     const running = Boolean(animState.running);
     const onGround = animState.onGround !== false;
+    const vy = animState.vy !== undefined ? animState.vy : 0;
+    const falling = !onGround && !animState.flying && vy < -1.2;
     const flying = Boolean(animState.flying);
     const ducking = Boolean(animState.ducking);
     const swinging = Boolean(animState.swinging);
     const preview = Boolean(animState.preview);
+
+    // 1. Native Tripo / Mixamo humanoid SkinnedMesh skeleton driver!
+    const nr = rootGroup.userData.glbNativeRig;
+    if (nr) {
+      const p = nr.profile || {};
+      const hasLegs = Boolean(p.hasLegs);
+      const rRate = swinging ? 22 : (falling ? 24 : (!onGround ? 18 : 13));
+
+      // Landing squash-and-stretch
+      if (onGround && !rootGroup.userData.glbPrevGround && !flying) {
+        rootGroup.userData.glbSquash = 0.22;
+      }
+      rootGroup.userData.glbPrevGround = onGround;
+      if (rootGroup.userData.glbSquash > 0) {
+        rootGroup.userData.glbSquash = Math.max(0, rootGroup.userData.glbSquash - dt * 2.1);
+      }
+      const sq = rootGroup.userData.glbSquash || 0;
+
+      // Subtle human-like breathing & weight-shift baseline
+      const breath = Math.sin(t * 2.2);
+      const shift = Math.sin(t * 3.25) * 0.015;
+      const headYaw = Math.sin(t * 0.72) * 0.11 + Math.sin(t * 1.67) * 0.045;
+      const headPitch = Math.sin(t * 0.58) * 0.04 + breath * 0.018;
+
+      let hipPitch = 0, hipYaw = 0, hipRoll = 0;
+      let spPitch = 0, spYaw = 0;
+      let hPitch = 0, hYaw = 0;
+      // Default: arms rest flat naturally down tightly at player's sides (+X left, -X right, +Z forward)
+      let armLDir = [0.02, -0.998, 0.02];
+      let foreLDir = [0.01, -0.985, 0.14];
+      let armRDir = [-0.02, -0.998, 0.02];
+      let foreRDir = [-0.01, -0.985, 0.14];
+      let legLDir = [0.03, -0.99, 0.0];
+      let shinLDir = [0.02, -0.99, -0.05];
+      let legRDir = [-0.03, -0.99, 0.0];
+      let shinRDir = [-0.02, -0.99, -0.05];
+
+      let bodyBounceY = 0;
+      let sx = 1 + sq * 0.36;
+      let sy = 1 - sq * 0.28;
+      let sz = 1 + sq * 0.36;
+
+      if (preview) {
+        // Alive idle showcase on Character Select pedestal — arms flat at sides with human-like breathing!
+        hipRoll = shift * 1.4;
+        spPitch = breath * 0.032;
+        spYaw = Math.sin(t * 0.85) * 0.06;
+        hYaw = headYaw * 1.15;
+        hPitch = headPitch;
+        armLDir = [0.03 + breath * 0.015, -0.998, 0.02 + Math.sin(t * 1.9) * 0.03];
+        foreLDir = [0.02, -0.98, 0.16 + Math.sin(t * 1.9) * 0.035];
+        armRDir = [-0.03 - breath * 0.015, -0.998, 0.02 - Math.sin(t * 1.9) * 0.03];
+        foreRDir = [-0.02, -0.98, 0.16 - Math.sin(t * 1.9) * 0.035];
+        bodyBounceY = breath * 0.015;
+      } else if (flying) {
+        hipPitch = moving ? 0.28 : 0.08;
+        spPitch = 0.08;
+        hPitch = -0.22;
+        armLDir = [0.42, -0.62, -0.64];
+        foreLDir = [0.35, -0.45, -0.82];
+        armRDir = [-0.42, -0.62, -0.64];
+        foreRDir = [-0.35, -0.45, -0.82];
+        legLDir = [0.06, -0.82, -0.56];
+        shinLDir = [0.04, -0.76, -0.64];
+        legRDir = [-0.06, -0.90, -0.42];
+        shinRDir = [-0.04, -0.86, -0.50];
+      } else if (falling) {
+        // FALLING: Arms shoot HIGH UP straight overhead with lively wind-flail!
+        const flail = Math.sin(t * 14.0) * 0.07;
+        const flail2 = Math.cos(t * 12.2) * 0.06;
+        hipPitch = -0.08;
+        spPitch = -0.05;
+        hPitch = -0.16;
+        armLDir = [0.14 + flail, 0.985, 0.09 + flail2];
+        foreLDir = [0.09 + flail * 0.7, 0.99, 0.09 + flail2];
+        armRDir = [-0.14 - flail, 0.985, 0.09 - flail2];
+        foreRDir = [-0.09 - flail * 0.7, 0.99, 0.09 - flail2];
+        legLDir = [0.12, -0.93, 0.24 + Math.sin(t * 11) * 0.16];
+        shinLDir = [0.09, -0.94, -0.22];
+        legRDir = [-0.12, -0.93, -0.18 - Math.sin(t * 11) * 0.16];
+        shinRDir = [-0.09, -0.92, -0.30];
+      } else if (!onGround) {
+        // RISING JUMP: Energetic upward overhead reach!
+        hipPitch = 0.06;
+        hPitch = -0.12;
+        armLDir = [0.24, 0.94, 0.20];
+        foreLDir = [0.15, 0.96, 0.22];
+        armRDir = [-0.24, 0.94, 0.20];
+        foreRDir = [-0.15, 0.96, 0.22];
+        legLDir = [0.06, -0.68, 0.72];
+        shinLDir = [0.04, -0.82, -0.56];
+        legRDir = [-0.06, -0.86, -0.48];
+        shinRDir = [-0.04, -0.78, -0.62];
+      } else if (ducking) {
+        hipPitch = 0.26;
+        spPitch = 0.18;
+        hPitch = -0.24;
+        armLDir = [0.24, -0.72, 0.62];
+        foreLDir = [0.12, -0.52, 0.84];
+        armRDir = [-0.24, -0.72, 0.62];
+        foreRDir = [-0.12, -0.52, 0.84];
+        legLDir = [0.12, -0.62, 0.76];
+        shinLDir = [0.08, -0.70, -0.70];
+        legRDir = [-0.12, -0.62, 0.76];
+        shinRDir = [-0.08, -0.70, -0.70];
+        sy *= 0.78; sx *= 1.10; sz *= 1.10;
+      } else if (moving) {
+        // WALK / RUN: Natural alternating arm swing opposite to leg stride!
+        const phase = animState.walkPhase !== undefined ? animState.walkPhase : (t * (running ? 14 : 9.5));
+        const amp = running ? 0.82 : 0.56;
+        const s = Math.sin(phase);
+        const stride = s * amp;
+        const forwardFlexL = Math.max(0.16, (-s) * 0.55 + (running ? 0.48 : 0.22));
+        const forwardFlexR = Math.max(0.16, s * 0.55 + (running ? 0.48 : 0.22));
+        hipPitch = running ? 0.14 : 0.05;
+        hipYaw = stride * 0.12;
+        spYaw = stride * 0.16;
+        spPitch = running ? 0.08 : 0.03;
+        hYaw = -stride * 0.10;
+        const aLZ = -stride * 0.92;
+        const aRZ = stride * 0.92;
+        armLDir = [0.15, -Math.sqrt(Math.max(0.12, 1 - aLZ * aLZ)), aLZ];
+        foreLDir = [0.08, -Math.sqrt(Math.max(0.12, 1 - Math.pow(aLZ + forwardFlexL, 2))), Math.min(0.95, aLZ + forwardFlexL)];
+        armRDir = [-0.15, -Math.sqrt(Math.max(0.12, 1 - aRZ * aRZ)), aRZ];
+        foreRDir = [-0.08, -Math.sqrt(Math.max(0.12, 1 - Math.pow(aRZ + forwardFlexR, 2))), Math.min(0.95, aRZ + forwardFlexR)];
+        if (hasLegs) {
+          const lLZ = stride * 0.88;
+          const lRZ = -stride * 0.88;
+          const kneeBendL = Math.max(0.04, (-s) * 0.52);
+          const kneeBendR = Math.max(0.04, s * 0.52);
+          legLDir = [0.04, -Math.sqrt(Math.max(0.14, 1 - lLZ * lLZ)), lLZ];
+          shinLDir = [0.03, -Math.sqrt(Math.max(0.14, 1 - Math.pow(lLZ - kneeBendL, 2))), Math.max(-0.92, lLZ - kneeBendL)];
+          legRDir = [-0.04, -Math.sqrt(Math.max(0.14, 1 - lRZ * lRZ)), lRZ];
+          shinRDir = [-0.03, -Math.sqrt(Math.max(0.14, 1 - Math.pow(lRZ - kneeBendR, 2))), Math.max(-0.92, lRZ - kneeBendR)];
+        }
+        bodyBounceY = Math.abs(Math.sin(phase)) * (running ? 0.14 : 0.08);
+      } else {
+        // STANDING STILL (IDLE): Arms flat at sides + human-like static motion!
+        hipRoll = shift * 1.2;
+        spPitch = breath * 0.028;
+        spYaw = Math.sin(t * 0.45) * 0.035;
+        hYaw = headYaw;
+        hPitch = headPitch;
+        armLDir = [0.025 + breath * 0.015, -0.998, 0.02 + Math.sin(t * 1.75) * 0.028];
+        foreLDir = [0.015, -0.985, 0.14 + Math.sin(t * 1.75 + 0.5) * 0.03];
+        armRDir = [-0.025 - breath * 0.015, -0.998, 0.02 - Math.sin(t * 1.82) * 0.028];
+        foreRDir = [-0.015, -0.985, 0.14 - Math.sin(t * 1.82 + 0.5) * 0.03];
+        bodyBounceY = breath * 0.012;
+      }
+
+      if (swinging) {
+        if (p.twoHandCast) {
+          const pulse = Math.sin(t * 24) * 0.14;
+          armLDir = [0.22, -0.10 + pulse, 0.96];
+          foreLDir = [0.12, 0.12 + pulse, 0.98];
+          armRDir = [-0.22, -0.10 - pulse, 0.96];
+          foreRDir = [-0.12, 0.12 - pulse, 0.98];
+          spPitch += 0.10;
+        } else {
+          const slash = Math.sin(t * 28) * 0.45;
+          armRDir = [-0.26 - slash * 0.3, 0.12 + slash * 0.4, 0.94];
+          foreRDir = [-0.14, 0.20 + slash * 0.4, 0.96];
+          armLDir = [0.30, -0.78, 0.46];
+          spYaw += 0.28;
+        }
+      }
+
+      // Drive skeleton top-down so parent twists propagate naturally
+      rotateBoneCharSpace(nr, 'hips', hipPitch, hipYaw, hipRoll, rRate, dt, null);
+      rotateBoneCharSpace(nr, 'spine', spPitch * 0.45, spYaw * 0.45, -hipRoll * 0.4, rRate, dt, null);
+      rotateBoneCharSpace(nr, 'spine1', spPitch * 0.3, spYaw * 0.3, 0, rRate, dt, null);
+      rotateBoneCharSpace(nr, 'spine2', spPitch * 0.25, spYaw * 0.25, 0, rRate, dt, null);
+      rotateBoneCharSpace(nr, 'neck', hPitch * 0.35, hYaw * 0.35, 0, rRate, dt, null);
+      rotateBoneCharSpace(nr, 'head', hPitch * 0.65, hYaw * 0.65, 0, rRate, dt, null);
+
+      aimBoneCharSpace(nr, 'armL', armLDir, rRate, dt, null);
+      aimBoneCharSpace(nr, 'foreArmL', foreLDir, rRate, dt, null);
+      aimBoneCharSpace(nr, 'armR', armRDir, rRate, dt, null);
+      aimBoneCharSpace(nr, 'foreArmR', foreRDir, rRate, dt, null);
+
+      if (hasLegs) {
+        aimBoneCharSpace(nr, 'legL', legLDir, rRate, dt, null);
+        aimBoneCharSpace(nr, 'shinL', shinLDir, rRate, dt, null);
+        aimBoneCharSpace(nr, 'legR', legRDir, rRate, dt, null);
+        aimBoneCharSpace(nr, 'shinR', shinRDir, rRate, dt, null);
+      }
+
+      pivot.position.y = baseY + bodyBounceY;
+      pivot.rotation.z = damp(pivot.rotation.z, p.skirtSway && moving ? Math.sin(t * 9.5) * 0.04 : 0, 12, dt);
+      pivot.scale.set(
+        damp(pivot.scale.x, sx, 16, dt),
+        damp(pivot.scale.y, sy, 16, dt),
+        damp(pivot.scale.z, sz, 16, dt)
+      );
+      return;
+    }
 
     const rig = rootGroup.userData.glbRig;
     const rRate = 14;
@@ -4203,53 +4862,67 @@ window.OOO.GLBLoader = (function () {
       let lLX = 0, lRX = 0;
 
       if (preview) {
-        // Lively showcase pose on Character Select pedestal
-        const br = Math.sin(t * 2.4);
-        sScaleY = 1 + br * 0.024;
-        aLX = Math.sin(t * 2.1) * 0.14;
-        aRX = -Math.sin(t * 2.1) * 0.14;
-        aLZ = -drop + Math.sin(t * 1.7) * 0.05;
-        aRZ = drop - Math.sin(t * 1.7) * 0.05;
-        hRotY = Math.sin(t * 1.15) * 0.16;
-        sRotY = Math.sin(t * 0.9) * 0.07;
+        // Lively showcase pose on Character Select pedestal — arms flat at sides with human-like static motion!
+        const br = Math.sin(t * 2.2);
+        sScaleY = 1 + br * 0.022;
+        sRotX = br * 0.026;
+        sRotY = Math.sin(t * 0.85) * 0.06;
+        aLX = Math.sin(t * 1.8) * 0.04;
+        aRX = -Math.sin(t * 1.86) * 0.04;
+        aLZ = -drop + br * 0.022;
+        aRZ = drop - br * 0.022;
+        hRotY = Math.sin(t * 0.72) * 0.14 + Math.sin(t * 1.67) * 0.05;
+        hRotX = Math.sin(t * 0.58) * 0.04;
       } else if (flying) {
         aLX = -0.85; aRX = -0.85;
         aLZ = 0.25; aRZ = -0.25;
         lLX = 0.35; lRX = 0.18;
         sRotX = moving ? 0.26 : 0.08;
+      } else if (falling) {
+        // FALLING: Arms shoot HIGH UP overhead with subtle wind-flail!
+        aLX = -2.65 + Math.sin(t * 14.0) * 0.16;
+        aRX = -2.65 - Math.sin(t * 14.0) * 0.16;
+        aLZ = 0.32; aRZ = -0.32;
+        lLX = -0.25 + Math.sin(t * 11.0) * 0.15;
+        lRX = 0.25 - Math.sin(t * 11.0) * 0.15;
+        hRotX = -0.14;
       } else if (!onGround) {
-        // Jumping / Airborne action pose!
-        aLX = -0.95; aRX = -0.95;
-        aLZ = 0.42; aRZ = -0.42;
+        // Jumping / Rising action pose!
+        aLX = -1.75; aRX = -1.75;
+        aLZ = 0.28; aRZ = -0.28;
         lLX = -0.35; lRX = 0.28;
-        hRotX = -0.08;
+        hRotX = -0.10;
       } else if (ducking) {
         sRotX = 0.28;
         aLX = -0.55; aRX = -0.55;
         lLX = -0.45; lRX = -0.45;
       } else if (moving) {
-        // Opposite arm/leg walk & sprint stride! (-rotation.x swings limb FORWARD toward +Z)
+        // Opposite arm/leg walk & sprint stride! Arms hang close to sides and swing forward/back.
         const phase = animState.walkPhase !== undefined ? animState.walkPhase : (t * (running ? 14 : 9.5));
-        const amp = running ? 0.82 : 0.58;
+        const amp = running ? 0.88 : 0.62;
         const stride = Math.sin(phase) * amp;
         if (hasLegs) {
           lLX = stride;
           lRX = -stride;
         }
-        aLX = -stride * 0.92;
-        aRX = stride * 0.92;
-        aLZ = -drop + Math.abs(Math.sin(phase)) * 0.06;
-        aRZ = drop - Math.abs(Math.sin(phase)) * 0.06;
+        aLX = -stride * 1.05;
+        aRX = stride * 1.05;
+        aLZ = -drop * 0.88 + Math.abs(Math.sin(phase)) * 0.05;
+        aRZ = drop * 0.88 - Math.abs(Math.sin(phase)) * 0.05;
         sRotY = stride * 0.16;
         sRotX = running ? 0.14 : 0.06;
         hRotY = -stride * 0.10;
       } else {
-        // Alive idle breathing + gentle arm sway + subtle head look
-        const br = Math.sin(t * 2.4);
-        sScaleY = 1 + br * 0.02;
-        aLX = Math.sin(t * 2.1) * 0.10;
-        aRX = -Math.sin(t * 2.1) * 0.10;
-        hRotY = Math.sin(t * 1.1) * 0.14;
+        // Standing still (idle): arms flat at sides + human-like static motion (breathing, sway, glances)
+        const br = Math.sin(t * 2.2);
+        sScaleY = 1 + br * 0.022;
+        sRotX = br * 0.024;
+        aLX = Math.sin(t * 1.75) * 0.038;
+        aRX = -Math.sin(t * 1.82) * 0.038;
+        aLZ = -drop + br * 0.02;
+        aRZ = drop - br * 0.02;
+        hRotY = Math.sin(t * 0.72) * 0.12 + Math.sin(t * 1.67) * 0.045;
+        hRotX = Math.sin(t * 0.58) * 0.035;
       }
 
       if (swinging) {
@@ -4330,6 +5003,7 @@ window.OOO.GLBLoader = (function () {
   return {
     MODEL_PATHS,
     MODEL_PROFILES,
+    lastErrors,
     loadTemplate,
     attachGlbToRoot,
     updateGlbMotion
@@ -11168,7 +11842,7 @@ window.OOO.ExtraWorlds = (function () {
       colossusBoss,
       lichBoss,
       getHeight: window.OOO.World.getHeight,
-      clampPos: (x, z, oceanUnlocked, sailing, subDriving) => window.OOO.World.clampOverworldPosition(x, z, true, sailing, subDriving),
+      clampPos: (x, z, oceanUnlocked, sailing, subDriving, isFlying) => window.OOO.World.clampOverworldPosition(x, z, true, sailing, subDriving, isFlying),
       platforms,
       traps,
       hazards,
@@ -11336,7 +12010,7 @@ window.OOO.World = (function () {
     return prefix + 'Central Grasslands — Finn & Jake\'s Tree Fort';
   }
 
-  function clampOverworldPosition(x, z, oceanUnlocked, sailing, subDriving) {
+  function clampOverworldPosition(x, z, oceanUnlocked, sailing, subDriving, isFlying) {
     let blockedMsg = null;
     if (z <= SHORE_Z + 8) {
       if (x < -545) { x = -545; blockedMsg = 'Unclimbable Western Mountains block the way!'; }
@@ -18885,8 +19559,8 @@ window.OOO = window.OOO || {};
         } else if (curWorldObj) {
           if (!liveMods.noClip) {
             const clamped = activeExtraWorld && activeExtraWorld.clampPos
-              ? activeExtraWorld.clampPos(nextX, nextZ, state.oceanUnlocked || isFlying, player.sailing || isFlying, player.subDriving)
-              : window.OOO.World.clampOverworldPosition(nextX, nextZ, state.oceanUnlocked || isFlying, player.sailing || isFlying, player.subDriving);
+              ? activeExtraWorld.clampPos(nextX, nextZ, state.oceanUnlocked || isFlying, player.sailing || isFlying, player.subDriving, isFlying)
+              : window.OOO.World.clampOverworldPosition(nextX, nextZ, state.oceanUnlocked || isFlying, player.sailing || isFlying, player.subDriving, isFlying);
             nextX = clamped.x;
             nextZ = clamped.z;
             if (clamped.blockedMsg && player.boundaryToastCd <= 0) {
