@@ -1073,6 +1073,92 @@ html, body {
   color: #ffd447;
 }
 
+/* === LIVE MULTIPLAYER ROOMS ON HOME SCREEN === */
+.live-rooms-card {
+  margin-top: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid rgba(72, 229, 255, 0.35);
+  border-radius: 14px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lr-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lr-title { font-size: 12.5px; font-weight: 800; color: #7ef2ff; }
+.lr-title small { color: #9eb0d1; font-weight: 600; font-size: 10.5px; }
+.lr-refresh-btn { padding: 3px 9px; font-size: 11px; border-radius: 8px; }
+.lr-code-row { display: flex; gap: 6px; }
+.lr-code-input {
+  flex: 1; min-width: 0; padding: 6px 10px; border-radius: 9px;
+  background: #091020; border: 1.5px solid rgba(255,255,255,0.16);
+  color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.lr-join-btn { padding: 6px 12px; font-size: 11.5px; border-radius: 9px; white-space: nowrap; }
+.lr-rooms-list { display: flex; flex-direction: column; gap: 5px; max-height: 92px; overflow-y: auto; }
+.lr-room-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 5px 9px; border-radius: 9px; background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(255,255,255,0.12); font-size: 11.5px;
+}
+.lr-room-item.invited { border-color: rgba(92, 242, 140, 0.55); background: rgba(6, 78, 59, 0.35); }
+.lr-room-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.lr-room-name { font-weight: 800; color: #fff; }
+.lr-room-tag { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(72,229,255,0.16); color: #7ef2ff; font-weight: 700; }
+.lr-room-tag.inv { background: rgba(92,242,140,0.22); color: #5cf28c; }
+.lr-room-count { font-size: 10.5px; color: #ffd447; font-weight: 800; }
+.lr-empty { font-size: 11px; color: #9eb0d1; text-align: center; padding: 4px 0; }
+.lr-ban-notice {
+  padding: 6px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+  background: rgba(244, 63, 94, 0.2); border: 1px solid rgba(251, 113, 133, 0.5); color: #fecdd3;
+}
+.live-room-pill {
+  background: rgba(14, 116, 144, 0.88) !important;
+  border-color: #48e5ff !important;
+  color: #ecfeff !important;
+}
+
+/* === 3RD-PERSON AIM RETICLE, OOT TARGET LOCK & 3S CHARGE METER === */
+.aim-reticle {
+  position: absolute; top: 50%; left: 50%; width: 42px; height: 42px;
+  transform: translate(-50%, -50%); pointer-events: none; z-index: 15;
+}
+.aim-reticle span { position: absolute; box-sizing: border-box; }
+.aim-reticle .ar-tl { top: 0; left: 0; width: 11px; height: 11px; border-top: 2.5px solid #48e5ff; border-left: 2.5px solid #48e5ff; }
+.aim-reticle .ar-tr { top: 0; right: 0; width: 11px; height: 11px; border-top: 2.5px solid #48e5ff; border-right: 2.5px solid #48e5ff; }
+.aim-reticle .ar-bl { bottom: 0; left: 0; width: 11px; height: 11px; border-bottom: 2.5px solid #48e5ff; border-left: 2.5px solid #48e5ff; }
+.aim-reticle .ar-br { bottom: 0; right: 0; width: 11px; height: 11px; border-bottom: 2.5px solid #48e5ff; border-right: 2.5px solid #48e5ff; }
+.aim-reticle .ar-dot { top: 50%; left: 50%; width: 5px; height: 5px; transform: translate(-50%,-50%); border-radius: 999px; background: #ffd447; }
+.aim-reticle.locked .ar-tl, .aim-reticle.locked .ar-tr, .aim-reticle.locked .ar-bl, .aim-reticle.locked .ar-br { border-color: #ffd447; }
+.aim-reticle.locked { transform: translate(-50%, -50%) scale(0.84); transition: transform 0.08s ease; }
+
+.target-lock-diamond {
+  position: fixed; width: 28px; height: 28px; pointer-events: none; z-index: 14;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 3px solid #ffd447; box-shadow: 0 0 12px rgba(255, 212, 71, 0.8);
+}
+
+.charge-hud {
+  position: absolute; top: calc(50% + 36px); left: 50%; transform: translateX(-50%);
+  width: 158px; pointer-events: none; z-index: 15; text-align: center;
+}
+.charge-label { font-size: 10.5px; font-weight: 900; letter-spacing: 0.08em; color: #7ef2ff; text-shadow: 0 2px 6px rgba(0,0,0,0.85); margin-bottom: 3px; }
+.charge-track { width: 100%; height: 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(255,255,255,0.3); overflow: hidden; }
+.charge-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #a855f7, #ffd447); transition: width 0.04s linear; }
+.charge-hud.ready .charge-label { color: #ffd447; }
+.charge-hud.ready .charge-track { border-color: #ffd447; box-shadow: 0 0 14px rgba(255, 212, 71, 0.85); }
+
+/* === FULL-SCREEN SITE BAN SCREEN === */
+.site-ban-screen {
+  position: fixed; inset: 0; z-index: 9999;
+  background: #05070e; color: #f8fafc;
+  display: flex; align-items: center; justify-content: center; padding: 32px;
+  text-align: center;
+}
+.site-ban-message {
+  font-size: clamp(22px, 3.6vw, 38px); font-weight: 800; line-height: 1.4; max-width: 760px; color: #f1f5f9;
+}
+
 @media (max-width: 960px) {
   .title-layout, .controls-grid, .journal-columns { grid-template-columns: 1fr; }
   .hero-preview-spacer { height: 60px; }
@@ -1114,6 +1200,22 @@ html, body {
           <button id="btn-open-controls-title" class="btn-ghost">Controller &amp; Keys (Tab / Select)</button>
         </div>
 
+        <!-- LIVE MULTIPLAYER ARENAS (Up to 6 Players/Room) -->
+        <div id="live-rooms-card" class="live-rooms-card">
+          <div class="lr-header">
+            <span class="lr-title">🌐 Live Multiplayer Rooms <small>(Up to 6 Players)</small></span>
+            <button id="btn-refresh-rooms" class="btn-ghost lr-refresh-btn" type="button">↻ Refresh</button>
+          </div>
+          <div id="lr-ban-notice" class="lr-ban-notice hidden"></div>
+          <div class="lr-code-row">
+            <input id="lr-code-input" type="text" maxlength="10" placeholder="Enter private room code…" class="lr-code-input" />
+            <button id="btn-join-code" class="btn-secondary lr-join-btn" type="button">Join Code</button>
+          </div>
+          <div id="lr-rooms-list" class="lr-rooms-list">
+            <div class="lr-empty">No live public or invited rooms open right now.</div>
+          </div>
+        </div>
+
         <div id="title-gamepad-status" class="gamepad-pill disconnected">
           <span class="dot"></span>
           <span class="label">No USB Controller Detected — Keyboard (WASD/Arrows + Q/E/R/T/Y) Ready</span>
@@ -1130,7 +1232,8 @@ html, body {
           <p id="detail-story" class="detail-story"></p>
           <div class="power-list">
             <div class="power-row"><span class="p-key">RT / Q</span><strong id="detail-p1"></strong></div>
-            <div class="power-row"><span class="p-key">LT / E</span><strong id="detail-p2"></strong></div>
+            <div class="power-row"><span class="p-key">Hold RT 3s</span><strong id="detail-p2"></strong></div>
+            <div class="power-row"><span class="p-key">LT / E</span><strong>Aim &amp; Focus Over-the-Shoulder Camera</strong></div>
             <div class="power-row"><span class="p-key">RB / R</span><strong id="detail-p3"></strong></div>
             <div class="power-row"><span class="p-key">LB / T</span><strong id="detail-p4"></strong></div>
             <div class="power-row magic"><span class="p-key">X / Y</span><strong id="detail-pm"></strong></div>
@@ -1201,15 +1304,25 @@ html, body {
     <!-- SM64 Jump Combo & Action Feedback Pill -->
     <div id="jump-combo-pill" class="jump-combo-pill hidden">TRIPLE JUMP!!</div>
 
-    <!-- Center Crosshair & Interaction Prompt -->
+    <!-- Center Crosshair, 3rd-Person Aim Reticle, OoT Target Lock Diamond & 3s Weapon Charge Meter -->
     <div id="crosshair" class="crosshair"></div>
+    <div id="aim-reticle" class="aim-reticle hidden">
+      <span class="ar-tl"></span><span class="ar-tr"></span><span class="ar-bl"></span><span class="ar-br"></span>
+      <span class="ar-dot"></span>
+    </div>
+    <div id="target-lock-diamond" class="target-lock-diamond hidden"></div>
+    <div id="charge-hud" class="charge-hud hidden">
+      <div class="charge-label" id="charge-label">CHARGING…</div>
+      <div class="charge-track"><div id="charge-fill" class="charge-fill"></div></div>
+    </div>
     <div id="interact-prompt" class="interact-prompt hidden">
       <span id="interact-key" class="key-pill">B / F</span>
       <span id="interact-label">Open Hidden Box</span>
     </div>
 
-    <!-- Ducking / Shield / Sprint / Sailing / Status Indicator -->
+    <!-- Ducking / Shield / Sprint / Sailing / Live Room Status Indicator -->
     <div id="status-pills" class="status-pills">
+      <div id="pill-live-room" class="status-pill live-room-pill hidden">🌐 LIVE ROOM</div>
       <div id="pill-shield" class="status-pill shield-pill hidden">🛡️ SHIELD ON (L3 / Z)</div>
       <div id="pill-sprint" class="status-pill sprint-pill hidden">🏃 RUNNING (R3 / Shift)</div>
       <div id="pill-duck" class="status-pill hidden">DUCKING (Low Profile)</div>
@@ -1231,6 +1344,7 @@ html, body {
     <!-- Bottom Center: Quick Hints + 4 Weapons/Powers + 1 Magic Slot -->
     <div class="hud-bottom-center">
       <div class="quick-hints">
+        <span><b id="hint-aim">LT / E</b> Aim</span>
         <span><b id="hint-shield">L3 / Z</b> Shield</span>
         <span><b id="hint-sprint">R3 / Shift</b> Run</span>
         <span><b id="hint-duck">A / C</b> Duck</span>
@@ -1246,9 +1360,9 @@ html, body {
           <div class="ab-cd" id="cd-slot-0"></div>
         </div>
         <div class="ability-slot" data-slot="1">
-          <div class="ab-bind" id="bind-slot-1">LT / E</div>
+          <div class="ab-bind" id="bind-slot-1">Hold RT 3s</div>
           <div class="ab-icon" id="icon-slot-1">⚡</div>
-          <div class="ab-name" id="name-slot-1">Special</div>
+          <div class="ab-name" id="name-slot-1">3-Beam Charge</div>
           <div class="ab-cd" id="cd-slot-1"></div>
         </div>
         <div class="ability-slot locked" data-slot="2">
@@ -1303,6 +1417,7 @@ html, body {
           <p class="panel-sub">Click any binding to remap. Gamepad changes apply live to USB Logitech F310/F710/Dual Action &amp; standard controllers.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-leave-room-controls" class="btn-ghost hidden" type="button">🚪 Leave Live Room</button>
           <button id="btn-home-from-controls" class="btn-secondary" type="button">🏠 Home Screen</button>
           <button id="btn-close-controls" class="btn-primary" type="button">Save &amp; Resume</button>
         </div>
@@ -1455,6 +1570,28 @@ html, body {
     </div>
   </div>
 
+  <!-- KICK WARNING MODAL -->
+  <div id="kick-warning-modal" class="modal-backdrop hidden" style="z-index:90;">
+    <div class="dialogue-box" style="max-width:440px;">
+      <div class="dialogue-header">
+        <div class="dlg-avatar" style="background:#f59e0b;color:#111;">!</div>
+        <div>
+          <h3 id="kick-room-title">Removed from Live Room</h3>
+          <div class="dlg-role">Host Moderation Warning</div>
+        </div>
+      </div>
+      <div id="kick-warning-body" class="dialogue-body"></div>
+      <div class="dialogue-footer">
+        <button id="btn-dismiss-kick" class="btn-primary" type="button">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN SITE BAN SCREEN (shows ONLY the exact required ban message) -->
+  <div id="site-ban-screen" class="site-ban-screen hidden">
+    <div id="site-ban-message" class="site-ban-message"></div>
+  </div>
+
   <!-- Optional Full-Screen Interactive Gemini Overlay Sandbox -->
   <iframe id="liveOverlayFrame" title="Live Event Overlay" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" class="live-overlay-frame hidden"></iframe>
 
@@ -1594,6 +1731,18 @@ window.OOO.Audio = (function () {
       playTone(240, 0.2, 'sawtooth', 0.11, 140);
       playTone(180, 0.25, 'sawtooth', 0.11, 100, 0.16);
     },
+    targetStep(stepIdx = 0) {
+      const notes = [523, 587, 659, 784, 1046];
+      const f = notes[stepIdx % notes.length];
+      playTone(f, 0.18, 'triangle', 0.13, f * 1.03);
+      playTone(f * 1.5, 0.14, 'sine', 0.08, f * 1.52, 0.04);
+    },
+    chargeTick(pct = 0.5) {
+      playTone(260 + pct * 420, 0.06, 'sine', 0.045, 300 + pct * 460);
+    },
+    chargeReady() {
+      [587, 880, 1175].forEach((n, i) => playTone(n, 0.22, 'triangle', 0.12, n * 1.06, i * 0.055));
+    },
     lich() {
       playTone(75, 0.55, 'sawtooth', 0.14, 52);
       playTone(112, 0.45, 'square', 0.07, 68, 0.08);
@@ -1689,18 +1838,19 @@ window.OOO.Controls = (function () {
   const STORAGE_KEY = 'ooo3d_controls_v3';
 
   const ACTION_META = [
-    { id: 'attackPrimary', label: 'Primary Weapon / Shoot',           defaultKey: 'KeyQ',      defaultPad: 7,  padHint: 'RT' },
-    { id: 'attackSpecial', label: 'Special Power / Secondary',        defaultKey: 'KeyE',      defaultPad: 6,  padHint: 'LT' },
-    { id: 'attackAux1',    label: 'Auxiliary Weapon / Power 1',       defaultKey: 'KeyR',      defaultPad: 5,  padHint: 'RB' },
-    { id: 'attackAux2',    label: 'Auxiliary Weapon / Power 2',       defaultKey: 'KeyT',      defaultPad: 4,  padHint: 'LB' },
-    { id: 'magic',         label: 'Magic Power (Auto-Target)',        defaultKey: 'KeyY',      defaultPad: 2,  padHint: 'X' },
-    { id: 'shield',        label: 'Toggle Shield (On / Off)',         defaultKey: 'KeyZ',      defaultPad: 10, padHint: 'L3' },
-    { id: 'sprint',        label: 'Toggle Running / Sprint',          defaultKey: 'ShiftLeft', defaultPad: 11, padHint: 'R3' },
-    { id: 'duck',          label: 'Duck / Crouch',                    defaultKey: 'KeyC',      defaultPad: 0,  padHint: 'A' },
-    { id: 'jump',          label: 'Jump',                             defaultKey: 'Space',     defaultPad: 1,  padHint: 'B' },
-    { id: 'interact',      label: 'Talk & Interact (NPCs / Boxes)',   defaultKey: 'KeyF',      defaultPad: 3,  padHint: 'Y' },
-    { id: 'menu',          label: 'Controls & Calibration Menu',      defaultKey: 'Tab',       defaultPad: 8,  padHint: 'Select' },
-    { id: 'journal',       label: 'Map & Quest Journal',              defaultKey: 'KeyM',      defaultPad: 9,  padHint: 'Start' }
+    { id: 'attackPrimary', label: 'Primary Attack (Tap) / Charged 3-Beam (Hold 3s)', defaultKey: 'KeyQ',      defaultPad: 7,  padHint: 'RT' },
+    { id: 'aim',           label: 'Aim / Focus Camera (Hold)',                         defaultKey: 'KeyE',      defaultPad: 6,  padHint: 'LT' },
+    { id: 'attackSpecial', label: 'Legacy Special / Dash (Bonus Key)',                 defaultKey: 'KeyG',      defaultPad: 12, padHint: 'D-Up' },
+    { id: 'attackAux1',    label: 'Auxiliary Weapon / Power 1',                        defaultKey: 'KeyR',      defaultPad: 5,  padHint: 'RB' },
+    { id: 'attackAux2',    label: 'Auxiliary Weapon / Power 2',                        defaultKey: 'KeyT',      defaultPad: 4,  padHint: 'LB' },
+    { id: 'magic',         label: 'Magic Power (Auto-Target)',                         defaultKey: 'KeyY',      defaultPad: 2,  padHint: 'X' },
+    { id: 'shield',        label: 'Toggle Shield (On / Off)',                          defaultKey: 'KeyZ',      defaultPad: 10, padHint: 'L3' },
+    { id: 'sprint',        label: 'Toggle Running / Sprint',                           defaultKey: 'ShiftLeft', defaultPad: 11, padHint: 'R3' },
+    { id: 'duck',          label: 'Duck / Crouch',                                     defaultKey: 'KeyC',      defaultPad: 0,  padHint: 'A' },
+    { id: 'jump',          label: 'Jump',                                              defaultKey: 'Space',     defaultPad: 1,  padHint: 'B' },
+    { id: 'interact',      label: 'Talk & Interact (NPCs / Boxes)',                    defaultKey: 'KeyF',      defaultPad: 3,  padHint: 'Y' },
+    { id: 'menu',          label: 'Controls & Calibration Menu',                       defaultKey: 'Tab',       defaultPad: 8,  padHint: 'Select' },
+    { id: 'journal',       label: 'Map & Quest Journal',                               defaultKey: 'KeyM',      defaultPad: 9,  padHint: 'Start' }
   ];
 
   const PAD_BUTTON_NAMES = {
@@ -1750,11 +1900,18 @@ window.OOO.Controls = (function () {
       if (raw) {
         const parsed = JSON.parse(raw);
         const def = defaultConfig();
+        const mergedKeys = { ...def.keys, ...(parsed.keys || {}) };
+        const mergedPad = { ...def.pad, ...(parsed.pad || {}) };
+        // Clean migration for v4 LT/E Aiming remap
+        if (!parsed.keys || !parsed.keys.aim) mergedKeys.aim = 'KeyE';
+        if (!parsed.pad || parsed.pad.aim === undefined) mergedPad.aim = 6;
+        if (mergedKeys.attackSpecial === 'KeyE') mergedKeys.attackSpecial = 'KeyG';
+        if (mergedPad.attackSpecial === 6) mergedPad.attackSpecial = 12;
         return {
           ...def,
           ...parsed,
-          keys: { ...def.keys, ...(parsed.keys || {}) },
-          pad: { ...def.pad, ...(parsed.pad || {}) },
+          keys: mergedKeys,
+          pad: mergedPad,
           centerOffset: Array.isArray(parsed.centerOffset) && parsed.centerOffset.length === 4 ? parsed.centerOffset : [0, 0, 0, 0]
         };
       }
@@ -1779,6 +1936,7 @@ window.OOO.Controls = (function () {
 
   // Unified pointer (mouse + trackpad + touch) camera drag state
   let pointerDragging = false;
+  let rightMouseDown = false;
   let activePointerId = null;
   let lastPointerX = 0;
   let lastPointerY = 0;
@@ -1852,6 +2010,7 @@ window.OOO.Controls = (function () {
     window.addEventListener('blur', () => {
       keysDown.clear();
       pointerDragging = false;
+      rightMouseDown = false;
       activePointerId = null;
     });
 
@@ -1870,6 +2029,7 @@ window.OOO.Controls = (function () {
       canvasEl.style.touchAction = 'none';
       canvasEl.addEventListener('pointerdown', (e) => {
         window.OOO.Audio.ensureCtx();
+        if (e.button === 2) rightMouseDown = true;
         if (e.button === 0 || e.button === 2 || e.button === 1 || e.pointerType === 'touch') {
           pointerDragging = true;
           activePointerId = e.pointerId;
@@ -1878,7 +2038,8 @@ window.OOO.Controls = (function () {
           try { canvasEl.setPointerCapture(e.pointerId); } catch (_) {}
         }
       });
-      const endPointerDrag = () => {
+      const endPointerDrag = (e) => {
+        if (!e || e.button === 2 || e.type === 'pointercancel') rightMouseDown = false;
         pointerDragging = false;
         activePointerId = null;
       };
@@ -2033,6 +2194,9 @@ window.OOO.Controls = (function () {
       }
       if (a.id === 'sprint') {
         jp = jp || keysJustPressed.has('ShiftRight');
+      }
+      if (a.id === 'aim') {
+        hd = hd || rightMouseDown;
       }
 
       actions[a.id] = jp;
@@ -6128,7 +6292,7 @@ window.OOO.Dungeons = (function () {
   // Each room is { id, x1, x2, z1, z2, yFloor, ceilingH, zone }
   // Rooms connect seamlessly along shared edges (zero gaps!)
   function generateLayout(kind) {
-    const CH = 11.5; // Tall ceiling so 3rd-person camera feels roomy, yet completely enclosed!
+    const CH = 19.5; // Soaring vaulted temple ceiling for multi-level combat & vertical aiming!
     if (kind === 'zig_east') {
       return {
         spawn: { x: 0, z: 54 },
@@ -6141,9 +6305,9 @@ window.OOO.Dungeons = (function () {
           { id: 'tun2a',   x1: 14,  x2: 40, z1: -2,  z2: 8,  yFloor: 0, ceilingH: CH, zone: 1 },
           { id: 'tun2b',   x1: 30,  x2: 40, z1: -36, z2: -2, yFloor: 0, ceilingH: CH, zone: 1 },
           { id: 'alc2',    x1: 40,  x2: 49, z1: -24, z2: -14,yFloor: 0, ceilingH: CH, zone: 1 },
-          { id: 'boss',    x1: 16,  x2: 54, z1: -72, z2: -36,yFloor: 0, ceilingH: 14.5, zone: 1 },
+          { id: 'boss',    x1: 16,  x2: 54, z1: -72, z2: -36,yFloor: 0, ceilingH: 24.0, zone: 1 },
           // Gate 2 sits at z = -72, x in [30, 40]
-          { id: 'exit',    x1: 27,  x2: 43, z1: -96, z2: -72,yFloor: 0, ceilingH: 14.0, zone: 2 }
+          { id: 'exit',    x1: 27,  x2: 43, z1: -96, z2: -72,yFloor: 0, ceilingH: 20.0, zone: 2 }
         ],
         gate1: { axis: 'x', pos: 14, min: -2, max: 8, y: 0 },
         gate2: { axis: 'z', pos: -72, min: 30, max: 40, y: 0 },
@@ -6172,9 +6336,9 @@ window.OOO.Dungeons = (function () {
           { id: 'tun2a',   x1: -40, x2: -14, z1: -2,  z2: 8,  yFloor: 0, ceilingH: CH, zone: 1 },
           { id: 'tun2b',   x1: -40, x2: -30, z1: -36, z2: -2, yFloor: 0, ceilingH: CH, zone: 1 },
           { id: 'alc2',    x1: -49, x2: -40, z1: -24, z2: -14,yFloor: 0, ceilingH: CH, zone: 1 },
-          { id: 'boss',    x1: -54, x2: -16, z1: -72, z2: -36,yFloor: 0, ceilingH: 14.5, zone: 1 },
+          { id: 'boss',    x1: -54, x2: -16, z1: -72, z2: -36,yFloor: 0, ceilingH: 24.0, zone: 1 },
           // Gate 2 at z = -72, x in [-40, -30]
-          { id: 'exit',    x1: -43, x2: -27, z1: -96, z2: -72,yFloor: 0, ceilingH: 14.0, zone: 2 }
+          { id: 'exit',    x1: -43, x2: -27, z1: -96, z2: -72,yFloor: 0, ceilingH: 20.0, zone: 2 }
         ],
         gate1: { axis: 'x', pos: -14, min: -2, max: 8, y: 0 },
         gate2: { axis: 'z', pos: -72, min: -40, max: -30, y: 0 },
@@ -6203,9 +6367,9 @@ window.OOO.Dungeons = (function () {
           { id: 'tun2a',   x1: -21, x2: -11,z1: -28, z2: -6, yFloor: 0, ceilingH: CH, zone: 1 },
           { id: 'tun2b',   x1: -21, x2: 12, z1: -38, z2: -28,yFloor: 0, ceilingH: CH, zone: 1 },
           { id: 'alc2',    x1: 12,  x2: 22, z1: -38, z2: -28,yFloor: 0, ceilingH: CH, zone: 1 },
-          { id: 'boss',    x1: -18, x2: 20, z1: -74, z2: -38,yFloor: 0, ceilingH: 14.5, zone: 1 },
+          { id: 'boss',    x1: -18, x2: 20, z1: -74, z2: -38,yFloor: 0, ceilingH: 24.0, zone: 1 },
           // Gate 2 at z = -74, x in [-4, 6]
-          { id: 'exit',    x1: -7,  x2: 9,  z1: -98, z2: -74,yFloor: 0, ceilingH: 14.0, zone: 2 }
+          { id: 'exit',    x1: -7,  x2: 9,  z1: -98, z2: -74,yFloor: 0, ceilingH: 20.0, zone: 2 }
         ],
         gate1: { axis: 'z', pos: -6, min: -21, max: -11, y: 0 },
         gate2: { axis: 'z', pos: -74, min: -4, max: 6, y: 0 },
@@ -6236,9 +6400,9 @@ window.OOO.Dungeons = (function () {
           { id: 'wingE',   x1: 14,  x2: 36,  z1: -6,  z2: 16, yFloor: 0, ceilingH: CH, zone: 0 },
           // Master Gate 1 (AND: Lock A && Lock B) at z = -8, x in [-5, 5]
           { id: 'tun2',    x1: -5,  x2: 5,   z1: -36, z2: -8, yFloor: 0, ceilingH: CH, zone: 1 },
-          { id: 'boss',    x1: -19, x2: 19,  z1: -72, z2: -36,yFloor: 0, ceilingH: 14.5, zone: 1 },
+          { id: 'boss',    x1: -19, x2: 19,  z1: -72, z2: -36,yFloor: 0, ceilingH: 24.0, zone: 1 },
           // Gate 2 at z = -72, x in [-5, 5]
-          { id: 'exit',    x1: -8,  x2: 8,   z1: -96, z2: -72,yFloor: 0, ceilingH: 14.0, zone: 2 }
+          { id: 'exit',    x1: -8,  x2: 8,   z1: -96, z2: -72,yFloor: 0, ceilingH: 20.0, zone: 2 }
         ],
         gate1: { axis: 'z', pos: -8, min: -5, max: 5, y: 0 },
         gate2: { axis: 'z', pos: -72, min: -5, max: 5, y: 0 },
@@ -6269,9 +6433,9 @@ window.OOO.Dungeons = (function () {
         // Gate 1 at z = -2, x in [-5, 5]
         { id: 'tun2',    x1: -5,  x2: 5,  z1: -34, z2: -2, yFloor: 0, ceilingH: CH, zone: 1 },
         { id: 'alc2',    x1: 5,   x2: 15, z1: -24, z2: -14,yFloor: 0, ceilingH: CH, zone: 1 },
-        { id: 'boss',    x1: -19, x2: 19, z1: -70, z2: -34,yFloor: 0, ceilingH: 14.5, zone: 1 },
+        { id: 'boss',    x1: -19, x2: 19, z1: -70, z2: -34,yFloor: 0, ceilingH: 24.0, zone: 1 },
         // Gate 2 at z = -70, x in [-5, 5]
-        { id: 'exit',    x1: -8,  x2: 8,  z1: -94, z2: -70,yFloor: 0, ceilingH: 14.0, zone: 2 }
+        { id: 'exit',    x1: -8,  x2: 8,  z1: -94, z2: -70,yFloor: 0, ceilingH: 20.0, zone: 2 }
       ],
       gate1: { axis: 'z', pos: -2, min: -5, max: 5, y: 0 },
       gate2: { axis: 'z', pos: -70, min: -5, max: 5, y: 0 },
@@ -6345,7 +6509,7 @@ window.OOO.Dungeons = (function () {
   function buildGateMesh(gateSpec, accentColor, labelText) {
     const g = new THREE.Group();
     const span = gateSpec.max - gateSpec.min;
-    const h = 11.5;
+    const h = 19.5;
     const thick = 1.6;
     const geo = gateSpec.axis === 'z'
       ? new THREE.BoxGeometry(span + 0.6, h, thick)
@@ -6360,14 +6524,14 @@ window.OOO.Dungeons = (function () {
     slab.position.y = h / 2;
     g.add(slab);
 
-    // Glowing seal bars across the gate
+    // Glowing seal bars across the tall vaulted gate
     const barMat = new THREE.MeshBasicMaterial({ color: accentColor });
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const bGeo = gateSpec.axis === 'z'
-        ? new THREE.BoxGeometry(span, 0.35, thick + 0.25)
-        : new THREE.BoxGeometry(thick + 0.25, 0.35, span);
+        ? new THREE.BoxGeometry(span, 0.38, thick + 0.25)
+        : new THREE.BoxGeometry(thick + 0.25, 0.38, span);
       const bar = new THREE.Mesh(bGeo, barMat);
-      bar.position.y = 2.2 + i * 2.8;
+      bar.position.y = 2.4 + i * 3.4;
       g.add(bar);
     }
 
@@ -6725,11 +6889,33 @@ window.OOO.Dungeons = (function () {
         }
       });
 
-      // Local dungeon point light in major chambers so tunnels & rooms are well-lit and atmospheric!
+      // Local dungeon point light & vaulted stone ribs + crystal chandeliers for dramatic soaring height!
       if (['entry', 'puzHall', 'boss', 'exit', 'tun1', 'tun2', 'tun2a'].includes(r.id)) {
-        const pt = new THREE.PointLight(t.accent, r.id === 'boss' ? 1.35 : 0.9, r.id === 'boss' ? 46 : 34);
-        pt.position.set(cx, r.yFloor + r.ceilingH - 2.5, cz);
+        const pt = new THREE.PointLight(t.accent, r.id === 'boss' ? 1.55 : 1.05, r.id === 'boss' ? 62 : 46);
+        pt.position.set(cx, r.yFloor + r.ceilingH - 3.5, cz);
         group.add(pt);
+      }
+      if (r.id === 'puzHall' || r.id === 'boss') {
+        // Vaulted stone overhead arches
+        const archCount = r.id === 'boss' ? 3 : 2;
+        for (let ai = 0; ai < archCount; ai++) {
+          const az = r.z1 + ((ai + 1) / (archCount + 1)) * d;
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 1.35, 1.4), wallMat);
+          beam.position.set(cx, r.yFloor + r.ceilingH - 1.2, az);
+          group.add(beam);
+          // Hanging iron chain + glowing crystal chandelier!
+          const chLen = r.id === 'boss' ? 6.8 : 4.6;
+          const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, chLen, 6), new THREE.MeshBasicMaterial({ color: 0x1a1e2e }));
+          chain.position.set(cx, r.yFloor + r.ceilingH - 1.2 - chLen / 2, az);
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.95), trimMat);
+          gem.position.set(cx, r.yFloor + r.ceilingH - 1.2 - chLen, az);
+          group.add(chain, gem);
+          if (G) {
+            const hl = G.makeGlowSprite(t.accent, 6.5, 0.52);
+            hl.position.set(cx, r.yFloor + r.ceilingH - 1.2 - chLen, az);
+            group.add(hl);
+          }
+        }
       }
     });
 
@@ -6805,19 +6991,105 @@ window.OOO.Dungeons = (function () {
       return { x, z, mesh: sock, satisfied: false };
     }
 
-    function addEyeTarget(id, x, y, z, lockName = null, onHitAction = null) {
+    function addEyeTarget(id, x, y, z, lockName = null, onHitAction = null, opts = {}) {
       const grp = new THREE.Group();
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.22, 8, 16), new THREE.MeshToonMaterial({ color: 0xffd447, emissive: 0x553300 }));
-      const sclera = new THREE.Mesh(new THREE.CircleGeometry(0.88, 16), new THREE.MeshBasicMaterial({ color: 0xfafcff, side: THREE.DoubleSide }));
-      const iris = new THREE.Mesh(new THREE.CircleGeometry(0.42, 12), new THREE.MeshBasicMaterial({ color: 0xff2b47, side: THREE.DoubleSide }));
-      iris.position.z = 0.04;
-      const irisBack = iris.clone(); irisBack.position.z = -0.04;
+      const rimColor = opts.rimColor !== undefined ? opts.rimColor : 0xffd447;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.24, 8, 16), new THREE.MeshToonMaterial({ color: rimColor, emissive: rimColor, emissiveIntensity: 0.28 }));
+      const sclera = new THREE.Mesh(new THREE.CircleGeometry(0.96, 16), new THREE.MeshBasicMaterial({ color: 0xfafcff, side: THREE.DoubleSide }));
+      const irisColor = opts.irisColor !== undefined ? opts.irisColor : 0xff2b47;
+      const iris = new THREE.Mesh(new THREE.CircleGeometry(0.46, 12), new THREE.MeshBasicMaterial({ color: irisColor, side: THREE.DoubleSide }));
+      iris.position.z = 0.05;
+      const irisBack = iris.clone(); irisBack.position.z = -0.05;
       grp.add(rim, sclera, iris, irisBack);
       grp.position.set(x, y, z);
       group.add(grp);
-      const tgt = { id, x, y, z, mesh: grp, iris, irisBack, rim, hit: false, lockName, onHitAction };
+
+      // Optional Brazier Flame Shelf beneath the Eye-Target (1, 2, 3, or 4 glowing flames = OoT clue!)
+      if (opts.flameCount && opts.flameCount > 0) {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1.8, opts.flameCount * 0.85), 0.35, 1.15), wallMat);
+        shelf.position.set(x, y - 1.55, z + 0.35);
+        group.add(shelf);
+        for (let fi = 0; fi < opts.flameCount; fi++) {
+          const fx = x + (fi - (opts.flameCount - 1) / 2) * 0.65;
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.26, 7), new THREE.MeshToonMaterial({ color: 0x334155 }));
+          bowl.position.set(fx, y - 1.25, z + 0.45);
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.68, 6), new THREE.MeshBasicMaterial({ color: 0xffa624 }));
+          flame.position.set(fx, y - 0.82, z + 0.45);
+          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.38, 6), new THREE.MeshBasicMaterial({ color: 0xfff3a0 }));
+          tip.position.set(fx, y - 0.72, z + 0.45);
+          group.add(bowl, flame, tip);
+        }
+      }
+
+      // Optional Stone Column rising from floor to target (for Pillar Height Order puzzles!)
+      if (opts.pillarHeight && opts.pillarHeight > 1) {
+        const pCol = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.15, opts.pillarHeight, 8), wallMat);
+        pCol.position.set(x, opts.pillarHeight / 2, z);
+        pCol.castShadow = true; pCol.receiveShadow = true;
+        group.add(pCol);
+        wallMeshes.push(pCol);
+      }
+
+      const tgt = {
+        id, x, y, z, mesh: grp, iris, irisBack, rim,
+        hit: false, lockName, onHitAction,
+        defaultIrisColor: irisColor,
+        defaultRimColor: rimColor,
+        flameCount: opts.flameCount || 0,
+        orderGroup: opts.orderGroup || 'main'
+      };
       eyeTargets.push(tgt);
       return tgt;
+    }
+
+    function addClueTablet(x, z, title, clueText) {
+      const grp = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 1.4), wallMat);
+      base.position.y = 0.25;
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.7, 0.42), new THREE.MeshToonMaterial({ color: 0x475569, emissive: 0x1e293b, emissiveIntensity: 0.3 }));
+      slab.position.y = 1.65;
+      const rune = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.9), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+      rune.position.set(0, 1.68, 0.23);
+      const glyph = makeLabelMesh('CLUE', '#0f172a', '#fde047');
+      glyph.scale.setScalar(0.75);
+      glyph.position.set(0, 3.35, 0);
+      grp.add(base, slab, rune, glyph);
+      grp.position.set(x, 0, z);
+      group.add(grp);
+      return { x, z, title, text: clueText, mesh: grp };
+    }
+
+    function makeElementalMuralMesh(orderSymbols) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#181428';
+      ctx.fillRect(0, 0, 512, 160);
+      ctx.strokeStyle = '#ffd447';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 504, 152);
+      orderSymbols.forEach((sym, idx) => {
+        const px = 20 + idx * 120;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px, 22, 104, 116);
+        ctx.strokeStyle = sym.hex;
+        ctx.lineWidth = 5;
+        ctx.strokeRect(px, 22, 104, 116);
+        ctx.fillStyle = sym.hex;
+        ctx.beginPath();
+        ctx.arc(px + 52, 68, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(sym.label, px + 52, 122);
+      });
+      const tex = new THREE.CanvasTexture(c);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(14.0, 4.4),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
+      );
+      return mesh;
     }
 
     function addFlipCrystal(id, x, z, startColor = 'BLUE') {
@@ -6848,6 +7120,45 @@ window.OOO.Dungeons = (function () {
     let highLedgePlat = null;
     let sightLiftPlat = null;
     let logicState = { toggleColor: 'BLUE', lockAlpha: false, lockBeta: false };
+    let eyeOrder = [];
+    let eyeStep = 0;
+    let betaEyeOrder = [];
+    let betaEyeStep = 0;
+    let eyeClueTablet = null;
+    let eyePuzzleStyle = 'braziers';
+    const extraLevelPlats = [];
+
+    // Helper to build a walkable stepped stone ramp up to a 2nd-floor balcony!
+    function addSteppedRamp(x, zStart, zEnd, yStart, yEnd, width, steps = 8) {
+      for (let i = 0; i < steps; i++) {
+        const f = (i + 0.5) / steps;
+        const sz = zStart + (zEnd - zStart) * f;
+        const sy = yStart + (yEnd - yStart) * ((i + 1) / steps);
+        const sd = Math.abs(zEnd - zStart) / steps + 0.25;
+        const stMesh = new THREE.Mesh(new THREE.BoxGeometry(width, sy, sd), wallMat);
+        stMesh.position.set(x, sy / 2, sz);
+        stMesh.receiveShadow = true;
+        group.add(stMesh);
+        extraLevelPlats.push({ x, y: sy, z: sz, w: width, d: sd, baseX: x, baseY: sy, baseZ: sz, mesh: { position: { set: () => {} } }, phase: 0 });
+      }
+    }
+
+    // Add elevated 2nd-Floor Mezzanine Catwalk in Puzzle Hall so every dungeon is multi-level!
+    if (puzBoundsRoom && puzBoundsRoom.id === 'puzHall' && gp.kind !== 'logic_maze') {
+      const catW = (puzBoundsRoom.x2 - puzBoundsRoom.x1) - 1.5;
+      const catD = 4.6;
+      const catX = (puzBoundsRoom.x1 + puzBoundsRoom.x2) / 2;
+      const catZ = puzBoundsRoom.z1 + 2.6;
+      const catY = 6.2;
+      const catMesh = new THREE.Mesh(new THREE.BoxGeometry(catW, 0.9, catD), wallMat);
+      catMesh.position.set(catX, catY - 0.45, catZ);
+      catMesh.receiveShadow = true;
+      group.add(catMesh);
+      extraLevelPlats.push({ x: catX, y: catY, z: catZ, w: catW, d: catD, baseX: catX, baseY: catY, baseZ: catZ, mesh: { position: { set: () => {} } }, phase: 0 });
+      // Stone ramp on the outer flank up to the 2nd floor
+      const rampX = dungeonDef.layout === 'zig_west' ? puzBoundsRoom.x2 - 2.6 : puzBoundsRoom.x1 + 2.6;
+      addSteppedRamp(rampX, puzBoundsRoom.z2 - 2.8, catZ + 2.2, 0, catY, 3.6, 8);
+    }
 
     if (gp.kind === 'block_climb') {
       // Two-Block Zelda Push & Climb Puzzle!
@@ -6887,24 +7198,99 @@ window.OOO.Dungeons = (function () {
       group.add(resetP);
       puzzleNodes.push({ kind: 'reset_blocks', x: pc.x - 1.5, z: puzBoundsRoom.z2 - 2.6, mesh: resetP });
     } else if (gp.kind === 'eye_targets') {
-      // Zelda Bow/Aim High Wall Eye-Switch Targets!
+      // Ocarina of Time ORDERED 4-Target Puzzles across Lower Walls + High 2nd-Floor Vault!
       const px = pc.x;
-      // Eye #1 visible directly from floor (shooting it raises the sightline stone lift!)
-      addEyeTarget('eye1', px - 7.2, 5.2, puzBoundsRoom.z1 + 1.4, null, 'raise_sight_lift');
-      // Partition screen blocking Eye #2 from floor unless you stand on the raised lift!
-      const partWall = new THREE.Mesh(new THREE.BoxGeometry(5.5, 4.4, 1.4), wallMat);
-      partWall.position.set(px + 5.2, 2.2, puzBoundsRoom.z1 + 4.8);
-      group.add(partWall);
-      wallMeshes.push(partWall);
+      const nWallZ = puzBoundsRoom.z1 + 1.5;
+      const dNum = dungeonDef.num;
+      if ([2, 11, 20].includes(dNum)) eyePuzzleStyle = 'braziers';
+      else if ([5, 14].includes(dNum)) eyePuzzleStyle = 'mural';
+      else eyePuzzleStyle = 'pillars';
 
-      addEyeTarget('eye2', px + 5.4, 5.8, puzBoundsRoom.z1 + 1.4, null, null);
-      addEyeTarget('eye3', px, 6.4, puzBoundsRoom.z1 + 1.4, null, null);
-
-      // Sightline Stone Lift (starts low at y = 0.6, smoothly raises to y = 3.8 when Eye #1 is shot!)
+      // Sightline Stone Lift rising from floor to 2nd-floor balcony height (y: 0.6 -> 6.2)!
       const liftMesh = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.2, 4.8), new THREE.MeshToonMaterial({ color: 0xffd447, emissive: 0x442a00 }));
-      liftMesh.position.set(px, 0.0, pc.z + 2.0);
+      liftMesh.position.set(px, 0.0, pc.z + 2.2);
       group.add(liftMesh);
-      sightLiftPlat = { x: px, y: 0.6, targetY: 0.6, z: pc.z + 2.0, w: 4.8, d: 4.8, baseX: px, baseY: 0.6, baseZ: pc.z + 2.0, mesh: liftMesh, phase: 0, isSightLift: true };
+      sightLiftPlat = { x: px, y: 0.6, targetY: 0.6, z: pc.z + 2.2, w: 4.8, d: 4.8, baseX: px, baseY: 0.6, baseZ: pc.z + 2.2, mesh: liftMesh, phase: 0, isSightLift: true };
+
+      if (eyePuzzleStyle === 'braziers') {
+        const descending = dNum === 11;
+        // 4 brazier flame counts scrambled spatially along the north vaulted wall (1..4 flames)!
+        const layoutSpots = [
+          { id: 'eye_f3', x: px - 8.2, y: 10.6, flames: 3 },
+          { id: 'eye_f1', x: px - 2.8, y: 5.4,  flames: 1 },
+          { id: 'eye_f4', x: px + 2.8, y: 12.2, flames: 4 },
+          { id: 'eye_f2', x: px + 8.2, y: 6.2,  flames: 2 }
+        ];
+        layoutSpots.forEach((sp) => {
+          addEyeTarget(sp.id, sp.x, sp.y, nWallZ, null, 'raise_sight_lift', { flameCount: sp.flames });
+        });
+        const sorted = layoutSpots.slice().sort((a, b) => descending ? (b.flames - a.flames) : (a.flames - b.flames));
+        eyeOrder = sorted.map(s => s.id);
+        eyeClueTablet = addClueTablet(
+          px, puzBoundsRoom.z2 - 3.2,
+          '🔥 Brazier Flame Tablet',
+          descending
+            ? 'ANCIENT INSCRIPTION:\n"Quench the Four Eyes from the roaring blaze (4 flames) down to the lone spark (1 flame)!"\n\nHold LT / E to Aim & Focus high on the wall, then shoot with RT / Q!'
+            : 'ANCIENT INSCRIPTION:\n"Ignite the Four Eyes from the smallest spark (1 flame) to the roaring blaze (4 flames)!"\n\nHold LT / E to Aim & Focus high on the wall, then shoot with RT / Q!'
+        );
+      } else if (eyePuzzleStyle === 'mural') {
+        const syms = [
+          { id: 'eye_flame',  label: 'FLAME',  hex: '#ff4757', col: 0xff4757 },
+          { id: 'eye_frost',  label: 'FROST',  hex: '#48e5ff', col: 0x48e5ff },
+          { id: 'eye_forest', label: 'FOREST', hex: '#5cf28c', col: 0x5cf28c },
+          { id: 'eye_storm',  label: 'STORM',  hex: '#c084fc', col: 0xc084fc }
+        ];
+        // Deterministic temple sequence permutation per dungeon number
+        const seq = dNum === 5
+          ? [syms[2], syms[0], syms[3], syms[1]] // Forest -> Flame -> Storm -> Frost
+          : [syms[1], syms[3], syms[0], syms[2]]; // Frost -> Storm -> Flame -> Forest
+        eyeOrder = seq.map(s => s.id);
+
+        // Large 4-panel painted Temple Mural mounted high on the north wall!
+        const mural = makeElementalMuralMesh(seq);
+        mural.position.set(px, 15.2, nWallZ - 0.1);
+        group.add(mural);
+
+        // Place colored Eye-Targets across varied horizontal & vertical spots
+        const posArr = [
+          { x: px - 8.4, y: 10.2 },
+          { x: px - 3.0, y: 5.5 },
+          { x: px + 3.0, y: 11.4 },
+          { x: px + 8.4, y: 5.8 }
+        ];
+        syms.forEach((sym, i) => {
+          addEyeTarget(sym.id, posArr[i].x, posArr[i].y, nWallZ, null, 'raise_sight_lift', {
+            rimColor: sym.col,
+            irisColor: sym.col
+          });
+        });
+        eyeClueTablet = addClueTablet(
+          px, puzBoundsRoom.z2 - 3.2,
+          '🎨 Elemental Mural Tablet',
+          'ANCIENT INSCRIPTION:\n"Look high above at the painted Temple Mural. Read its four elemental emblems from LEFT to RIGHT and strike each matching colored Eye in sacred order!"\n\nHold LT / E to Aim upward & RT / Q to shoot!'
+        );
+      } else {
+        // 'pillars': 4 Stone Columns of clearly distinct heights (4.2m, 6.8m, 9.4m, 12.0m)!
+        const descending = dNum === 17;
+        const cols = [
+          { id: 'eye_h2', x: px - 7.8, h: 6.8 },
+          { id: 'eye_h4', x: px - 2.6, h: 12.0 },
+          { id: 'eye_h1', x: px + 2.6, h: 4.2 },
+          { id: 'eye_h3', x: px + 7.8, h: 9.4 }
+        ];
+        cols.forEach((c) => {
+          addEyeTarget(c.id, c.x, c.h + 1.15, nWallZ + 2.6, null, 'raise_sight_lift', { pillarHeight: c.h });
+        });
+        const sorted = cols.slice().sort((a, b) => descending ? (b.h - a.h) : (a.h - b.h));
+        eyeOrder = sorted.map(c => c.id);
+        eyeClueTablet = addClueTablet(
+          px, puzBoundsRoom.z2 - 3.2,
+          '🏛️ Pillar Height Tablet',
+          descending
+            ? 'ANCIENT INSCRIPTION:\n"Strike the Four Eyes descending from Heaven to Stone — TALLEST pillar down to the LOWEST pillar!"\n\nHold LT / E to Aim & RT / Q to shoot!'
+            : 'ANCIENT INSCRIPTION:\n"Strike the Four Eyes ascending from Earth to Sky — LOWEST pillar up to the TALLEST pillar!"\n\nHold LT / E to Aim & RT / Q to shoot!'
+        );
+      }
     } else if (gp.kind === 'logic_maze' && layout.blueDoor && layout.amberDoor) {
       // Interlocking XOR Toggle Doors (BLUE vs AMBER) + AND Master Gate (Lock Alpha && Lock Beta)!
       const blueDoorObj = buildGateMesh(layout.blueDoor, 0x38bdf8, 'BLUE');
@@ -6936,23 +7322,27 @@ window.OOO.Dungeons = (function () {
       wBlk.targetSocket = sockAlpha;
       wBlk.logicLock = 'lockAlpha';
 
-      // East AMBER Wing: High Wall Eye-Switch for Lock Beta!
-      addEyeTarget('beta_eye', 30, 5.2, -3.5, 'lockBeta', null);
+      // East AMBER Wing: 2-Target Ordered Brazier Mini-Sequence (1 Flame -> 2 Flames) for Lock Beta!
+      addEyeTarget('beta_eye_2', 26, 8.2, -3.5, 'lockBeta', null, { flameCount: 2, orderGroup: 'beta' });
+      addEyeTarget('beta_eye_1', 31, 5.4, -3.5, 'lockBeta', null, { flameCount: 1, orderGroup: 'beta' });
+      betaEyeOrder = ['beta_eye_1', 'beta_eye_2'];
 
       // Glowing Floor Conduits connecting Lock A & Lock B -> Master Gate 1 (AND logic!)
       logicConduits.alpha = addConduit([[-29, 2], [-14, 2], [-2, 2], [-2, -7.8]], 0x38bdf8);
       logicConduits.beta  = addConduit([[30, -3.5], [14, -3.5], [2, -3.5], [2, -7.8]], 0xf59e0b);
     }
 
-    // 4. Build Boss Sanctum Vulnerability Puzzle Pylons (3 glowing mechanisms tethered to the Boss!)
+    // 4. Build Boss Sanctum Vulnerability Puzzle Pylons (3 glowing mechanisms — Core 3 elevated on 2nd-floor gallery!)
     const bossPylons = layout.bossPylons.map((bp, idx) => {
+      const pyY = idx === 2 ? 6.5 : 0;
       const m = buildPillarSwitch(bp.x, bp.z, 0x48e5ff, `CORE ${idx + 1}`);
+      m.position.y = pyY;
       group.add(m);
       // Glowing energy beam tether toward Boss Center!
       const beamMat = new THREE.LineBasicMaterial({ color: 0x48e5ff });
       const beamGeo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(bp.x, 2.5, bp.z),
-        new THREE.Vector3(layout.bossCenter.x, 2.5, layout.bossCenter.z)
+        new THREE.Vector3(bp.x, pyY + 2.5, bp.z),
+        new THREE.Vector3(layout.bossCenter.x, 3.0, layout.bossCenter.z)
       ]);
       const beam = new THREE.Line(beamGeo, beamMat);
       group.add(beam);
@@ -6960,6 +7350,7 @@ window.OOO.Dungeons = (function () {
         index: idx,
         name: dungeonDef.bossPuzzle.propName,
         x: bp.x,
+        y: pyY,
         z: bp.z,
         mesh: m,
         beam,
@@ -7022,6 +7413,7 @@ window.OOO.Dungeons = (function () {
     const platforms = [];
     if (highLedgePlat) platforms.push(highLedgePlat);
     if (sightLiftPlat) platforms.push(sightLiftPlat);
+    extraLevelPlats.forEach((p) => platforms.push(p));
     pushBlocks.forEach((b) => platforms.push(b.plat));
     const num = dungeonDef.num;
     const hKind = getDungeonHazardKind(num);
@@ -7120,15 +7512,29 @@ window.OOO.Dungeons = (function () {
         wallMeshes.push(pil);
       });
 
-      // Elevated SM64 Secret Balcony inside Boss Sanctum with a 3rd Golden Treasure Chest!
-      const balX = bossRoom.x2 - 4.2;
-      const balZ = bossRoom.z2 - 5.2;
-      addDungeonPlatform({ x: balX - 4.8, y: 3.1, z: balZ, w: 3.8, d: 3.8, moveAxis: 'y', moveAmp: 1.9, moveSpeed: 1.4, color: 0xffd447 });
-      addDungeonPlatform({ x: balX, y: 5.4, z: balZ, w: 5.4, d: 5.4, color: 0xffd447 });
+      // 2nd-Floor North Gallery spanning the rear of Boss Sanctum (y = 6.5m) holding CORE 3 + Ascent Ramp!
+      const galW = (bossRoom.x2 - bossRoom.x1) - 1.6;
+      const galD = 6.2;
+      const galZ = bossRoom.z1 + 3.4;
+      const galMesh = new THREE.Mesh(new THREE.BoxGeometry(galW, 1.0, galD), wallMat);
+      galMesh.position.set(bc.x, 6.0, galZ);
+      galMesh.receiveShadow = true;
+      group.add(galMesh);
+      platforms.push({ x: bc.x, y: 6.5, z: galZ, w: galW, d: galD, baseX: bc.x, baseY: 6.5, baseZ: galZ, mesh: { position: { set: () => {} } }, phase: 0 });
+      const prevLen = extraLevelPlats.length;
+      addSteppedRamp(bossRoom.x1 + 3.2, bossRoom.z1 + 19.5, galZ + 3.1, 0, 6.5, 4.0, 9);
+      for (let ri = prevLen; ri < extraLevelPlats.length; ri++) platforms.push(extraLevelPlats[ri]);
+
+      // 3rd-Level Secret Treasury Balcony inside Boss Sanctum (y = 11.2m!) with Golden Bonus Chest!
+      const balX = bossRoom.x2 - 4.4;
+      const balZ = bossRoom.z2 - 5.4;
+      addDungeonPlatform({ x: balX - 5.2, y: 4.5, z: balZ, w: 4.0, d: 4.0, moveAxis: 'y', moveAmp: 2.8, moveSpeed: 1.35, color: 0xffd447 });
+      addDungeonPlatform({ x: balX - 5.2, y: 8.6, z: balZ - 4.8, w: 3.8, d: 3.8, moveAxis: 'x', moveAmp: 1.6, moveSpeed: 1.25, color: 0x38bdf8 });
+      addDungeonPlatform({ x: balX, y: 11.2, z: balZ, w: 5.8, d: 5.8, color: 0xffd447 });
       const hiChestMesh = buildChestMesh(false);
-      hiChestMesh.position.set(balX, 5.4, balZ);
+      hiChestMesh.position.set(balX, 11.2, balZ);
       group.add(hiChestMesh);
-      chests.push({ id: `d${num}_c3`, x: balX, z: balZ, y: 5.4, mesh: hiChestMesh, opened: false, inDungeon: num, bonusSky: true });
+      chests.push({ id: `d${num}_c3`, x: balX, z: balZ, y: 11.2, mesh: hiChestMesh, opened: false, inDungeon: num, bonusSky: true });
     }
 
     // (e) OoT Wallmaster Shadow Hand Stalker in spooky & late-game dungeons!
@@ -7168,6 +7574,12 @@ window.OOO.Dungeons = (function () {
       logicConduits,
       logicState,
       sightLiftPlat,
+      eyeOrder,
+      eyeStep,
+      betaEyeOrder,
+      betaEyeStep,
+      eyeClueTablet,
+      eyePuzzleStyle,
       seqProgress: [],
       gate1Solved: false,
       bossPylons,
@@ -7243,13 +7655,13 @@ window.OOO.Dungeons = (function () {
     return { x: prevX, z: prevZ };
   }
 
-  // Get ceiling height of room containing (x, z)
-  function getCeilingHeight(arena, x, z) {
-    for (const r of arena.rooms) {
-      if (x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2) return r.yFloor + r.ceilingH;
+    // Get ceiling height of room containing (x, z)
+    function getCeilingHeight(arena, x, z) {
+      for (const r of arena.rooms) {
+        if (x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2) return r.yFloor + r.ceilingH;
+      }
+      return 19.5;
     }
-    return 11.5;
-  }
 
   return {
     DUNGEON_LIST,
@@ -7544,7 +7956,16 @@ window.OOO.ExtraWorlds = (function () {
     return { mounts, worldPortals, cloudDoor, mountainDoor };
   }
 
-  /* ==================== DEDICATED WORLD 2: CLOUD KINGDOM ==================== */
+  // Chunk visibility toggle for vast extra worlds (keeps FPS smooth behind atmospheric fog!)
+  function updateExtraWorldChunks(extraWorld, px, pz, cullDist = 470) {
+    if (!extraWorld || !extraWorld.chunks) return;
+    for (let i = 0; i < extraWorld.chunks.length; i++) {
+      const ch = extraWorld.chunks[i];
+      ch.group.visible = Math.hypot(ch.cx - px, ch.cz - pz) <= cullDist;
+    }
+  }
+
+  /* ==================== DEDICATED WORLD 2: VAST CLOUD KINGDOM (1,200×1,200m) ==================== */
   function buildCloudKingdomWorld(scene) {
     const G = window.OOO.Graphics;
     const D = window.OOO.Dungeons;
@@ -7554,8 +7975,24 @@ window.OOO.ExtraWorlds = (function () {
     const hazards = [];
     const chests = [];
     const enemies = [];
+    const chunkMap = new Map();
+    const chunks = [];
+    const CHUNK_SZ = 300;
+    function getChunk(wx, wz) {
+      const ix = Math.floor(wx / CHUNK_SZ);
+      const iz = Math.floor(wz / CHUNK_SZ);
+      const k = ix + ',' + iz;
+      if (!chunkMap.has(k)) {
+        const cg = new THREE.Group();
+        group.add(cg);
+        const rec = { cx: (ix + 0.5) * CHUNK_SZ, cz: (iz + 0.5) * CHUNK_SZ, group: cg };
+        chunkMap.set(k, rec);
+        chunks.push(rec);
+      }
+      return chunkMap.get(k).group;
+    }
 
-    // Painted golden-sky dome & endless sea of fluffy clouds far below!
+    // Painted golden-sky dome & endless sea of fluffy clouds far below (1,600×1,600m)!
     const skyDome = G ? G.buildSkyDome() : null;
     if (skyDome) {
       skyDome.uniforms.topColor.value.setHex(0x2d7ef7);
@@ -7565,128 +8002,237 @@ window.OOO.ExtraWorlds = (function () {
     }
 
     const cloudFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(700, 700, 20, 20),
+      new THREE.PlaneGeometry(1650, 1650, 26, 26),
       toon(0xf5fbff, { emissive: 0x99ccff, emissiveIntensity: 0.25 })
     );
     cloudFloor.rotation.x = -Math.PI / 2;
-    cloudFloor.position.y = -18;
+    cloudFloor.position.y = -24;
     group.add(cloudFloor);
 
     const cloudMat = toon(0xffffff, { emissive: 0xbce6ff, emissiveIntensity: 0.14 });
     const goldMat = toon(0xffd447, { emissive: 0x664400, emissiveIntensity: 0.2 });
+    const stormMat = toon(0x475569, { emissive: 0x1e293b, emissiveIntensity: 0.2 });
 
     function addCloudIsland(cfg) {
       const m = new THREE.Group();
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, 1.5, cfg.d), toon(cfg.color || 0xffffff));
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, 1.8, cfg.d), toon(cfg.color || 0xffffff));
       m.add(slab);
-      const n = Math.max(4, Math.min(12, Math.round((cfg.w + cfg.d) / 5)));
+      const n = Math.max(4, Math.min(12, Math.round((cfg.w + cfg.d) / 6)));
+      const puffMat = cfg.storm ? stormMat : cloudMat;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
-        const pf = new THREE.Mesh(new THREE.SphereGeometry(Math.min(5, cfg.w * 0.22), 10, 8), cloudMat);
-        pf.position.set(Math.cos(a) * cfg.w * 0.44, -0.6, Math.sin(a) * cfg.d * 0.44);
+        const pf = new THREE.Mesh(new THREE.SphereGeometry(Math.min(7.5, cfg.w * 0.22), 9, 7), puffMat);
+        pf.position.set(Math.cos(a) * cfg.w * 0.44, -0.8, Math.sin(a) * cfg.d * 0.44);
         m.add(pf);
       }
-      m.position.set(cfg.x, cfg.y - 0.75, cfg.z);
-      group.add(m);
+      m.position.set(cfg.x, cfg.y - 0.9, cfg.z);
+      getChunk(cfg.x, cfg.z).add(m);
       platforms.push({ ...cfg, baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z, mesh: m, phase: cfg.phase || 0 });
     }
 
-    // Central Nimbus Sanctuary Plaza (spawn here!)
-    addCloudIsland({ x: 0, y: 0, z: 0, w: 46, d: 46, color: 0xf7fbff });
+    function addSkyArch(x, y, z, col, radius = 9) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.95, 8, 22, Math.PI), toon(col, { emissive: col, emissiveIntensity: 0.16 }));
+      arch.position.set(x, y, z);
+      getChunk(x, z).add(arch);
+    }
 
-    // Golden Pillars framing the Nimbus Plaza
-    [[-16, -16], [16, -16], [-16, 16], [16, 16]].forEach(([px, pz]) => {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.7, 16, 10), goldMat);
-      col.position.set(px, 8, pz);
-      group.add(col);
+    // 1. CENTRAL NIMBUS SANCTUARY (0, 0) — spawn, return Cloud Door, BOTH sky steeds!
+    addCloudIsland({ x: 0, y: 0, z: 0, w: 68, d: 68, color: 0xf7fbff });
+    [[-24, -24], [24, -24], [-24, 24], [24, 24]].forEach(([px, pz]) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.2, 22, 10), goldMat);
+      col.position.set(px, 11, pz);
+      getChunk(px, pz).add(col);
     });
 
-    // Far North Course: Rainbow Bridge -> Distant Moving Cloud Archipelago -> Golden Sun Citadel!
-    addCloudIsland({ x: 0, y: 3.0, z: -56, w: 14, d: 42, color: 0xff8ce8 });
-    addCloudIsland({ x: 0, y: 8.5, z: -108, w: 16, d: 16, color: 0x7ef2ff, moveAxis: 'x', moveAmp: 18, moveSpeed: 1.05 });
-    addCloudIsland({ x: 0, y: 15.0, z: -148, w: 14, d: 14, color: 0xffe066, moveAxis: 'y', moveAmp: 4.5, moveSpeed: 1.2 });
-    addCloudIsland({ x: 0, y: 22.0, z: -186, w: 22, d: 22, color: 0xdff7ff });
-    addCloudIsland({ x: 0, y: 32.0, z: -245, w: 54, d: 54, color: 0xfff7dc }); // Distant Sun Citadel Boss Arena!
+    // 2. FAR NORTH: Golden Sun Citadel (z = -510, soaring to y = 48!)
+    addCloudIsland({ x: 0, y: 3.5, z: -78, w: 18, d: 52, color: 0xff8ce8 });
+    addSkyArch(0, 3.5, -78, 0xffd447, 10);
+    addCloudIsland({ x: 0, y: 9.0, z: -138, w: 20, d: 20, color: 0x7ef2ff, moveAxis: 'x', moveAmp: 24, moveSpeed: 1.0 });
+    addCloudIsland({ x: 0, y: 15.0, z: -196, w: 30, d: 30, color: 0xffffff });
+    addCloudIsland({ x: 0, y: 21.0, z: -260, w: 18, d: 18, color: 0xffe066, moveAxis: 'y', moveAmp: 5.5, moveSpeed: 1.15 });
+    addCloudIsland({ x: 0, y: 28.0, z: -325, w: 34, d: 34, color: 0xdff7ff });
+    addCloudIsland({ x: 0, y: 35.0, z: -395, w: 18, d: 18, color: 0xff8ce8, moveAxis: 'x', moveAmp: 28, moveSpeed: 1.1, phase: Math.PI });
+    addCloudIsland({ x: 0, y: 42.0, z: -450, w: 22, d: 22, color: 0xffe066 });
+    addCloudIsland({ x: 0, y: 48.0, z: -510, w: 74, d: 74, color: 0xfff7dc }); // Sun Citadel Boss Arena!
+    addSkyArch(0, 48.0, -476, 0xffd447, 14);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.4, 28, 10), goldMat);
+      pil.position.set(Math.cos(a) * 28, 62, -510 + Math.sin(a) * 28);
+      getChunk(0, -510).add(pil);
+    }
 
-    // Far East Course: Wind-Gust Sky Archipelago -> Distant Sky-Wind Shrine!
-    addCloudIsland({ x: 58, y: 4.0, z: 0, w: 36, d: 12, color: 0x8be4ff });
-    addCloudIsland({ x: 108, y: 10.0, z: 0, w: 16, d: 16, color: 0xffffff, moveAxis: 'z', moveAmp: 16, moveSpeed: 1.15 });
-    addCloudIsland({ x: 175, y: 18.0, z: 0, w: 36, d: 36, color: 0xffd447 });
-    const skyWind = D.buildHazardPool(58, 0, 36, 16, 'wind', 4.0);
-    skyWind.windVx = 0; skyWind.windVz = 10.5;
-    group.add(skyWind.mesh);
+    // 3. FAR EAST: Hurricane Spire Archipelago (x = +470, y = 32!)
+    addCloudIsland({ x: 88,  y: 4.5,  z: 0, w: 56, d: 16, color: 0x8be4ff });
+    addCloudIsland({ x: 162, y: 9.0,  z: 0, w: 24, d: 24, color: 0xffffff, moveAxis: 'z', moveAmp: 22, moveSpeed: 1.0 });
+    addCloudIsland({ x: 238, y: 14.0, z: 0, w: 38, d: 38, color: 0xcffafe });
+    addCloudIsland({ x: 315, y: 20.0, z: 0, w: 20, d: 20, color: 0x7ef2ff, moveAxis: 'y', moveAmp: 4.5, moveSpeed: 1.15 });
+    addCloudIsland({ x: 390, y: 26.0, z: 0, w: 46, d: 18, color: 0xbae6fd });
+    addCloudIsland({ x: 470, y: 32.0, z: 0, w: 66, d: 66, color: 0xffd447 });
+    addSkyArch(470, 32.0, 0, 0x38bdf8, 16);
+    const skyWind = D.buildHazardPool(88, 0, 56, 18, 'wind', 5.0);
+    skyWind.windVx = 0; skyWind.windVz = 11.5;
+    getChunk(88, 0).add(skyWind.mesh);
     hazards.push(skyWind);
 
-    // Far West Course: Thunderhead Storm Spires -> Secret Storm Vault!
-    addCloudIsland({ x: -62, y: 3.5, z: 0, w: 42, d: 12, color: 0xcbd5e1 });
-    addCloudIsland({ x: -116, y: 8.5, z: 0, w: 20, d: 20, color: 0x94a3b8 });
-    addCloudIsland({ x: -175, y: 14.0, z: 0, w: 38, d: 38, color: 0xd8b4fe });
-    const cThw = D.buildThwomp(-62, 0, { hoverY: 9.0, cycleDur: 3.4, baseY: 3.5 });
-    const cBeam = D.buildBeamos(0, -228, { beamLen: 16, rotSpeed: 0.9, baseY: 32.0, color: 0xffd447 });
-    const cFire = D.buildFirebar(-175, 0, { count: 6, spacing: 2.0, rotSpeed: 1.2, baseY: 14.0, color: 0x7ef2ff });
-    group.add(cThw.mesh, cBeam.mesh, cFire.mesh);
-    traps.push(cThw, cBeam, cFire);
+    // 4. FAR WEST: Thunderhead Storm Peaks (x = -470, y = 26!)
+    addCloudIsland({ x: -90,  y: 4.0,  z: 0, w: 58, d: 16, color: 0xcbd5e1, storm: true });
+    addCloudIsland({ x: -168, y: 9.0,  z: 0, w: 28, d: 28, color: 0x94a3b8, storm: true });
+    addCloudIsland({ x: -245, y: 14.0, z: 0, w: 22, d: 22, color: 0x64748b, storm: true, moveAxis: 'z', moveAmp: 22, moveSpeed: 1.05 });
+    addCloudIsland({ x: -322, y: 19.0, z: 0, w: 44, d: 44, color: 0x94a3b8, storm: true });
+    addCloudIsland({ x: -396, y: 22.0, z: 0, w: 40, d: 16, color: 0xcbd5e1, storm: true });
+    addCloudIsland({ x: -470, y: 26.0, z: 0, w: 64, d: 64, color: 0xd8b4fe, storm: true });
 
-    // 5 Cloud Kingdom Secret Golden Chests!
+    // 5. FAR SOUTH: Rainbow Star-Gardens (z = +420!)
+    addCloudIsland({ x: 0, y: 3.0,  z: 86,  w: 18, d: 52, color: 0xfde68a });
+    addCloudIsland({ x: 0, y: 7.0,  z: 162, w: 32, d: 32, color: 0xfbcfe8 });
+    addCloudIsland({ x: 0, y: 12.0, z: 242, w: 20, d: 20, color: 0xa7f3d0, moveAxis: 'x', moveAmp: 24, moveSpeed: 0.95 });
+    addCloudIsland({ x: 0, y: 17.0, z: 325, w: 44, d: 44, color: 0xddd6fe });
+    addCloudIsland({ x: 0, y: 22.0, z: 420, w: 64, d: 64, color: 0xfdf2f8 });
+    addSkyArch(0, 22.0, 420, 0xff7ad9, 15);
+
+    // 6. NE & NW SKY-RUINS OUTPOSTS (±340, -340!)
+    [[-340, -340, 0x93c5fd], [340, -340, 0xfde68a]].forEach(([rx, rz, rcol]) => {
+      addCloudIsland({ x: rx, y: 24.0, z: rz, w: 58, d: 58, color: rcol });
+      // Ruined cloud aqueduct columns
+      for (let i = 0; i < 4; i++) {
+        const px = rx + (i % 2 === 0 ? -18 : 18);
+        const pz = rz + (i < 2 ? -18 : 18);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 22, 8), toon(0xe2e8f0));
+        col.position.set(px, 35, pz);
+        getChunk(rx, rz).add(col);
+      }
+      // Connecting sky stepping stone toward North Citadel
+      addCloudIsland({ x: rx * 0.52, y: 18.0, z: rz * 0.52, w: 20, d: 20, color: 0xffffff });
+    });
+
+    // Ambient distant drifting cloud puffs throughout the 1,200×1,200m sky!
+    for (let i = 0; i < 65; i++) {
+      const cx = (Math.random() - 0.5) * 1140;
+      const cz = (Math.random() - 0.5) * 1140;
+      const cy = -12 + Math.random() * 72;
+      const cg = new THREE.Group();
+      for (let j = 0; j < 3; j++) {
+        const pf = new THREE.Mesh(new THREE.SphereGeometry(8 + j * 3.5, 7, 5), cloudMat);
+        pf.position.set((j - 1) * 9.5, (j % 2) * 2.2, 0);
+        cg.add(pf);
+      }
+      cg.position.set(cx, cy, cz);
+      getChunk(cx, cz).add(cg);
+    }
+
+    // Traps distributed across distant sky zones
+    const cThw1 = D.buildThwomp(-90, 0, { hoverY: 9.5, cycleDur: 3.4, baseY: 4.0 });
+    const cThw2 = D.buildThwomp(-322, 0, { hoverY: 9.5, cycleDur: 3.2, baseY: 19.0 });
+    const cBeam1 = D.buildBeamos(0, -490, { beamLen: 18, rotSpeed: 0.9, baseY: 48.0, color: 0xffd447 });
+    const cBeam2 = D.buildBeamos(340, -340, { beamLen: 15, rotSpeed: -0.95, baseY: 24.0, color: 0x38bdf8 });
+    const cFire1 = D.buildFirebar(-470, 0, { count: 7, spacing: 2.0, rotSpeed: 1.2, baseY: 26.0, color: 0x7ef2ff, doubleSided: true });
+    const cFire2 = D.buildFirebar(470, 0, { count: 6, spacing: 2.0, rotSpeed: -1.15, baseY: 32.0, color: 0xffd447 });
+    getChunk(-90, 0).add(cThw1.mesh);
+    getChunk(-322, 0).add(cThw2.mesh);
+    getChunk(0, -490).add(cBeam1.mesh);
+    getChunk(340, -340).add(cBeam2.mesh);
+    getChunk(-470, 0).add(cFire1.mesh);
+    getChunk(470, 0).add(cFire2.mesh);
+    traps.push(cThw1, cThw2, cBeam1, cBeam2, cFire1, cFire2);
+
+    // 10 Golden Cloud Kingdom Chests across all 6 distant sky regions!
     [
-      { id: 'ck_1', x: 175, y: 18.0, z: 0, hint: 'Far East Sky-Wind Shrine' },
-      { id: 'ck_2', x: -175, y: 14.0, z: -10, hint: 'Far West Storm Vault' },
-      { id: 'ck_3', x: 0, y: 32.0, z: -262, hint: 'Golden Sun Citadel Treasure' },
-      { id: 'ck_4', x: 0, y: 22.0, z: -186, hint: 'Mid-Sky Sanctuary Chest' },
-      { id: 'ck_5', x: -116, y: 8.5, z: 0, hint: 'Thunderhead Bridge Chest' }
+      { id: 'ck_1',  x: 470,  y: 32.0, z: -12,  hint: 'Far East Hurricane Shrine' },
+      { id: 'ck_2',  x: -470, y: 26.0, z: -14,  hint: 'Far West Thunderhead Vault' },
+      { id: 'ck_3',  x: 0,    y: 48.0, z: -532, hint: 'Golden Sun Citadel Treasure' },
+      { id: 'ck_4',  x: 0,    y: 28.0, z: -325, hint: 'Mid-Sky Cloud Terrace' },
+      { id: 'ck_5',  x: -168, y: 9.0,  z: 0,    hint: 'Storm Bridge Outpost' },
+      { id: 'ck_6',  x: 238,  y: 14.0, z: 0,    hint: 'East Trade-Wind Isle' },
+      { id: 'ck_7',  x: 0,    y: 22.0, z: 432,  hint: 'Rainbow Star-Gardens Gazebo' },
+      { id: 'ck_8',  x: -340, y: 24.0, z: -340, hint: 'NW Sky-Ruins Aqueduct' },
+      { id: 'ck_9',  x: 340,  y: 24.0, z: -340, hint: 'NE Sky-Ruins Sanctum' },
+      { id: 'ck_10', x: 0,    y: 17.0, z: 325,  hint: 'Pastel Garden Terrace' }
     ].forEach((c) => {
       const m = D.buildChestMesh(false);
       m.position.set(c.x, c.y, c.z);
-      group.add(m);
+      getChunk(c.x, c.z).add(m);
       chests.push({ ...c, mesh: m, opened: false });
     });
 
-    // Cloud Kingdom Enemies & Sun Citadel Sky Boss!
+    // 14 Sky Enemies + Cloud King Boss!
     [
-      ['bully', 0, -56, 3.0], ['stalfos', 175, -8, 18.0], ['iron_knight', -175, 9, 14.0],
-      ['bomber', -16, -234, 32.0], ['bomber', 16, -234, 32.0],
-      ['magicman', 0, -248, 32.0]
+      ['bully', 0, -78, 3.5], ['stalfos', 238, -8, 14.0], ['bomber', 390, 0, 26.0],
+      ['iron_knight', 470, -10, 32.0], ['iron_knight', -470, 12, 26.0],
+      ['bomber', -322, 8, 19.0], ['ghost', 0, 162, 7.0], ['stalfos', 0, 412, 22.0],
+      ['iron_knight', -340, -330, 24.0], ['iron_knight', 340, -330, 24.0],
+      ['bomber', -22, -496, 48.0], ['bomber', 22, -496, 48.0],
+      ['bully', 0, -325, 28.0], ['magicman', 0, -514, 48.0]
     ].forEach(([type, ex, ez, ey]) => {
-      const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, () => ey, 1.15);
+      const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, () => ey, type === 'magicman' ? 1.45 : 1.18);
       if (type === 'magicman') e.name = 'Cloud King Illusionist';
       enemies.push(e);
     });
 
     // Glowing Return Cloud Door back to Land of Ooo
     const retPortal = new THREE.Group();
-    const retRing = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.4, 8, 22), goldMat); retRing.position.y = 3.8;
-    const retSwirl = new THREE.Mesh(new THREE.CircleGeometry(3.3, 20), new THREE.MeshBasicMaterial({ color: 0x5cf28c, transparent: true, opacity: 0.8, side: THREE.DoubleSide })); retSwirl.position.y = 3.8;
+    const retRing = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.45, 8, 22), goldMat); retRing.position.y = 4.2;
+    const retSwirl = new THREE.Mesh(new THREE.CircleGeometry(3.6, 20), new THREE.MeshBasicMaterial({ color: 0x5cf28c, transparent: true, opacity: 0.82, side: THREE.DoubleSide })); retSwirl.position.y = 4.2;
     retPortal.add(retRing, retSwirl);
-    retPortal.position.set(0, 0, 18);
-    group.add(retPortal);
+    retPortal.position.set(0, 0, 24);
+    getChunk(0, 24).add(retPortal);
 
-    // Mountable Morrow inside Cloud Kingdom for soaring between far sky islands!
+    // Mount BOTH The Morrow & Lady Rainicorn right at Central Nimbus Sanctuary so players can soar across the 1,200m sky!
     const ckMorrow = buildMorrowMesh();
-    ckMorrow.position.set(14, 0, 10);
-    group.add(ckMorrow);
+    ckMorrow.position.set(16, 0, 10);
+    getChunk(16, 10).add(ckMorrow);
+    const ckRainicorn = buildRainicornMesh();
+    ckRainicorn.position.set(-16, 0, 10);
+    getChunk(-16, 10).add(ckRainicorn);
 
     scene.add(group);
-    return {
+    const worldObj = {
       id: 'cloud_kingdom',
-      name: '☁️ The Cloud Kingdom (Expanded Sky World)',
+      name: '☁️ The Cloud Kingdom (Vast Sky World — 1,200×1,200m)',
       group,
+      chunks,
       skyColor: 0x7ad4ff,
-      fogNear: 115, fogFar: 380,
-      spawnPos: { x: 0, y: 0.5, z: 8 },
-      fallResetY: -22,
-      getHeight: () => -36,
-      clampPos: (x, z) => ({ x: Math.max(-220, Math.min(220, x)), z: Math.max(-320, Math.min(120, z)) }),
+      fogNear: 140, fogFar: 460,
+      spawnPos: { x: 0, y: 0.5, z: 12 },
+      fallResetY: -28,
+      getHeight: () => -42,
+      clampPos: (x, z) => ({ x: Math.max(-590, Math.min(590, x)), z: Math.max(-590, Math.min(590, z)) }),
       platforms,
       traps,
       hazards,
       chests,
       enemies,
-      mounts: [{ id: 'morrow', name: 'The Morrow (Cloud Steed)', mesh: ckMorrow, x: 14, y: 0, z: 10, homeX: 14, homeY: 0, homeZ: 10, speed: 48, vSpeed: 30, trailColor: 0xffe066 }],
-      portals: [{ id: 'return_ooo_cloud', targetWorld: 'ooo', returnPos: { x: -22, y: 90.5, z: -242 }, x: 0, y: 0, z: 18, radius: 6.2, label: '🌍 Return through Cloud Door to Land of Ooo!' }]
+      mounts: [
+        { id: 'morrow', name: 'The Morrow (Cloud Steed)', mesh: ckMorrow, x: 16, y: 0, z: 10, homeX: 16, homeY: 0, homeZ: 10, speed: 56, vSpeed: 34, trailColor: 0xffe066 },
+        { id: 'lady_rainicorn', name: 'Lady Rainicorn (Sky Steed)', mesh: ckRainicorn, x: -16, y: 0, z: 10, homeX: -16, homeY: 0, homeZ: 10, speed: 58, vSpeed: 34, trailColor: 0xff7ad9 }
+      ],
+      portals: [{ id: 'return_ooo_cloud', targetWorld: 'ooo', returnPos: { x: -22, y: 90.5, z: -242 }, x: 0, y: 0, z: 24, radius: 6.8, label: '🌍 Return through Cloud Door to Land of Ooo!' }]
     };
+    updateExtraWorldChunks(worldObj, 0, 12, 470);
+    return worldObj;
   }
 
-  /* ==================== DEDICATED WORLD 3: MOUNTAIN DEPTHS (CRYSTAL CAVERNS) ==================== */
+  /* ==================== DEDICATED WORLD 3: VAST CRYSTAL CAVERNS (1,200×1,200m) ==================== */
+  function getCavernHeight(x, z) {
+    // Undulating cavern floor with sunken central abyssal magma canyon & raised crystal biomes!
+    let h = Math.sin(x * 0.011) * Math.cos(z * 0.012) * 5.2 + Math.sin(x * 0.028 + z * 0.024) * 2.4;
+    // Flat South Entry Grotto around (0, +425)
+    const dEntry = Math.hypot(x, z - 425);
+    if (dEntry < 65) h *= (dEntry / 65);
+    // Flat North Boss Sanctum around (0, -470)
+    const dBoss = Math.hypot(x, z + 470);
+    if (dBoss < 75) h = h * (dBoss / 75) + 3.0 * (1 - dBoss / 75);
+    // Sunken Central Abyssal Magma Chasm (z in [-55..+75])
+    if (z > -58 && z < 78) {
+      const f = Math.sin(((z + 58) / 136) * Math.PI);
+      h -= f * 9.5;
+    }
+    // Outer steep cavern walls rising past r = 510m
+    const edge = Math.max(Math.abs(x), Math.abs(z));
+    if (edge > 505) h += Math.pow((edge - 505) / 45, 1.5) * 34;
+    return h;
+  }
+
   function buildMountainDepthsWorld(scene) {
     const G = window.OOO.Graphics;
     const D = window.OOO.Dungeons;
@@ -7696,115 +8242,227 @@ window.OOO.ExtraWorlds = (function () {
     const hazards = [];
     const chests = [];
     const enemies = [];
+    const chunks = [];
 
-    const stMaps = G ? G.getStoneFloorMaps(28, 28) : null;
+    const stMaps = G ? G.getStoneFloorMaps(10, 10) : null;
     const wlMaps = G ? G.getRockMaps(16, 6) : null;
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(460, 460, 32, 32),
-      G ? G.pbr(0x2a2442, stMaps ? { map: stMaps.map, bumpMap: stMaps.bump, bumpScale: 0.22, roughness: 0.9 } : {}) : toon(0x2a2442)
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    group.add(floor);
+    const floorMat = G
+      ? G.pbr(0xffffff, Object.assign({ vertexColors: true, roughness: 0.92 }, stMaps ? { map: stMaps.map, bumpMap: stMaps.bump, bumpScale: 0.2 } : {}))
+      : toon(0x2a2442, { vertexColors: true });
 
-    // Massive soaring cavern dome ceiling
+    // 4×4 Chunked Undulating Cavern Floor (1,200×1,200m total!)
+    const HALF = 600;
+    const GRID = 4;
+    const CHUNK_W = (HALF * 2) / GRID;
+    const cFloor = new THREE.Color(0x2b2448);
+    const cRidge = new THREE.Color(0x4c3c72);
+    const cMagma = new THREE.Color(0x4f1e26);
+    const cLagoon = new THREE.Color(0x164a4c);
+    const tmp = new THREE.Color();
+
+    for (let ix = 0; ix < GRID; ix++) {
+      for (let iz = 0; iz < GRID; iz++) {
+        const x0 = -HALF + ix * CHUNK_W;
+        const z0 = -HALF + iz * CHUNK_W;
+        const cx = x0 + CHUNK_W / 2;
+        const cz = z0 + CHUNK_W / 2;
+        const cg = new THREE.Group();
+        group.add(cg);
+
+        const geo = new THREE.PlaneGeometry(CHUNK_W + 1, CHUNK_W + 1, 24, 24);
+        geo.rotateX(-Math.PI / 2);
+        const pos = geo.attributes.position;
+        const cols = [];
+        for (let i = 0; i < pos.count; i++) {
+          const wx = pos.getX(i) + cx;
+          const wz = pos.getZ(i) + cz;
+          const wy = getCavernHeight(wx, wz);
+          pos.setY(i, wy);
+          if (wy < -2.2) tmp.copy(cMagma);
+          else if (wx < -220 && Math.abs(wz - 40) < 220) tmp.copy(cLagoon);
+          else tmp.copy(cFloor).lerp(cRidge, Math.max(0, Math.min(1, wy / 12)));
+          cols.push(tmp.r, tmp.g, tmp.b);
+        }
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, floorMat);
+        mesh.position.set(cx, 0, cz);
+        mesh.receiveShadow = true;
+        cg.add(mesh);
+
+        chunks.push({ cx, cz, ix, iz, group: cg });
+      }
+    }
+    const getChunk = (wx, wz) => {
+      const ix = Math.max(0, Math.min(GRID - 1, Math.floor((wx + HALF) / CHUNK_W)));
+      const iz = Math.max(0, Math.min(GRID - 1, Math.floor((wz + HALF) / CHUNK_W)));
+      return chunks[ix * GRID + iz].group;
+    };
+
+    // Massive soaring cavern dome ceiling (radius = 680m!)
     const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(285, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
-      G ? G.pbr(0x18122e, Object.assign({ side: THREE.BackSide, roughness: 0.95 }, wlMaps ? { map: wlMaps.map, normalMap: wlMaps.normal } : {})) : toon(0x16112b, { side: THREE.BackSide })
+      new THREE.SphereGeometry(680, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.54),
+      G ? G.pbr(0x16102c, Object.assign({ side: THREE.BackSide, roughness: 0.96 }, wlMaps ? { map: wlMaps.map, normalMap: wlMaps.normal } : {})) : toon(0x16112b, { side: THREE.BackSide })
     );
     group.add(dome);
 
-    // Towering Glowing Amethyst & Emerald Crystal Spires lighting the vast cavern!
+    // Towering Glowing Amethyst, Emerald & Sapphire Crystal Spires lighting all 5 subterranean biomes!
     const crystalSpots = [
-      [-65, -35, 0xd48aff, 34], [68, -42, 0x48e5ff, 36], [-112, -135, 0x5cf28c, 38],
-      [114, -142, 0xd48aff, 42], [0, -205, 0xffd447, 46], [-56, 58, 0x48e5ff, 28], [62, 54, 0xd48aff, 30]
+      [-85, 340, 0x48e5ff, 44], [90, 320, 0xd48aff, 48], [0, 210, 0x5cf28c, 36],
+      [-210, 120, 0xd48aff, 52], [215, 140, 0x48e5ff, 46],
+      [-410, 40, 0x5cf28c, 64], [-340, -140, 0x48e5ff, 56], [-450, 160, 0x5cf28c, 50],
+      [410, -20, 0x38bdf8, 66], [350, 150, 0xd48aff, 54], [460, -160, 0x38bdf8, 52],
+      [-120, -280, 0xffd447, 58], [130, -290, 0xd48aff, 56], [0, -525, 0xffd447, 74]
     ];
     crystalSpots.forEach(([cx, cz, col, h]) => {
-      const sp = new THREE.Mesh(new THREE.ConeGeometry(6.2, h, 5), toon(col, { emissive: col, emissiveIntensity: 0.42 }));
-      sp.position.set(cx, h * 0.46, cz);
-      group.add(sp);
-      const pt = new THREE.PointLight(col, 1.2, 110);
-      pt.position.set(cx, Math.min(28, h * 0.65), cz);
-      group.add(pt);
+      const cy = getCavernHeight(cx, cz);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(8.5, h, 5), toon(col, { emissive: col, emissiveIntensity: 0.42 }));
+      sp.position.set(cx, cy + h * 0.44, cz);
+      getChunk(cx, cz).add(sp);
+      const pt = new THREE.PointLight(col, 1.15, 145);
+      pt.position.set(cx, cy + Math.min(36, h * 0.65), cz);
+      getChunk(cx, cz).add(pt);
       if (G) {
-        const gl = G.makeGlowSprite(col, 24, 0.55);
-        gl.position.set(cx, h * 0.6, cz);
-        group.add(gl);
+        const gl = G.makeGlowSprite(col, 32, 0.52);
+        gl.position.set(cx, cy + h * 0.62, cz);
+        getChunk(cx, cz).add(gl);
       }
     });
 
-    // Wide Subterranean Magma Chasm spanning across the cavern!
-    const magmaChasm = D.buildHazardPool(0, -115, 340, 56, 'lava', 0.08);
+    // 1. South Entry Grotto Bioluminescent Mushroom Grove (z ~ +425)
+    for (let i = 0; i < 18; i++) {
+      const mx = (Math.random() - 0.5) * 140;
+      const mz = 340 + Math.random() * 140;
+      if (Math.hypot(mx, mz - 425) < 22) continue;
+      const my = getCavernHeight(mx, mz);
+      const mh = 4 + Math.random() * 6;
+      const mg = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.0, mh, 7), toon(0xd8ccf2));
+      stem.position.y = mh / 2;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(2.6 + Math.random() * 1.8, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.55), toon(i % 2 === 0 ? 0x48e5ff : 0xd48aff, { emissive: i % 2 === 0 ? 0x0e7490 : 0x6b21a8, emissiveIntensity: 0.55 }));
+      cap.position.y = mh - 0.3;
+      mg.add(stem, cap);
+      mg.position.set(mx, my, mz);
+      getChunk(mx, mz).add(mg);
+    }
+
+    // 2. Central Abyssal Magma Chasm spanning across the cavern (z = -50..+70)!
+    const magmaChasm = D.buildHazardPool(0, 10, 740, 118, 'lava', -3.6);
     group.add(magmaChasm.mesh);
     hazards.push(magmaChasm);
 
     const addPlat = (cfg) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, 1.4, cfg.d), toon(cfg.color || 0x4a406b, { emissive: 0x241744, emissiveIntensity: 0.25 }));
-      m.position.set(cfg.x, cfg.y - 0.7, cfg.z);
-      group.add(m);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, 1.6, cfg.d), toon(cfg.color || 0x4a406b, { emissive: 0x241744, emissiveIntensity: 0.28 }));
+      m.position.set(cfg.x, cfg.y - 0.8, cfg.z);
+      getChunk(cfg.x, cfg.z).add(m);
       platforms.push({ ...cfg, baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z, mesh: m, phase: cfg.phase || 0 });
     };
-    addPlat({ x: 0,  y: 2.2, z: -92,  w: 11, d: 11, color: 0x6b5aa6 });
-    addPlat({ x: 0,  y: 2.8, z: -115, w: 11, d: 11, color: 0xd48aff, moveAxis: 'x', moveAmp: 18, moveSpeed: 1.2 });
-    addPlat({ x: 0,  y: 3.4, z: -138, w: 11, d: 11, color: 0x6b5aa6 });
-    addPlat({ x: 88, y: 5.5, z: -24,  w: 10, d: 10, color: 0x48e5ff, moveAxis: 'y', moveAmp: 3.8, moveSpeed: 1.3 });
-    addPlat({ x: 116, y: 12.0, z: -24, w: 16, d: 16, color: 0xffd447 });
+    // Center Chasm Crossing Moving Obsidian Shuttles
+    addPlat({ x: 0, y: 1.5, z: 54,  w: 18, d: 18, color: 0x6b5aa6 });
+    addPlat({ x: 0, y: 2.2, z: 12,  w: 16, d: 16, color: 0xd48aff, moveAxis: 'x', moveAmp: 28, moveSpeed: 1.05 });
+    addPlat({ x: 0, y: 2.8, z: -34, w: 18, d: 18, color: 0x6b5aa6 });
+    // West Emerald Viaduct Bridge & East Sapphire Viaduct Bridge
+    addPlat({ x: -240, y: 2.2, z: 10, w: 24, d: 132, color: 0x1e5c52 });
+    addPlat({ x: 240,  y: 2.2, z: 10, w: 24, d: 132, color: 0x2c4278 });
 
-    const cBld = D.buildBoulder(-65, -162, 65, -162, { speed: 17, baseY: 0 });
-    const cThw = D.buildThwomp(0, -32, { hoverY: 9.5, cycleDur: 3.5, baseY: 0 });
-    const cBeam = D.buildBeamos(-48, -178, { beamLen: 16, rotSpeed: 0.95, baseY: 0, color: 0xd48aff });
-    const cFire = D.buildFirebar(0, -182, { count: 6, spacing: 2.0, rotSpeed: -1.25, baseY: 0, color: 0xff621f, doubleSided: true });
-    group.add(cBld.mesh, cThw.mesh, cBeam.mesh, cFire.mesh);
-    traps.push(cBld, cThw, cBeam, cFire);
+    // 3. West Emerald Biolume Lake (x = -410, z = +10)
+    const emLake = new THREE.Mesh(
+      new THREE.CircleGeometry(98, 28),
+      new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    );
+    emLake.rotation.x = -Math.PI / 2;
+    emLake.position.set(-410, -0.5, 10);
+    getChunk(-410, 10).add(emLake);
+    addPlat({ x: -410, y: 3.5, z: 10, w: 34, d: 34, color: 0x34d399 });
 
+    // 4. East Sapphire Geode Spire (x = +410, z = -10) climbing to y = 32m!
+    addPlat({ x: 375, y: 6.5,  z: -10, w: 14, d: 14, color: 0x38bdf8, moveAxis: 'y', moveAmp: 4.5, moveSpeed: 1.15 });
+    addPlat({ x: 405, y: 15.0, z: -10, w: 20, d: 20, color: 0x60a5fa });
+    addPlat({ x: 410, y: 24.0, z: 24,  w: 14, d: 14, color: 0x38bdf8, moveAxis: 'y', moveAmp: 4.5, moveSpeed: 1.2, phase: 1.5 });
+    addPlat({ x: 410, y: 32.0, z: -10, w: 32, d: 32, color: 0xffd447 });
+
+    // Subterranean Traps across distant regions
+    const cBld1 = D.buildBoulder(-110, -240, 110, -240, { speed: 20, baseY: getCavernHeight(0, -240), getHeightFn: getCavernHeight });
+    const cThw1 = D.buildThwomp(0, 175, { hoverY: 11.0, cycleDur: 3.5, baseY: getCavernHeight(0, 175) });
+    const cThw2 = D.buildThwomp(240, 10, { hoverY: 11.0, cycleDur: 3.3, baseY: 2.2 });
+    const cBeam1 = D.buildBeamos(-82, -385, { beamLen: 20, rotSpeed: 0.95, baseY: getCavernHeight(-82, -385), color: 0xd48aff });
+    const cFire1 = D.buildFirebar(0, -425, { count: 7, spacing: 2.2, rotSpeed: -1.2, baseY: getCavernHeight(0, -425), color: 0xff621f, doubleSided: true });
+    getChunk(0, -240).add(cBld1.mesh);
+    getChunk(0, 175).add(cThw1.mesh);
+    getChunk(240, 10).add(cThw2.mesh);
+    getChunk(-82, -385).add(cBeam1.mesh);
+    getChunk(0, -425).add(cFire1.mesh);
+    traps.push(cBld1, cThw1, cThw2, cBeam1, cFire1);
+
+    // 10 Crystal Cavern Chests!
     [
-      { id: 'md_1', x: 116, y: 12.0, z: -24, hint: 'Crystal Lift Balcony Vault' },
-      { id: 'md_2', x: -82, y: 0, z: -182, hint: 'Deep Amethyst Shrine' },
-      { id: 'md_3', x: 0, y: 0, z: -214, hint: 'Heart of the Mountain Treasure' },
-      { id: 'md_4', x: -92, y: 0, z: -38, hint: 'West Glow-Cavern Chest' },
-      { id: 'md_5', x: 76, y: 0, z: -188, hint: 'East Basalt Ridge Chest' }
+      { id: 'md_1',  x: 410,  y: 32.0, z: -10, hint: 'Sapphire Geode Spire Summit' },
+      { id: 'md_2',  x: -410, y: 3.5,  z: 10,  hint: 'Emerald Biolume Lagoon Island' },
+      { id: 'md_3',  x: 0,    y: getCavernHeight(0, -508), z: -508, hint: 'Heart of the Mountain Treasure' },
+      { id: 'md_4',  x: -145, y: getCavernHeight(-145, 290), z: 290, hint: 'South-West Glow-Mushroom Grotto' },
+      { id: 'md_5',  x: 155,  y: getCavernHeight(155, 260),  z: 260, hint: 'South-East Basalt Ridge' },
+      { id: 'md_6',  x: -240, y: 2.2,  z: 10,  hint: 'West Viaduct Watchpost' },
+      { id: 'md_7',  x: 240,  y: 2.2,  z: -24, hint: 'East Viaduct Treasure' },
+      { id: 'md_8',  x: -260, y: getCavernHeight(-260, -260), z: -260, hint: 'Deep Amethyst Vault' },
+      { id: 'md_9',  x: 280,  y: getCavernHeight(280, -290),  z: -290, hint: 'North-East Geode Cache' },
+      { id: 'md_10', x: 0,    y: getCavernHeight(0, -175),    z: -175, hint: 'Magma Rim Alcove' }
     ].forEach((c) => {
       const m = D.buildChestMesh(false);
       m.position.set(c.x, c.y, c.z);
-      group.add(m);
+      getChunk(c.x, c.z).add(m);
       chests.push({ ...c, mesh: m, opened: false });
     });
 
+    // 16 Cavern Enemies + Crystal Mountain Titan!
     [
-      ['iron_knight', -22, -32], ['redead', 26, -38], ['stalfos', -54, -152],
-      ['bully', 32, -148], ['iron_knight', 44, -178], ['hunson_warden', 0, -196]
+      ['iron_knight', -26, 295], ['redead', 28, 280], ['stalfos', -85, 210],
+      ['bomber', 80, 195], ['bully', -240, 26], ['iron_knight', 240, -18],
+      ['ghost', -392, 18], ['redead', -428, -4], ['stalfos', 410, 0],
+      ['bomber', -160, -220], ['iron_knight', 165, -225], ['bully', 0, -270],
+      ['iron_knight', -75, -395], ['iron_knight', 75, -395], ['magma_bomber', 0, -340],
+      ['hunson_warden', 0, -472]
     ].forEach(([type, ex, ez]) => {
-      const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, () => 0, 1.2);
+      const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, getCavernHeight, type === 'hunson_warden' ? 1.5 : 1.2);
       if (type === 'hunson_warden') e.name = 'Crystal Mountain Titan';
       enemies.push(e);
     });
 
+    const exitY = getCavernHeight(0, 452);
     const exitGate = new THREE.Group();
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.72, 8, 18, Math.PI), toon(0x526078)); arch.position.y = 0.2;
-    const swirl = new THREE.Mesh(new THREE.CircleGeometry(3.6, 18), new THREE.MeshBasicMaterial({ color: 0x48e5ff, transparent: true, opacity: 0.82, side: THREE.DoubleSide })); swirl.position.y = 2.6;
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(4.8, 0.85, 8, 18, Math.PI), toon(0x526078)); arch.position.y = 0.2;
+    const swirl = new THREE.Mesh(new THREE.CircleGeometry(4.1, 18), new THREE.MeshBasicMaterial({ color: 0x48e5ff, transparent: true, opacity: 0.82, side: THREE.DoubleSide })); swirl.position.y = 2.8;
     exitGate.add(arch, swirl);
-    exitGate.position.set(0, 0, 92);
-    group.add(exitGate);
+    exitGate.position.set(0, exitY, 452);
+    getChunk(0, 452).add(exitGate);
+
+    // Cave-tamed Lady Rainicorn right near the Entry Grotto so players can fly across the giant cavern!
+    const caveRain = buildRainicornMesh();
+    const crY = getCavernHeight(24, 412);
+    caveRain.position.set(24, crY + 1.0, 412);
+    getChunk(24, 412).add(caveRain);
 
     scene.add(group);
-    return {
+    const worldObj = {
       id: 'mountain_depths',
-      name: '⛰️ Crystal Caverns — Expanded Mountain Depths',
+      name: '⛰️ Crystal Caverns (Vast Mountain Depths — 1,200×1,200m)',
       group,
+      chunks,
       skyColor: 0x110c24,
-      fogNear: 45, fogFar: 215,
-      spawnPos: { x: 0, y: 0.2, z: 78 },
-      fallResetY: -12,
-      getHeight: () => 0,
-      clampPos: (x, z) => ({ x: Math.max(-210, Math.min(210, x)), z: Math.max(-290, Math.min(120, z)) }),
+      fogNear: 70, fogFar: 320,
+      spawnPos: { x: 0, y: getCavernHeight(0, 425) + 0.5, z: 425 },
+      fallResetY: -18,
+      getHeight: getCavernHeight,
+      clampPos: (x, z) => ({ x: Math.max(-560, Math.min(560, x)), z: Math.max(-560, Math.min(560, z)) }),
       platforms,
       traps,
       hazards,
       chests,
       enemies,
-      mounts: [],
-      portals: [{ id: 'return_ooo_mtn', targetWorld: 'ooo', returnPos: { x: 205, y: 4.5, z: -472 }, x: 0, y: 0, z: 92, radius: 6.5, label: '🌍 Exit Mountain Door back to Land of Ooo!' }]
+      mounts: [{ id: 'lady_rainicorn', name: 'Lady Rainicorn (Cavern Steed)', mesh: caveRain, x: 24, y: crY + 1.0, z: 412, homeX: 24, homeY: crY + 1.0, homeZ: 412, speed: 56, vSpeed: 32, trailColor: 0x48e5ff }],
+      portals: [{ id: 'return_ooo_mtn', targetWorld: 'ooo', returnPos: { x: 205, y: 4.5, z: -472 }, x: 0, y: exitY, z: 452, radius: 7.0, label: '🌍 Exit Mountain Door back to Land of Ooo!' }]
     };
+    updateExtraWorldChunks(worldObj, 0, 425, 470);
+    return worldObj;
   }
 
   /* ==================== DEDICATED WORLD 4: OPEN OCEAN & ISLANDS WORLD ==================== */
@@ -7818,7 +8476,8 @@ window.OOO.ExtraWorlds = (function () {
     const chests = [];
     const enemies = [];
 
-    // Dedicated Sky Dome + 3D Rolling Wave Ocean Plane (full GPU budget with Land of Ooo unloaded!)
+    // Dedicated Sky Dome + 3D Rolling Wave Ocean Plane (1,200×2,600m+ explorable sea!)
+    const oceanChunks = [];
     const skyDome = G ? G.buildSkyDome() : null;
     if (skyDome) {
       skyDome.uniforms.topColor.value.setHex(0x1668d4);
@@ -7827,14 +8486,42 @@ window.OOO.ExtraWorlds = (function () {
       group.add(skyDome.mesh);
     }
 
-    const oceanGeo = new THREE.PlaneGeometry(2600, 3200, 62, 74);
+    const oceanGeo = new THREE.PlaneGeometry(3000, 3400, 66, 78);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMat = G
-      ? G.makeWaterMaterial(60, 72, 0x1a7cc4)
+      ? G.makeWaterMaterial(68, 76, 0x1a7cc4)
       : new THREE.MeshStandardMaterial({ color: 0x1982cf, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.92 });
     const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
     oceanMesh.position.set(0, -0.75, 1650);
     group.add(oceanMesh);
+
+    // 3 Distant Explorable Outer Atolls / Sea Islands (wide lateral ocean exploration!)
+    const D = window.OOO.Dungeons;
+    [
+      { name: 'Sunken Ruin Atoll', x: -340, z: 1140, r: 44, col: 0x527a58, cIds: ['oc_1', 'oc_2'] },
+      { name: 'Coral Spire Island', x: 360, z: 1500, r: 48, col: 0xd98a6c, cIds: ['oc_3', 'oc_4'] },
+      { name: 'Glacier Reef Outpost', x: -320, z: 2060, r: 46, col: 0x99d6f2, cIds: ['oc_5', 'oc_6'] }
+    ].forEach((at) => {
+      const cg = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(at.r * 0.85, at.r * 1.15, 7, 16), toon(0xdcc38c));
+      base.position.set(at.x, 1.0, at.z);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(at.r * 0.72, at.r * 0.84, 3.5, 16), toon(at.col));
+      top.position.set(at.x, 4.8, at.z);
+      const spire = G ? G.buildCraggyMountain(14, 38, at.col, false) : new THREE.Mesh(new THREE.ConeGeometry(14, 38, 7), toon(at.col));
+      spire.position.set(at.x, 16, at.z - 8);
+      cg.add(base, top, spire);
+      platforms.push({ x: at.x, y: 6.5, z: at.z, w: at.r * 1.25, d: at.r * 1.25, baseX: at.x, baseY: 6.5, baseZ: at.z, mesh: { position: { set: () => {} } }, phase: 0 });
+      at.cIds.forEach((cid, ci) => {
+        const cx = at.x + (ci === 0 ? -14 : 14);
+        const cz = at.z + (ci === 0 ? 12 : -10);
+        const cm = D.buildChestMesh(false);
+        cm.position.set(cx, 6.5, cz);
+        cg.add(cm);
+        chests.push({ id: cid, x: cx, y: 6.5, z: cz, hint: at.name, mesh: cm, opened: false });
+      });
+      group.add(cg);
+      oceanChunks.push({ cx: at.x, cz: at.z, group: cg });
+    });
 
     // Towering Sea Stacks & Glowing Nautical Buoys lining the Great Ocean Voyage!
     [[-135, 680], [142, 740], [-145, 960], [150, 1020], [-130, 1840], [138, 1920]].forEach(([sx, sz]) => {
@@ -7900,10 +8587,11 @@ window.OOO.ExtraWorlds = (function () {
     scene.add(group);
     return {
       id: 'open_ocean',
-      name: '🌊 The Great Open Ocean & Human Islands',
+      name: '🌊 The Great Open Ocean & Outer Atolls (1,200×2,600m)',
       group,
+      chunks: oceanChunks,
       skyColor: 0x52c2ff,
-      fogNear: 130, fogFar: 460,
+      fogNear: 140, fogFar: 490,
       spawnPos: { x: 0, y: 0.6, z: oceanStartZ },
       oceanMesh,
       boat,
@@ -7937,6 +8625,7 @@ window.OOO.ExtraWorlds = (function () {
 
   return {
     disposeGroup,
+    updateExtraWorldChunks,
     buildMorrowMesh,
     buildRainicornMesh,
     buildOverworldSkyCloudsAndDoors,
@@ -8104,12 +8793,12 @@ window.OOO.World = (function () {
           blockedMsg = 'Board the S.S. Ooo at Susan\'s Dock (Y / F) to set sail across the distant ocean!';
         }
       } else if (sailing) {
-        if (x < -160) x = -160;
-        if (x > 160)  x = 160;
+        if (x < -560) x = -560;
+        if (x > 560)  x = 560;
         if (z > I.Z_COLOSSUS + 4) z = I.Z_COLOSSUS + 4;
       } else if (subDriving) {
-        if (x < -160) x = -160;
-        if (x > 160)  x = 160;
+        if (x < -560) x = -560;
+        if (x > 560)  x = 560;
         if (z > I.Z_MAINLAND + 120) z = I.Z_MAINLAND + 120;
       }
     }
@@ -9400,7 +10089,8 @@ window.OOO.Combat = (function () {
 
   function spawnProjectile(scene, opts) {
     let vy = opts.vy || 0;
-    if (opts.fromPlayer && activeAimArena && !opts.homingTarget) {
+    // Skip auto-elevation when explicit 3D manual aiming is active (`manualAim: true`)!
+    if (opts.fromPlayer && activeAimArena && !opts.homingTarget && !opts.manualAim) {
       const spd = Math.hypot(opts.vx || 0, opts.vz || 0);
       if (spd > 1) {
         const dx = (opts.vx || 0) / spd;
@@ -9423,15 +10113,21 @@ window.OOO.Combat = (function () {
         }
       }
     }
-    const geo = opts.shape === 'box'
-      ? new THREE.BoxGeometry(opts.radius * 2, opts.radius * 1.4, opts.radius * 2.4)
-      : (opts.shape === 'bean'
-        ? new THREE.SphereGeometry(opts.radius, 8, 8)
-        : new THREE.SphereGeometry(opts.radius, 10, 8));
+    const geo = opts.shape === 'beam'
+      ? new THREE.CylinderGeometry(opts.radius * 0.6, opts.radius * 0.6, opts.length || 3.4, 8)
+      : (opts.shape === 'box'
+        ? new THREE.BoxGeometry(opts.radius * 2, opts.radius * 1.4, opts.radius * 2.4)
+        : (opts.shape === 'bean'
+          ? new THREE.SphereGeometry(opts.radius, 8, 8)
+          : new THREE.SphereGeometry(opts.radius, 10, 8)));
+    if (opts.shape === 'beam') geo.rotateX(Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({ color: opts.color });
     const mesh = new THREE.Mesh(geo, mat);
     if (opts.shape === 'bean') mesh.scale.set(0.85, 0.85, 1.55);
     mesh.position.set(opts.x, opts.y, opts.z);
+    if (opts.shape === 'beam') {
+      mesh.lookAt(opts.x + (opts.vx || 0), opts.y + vy, opts.z + (opts.vz || 1));
+    }
     scene.add(mesh);
 
     projectiles.push({
@@ -9449,18 +10145,73 @@ window.OOO.Combat = (function () {
       slow: opts.slow || 0,
       healOnHit: opts.healOnHit || 0,
       homingTarget: opts.homingTarget || null,
-      color: opts.color
+      color: opts.color,
+      isBeam: opts.shape === 'beam'
     });
+  }
+
+  // 3-Second Charged Triple-Beam Super Attack (fires 3 heavy high-velocity beams along exact 3D aimDir!)
+  function triggerChargedTripleBeam(ctx) {
+    const { scene, player, hero, state, aimDir, manualAim, forwardDir, onToast, dungeonArena } = ctx;
+    activeAimArena = (player.inDungeon && dungeonArena) ? dungeonArena : null;
+    const dmgMult = 1 + (state.weaponTier - 1) * 0.32;
+    const palette = {
+      finn: 0x4ef2ff, jake: 0xffc838, bmo: 0x52ffc9,
+      pb: 0xff62d4, fp: 0xff7b24, lsp: 0xc084fc
+    };
+    const beamCol = palette[hero.id] || 0xffd447;
+    const dir = (aimDir && Math.hypot(aimDir.x, aimDir.y || 0, aimDir.z) > 0.1)
+      ? { x: aimDir.x, y: aimDir.y || 0, z: aimDir.z }
+      : { x: forwardDir.x, y: 0, z: forwardDir.z };
+    const dLen = Math.max(0.01, Math.hypot(dir.x, dir.y, dir.z));
+    dir.x /= dLen; dir.y /= dLen; dir.z /= dLen;
+
+    const pPos = new THREE.Vector3(player.x, player.y + 1.45, player.z);
+    window.OOO.Audio.sfx.magic();
+    spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.5, player.z), beamCol, 8.5, 0.42);
+    spawnBurst(scene, pPos, beamCol, 16, 0.28);
+
+    const speed = 58;
+    const spreads = [-0.105, 0, 0.105]; // ±6° crisp triple-beam fan
+    spreads.forEach((ang) => {
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const vx = (dir.x * ca - dir.z * sa) * speed;
+      const vz = (dir.x * sa + dir.z * ca) * speed;
+      const vy = dir.y * speed;
+      spawnProjectile(scene, {
+        fromPlayer: true,
+        manualAim: !!manualAim,
+        x: pPos.x + dir.x * 1.1,
+        y: pPos.y + dir.y * 0.6,
+        z: pPos.z + dir.z * 1.1,
+        vx, vy, vz,
+        speed,
+        dmg: Math.round(38 * dmgMult),
+        radius: 0.52,
+        length: 4.4,
+        life: 1.9,
+        aoe: 3.4,
+        stun: 0.6,
+        color: beamCol,
+        shape: 'beam'
+      });
+    });
+    if (onToast) onToast(`⚡ CHARGED TRIPLE-BEAM! (${hero.powers[1] ? hero.powers[1].name : 'Super Blast'})`, 'magic');
+    return { color: beamCol, dir };
   }
 
   // Trigger one of the Hero's 4 Weapons/Powers OR Halfway Auto-Homing Magic!
   function triggerHeroAbility(slot, ctx) {
-    const { scene, player, hero, state, enemies, forwardDir, onToast, onDamageEnemy, dungeonArena } = ctx;
+    const { scene, player, hero, state, enemies, forwardDir, aimDir, manualAim, onToast, onDamageEnemy, dungeonArena } = ctx;
     activeAimArena = (player.inDungeon && dungeonArena) ? dungeonArena : null;
     const dmgMult = 1 + (state.weaponTier - 1) * 0.32;
     const pPos = new THREE.Vector3(player.x, player.y + 1.35, player.z);
-    const fx = forwardDir.x;
-    const fz = forwardDir.z;
+    const fx = (manualAim && aimDir) ? aimDir.x : forwardDir.x;
+    const fy = (manualAim && aimDir) ? (aimDir.y || 0) : 0;
+    const fz = (manualAim && aimDir) ? aimDir.z : forwardDir.z;
+    const hLen = Math.max(0.01, Math.hypot(fx, fz));
+    const nfx = fx / hLen, nfz = fz / hLen;
+    const projV = (spd) => manualAim && aimDir ? { vx: aimDir.x * spd, vy: (aimDir.y || 0) * spd, vz: aimDir.z * spd, manualAim: true } : { vx: nfx * spd, vy: 0, vz: nfz * spd, manualAim: false };
     const sfx = window.OOO.Audio.sfx;
 
     // SLOT 4: UNIQUE HALFWAY AUTO-TARGETING MAGIC POWER (X / Y) — engages enemies from a distance WITHOUT aiming!
@@ -9544,8 +10295,8 @@ window.OOO.Combat = (function () {
         });
         // Plus forward sword energy wave!
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx, y: pPos.y, z: pPos.z + fz,
-          vx: fx * 34, vz: fz * 34, dmg: Math.round(18 * dmgMult), radius: 0.55, life: 0.75, color: col, shape: 'box'
+          fromPlayer: true, x: pPos.x + nfx, y: pPos.y, z: pPos.z + nfz,
+          ...projV(38), dmg: Math.round(18 * dmgMult), radius: 0.55, life: 0.95, color: col, shape: 'box'
         });
       } else if (slot === 1) {
         // Martial arts acrobatic flip kick!
@@ -9584,8 +10335,8 @@ window.OOO.Combat = (function () {
         sfx.stretch();
         player.swingTimer = 0.3;
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx * 1.2, y: pPos.y, z: pPos.z + fz * 1.2,
-          vx: fx * 32, vz: fz * 32, dmg: Math.round(26 * dmgMult), radius: 0.82, life: 0.85, color: 0xffae24
+          fromPlayer: true, x: pPos.x + nfx * 1.2, y: pPos.y, z: pPos.z + nfz * 1.2,
+          ...projV(36), dmg: Math.round(26 * dmgMult), radius: 0.82, life: 1.0, color: 0xffae24
         });
       } else if (slot === 1) {
         // Morph into Spiked Wrecking Ball & roll forward!
@@ -9629,8 +10380,8 @@ window.OOO.Combat = (function () {
         // Rapid 8-bit Pixel Laser!
         sfx.laser();
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx * 0.9, y: pPos.y, z: pPos.z + fz * 0.9,
-          vx: fx * 44, vz: fz * 44, dmg: Math.round(19 * dmgMult), radius: 0.36, life: 1.2, color: 0x48ffe0, shape: 'box'
+          fromPlayer: true, x: pPos.x + nfx * 0.9, y: pPos.y, z: pPos.z + nfz * 0.9,
+          ...projV(48), dmg: Math.round(19 * dmgMult), radius: 0.36, life: 1.35, color: 0x48ffe0, shape: 'box'
         });
       } else if (slot === 1) {
         // Turbo Hover Thruster Dash + electric trail!
@@ -9677,8 +10428,8 @@ window.OOO.Combat = (function () {
           const col = beanColors[(Math.floor(Date.now() / 70) + idx) % beanColors.length];
           spawnProjectile(scene, {
             fromPlayer: true,
-            x: pPos.x + rx + fx * 0.6, y: pPos.y + 0.1, z: pPos.z + rz + fz * 0.6,
-            vx: fx * 40, vz: fz * 40, dmg: Math.round(13 * dmgMult), radius: 0.34, life: 1.35, color: col, shape: 'bean'
+            x: pPos.x + rx + nfx * 0.6, y: pPos.y + 0.1, z: pPos.z + rz + nfz * 0.6,
+            ...projV(44), dmg: Math.round(13 * dmgMult), radius: 0.34, life: 1.45, color: col, shape: 'bean'
           });
         });
       } else if (slot === 1) {
@@ -9949,7 +10700,7 @@ window.OOO.Combat = (function () {
       p.mesh.position.x += p.vx * dt;
       p.mesh.position.y += p.vy * dt;
       p.mesh.position.z += p.vz * dt;
-      p.mesh.rotation.y += dt * 7;
+      if (!p.isBeam) p.mesh.rotation.y += dt * 7;
 
       // Stop projectiles when they hit solid dungeon walls!
       let hitWall = false;
@@ -9974,9 +10725,10 @@ window.OOO.Combat = (function () {
 
       let hit = hitWall;
       if (!hit && p.fromPlayer && player.inDungeon && dungeonArena && onHitPylon) {
-        // Player weapons can also shoot & shatter Boss Sanctum Shield Pylons!
+        // Player weapons can also shoot & shatter Boss Sanctum Shield Pylons (including elevated 2nd-floor Core 3)!
         for (const py of dungeonArena.bossPylons) {
-          if (!py.disabled && Math.hypot(py.x - p.mesh.position.x, py.z - p.mesh.position.z) < 1.55 + p.radius) {
+          const pyY = py.y || 0;
+          if (!py.disabled && Math.hypot(py.x - p.mesh.position.x, py.z - p.mesh.position.z) < 1.65 + p.radius && p.mesh.position.y >= pyY - 0.5 && p.mesh.position.y <= pyY + 4.2) {
             hit = true;
             onHitPylon(py);
             spawnBurst(scene, p.mesh.position, 0x48e5ff, 10, 0.24);
@@ -9985,9 +10737,9 @@ window.OOO.Combat = (function () {
         }
       }
       if (!hit && p.fromPlayer && player.inDungeon && dungeonArena && onHitDungeonTarget) {
-        // Zelda High Wall Golden Eye-Switches!
+        // Zelda High Wall Golden Eye-Switches (trigger even if hit out-of-order so order puzzle resets visibly!)
         for (const eye of (dungeonArena.eyeTargets || [])) {
-          if (!eye.hit && Math.hypot(eye.x - p.mesh.position.x, eye.z - p.mesh.position.z) < 1.85 + p.radius && Math.abs(eye.y - p.mesh.position.y) < 2.2) {
+          if (!eye.hit && Math.hypot(eye.x - p.mesh.position.x, eye.z - p.mesh.position.z) < 2.0 + p.radius && Math.abs(eye.y - p.mesh.position.y) < 2.35) {
             hit = true;
             onHitDungeonTarget('eye', eye);
             spawnBurst(scene, new THREE.Vector3(eye.x, eye.y, eye.z), 0xffd447, 14, 0.28);
@@ -10078,6 +10830,7 @@ window.OOO.Combat = (function () {
     spawnRing,
     spawnProjectile,
     triggerHeroAbility,
+    triggerChargedTripleBeam,
     update
   };
 })();
@@ -10349,7 +11102,7 @@ window.OOO.Backend = (function () {
   }
 
   // Register visitor automatically on arrival, restore cloud progress & per-player Gemini mods!
-  async function initVisitor(onProfileReady, onLiveModReceived, onCloudProgressReceived, onExtPanelReceived) {
+  async function initVisitor(onProfileReady, onLiveModReceived, onCloudProgressReceived, onExtPanelReceived, onModerationEvent) {
     cachedToken = await getOrCreateToken();
     cachedFingerprint = await computeFingerprint();
 
@@ -10396,6 +11149,11 @@ window.OOO.Backend = (function () {
         });
       }
 
+      if (res && res.siteBanned) {
+        if (onModerationEvent) onModerationEvent('siteBanned', res);
+        return;
+      }
+
       if (res && res.ok && res.claim) {
         totalRegistered = Number(res.count || 0);
         visitorProfile = {
@@ -10404,6 +11162,8 @@ window.OOO.Backend = (function () {
           colorHex: res.claim.colorHex,
           displayName: res.claim.displayName || res.claim.colorName,
           customColorHex: res.claim.customColorHex || res.claim.colorHex,
+          liveBanned: Boolean(res.liveBanned),
+          liveBanMessage: res.liveBanMessage || '',
           offline: false
         };
         await saveProfileEverywhere(visitorProfile);
@@ -10435,7 +11195,19 @@ window.OOO.Backend = (function () {
           token: cachedToken,
           fingerprint: cachedFingerprint
         });
+        if (res && res.siteBanned) {
+          if (onModerationEvent) onModerationEvent('siteBanned', res);
+          clearInterval(pollTimer);
+          return;
+        }
+        if (res && res.kickNotice && onModerationEvent) {
+          onModerationEvent('kicked', res.kickNotice);
+        }
         if (res && res.ok) {
+          if (visitorProfile) {
+            visitorProfile.liveBanned = Boolean(res.liveBanned);
+            visitorProfile.liveBanMessage = res.liveBanMessage || '';
+          }
           totalRegistered = Number(res.count || totalRegistered);
           if (onProfileReady && visitorProfile) onProfileReady(visitorProfile, totalRegistered);
           if (res.gameProgress && onCloudProgressReceived) {
@@ -10571,6 +11343,408 @@ window.OOO.Backend = (function () {
 })();
 
 
+// ===== src/multiplayer.js =====
+// Live Multiplayer Arena Engine (Up to 6 Players/Room — Hybrid WebRTC DataChannel Mesh + CacheService Heartbeat Sync)
+window.OOO = window.OOO || {};
+
+window.OOO.Multiplayer = (function () {
+  const ICE_CONFIG = {
+    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+  };
+
+  let activeRoom = null;       // { roomId, name, worldId, visibility, maxPlayers }
+  let sceneRef = null;
+  let peers = new Map();       // visitorNum -> { data, mesh, nametag, hpBar, x, y, z, yaw, lastAtkSeq, heroId }
+  let rtcPeers = new Map();    // visitorNum -> { pc, dc, remoteSet }
+  let outgoingSignals = [];
+  let heartbeatTimer = null;
+  let rtcSendTimer = null;
+  let localAtkSeq = 0;
+  let lastLocalAtk = { kind: '', beamDir: null };
+  let callbacks = {};
+  let localStateGetter = null;
+  let inFlightHb = false;
+
+  function init(scene, getLocalStateFn, cbs = {}) {
+    sceneRef = scene;
+    localStateGetter = getLocalStateFn;
+    callbacks = cbs || {};
+  }
+
+  function buildNametagSprite(label, hexColor) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 72;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgba(10, 15, 30, 0.84)';
+    ctx.strokeStyle = hexColor || '#48e5ff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(6, 6, 244, 44, 12) : ctx.rect(6, 6, 244, 44);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 21px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(label || 'Player').slice(0, 18), 128, 28);
+
+    // HP bar background
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(34, 56, 188, 10);
+    ctx.fillStyle = '#4ef27c';
+    ctx.fillRect(34, 56, 188, 10);
+
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const spr = new THREE.Sprite(mat);
+    spr.scale.set(4.2, 1.18, 1);
+    spr.userData = { canvas: c, ctx, tex, label, hexColor };
+    return spr;
+  }
+
+  function updateNametagHp(spr, hp, maxHp) {
+    if (!spr || !spr.userData || !spr.userData.ctx) return;
+    const { ctx, tex, label, hexColor } = spr.userData;
+    const pct = Math.max(0, Math.min(1, maxHp > 0 ? hp / maxHp : 1));
+    ctx.clearRect(0, 0, 256, 72);
+    ctx.fillStyle = 'rgba(10, 15, 30, 0.84)';
+    ctx.strokeStyle = hexColor || '#48e5ff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(6, 6, 244, 44, 12) : ctx.rect(6, 6, 244, 44);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 21px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(label || 'Player').slice(0, 18), 128, 28);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(34, 56, 188, 10);
+    ctx.fillStyle = pct > 0.45 ? '#4ef27c' : (pct > 0.2 ? '#fbbf24' : '#f43f5e');
+    ctx.fillRect(34, 56, Math.round(188 * pct), 10);
+    tex.needsUpdate = true;
+  }
+
+  function getMyNumber() {
+    const p = window.OOO.Backend && window.OOO.Backend.getProfile ? window.OOO.Backend.getProfile() : null;
+    return p ? Number(p.number || 0) : 0;
+  }
+
+  function createRemoteAvatar(pData) {
+    if (!sceneRef || !window.OOO.Characters) return null;
+    const heroId = pData.heroId || 'finn';
+    const mesh = window.OOO.Characters.buildHeroMesh(heroId);
+    const label = `#${pData.number} ${pData.displayName || pData.colorName || 'Hero'}`;
+    const tag = buildNametagSprite(label, pData.colorHex || '#48e5ff');
+    tag.position.set(0, 3.65, 0);
+    mesh.add(tag);
+    mesh.position.set(Number(pData.x || 0), Number(pData.y || 0), Number(pData.z || 0));
+    sceneRef.add(mesh);
+    return {
+      data: pData,
+      mesh,
+      nametag: tag,
+      heroId,
+      x: Number(pData.x || 0),
+      y: Number(pData.y || 0),
+      z: Number(pData.z || 0),
+      yaw: Number(pData.yaw || 0),
+      lastHp: Number(pData.hp || 100),
+      lastAtkSeq: Number(pData.atkSeq || 0),
+      walkPhase: 0
+    };
+  }
+
+  function removePeer(num) {
+    const p = peers.get(num);
+    if (p && sceneRef) sceneRef.remove(p.mesh);
+    peers.delete(num);
+    const rp = rtcPeers.get(num);
+    if (rp) {
+      try { if (rp.dc) rp.dc.close(); } catch (e) {}
+      try { if (rp.pc) rp.pc.close(); } catch (e) {}
+      rtcPeers.delete(num);
+    }
+  }
+
+  function ensureRtcPeer(remoteNum) {
+    const myNum = getMyNumber();
+    if (!myNum || remoteNum === myNum || rtcPeers.has(remoteNum) || typeof RTCPeerConnection === 'undefined') return;
+    const pc = new RTCPeerConnection(ICE_CONFIG);
+    const rec = { pc, dc: null, remoteSet: false };
+    rtcPeers.set(remoteNum, rec);
+
+    const wireDc = (dc) => {
+      rec.dc = dc;
+      dc.onmessage = (ev) => {
+        try {
+          const pkt = JSON.parse(ev.data);
+          if (pkt && pkt.number) applyIncomingPeerState(pkt);
+        } catch (e) {}
+      };
+    };
+
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate) {
+        outgoingSignals.push({ to: remoteNum, kind: 'ice', data: ev.candidate });
+      }
+    };
+    pc.ondatachannel = (ev) => wireDc(ev.channel);
+
+    // Lower visitor number initiates WebRTC offer cleanly (avoids glare!)
+    if (myNum < remoteNum) {
+      const dc = pc.createDataChannel('ooo_live', { ordered: false, maxRetransmits: 0 });
+      wireDc(dc);
+      pc.createOffer()
+        .then(offer => pc.setLocalDescription(offer).then(() => offer))
+        .then(offer => { outgoingSignals.push({ to: remoteNum, kind: 'offer', data: offer }); })
+        .catch(() => {});
+    }
+  }
+
+  function handleRtcSignal(sig) {
+    if (!sig || !sig.from || typeof RTCPeerConnection === 'undefined') return;
+    const fromNum = Number(sig.from);
+    if (!rtcPeers.has(fromNum)) ensureRtcPeer(fromNum);
+    const rec = rtcPeers.get(fromNum);
+    if (!rec || !rec.pc) return;
+    const pc = rec.pc;
+    if (sig.kind === 'offer' && sig.data) {
+      pc.setRemoteDescription(new RTCSessionDescription(sig.data))
+        .then(() => { rec.remoteSet = true; return pc.createAnswer(); })
+        .then(ans => pc.setLocalDescription(ans).then(() => ans))
+        .then(ans => { outgoingSignals.push({ to: fromNum, kind: 'answer', data: ans }); })
+        .catch(() => {});
+    } else if (sig.kind === 'answer' && sig.data) {
+      pc.setRemoteDescription(new RTCSessionDescription(sig.data))
+        .then(() => { rec.remoteSet = true; })
+        .catch(() => {});
+    } else if (sig.kind === 'ice' && sig.data && rec.remoteSet) {
+      pc.addIceCandidate(new RTCIceCandidate(sig.data)).catch(() => {});
+    }
+  }
+
+  function applyIncomingPeerState(pData) {
+    const num = Number(pData.number);
+    const myNum = getMyNumber();
+    if (!num || num === myNum) return;
+    let peer = peers.get(num);
+    if (!peer) {
+      peer = createRemoteAvatar(pData);
+      if (!peer) return;
+      peers.set(num, peer);
+    } else if (pData.heroId && pData.heroId !== peer.heroId) {
+      removePeer(num);
+      peer = createRemoteAvatar(pData);
+      if (!peer) return;
+      peers.set(num, peer);
+    }
+    peer.data = Object.assign({}, peer.data, pData);
+    if (Number(pData.hp) !== peer.lastHp) {
+      peer.lastHp = Number(pData.hp || 100);
+      updateNametagHp(peer.nametag, peer.lastHp, Number(pData.maxHp || 100));
+    }
+    // Spawn remote attack / charged triple-beam VFX when peer fires!
+    if (Number(pData.atkSeq || 0) > peer.lastAtkSeq) {
+      peer.lastAtkSeq = Number(pData.atkSeq || 0);
+      if (callbacks.onRemoteAttack) callbacks.onRemoteAttack(peer, pData.atkKind, pData.beamDir);
+    }
+  }
+
+  function syncPlayerList(playersList) {
+    if (!Array.isArray(playersList)) return;
+    const myNum = getMyNumber();
+    const seen = new Set();
+    playersList.forEach(pl => {
+      const n = Number(pl && pl.number);
+      if (!n || n === myNum) return;
+      seen.add(n);
+      applyIncomingPeerState(pl);
+      ensureRtcPeer(n);
+    });
+    Array.from(peers.keys()).forEach(n => {
+      if (!seen.has(n)) removePeer(n);
+    });
+    if (callbacks.onRoomUpdated) callbacks.onRoomUpdated(activeRoom, playersList.length);
+  }
+
+  function notifyAttack(kind, beamDir = null) {
+    localAtkSeq++;
+    lastLocalAtk = { kind: String(kind || 'primary'), beamDir: beamDir || null };
+  }
+
+  function buildLocalSnapshot() {
+    const st = localStateGetter ? localStateGetter() : null;
+    if (!st) return null;
+    const prof = window.OOO.Backend ? window.OOO.Backend.getProfile() : null;
+    return {
+      number: prof ? Number(prof.number) : 0,
+      displayName: prof ? prof.displayName : 'Hero',
+      colorName: prof ? prof.colorName : 'Hero',
+      colorHex: prof ? prof.customColorHex : '#48e5ff',
+      heroId: st.heroId,
+      worldId: st.worldId,
+      x: st.x, y: st.y, z: st.z, yaw: st.yaw,
+      hp: st.hp, maxHp: st.maxHp,
+      moving: st.moving, jumping: st.jumping, aiming: st.aiming, shieldOn: st.shieldOn,
+      atkSeq: localAtkSeq,
+      atkKind: lastLocalAtk.kind,
+      beamDir: lastLocalAtk.beamDir
+    };
+  }
+
+  function sendRtcTick() {
+    if (!activeRoom) return;
+    const snap = buildLocalSnapshot();
+    if (!snap) return;
+    const raw = JSON.stringify(snap);
+    rtcPeers.forEach(rp => {
+      if (rp.dc && rp.dc.readyState === 'open') {
+        try { rp.dc.send(raw); } catch (e) {}
+      }
+    });
+  }
+
+  async function sendHeartbeat() {
+    if (!activeRoom || inFlightHb) return;
+    inFlightHb = true;
+    const snap = buildLocalSnapshot() || {};
+    const sigs = outgoingSignals.splice(0, 12);
+    try {
+      const res = await window.OOO.Backend.callEndpoint({
+        action: 'roomHeartbeat',
+        roomId: activeRoom.roomId,
+        state: snap,
+        outgoingSignals: sigs
+      });
+      if (!res) return;
+      if (res.siteBanned) {
+        leaveRoom(true);
+        if (callbacks.onSiteBanned) callbacks.onSiteBanned(res.banMessage || "I'm sorry, you have been banned.");
+        return;
+      }
+      if (res.kicked) {
+        const warn = res.warning || 'You were removed from the room.';
+        const rName = res.roomName || (activeRoom ? activeRoom.name : 'Live Room');
+        leaveRoom(true);
+        if (callbacks.onKicked) callbacks.onKicked(rName, warn);
+        return;
+      }
+      if (res.ok) {
+        if (res.room) activeRoom = Object.assign({}, activeRoom, res.room);
+        if (Array.isArray(res.signals)) res.signals.forEach(handleRtcSignal);
+        if (Array.isArray(res.players)) syncPlayerList(res.players);
+      }
+    } catch (e) {}
+    finally { inFlightHb = false; }
+  }
+
+  async function fetchRooms() {
+    try {
+      const res = await window.OOO.Backend.callEndpoint({ action: 'getLiveRooms' });
+      if (res && res.siteBanned && callbacks.onSiteBanned) {
+        callbacks.onSiteBanned(res.banMessage || "I'm sorry, you have been banned.");
+      }
+      return res || { ok: false, publicRooms: [], invitedRooms: [] };
+    } catch (e) {
+      return { ok: false, error: e.message, publicRooms: [], invitedRooms: [] };
+    }
+  }
+
+  async function joinRoom({ roomId, code, heroId, worldId }) {
+    const snap = buildLocalSnapshot() || {};
+    const res = await window.OOO.Backend.callEndpoint({
+      action: 'joinRoom',
+      roomId: roomId || '',
+      code: code || '',
+      heroId: heroId || snap.heroId || 'finn',
+      worldId: worldId || snap.worldId || 'ooo',
+      x: snap.x || 0, y: snap.y || 0, z: snap.z || 12
+    });
+    if (res && res.siteBanned) {
+      if (callbacks.onSiteBanned) callbacks.onSiteBanned(res.banMessage || "I'm sorry, you have been banned.");
+      return res;
+    }
+    if (!res || !res.ok) return res || { ok: false, error: 'Could not join room.' };
+
+    // Cleanly reset any previous room first
+    leaveRoom(true);
+    activeRoom = res.room;
+    syncPlayerList(res.players || []);
+
+    heartbeatTimer = setInterval(sendHeartbeat, 550);
+    rtcSendTimer = setInterval(sendRtcTick, 60);
+    if (callbacks.onRoomJoined) callbacks.onRoomJoined(activeRoom);
+    return res;
+  }
+
+  function leaveRoom(silent = false) {
+    const prevId = activeRoom ? activeRoom.roomId : '';
+    activeRoom = null;
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+    if (rtcSendTimer) { clearInterval(rtcSendTimer); rtcSendTimer = null; }
+    outgoingSignals = [];
+    Array.from(peers.keys()).forEach(removePeer);
+    if (prevId && !silent && window.OOO.Backend) {
+      window.OOO.Backend.callEndpoint({ action: 'leaveRoom', roomId: prevId }).catch(() => {});
+    }
+    if (callbacks.onRoomLeft) callbacks.onRoomLeft();
+  }
+
+  // Smoothly interpolate all remote players in the same world every animation frame!
+  function update(dt, localWorldId, inDungeon) {
+    if (!activeRoom) return;
+    const tLerp = Math.min(1, dt * 12);
+    peers.forEach(peer => {
+      const sameWorld = !inDungeon && (peer.data.worldId || 'ooo') === (localWorldId || 'ooo');
+      peer.mesh.visible = sameWorld;
+      if (!sameWorld) return;
+      const tx = Number(peer.data.x || 0);
+      const ty = Number(peer.data.y || 0);
+      const tz = Number(peer.data.z || 0);
+      const tyaw = Number(peer.data.yaw || 0);
+      peer.x += (tx - peer.x) * tLerp;
+      peer.y += (ty - peer.y) * tLerp;
+      peer.z += (tz - peer.z) * tLerp;
+      const dy = Math.atan2(Math.sin(tyaw - peer.yaw), Math.cos(tyaw - peer.yaw));
+      peer.yaw += dy * tLerp;
+      peer.mesh.position.set(peer.x, peer.y, peer.z);
+      peer.mesh.rotation.y = peer.yaw;
+
+      if (peer.data.moving) peer.walkPhase += dt * 11;
+      const bob = peer.data.moving ? Math.abs(Math.sin(peer.walkPhase)) * 0.14 : Math.sin(Date.now() * 0.004) * 0.05;
+      peer.mesh.position.y += bob;
+      if (window.OOO.Characters && window.OOO.Characters.animateHeroMesh) {
+        window.OOO.Characters.animateHeroMesh(peer.mesh, dt, {
+          moving: !!peer.data.moving,
+          running: !!peer.data.moving,
+          jumping: !!peer.data.jumping,
+          ducking: false,
+          walkPhase: peer.walkPhase
+        });
+      }
+    });
+  }
+
+  function getActiveRoom() { return activeRoom; }
+  function getPeerCount() { return peers.size + (activeRoom ? 1 : 0); }
+
+  return {
+    init,
+    fetchRooms,
+    joinRoom,
+    leaveRoom,
+    notifyAttack,
+    update,
+    getActiveRoom,
+    getPeerCount
+  };
+})();
+
+
 // ===== src/ui.js =====
 // UI Manager: Character Select, HUD, Minimap, Calibration Menu, Dialogue/Riddles & Journal
 window.OOO = window.OOO || {};
@@ -10656,6 +11830,30 @@ window.OOO.UI = (function () {
       }
     });
     $('live-mod-close').addEventListener('click', () => $('live-mod-banner').classList.add('hidden'));
+
+    // Live Multiplayer Rooms UI (Home Screen + Controls Leave Button + Kick Warning Dismiss)
+    const refRoomsBtn = $('btn-refresh-rooms');
+    if (refRoomsBtn) refRoomsBtn.addEventListener('click', () => refreshLiveRoomsUI());
+    const joinCodeBtn = $('btn-join-code');
+    if (joinCodeBtn) {
+      joinCodeBtn.addEventListener('click', () => {
+        const code = ($('lr-code-input').value || '').trim().toUpperCase();
+        if (!code) { toast('Enter a private room code first!', 'lich'); return; }
+        if (onJoinRoomCb) onJoinRoomCb({ code });
+      });
+    }
+    const leaveRoomBtn = $('btn-leave-room-controls');
+    if (leaveRoomBtn) {
+      leaveRoomBtn.addEventListener('click', () => {
+        if (window.OOO.Multiplayer) window.OOO.Multiplayer.leaveRoom();
+        toast('Left Live Multiplayer room.', 'good');
+        updateLiveRoomPill(null, 0);
+      });
+    }
+    const dismissKickBtn = $('btn-dismiss-kick');
+    if (dismissKickBtn) {
+      dismissKickBtn.addEventListener('click', () => $('kick-warning-modal').classList.add('hidden'));
+    }
 
     // Calibration sliders & toggles
     const autoCamChk = $('chk-auto-camera');
@@ -10772,11 +11970,12 @@ window.OOO.UI = (function () {
   function refreshHudBindings() {
     const C = window.OOO.Controls;
     $('bind-slot-0').textContent = C.getBindLabel('attackPrimary');
-    $('bind-slot-1').textContent = C.getBindLabel('attackSpecial');
+    $('bind-slot-1').textContent = 'Hold ' + C.getBindLabel('attackPrimary').split('/')[0].trim() + ' 3s';
     $('bind-slot-2').textContent = C.getBindLabel('attackAux1');
     $('bind-slot-3').textContent = C.getBindLabel('attackAux2');
     $('bind-slot-4').textContent = C.getBindLabel('magic');
 
+    if ($('hint-aim')) $('hint-aim').textContent = C.getBindLabel('aim');
     $('hint-shield').textContent = C.getBindLabel('shield');
     $('hint-sprint').textContent = C.getBindLabel('sprint');
     $('hint-duck').textContent = C.getBindLabel('duck');
@@ -11462,6 +12661,131 @@ window.OOO.UI = (function () {
     $('end-modal').classList.remove('hidden');
   }
 
+  let onJoinRoomCb = null;
+  function setJoinRoomCallback(fn) { onJoinRoomCb = fn; }
+
+  async function refreshLiveRoomsUI() {
+    if (!window.OOO.Multiplayer) return;
+    const listEl = $('lr-rooms-list');
+    const banEl = $('lr-ban-notice');
+    if (!listEl) return;
+    listEl.innerHTML = '<div class="lr-empty">Checking live rooms…</div>';
+    const res = await window.OOO.Multiplayer.fetchRooms();
+    if (!res || !res.ok) {
+      listEl.innerHTML = '<div class="lr-empty">Live rooms unavailable offline.</div>';
+      return;
+    }
+    if (res.liveBanned) {
+      if (banEl) {
+        banEl.textContent = '🚫 ' + (res.liveBanMessage || 'You are banned from Live Multiplayer.');
+        banEl.classList.remove('hidden');
+      }
+      listEl.innerHTML = '';
+      return;
+    }
+    if (banEl) banEl.classList.add('hidden');
+    const pub = Array.isArray(res.publicRooms) ? res.publicRooms : [];
+    const inv = Array.isArray(res.invitedRooms) ? res.invitedRooms : [];
+    const combined = [
+      ...inv.map(r => Object.assign({}, r, { _isInvited: true })),
+      ...pub.map(r => Object.assign({}, r, { _isInvited: false }))
+    ];
+    if (!combined.length) {
+      listEl.innerHTML = '<div class="lr-empty">No public or invited live rooms open right now. Enter a private code above!</div>';
+      return;
+    }
+    const worldNames = { ooo: 'Land of Ooo', cloud_kingdom: 'Cloud Kingdom', mountain_depths: 'Crystal Caverns', open_ocean: 'Open Ocean' };
+    listEl.innerHTML = '';
+    combined.forEach(rm => {
+      const row = document.createElement('div');
+      row.className = 'lr-room-item' + (rm._isInvited ? ' invited' : '');
+      const tag = rm._isInvited ? '<span class="lr-room-tag inv">📩 Invited</span>' : '<span class="lr-room-tag">🌐 Public</span>';
+      const wLabel = worldNames[rm.worldId] || rm.worldId;
+      row.innerHTML = `
+        <div class="lr-room-meta">
+          <span class="lr-room-name">${rm.name}</span>
+          ${tag}
+          <span class="lr-room-tag">${wLabel}</span>
+          <span class="lr-room-count">${rm.playerCount || 0}/${rm.maxPlayers || 6}</span>
+        </div>
+        <button type="button" class="btn-primary lr-join-btn" style="padding:4px 10px;font-size:11px;">Join</button>
+      `;
+      row.querySelector('button').addEventListener('click', () => {
+        if (onJoinRoomCb) onJoinRoomCb({ roomId: rm.roomId });
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  function updateLiveRoomPill(room, count) {
+    const pill = $('pill-live-room');
+    const leaveBtn = $('btn-leave-room-controls');
+    if (!room) {
+      if (pill) pill.classList.add('hidden');
+      if (leaveBtn) leaveBtn.classList.add('hidden');
+      return;
+    }
+    if (pill) {
+      pill.textContent = `🌐 LIVE: ${room.name} (${count || 1}/${room.maxPlayers || 6})`;
+      pill.classList.remove('hidden');
+    }
+    if (leaveBtn) leaveBtn.classList.remove('hidden');
+  }
+
+  function updateAimAndChargeHud(aimActive, isLocked, lockScreenPos, chargePct, chargeReady) {
+    const ret = $('aim-reticle');
+    const cross = $('crosshair');
+    const dia = $('target-lock-diamond');
+    const chHud = $('charge-hud');
+    const chFill = $('charge-fill');
+    const chLbl = $('charge-label');
+
+    if (ret) {
+      ret.classList.toggle('hidden', !aimActive);
+      ret.classList.toggle('locked', !!isLocked);
+    }
+    if (cross) cross.classList.toggle('hidden', !!aimActive);
+    if (dia) {
+      if (aimActive && isLocked && lockScreenPos) {
+        dia.style.left = lockScreenPos.x + 'px';
+        dia.style.top = lockScreenPos.y + 'px';
+        dia.classList.remove('hidden');
+      } else {
+        dia.classList.add('hidden');
+      }
+    }
+    if (chHud && chFill && chLbl) {
+      if (chargePct > 0.01) {
+        chHud.classList.remove('hidden');
+        chHud.classList.toggle('ready', !!chargeReady);
+        chFill.style.width = Math.min(100, Math.round(chargePct * 100)) + '%';
+        chLbl.textContent = chargeReady ? '⚡ 3-BEAM READY — RELEASE RT/Q!' : `CHARGING… ${Math.round(chargePct * 100)}%`;
+      } else {
+        chHud.classList.add('hidden');
+        chHud.classList.remove('ready');
+      }
+    }
+  }
+
+  function showKickWarning(roomName, warningText) {
+    const t = $('kick-room-title');
+    const b = $('kick-warning-body');
+    if (t) t.textContent = `Removed from ${roomName || 'Live Room'}`;
+    if (b) b.textContent = warningText || 'You were removed by the room host.';
+    $('kick-warning-modal').classList.remove('hidden');
+  }
+
+  function showSiteBanScreen(message) {
+    const scr = $('site-ban-screen');
+    const msgEl = $('site-ban-message');
+    if (msgEl) msgEl.textContent = message || "I'm sorry, you have been banned.";
+    ['title-screen', 'hud', 'dialogue-modal', 'controls-modal', 'journal-modal', 'profile-modal', 'end-modal', 'kick-warning-modal', 'game-container', 'liveOverlayFrame'].forEach(id => {
+      const el = $(id);
+      if (el) el.classList.add('hidden');
+    });
+    if (scr) scr.classList.remove('hidden');
+  }
+
   return {
     init,
     selectHeroCard,
@@ -11488,7 +12812,13 @@ window.OOO.UI = (function () {
     isProfileOpen,
     showLiveModBanner,
     showJumpCombo,
-    showEndModal
+    showEndModal,
+    refreshLiveRoomsUI,
+    setJoinRoomCallback,
+    updateLiveRoomPill,
+    updateAimAndChargeHud,
+    showKickWarning,
+    showSiteBanScreen
   };
 })();
 
@@ -11650,13 +12980,21 @@ window.OOO = window.OOO || {};
   let dayNightTime = 0.24; // 0..1 continuous OoT Hyrule Field Day -> Sunset -> Starry Night cycle!
   let customSkyActive = false;
 
-  // Smooth third-person orbit camera
+  // Smooth third-person orbit camera + Over-the-Shoulder Aim / Focus
   const camRig = {
     yaw: 0,           // horizontal orbit angle
     pitch: 0.36,      // vertical tilt angle
     dist: 14.5,
     autoPauseTimer: 0 // brief pause after manual camera input when Auto Camera is ON
   };
+  let siteBannedLocked = false;
+  let lastChargeSparkMs = 0;
+  let currentAimTarget = null; // { x, y, z, screenPos }
+  let currentAimDir = { x: 0, y: 0, z: -1 };
+  let wasPrimaryHeld = false;
+  player.aimBlend = 0;
+  player.chargeTimer = 0;
+  player.chargeReadyPlayed = false;
 
   const cooldowns = [0, 0, 0, 0, 0];
   let activeRiddleContext = null;
@@ -12287,22 +13625,75 @@ window.OOO = window.OOO || {};
       return;
     }
     if (kind === 'eye' && !target.hit) {
+      // Check strict Ocarina of Time ordered target sequences!
+      const isBeta = target.orderGroup === 'beta';
+      const orderArr = isBeta ? (dungeonArena.betaEyeOrder || []) : (dungeonArena.eyeOrder || []);
+      const curStep = isBeta ? (dungeonArena.betaEyeStep || 0) : (dungeonArena.eyeStep || 0);
+
+      if (orderArr.length > 0) {
+        const expectedId = orderArr[curStep];
+        if (target.id !== expectedId) {
+          // WRONG ORDER! Reset all eyes in this puzzle group with dramatic red flash + fail chime!
+          window.OOO.Audio.sfx.riddleFail();
+          if (isBeta) dungeonArena.betaEyeStep = 0;
+          else dungeonArena.eyeStep = 0;
+          (dungeonArena.eyeTargets || []).forEach(eye => {
+            if ((isBeta && eye.orderGroup === 'beta') || (!isBeta && eye.orderGroup !== 'beta')) {
+              eye.hit = false;
+              eye.iris.material.color.setHex(0xff0000);
+              eye.irisBack.material.color.setHex(0xff0000);
+              eye.rim.material.color.setHex(0xff0000);
+              setTimeout(() => {
+                if (!eye.hit) {
+                  eye.iris.material.color.setHex(eye.defaultIrisColor !== undefined ? eye.defaultIrisColor : 0xff2b47);
+                  eye.irisBack.material.color.setHex(eye.defaultIrisColor !== undefined ? eye.defaultIrisColor : 0xff2b47);
+                  eye.rim.material.color.setHex(eye.defaultRimColor !== undefined ? eye.defaultRimColor : 0xffd447);
+                }
+              }, 650);
+            }
+          });
+          window.OOO.UI.toast('❌ Wrong order! The Eye-Switches reset — study the dungeon\'s flames, mural, or pillar heights!', 'lich');
+          return;
+        }
+        // Correct sequence step!
+        window.OOO.Audio.sfx.targetStep(curStep);
+        if (isBeta) dungeonArena.betaEyeStep = curStep + 1;
+        else dungeonArena.eyeStep = curStep + 1;
+      } else {
+        window.OOO.Audio.sfx.riddleOk();
+      }
+
       target.hit = true;
       target.iris.material.color.setHex(0x4ef27c);
       target.irisBack.material.color.setHex(0x4ef27c);
       target.rim.material.color.setHex(0x4ef27c);
-      window.OOO.Audio.sfx.riddleOk();
-      if (target.onHitAction === 'raise_sight_lift' && dungeonArena.sightLiftPlat) {
-        dungeonArena.sightLiftPlat.targetY = 3.8;
-        window.OOO.UI.toast('🎯 Eye #1 Hit! Stone Lift raised—jump up on it to shoot Eye #2 & #3!', 'good');
+
+      const newStep = isBeta ? (dungeonArena.betaEyeStep || 0) : (dungeonArena.eyeStep || 0);
+      if (target.onHitAction === 'raise_sight_lift' && dungeonArena.sightLiftPlat && newStep >= 1) {
+        dungeonArena.sightLiftPlat.targetY = 6.2;
       }
+
+      if (orderArr.length > 0) {
+        if (newStep >= orderArr.length) {
+          window.OOO.Audio.sfx.riddleOk();
+          if (isBeta && target.lockName) {
+            activateLogicLock(target.lockName);
+          } else {
+            openDungeonGate(dungeonArena.gate1, 1, '🎯 SACRED ORDER COMPLETE! All Eye-Switches unlocked Gate 1!');
+          }
+        } else {
+          window.OOO.UI.toast(`🎵 Correct! (${newStep}/${orderArr.length}) — Find the next target in sequence!`, 'good');
+        }
+        return;
+      }
+
       if (target.lockName) {
         activateLogicLock(target.lockName);
         return;
       }
       const rem = (dungeonArena.eyeTargets || []).filter(e => !e.hit).length;
       if (rem === 0) {
-        openDungeonGate(dungeonArena.gate1, 1, '🎯 ALL 3 GOLDEN EYE-SWITCHES HIT! Gate 1 unsealed!');
+        openDungeonGate(dungeonArena.gate1, 1, '🎯 ALL GOLDEN EYE-SWITCHES HIT! Gate 1 unsealed!');
       } else {
         window.OOO.UI.toast(`🎯 Eye-Switch hit! ${rem} remaining.`, 'magic');
       }
@@ -12319,8 +13710,10 @@ window.OOO = window.OOO || {};
         return 'BLOCKS: Push Block B (Amber) beside the High Ledge, climb up & hit the Master Button!';
       }
       if (gp.kind === 'eye_targets') {
-        const done = (dungeonArena.eyeTargets || []).filter(e => e.hit).length;
-        return `EYE TARGETS: Aim & shoot high wall Golden Eyes (${done}/3)! Eye #1 raises the lift!`;
+        const done = dungeonArena.eyeStep || (dungeonArena.eyeTargets || []).filter(e => e.hit).length;
+        const tot = (dungeonArena.eyeOrder && dungeonArena.eyeOrder.length) || (dungeonArena.eyeTargets || []).length || 4;
+        const clueLbl = dungeonArena.eyePuzzleStyle === 'mural' ? 'wall mural left→right' : (dungeonArena.eyePuzzleStyle === 'pillars' ? 'pillar height' : 'brazier flames');
+        return `ORDERED EYE TARGETS (${done}/${tot}): Study the ${clueLbl} & Clue Tablet! Hold LT / E to Aim, RT / Q to shoot!`;
       }
       if (gp.kind === 'logic_maze') {
         const ls = dungeonArena.logicState;
@@ -12804,6 +14197,13 @@ window.OOO = window.OOO || {};
           }
         }
       }
+      if (!bestInteract && dungeonArena.eyeClueTablet && Math.hypot(player.x - dungeonArena.eyeClueTablet.x, player.z - dungeonArena.eyeClueTablet.z) < 4.5) {
+        bestInteract = {
+          type: 'puzzle_node',
+          node: { kind: 'clue_tablet', clueTitle: dungeonArena.eyeClueTablet.title, clueText: dungeonArena.eyeClueTablet.text },
+          label: `Read ${dungeonArena.eyeClueTablet.title}`
+        };
+      }
       if (!bestInteract && !dungeonArena.gate1.open) {
         for (const fc of (dungeonArena.flipCrystals || [])) {
           if (Math.hypot(player.x - fc.x, player.z - fc.z) < 4.0) {
@@ -12811,6 +14211,13 @@ window.OOO = window.OOO || {};
             break;
           }
         }
+      }
+      if (!bestInteract && dungeonArena.eyeClueTablet && Math.hypot(player.x - dungeonArena.eyeClueTablet.x, player.z - dungeonArena.eyeClueTablet.z) < 4.5) {
+        bestInteract = {
+          type: 'puzzle_node',
+          node: { kind: 'clue_tablet', clueTitle: dungeonArena.eyeClueTablet.title, clueText: dungeonArena.eyeClueTablet.text },
+          label: `Read ${dungeonArena.eyeClueTablet.title}`
+        };
       }
       if (!bestInteract && !dungeonArena.gate1.open) {
         for (const blk of (dungeonArena.pushBlocks || [])) {
@@ -13775,6 +15182,7 @@ window.OOO = window.OOO || {};
   // Main Animation & Simulation Loop
   function animate() {
     requestAnimationFrame(animate);
+    if (siteBannedLocked) return;
     const dt = Math.min(0.05, clock.getDelta());
     const input = window.OOO.Controls.getState();
 
@@ -13925,11 +15333,20 @@ window.OOO = window.OOO || {};
 
     if (!paused) {
       // 1. Camera Orbit (Left Joystick on Logitech / I-J-K-L velocity + frame-independent Pointer/Touch Drag)
-      const manualCamYawDelta = (input.camX * dt * 2.4) + (input.mouseCamX || 0);
-      const manualCamPitchDelta = (input.camY * dt * 1.7) + (input.mouseCamY || 0);
+      const isAimingNow = Boolean(input.actionsHeld.aim && !player.sailing);
+      player.aimBlend = (player.aimBlend || 0) + ((isAimingNow ? 1 : 0) - (player.aimBlend || 0)) * Math.min(1, dt * 10);
+
+      const aimSens = isAimingNow ? 0.65 : 1.0;
+      const manualCamYawDelta = ((input.camX * dt * 2.4) + (input.mouseCamX || 0)) * aimSens;
+      const manualCamPitchDelta = ((input.camY * dt * 1.7) + (input.mouseCamY || 0)) * aimSens;
       camRig.yaw -= manualCamYawDelta;
-      camRig.pitch = Math.max(0.12, Math.min(1.15, camRig.pitch + manualCamPitchDelta));
+      const minPitch = isAimingNow ? -0.58 : 0.12;
+      const maxPitch = isAimingNow ? 0.96 : 1.15;
+      camRig.pitch = Math.max(minPitch, Math.min(maxPitch, camRig.pitch + manualCamPitchDelta));
       camRig.dist = Math.max(8, Math.min(24, camRig.dist + input.zoomDelta * 1.1));
+      if (isAimingNow) {
+        player.yaw = camRig.yaw + Math.PI; // Snap hero heading straight down crosshair while aiming!
+      }
       if (Math.abs(manualCamYawDelta) > 0.0008 || Math.abs(manualCamPitchDelta) > 0.0008) {
         camRig.autoPauseTimer = 0.85;
       } else if (camRig.autoPauseTimer > 0) {
@@ -14570,15 +15987,52 @@ window.OOO = window.OOO || {};
         state.mp = Math.min(state.maxMp, state.mp + dt * 7.5 * state.mpRegenBonus);
       }
 
-      // 3. Weapons, Powers & Halfway Auto-Homing Magic!
+      // 3. Weapons, Powers, 3-Second Charged Triple-Beam (Hold RT / Q) & Halfway Auto-Homing Magic!
+      const manualAimActive = player.aimBlend > 0.25;
       const forwardDir = { x: Math.sin(player.yaw), z: Math.cos(player.yaw) };
       const combatCtx = {
         scene, player, hero: currentHero, state, enemies: activeEnemies,
-        forwardDir, onToast: window.OOO.UI.toast, onDamageEnemy, dungeonArena
+        forwardDir, aimDir: currentAimDir, manualAim: manualAimActive,
+        onToast: window.OOO.UI.toast, onDamageEnemy, dungeonArena
       };
 
+      // Hold RT / Q for 3 seconds to charge up & release a 3-beam super attack!
+      const primaryHeld = !!input.actionsHeld.attackPrimary;
+      const primaryTap = !!input.actions.attackPrimary;
+      if (primaryTap && cooldowns[0] <= 0) {
+        const ok = window.OOO.Combat.triggerHeroAbility(0, combatCtx);
+        if (ok) {
+          cooldowns[0] = currentHero.powers[0].cooldown;
+          if (player.shieldOn) player.shieldSuppressTimer = 1.0;
+          if (window.OOO.Multiplayer) window.OOO.Multiplayer.notifyAttack('primary', manualAimActive ? currentAimDir : null);
+        }
+      }
+      if (primaryHeld) {
+        if (wasPrimaryHeld) {
+          player.chargeTimer = Math.min(3.0, (player.chargeTimer || 0) + dt);
+          if (player.chargeTimer > 0.35 && Date.now() - lastChargeSparkMs > 160) {
+            lastChargeSparkMs = Date.now();
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), player.chargeTimer >= 3.0 ? 0xffd447 : 0x48e5ff, 3, 0.14);
+            window.OOO.Audio.sfx.chargeTick(player.chargeTimer / 3.0);
+          }
+          if (player.chargeTimer >= 3.0 && !player.chargeReadyPlayed) {
+            player.chargeReadyPlayed = true;
+            window.OOO.Audio.sfx.chargeReady();
+            window.OOO.UI.toast('⚡ 3-BEAM CHARGED! Release RT / Q to fire!', 'magic');
+          }
+        }
+      } else if (wasPrimaryHeld) {
+        if ((player.chargeTimer || 0) >= 3.0) {
+          const beamRes = window.OOO.Combat.triggerChargedTripleBeam(combatCtx);
+          if (player.shieldOn) player.shieldSuppressTimer = 1.0;
+          if (window.OOO.Multiplayer) window.OOO.Multiplayer.notifyAttack('triple_beam', beamRes ? beamRes.dir : currentAimDir);
+        }
+        player.chargeTimer = 0;
+        player.chargeReadyPlayed = false;
+      }
+      wasPrimaryHeld = primaryHeld;
+
       const abilityTriggers = [
-        [0, input.actionsHeld.attackPrimary],
         [1, input.actions.attackSpecial],
         [2, input.actions.attackAux1],
         [3, input.actions.attackAux2],
@@ -14589,10 +16043,8 @@ window.OOO = window.OOO || {};
           const ok = window.OOO.Combat.triggerHeroAbility(slot, combatCtx);
           if (ok) {
             cooldowns[slot] = slot === 4 ? currentHero.magic.cooldown : currentHero.powers[slot].cooldown;
-            // Move Shield aside / temporarily turn off for 1.0 second whenever shooting or using a weapon/power!
-            if (player.shieldOn) {
-              player.shieldSuppressTimer = 1.0;
-            }
+            if (player.shieldOn) player.shieldSuppressTimer = 1.0;
+            if (window.OOO.Multiplayer) window.OOO.Multiplayer.notifyAttack('slot_' + slot, manualAimActive ? currentAimDir : null);
           }
         }
       }
@@ -14673,8 +16125,8 @@ window.OOO = window.OOO || {};
         promptInfo = { key: interactKey, label: `Speak to ${bestNpc.name}` };
       }
 
-      // Auto Camera Mode: float above behind the player facing forward in their heading direction!
-      if (input.autoCamera && camRig.autoPauseTimer <= 0 && !player.sailing) {
+      // Auto Camera Mode: float above behind the player facing forward in their heading direction! (Paused while manually aiming)
+      if (input.autoCamera && camRig.autoPauseTimer <= 0 && !player.sailing && player.aimBlend < 0.1) {
         const targetCamYaw = player.yaw + Math.PI;
         const diff = Math.atan2(Math.sin(targetCamYaw - camRig.yaw), Math.cos(targetCamYaw - camRig.yaw));
         const pureReverse = input.moveY > 0.55 && Math.abs(input.moveX) < 0.25;
@@ -14685,9 +16137,19 @@ window.OOO = window.OOO || {};
         camRig.pitch += (desiredPitch - camRig.pitch) * (1 - Math.exp(-3.2 * dt));
       }
 
-      // 6. BULLETPROOF 3rd-Person Camera Placement with 5-Whisker Frustum Wall & Ceiling Raycasting!
-      const targetPos = new THREE.Vector3(player.x, player.y + 2.05, player.z);
-      const desiredDist = player.inDungeon ? Math.min(camRig.dist, 10.5) : camRig.dist;
+      // Smooth FOV zoom during Over-the-Shoulder Aim / Focus (LT / E)!
+      const targetFov = 58 - 14 * (player.aimBlend || 0);
+      if (Math.abs(camera.fov - targetFov) > 0.15) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
+
+      // 6. BULLETPROOF 3rd-Person Camera Placement + Over-the-Shoulder Aim Blend!
+      const ab = player.aimBlend || 0;
+      const shoulderRight = new THREE.Vector3(Math.cos(camRig.yaw), 0, -Math.sin(camRig.yaw)).multiplyScalar(1.38 * ab);
+      const targetPos = new THREE.Vector3(player.x, player.y + 2.05 + 0.15 * ab, player.z).add(shoulderRight);
+      const baseDist = player.inDungeon ? Math.min(camRig.dist, 10.5) : camRig.dist;
+      const desiredDist = baseDist * (1 - ab) + 5.6 * ab;
       const offsetVec = new THREE.Vector3(
         Math.sin(camRig.yaw) * Math.cos(camRig.pitch),
         Math.sin(camRig.pitch),
@@ -14758,7 +16220,11 @@ window.OOO = window.OOO || {};
         const groundAtCam = window.OOO.World.getHeight(desiredCam.x, desiredCam.z);
         desiredCam.y = Math.max(groundAtCam + 1.4, desiredCam.y);
         camera.position.lerp(desiredCam, Math.min(1, dt * 12));
-        if (input.autoCamera) {
+        if (ab > 0.08) {
+          // Over-the-shoulder aim looks far out ahead past the player!
+          const farLook = targetPos.clone().addScaledVector(offsetVec, -26);
+          camera.lookAt(farLook);
+        } else if (input.autoCamera) {
           camera.lookAt(
             player.x + Math.sin(player.yaw) * 2.4,
             player.y + 1.85,
@@ -14768,6 +16234,44 @@ window.OOO = window.OOO || {};
           camera.lookAt(player.x, player.y + 1.85, player.z);
         }
       }
+
+      // Compute exact 3D Aim Ray Direction + OoT Target Lock Reticle Projection!
+      const camWorldDir = new THREE.Vector3();
+      camera.getWorldDirection(camWorldDir);
+      currentAimDir = { x: camWorldDir.x, y: camWorldDir.y, z: camWorldDir.z };
+      currentAimTarget = null;
+      let lockScreenPos = null;
+      if (ab > 0.25) {
+        const cands = [
+          ...activeEnemies.filter(e => !e.dead).map(e => ({ x: e.x, y: e.y + 1.6, z: e.z })),
+          ...((player.inDungeon && dungeonArena) ? (dungeonArena.eyeTargets || []).filter(t => !t.hit).map(t => ({ x: t.x, y: t.y, z: t.z })) : []),
+          ...((player.inDungeon && dungeonArena) ? (dungeonArena.bossPylons || []).filter(p => !p.disabled).map(p => ({ x: p.x, y: (p.y || 0) + 2.2, z: p.z })) : [])
+        ];
+        let bestDot = 0.965;
+        for (const c of cands) {
+          const toT = new THREE.Vector3(c.x - camera.position.x, c.y - camera.position.y, c.z - camera.position.z);
+          const dist = toT.length();
+          if (dist < 1.5 || dist > 85) continue;
+          const dot = toT.normalize().dot(camWorldDir);
+          if (dot > bestDot) { bestDot = dot; currentAimTarget = c; }
+        }
+        if (currentAimTarget) {
+          // Subtle aim-assist lock straight onto locked target center!
+          const toL = new THREE.Vector3(currentAimTarget.x - (player.x), currentAimTarget.y - (player.y + 1.45), currentAimTarget.z - (player.z)).normalize();
+          currentAimDir = { x: toL.x, y: toL.y, z: toL.z };
+          const proj = new THREE.Vector3(currentAimTarget.x, currentAimTarget.y, currentAimTarget.z).project(camera);
+          if (proj.z < 1) {
+            lockScreenPos = { x: (proj.x * 0.5 + 0.5) * window.innerWidth, y: (-proj.y * 0.5 + 0.5) * window.innerHeight };
+          }
+        }
+      }
+      window.OOO.UI.updateAimAndChargeHud(
+        ab > 0.25,
+        !!currentAimTarget,
+        lockScreenPos,
+        Math.min(1, (player.chargeTimer || 0) / 3.0),
+        (player.chargeTimer || 0) >= 3.0
+      );
 
       // Run Deep Mod per-frame onUpdate hooks safely!
       if (liveMods.updateHooks.length > 0) {
@@ -14819,6 +16323,11 @@ window.OOO = window.OOO || {};
         if (window.OOO.World.updateChunkVisibility) {
           window.OOO.World.updateChunkVisibility(overworld, player.x, player.z, 430);
         }
+      } else if (activeExtraWorld && activeExtraWorld.chunks && window.OOO.ExtraWorlds && window.OOO.ExtraWorlds.updateExtraWorldChunks) {
+        window.OOO.ExtraWorlds.updateExtraWorldChunks(activeExtraWorld, player.x, player.z, 480);
+      }
+      if (window.OOO.Multiplayer) {
+        window.OOO.Multiplayer.update(dt, activeWorldId, player.inDungeon);
       }
 
       const zoneName = activeExtraWorld
@@ -15271,16 +16780,98 @@ window.OOO = window.OOO || {};
     }
   }
 
+  function handleModerationEvent(kind, data) {
+    if (kind === 'siteBanned') {
+      siteBannedLocked = true;
+      if (window.OOO.Multiplayer) window.OOO.Multiplayer.leaveRoom(true);
+      try { if (!window.OOO.Audio.isMuted()) window.OOO.Audio.toggleMute(); } catch (e) {}
+      window.OOO.UI.showSiteBanScreen(data && data.banMessage);
+    } else if (kind === 'kicked') {
+      window.OOO.UI.showKickWarning(data && data.roomName, data && data.warning);
+      window.OOO.UI.updateLiveRoomPill(null, 0);
+    }
+  }
+
+  if (window.OOO.Multiplayer) {
+    window.OOO.Multiplayer.init(
+      scene,
+      () => ({
+        heroId: state.heroId,
+        worldId: activeWorldId,
+        x: player.x, y: player.y, z: player.z, yaw: player.yaw,
+        hp: state.hp, maxHp: state.maxHp,
+        moving: player.walkPhase > 0.01 && Math.hypot(player.vx || 0, player.vz || 0) > 0.4,
+        jumping: !player.onGround,
+        aiming: (player.aimBlend || 0) > 0.25,
+        shieldOn: !!player.shieldOn
+      }),
+      {
+        onRoomJoined: (rm) => {
+          window.OOO.UI.updateLiveRoomPill(rm, window.OOO.Multiplayer.getPeerCount());
+          window.OOO.UI.toast(`🌐 Joined Live Room: ${rm.name}!`, 'good');
+        },
+        onRoomUpdated: (rm, cnt) => window.OOO.UI.updateLiveRoomPill(rm, cnt),
+        onRoomLeft: () => window.OOO.UI.updateLiveRoomPill(null, 0),
+        onKicked: (rName, warn) => handleModerationEvent('kicked', { roomName: rName, warning: warn }),
+        onSiteBanned: (msg) => handleModerationEvent('siteBanned', { banMessage: msg }),
+        onRemoteAttack: (peer, kind, dir) => {
+          const p = peer.mesh.position;
+          const col = 0x48e5ff;
+          if (kind === 'triple_beam' && dir) {
+            [-0.105, 0, 0.105].forEach(ang => {
+              const ca = Math.cos(ang), sa = Math.sin(ang);
+              window.OOO.Combat.spawnProjectile(scene, {
+                fromPlayer: true, manualAim: true,
+                x: p.x, y: p.y + 1.45, z: p.z,
+                vx: (dir.x * ca - dir.z * sa) * 52, vy: (dir.y || 0) * 52, vz: (dir.x * sa + dir.z * ca) * 52,
+                dmg: 0, radius: 0.42, length: 4.0, life: 1.1, color: 0xffd447, shape: 'beam'
+              });
+            });
+          } else {
+            const fx = Math.sin(peer.yaw), fz = Math.cos(peer.yaw);
+            window.OOO.Combat.spawnProjectile(scene, {
+              fromPlayer: true, manualAim: true,
+              x: p.x + fx, y: p.y + 1.35, z: p.z + fz,
+              vx: fx * 34, vy: 0, vz: fz * 34,
+              dmg: 0, radius: 0.35, life: 0.7, color: col
+            });
+          }
+        }
+      }
+    );
+  }
+
+  window.OOO.UI.setJoinRoomCallback(async ({ roomId, code }) => {
+    const res = await window.OOO.Multiplayer.joinRoom({
+      roomId, code, heroId: state.heroId, worldId: activeWorldId
+    });
+    if (!res || !res.ok) {
+      if (res && res.siteBanned) return;
+      window.OOO.UI.toast((res && res.error) || 'Could not join room.', 'lich');
+      return;
+    }
+    const targetWorld = (res.room && res.room.worldId) || 'ooo';
+    startGame(state.heroId, hasSavedGame());
+    if (targetWorld && targetWorld !== activeWorldId) {
+      enterWorld(targetWorld);
+    }
+  });
+
   window.OOO.UI.showTitleScreen(hasSavedGame());
   if (window.OOO.Backend) {
     window.OOO.Backend.initVisitor(
       (profile, total) => {
+        if (siteBannedLocked) return;
         window.OOO.UI.updateVisitorBanner(profile, total);
-        if (gameMode === 'title') window.OOO.UI.showTitleScreen(hasSavedGame());
+        if (gameMode === 'title') {
+          window.OOO.UI.showTitleScreen(hasSavedGame());
+          window.OOO.UI.refreshLiveRoomsUI();
+        }
       },
-      (globalEgg, personalMod) => applyIncomingLiveDrop(globalEgg, personalMod),
-      (cloudProg, isAdmin) => applyCloudProgress(cloudProg, isAdmin),
-      (extPanel, allMods) => syncExtSlot(extPanel, allMods)
+      (globalEgg, personalMod) => { if (!siteBannedLocked) applyIncomingLiveDrop(globalEgg, personalMod); },
+      (cloudProg, isAdmin) => { if (!siteBannedLocked) applyCloudProgress(cloudProg, isAdmin); },
+      (extPanel, allMods) => { if (!siteBannedLocked) syncExtSlot(extPanel, allMods); },
+      (kind, data) => handleModerationEvent(kind, data)
     );
   }
   animate();
