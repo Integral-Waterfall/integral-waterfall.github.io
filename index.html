@@ -3802,17 +3802,17 @@ window.OOO.GLBLoader = (function () {
     },
     fp: {
       rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true,
-      torsoHalfW: 0.115, skirtFlare: 0.36, shoulderX: 0.11, shoulderY: 0.62,
-      armMinY: 0.37, armMaxY: 0.66,
-      hipY: 0.20, hipX: 0.06, spineY: 0.46, neckY: 0.67,
-      restArmDrop: 0.58, twoHandCast: true
+      torsoHalfW: 0.082, skirtFlare: 0.12, shoulderX: 0.082, shoulderY: 0.545,
+      armMinY: 0.34, armMaxY: 0.585, armBlend: 0.045,
+      hipY: 0.20, hipX: 0.06, spineY: 0.44, neckY: 0.59,
+      restArmDrop: 0.32, twoHandCast: true, maxAirArmRaise: 0.95
     },
     lsp: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true,
-      torsoHalfW: 0.42, shoulderX: 0.42, shoulderY: 0.40,
-      armMinY: 0.18, armMaxY: 0.48,
+      torsoHalfW: 0.43, shoulderX: 0.38, shoulderY: 0.365,
+      armMinY: 0.16, armMaxY: 0.45, armBlend: 0.085,
       hipY: 0.34, hipX: 0.15, spineY: 0.42, neckY: 1.05,
-      restArmDrop: 0.36, twoHandCast: true
+      restArmDrop: 0.16, twoHandCast: true, maxAirArmRaise: 0.65
     },
     iceking: {
       rotY: 0, rig: 'biped', hasLegs: false, skirtSway: true,
@@ -4379,7 +4379,8 @@ window.OOO.GLBLoader = (function () {
         let wArm = 0;
         if (!noArmRig) {
           const effTorsoW = torsoHalfW + Math.max(0, 0.48 - yn) * skirtFlare;
-          const outMask = smoothstep(effTorsoW - 0.025, effTorsoW + 0.055, ax);
+          const blendHalf = profile.armBlend || 0.04;
+          const outMask = smoothstep(effTorsoW - blendHalf * 0.6, effTorsoW + blendHalf * 1.4, ax);
           const yBand = smoothstep(armMinY - 0.03, armMinY + 0.03, yn) *
                         smoothstep(armMaxY + 0.03, armMaxY - 0.03, yn);
           const zGuard = armMinZ > -10 ? smoothstep(armMinZ - 0.03, armMinZ + 0.03, zn) : 1.0;
@@ -5229,18 +5230,24 @@ window.OOO.GLBLoader = (function () {
         lLX = 0.35; lRX = 0.18;
         sRotX = moving ? 0.26 : 0.08;
       } else if (falling) {
-        // FALLING: Arms shoot HIGH UP overhead with subtle wind-flail!
-        aLX = -2.65 + Math.sin(t * 14.0) * 0.16;
-        aRX = -2.65 - Math.sin(t * 14.0) * 0.16;
-        aLZ = 0.32; aRZ = -0.32;
-        lLX = -0.25 + Math.sin(t * 11.0) * 0.15;
-        lRX = 0.25 - Math.sin(t * 11.0) * 0.15;
-        hRotX = -0.14;
+        // FALLING: Lift arms smoothly in the natural Z shoulder plane (no corkscrew twist or shoulder detachment!)
+        const airRaise = p.maxAirArmRaise || 1.05;
+        const flutter = Math.sin(t * 12.5) * 0.11;
+        aLX = -0.32;
+        aRX = -0.32;
+        aLZ = airRaise + flutter;
+        aRZ = -airRaise - flutter;
+        lLX = -0.22 + Math.sin(t * 10.0) * 0.12;
+        lRX = 0.22 - Math.sin(t * 10.0) * 0.12;
+        hRotX = -0.12;
       } else if (!onGround) {
-        // Jumping / Rising action pose!
-        aLX = -1.75; aRX = -1.75;
-        aLZ = 0.28; aRZ = -0.28;
-        lLX = -0.35; lRX = 0.28;
+        // Jumping / Rising action pose (natural upward Z lift, seamless shoulder joint!)
+        const airRaise = (p.maxAirArmRaise || 1.05) * 0.82;
+        aLX = -0.28;
+        aRX = -0.28;
+        aLZ = airRaise;
+        aRZ = -airRaise;
+        lLX = -0.30; lRX = 0.24;
         hRotX = -0.10;
       } else if (ducking) {
         sRotX = 0.28;
@@ -13404,7 +13411,7 @@ window.OOO.World = (function () {
           if (willBurn) {
             if (isAcacia) fireBurningAcacias.push(tf); else fireBurningTrees.push(tf);
             treeRegistry.push({ x: tx, y: ty, z: tz, r: (isAcacia ? 3.6 : 3.1) * scale, snowy: false, burning: true, snowCd: 0 });
-            const flameH = (isAcacia ? 15.5 : 11.6) * scale;
+            const flameH = (isAcacia ? 13.0 : 11.6) * scale;
             const fg = new THREE.Group();
             const fOuter = new THREE.Mesh(
               new THREE.ConeGeometry(0.95 * scale, 2.8 * scale, 7),
@@ -13433,25 +13440,25 @@ window.OOO.World = (function () {
         window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', normalTrees, 11.8, { treeShader: { height: 11.8 } });
       }
       if (normalAcacias.length) {
-        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', normalAcacias, 15.5, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 11.8, treeShader: { height: 15.5 } });
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', normalAcacias, 13.0, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 11.8, treeShader: { height: 13.0 } });
       }
       if (snowTrees.length) {
         window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', snowTrees, 12.0, { treeShader: { height: 12.0, snowy: true } });
       }
       if (snowAcacias.length) {
-        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', snowAcacias, 15.8, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 12.0, treeShader: { height: 15.8, snowy: true } });
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', snowAcacias, 13.2, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 12.0, treeShader: { height: 13.2, snowy: true } });
       }
       if (fireNormalTrees.length) {
         window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', fireNormalTrees, 11.6, { treeShader: { height: 11.6 } });
       }
       if (fireNormalAcacias.length) {
-        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', fireNormalAcacias, 15.5, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 11.6, treeShader: { height: 15.5 } });
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', fireNormalAcacias, 13.0, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 11.6, treeShader: { height: 13.0 } });
       }
       if (fireBurningTrees.length) {
         window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', fireBurningTrees, 11.6, { treeShader: { height: 11.6, burning: true } });
       }
       if (fireBurningAcacias.length) {
-        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', fireBurningAcacias, 15.5, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 11.6, treeShader: { height: 15.5, burning: true } });
+        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_4', fireBurningAcacias, 13.0, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 11.6, treeShader: { height: 13.0, burning: true } });
       }
     }
 
