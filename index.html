@@ -3368,18 +3368,18 @@ window.OOO.Graphics = (function () {
       ctx.fillStyle = '#808080';
       ctx.fillRect(0, 0, S, S);
       for (let i = 0; i < 420; i++) {
-        ctx.fillStyle = rng() > 0.5 ? 'rgba(225,225,225,0.20)' : 'rgba(40,40,40,0.22)';
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(205,205,205,0.09)' : 'rgba(65,65,65,0.09)';
         ctx.beginPath(); ctx.arc(rng() * S, rng() * S, 2 + rng() * 9, 0, Math.PI * 2); ctx.fill();
       }
       for (let i = 0; i < 480; i++) {
-        ctx.strokeStyle = rng() > 0.5 ? 'rgba(240,240,240,0.28)' : 'rgba(30,30,30,0.25)';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = rng() > 0.5 ? 'rgba(215,215,215,0.12)' : 'rgba(55,55,55,0.11)';
+        ctx.lineWidth = 1.1;
         const x = rng() * S, y = rng() * S;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rng() - 0.5) * 5, y - 5); ctx.stroke();
       }
     }, rep, rep, false);
 
-    const normal = heightCanvasToNormalMap('terrain_nrm_v2', texCache['_cv_terrain_bump_v2'], 2.2, rep, rep);
+    const normal = heightCanvasToNormalMap('terrain_nrm_v2', texCache['_cv_terrain_bump_v2'], 0.9, rep, rep);
     return { map, bump, normal };
   }
 
@@ -4292,7 +4292,19 @@ window.OOO.GLBLoader = (function () {
     mint_sandstone_rock: './models/mint_sandstone_rock.glb',
     mint_granite_rock: './models/mint_granite_rock.glb',
     mint_pine_tree: './models/mint_pine_tree.glb',
-    mint_grass_clump: './models/mint_grass_clump.glb'
+    mint_grass_clump: './models/mint_grass_clump.glb',
+    // v10 Realistic Clerk, Animated Candy Kingdom Drawbridge & 9 Masks!
+    npc_store_clerk: './models/npc_store_clerk.glb',
+    prop_candy_drawbridge: './models/prop_candy_drawbridge.glb',
+    mask_bird: './models/mask_bird.glb',
+    mask_majora: './models/mask_majora.glb',
+    mask_spider: './models/mask_spider.glb',
+    mask_batman: './models/mask_batman.glb',
+    mask_classic: './models/mask_classic.glb',
+    mask_kitsune: './models/mask_kitsune.glb',
+    mask_oni: './models/mask_oni.glb',
+    mask_plague: './models/mask_plague.glb',
+    mask_african: './models/mask_african.glb'
   };
 
   // Verified per-model facing rotation + normalized A-pose skeletal rig profiles
@@ -4303,49 +4315,49 @@ window.OOO.GLBLoader = (function () {
       torsoHalfW: 0.19, shoulderX: 0.20, shoulderY: 0.67,
       armMinY: 0.36, armMaxY: 0.74, armMinZ: -0.10,
       hipY: 0.44, hipX: 0.09, spineY: 0.50, neckY: 0.74,
-      restArmDrop: 0.62, twoHandCast: false
+      restArmDrop: 0.22, twoHandCast: false
     },
     jake: {
       rotY: 0, rig: 'biped', hasLegs: true,
       torsoHalfW: 0.25, shoulderX: 0.26, shoulderY: 0.58,
       armMinY: 0.22, armMaxY: 0.67,
       hipY: 0.29, hipX: 0.11, spineY: 0.38, neckY: 0.76,
-      restArmDrop: 0.56, twoHandCast: false
+      restArmDrop: 0.20, twoHandCast: false
     },
     bmo: {
       rotY: 0, rig: 'biped', hasLegs: true,
       torsoHalfW: 0.30, shoulderX: 0.30, shoulderY: 0.52,
       armMinY: 0.25, armMaxY: 0.61,
       hipY: 0.25, hipX: 0.13, spineY: 0.36, neckY: 1.05,
-      restArmDrop: 0.48, twoHandCast: true
+      restArmDrop: 0.18, twoHandCast: true
     },
     pb: {
       rotY: 0, rig: 'biped', hasLegs: false, skirtSway: true,
       torsoHalfW: 0.14, skirtFlare: 0.42, shoulderX: 0.13, shoulderY: 0.62,
       armMinY: 0.36, armMaxY: 0.66,
       hipY: 0.45, hipX: 0.08, spineY: 0.50, neckY: 0.70,
-      restArmDrop: 0.55, twoHandCast: true
+      restArmDrop: 0.18, twoHandCast: true
     },
     fp: {
       rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true,
       torsoHalfW: 0.082, skirtFlare: 0.12, shoulderX: 0.082, shoulderY: 0.545,
       armMinY: 0.34, armMaxY: 0.585, armBlend: 0.045,
       hipY: 0.20, hipX: 0.06, spineY: 0.44, neckY: 0.59,
-      restArmDrop: 0.42, twoHandCast: true, maxAirArmRaise: 0.95
+      restArmDrop: 0.16, twoHandCast: true, maxAirArmRaise: 0.95
     },
     lsp: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true,
       torsoHalfW: 0.43, shoulderX: 0.38, shoulderY: 0.365,
       armMinY: 0.16, armMaxY: 0.45, armBlend: 0.085,
       hipY: 0.34, hipX: 0.15, spineY: 0.42, neckY: 1.05,
-      restArmDrop: 0.26, twoHandCast: true, maxAirArmRaise: 0.65
+      restArmDrop: 0.14, twoHandCast: true, maxAirArmRaise: 0.65
     },
     iceking: {
       rotY: 0, rig: 'biped', hasLegs: false, skirtSway: true,
       torsoHalfW: 0.26, skirtFlare: 0.30, shoulderX: 0.25, shoulderY: 0.62,
       armMinY: 0.28, armMaxY: 0.68,
       hipY: 0.35, hipX: 0.12, spineY: 0.48, neckY: 0.74,
-      restArmDrop: 0.45, twoHandCast: true
+      restArmDrop: 0.18, twoHandCast: true
     },
     lich: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
@@ -4411,8 +4423,8 @@ window.OOO.GLBLoader = (function () {
     prop_mushroom_cluster: { rotY: 0, rig: 'static' },
     prop_fly_agaric: { rotY: 0, rig: 'static' },
     prop_collectible_diorama: { rotY: 0, rig: 'static' },
-    vehicle_ducati: { rotY: 0, rig: 'static' },
-    vehicle_scooter: { rotY: 0, rig: 'static' },
+    vehicle_ducati: { rotY: -Math.PI / 2, rig: 'static' },
+    vehicle_scooter: { rotY: -Math.PI / 4, rig: 'static' },
     weapon_shuriken_1: { rotY: 0, rig: 'static' },
     weapon_shuriken_2: { rotY: 0, rig: 'static' },
     weapon_shuriken_3: { rotY: 0, rig: 'static' },
@@ -4443,7 +4455,24 @@ window.OOO.GLBLoader = (function () {
     mint_sandstone_rock: { rotY: 0, rig: 'static' },
     mint_granite_rock: { rotY: 0, rig: 'static' },
     mint_pine_tree: { rotY: 0, rig: 'static' },
-    mint_grass_clump: { rotY: 0, rig: 'static' }
+    mint_grass_clump: { rotY: 0, rig: 'static' },
+    npc_store_clerk: {
+      rotY: 0, rig: 'biped', hasLegs: true,
+      torsoHalfW: 0.12, shoulderX: 0.12, shoulderY: 0.78,
+      armMinY: 0.68, armMaxY: 0.85,
+      hipY: 0.46, hipX: 0.06, spineY: 0.56, neckY: 0.84,
+      restArmDrop: 1.28, twoHandCast: false
+    },
+    prop_candy_drawbridge: { rotY: 0, rig: 'static' },
+    mask_bird: { rotY: 0, rig: 'static' },
+    mask_majora: { rotY: 0, rig: 'static' },
+    mask_spider: { rotY: 0, rig: 'static' },
+    mask_batman: { rotY: 0, rig: 'static' },
+    mask_classic: { rotY: 0, rig: 'static' },
+    mask_kitsune: { rotY: 0, rig: 'static' },
+    mask_oni: { rotY: 0, rig: 'static' },
+    mask_plague: { rotY: 0, rig: 'static' },
+    mask_african: { rotY: 0, rig: 'static' }
   };
 
   // Shared GPU wind-sway, player-touch reaction, snow-cap, burning-tip & night/sunset shader uniforms for ALL textured Tripo trees
@@ -4682,7 +4711,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=9';
+    const url = MODEL_PATHS[modelId] + '?v=10';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -5582,13 +5611,11 @@ window.OOO.GLBLoader = (function () {
       let hipPitch = 0, hipYaw = 0, hipRoll = 0;
       let spPitch = 0, spYaw = 0;
       let hPitch = 0, hYaw = 0;
-      // Default: relaxed shoulders + upper arms dropped cleanly against sides/hips (+X left, -X right, +Z forward)
-      let shoulderLDir = [0.90, -0.43, 0.02];
-      let shoulderRDir = [-0.90, -0.43, 0.02];
-      let armLDir = [0.015, -0.999, 0.02];
-      let foreLDir = [0.01, -0.988, 0.13];
-      let armRDir = [-0.015, -0.999, 0.02];
-      let foreRDir = [-0.01, -0.988, 0.13];
+      // Default: relaxed native bind pose shoulders + arms hanging naturally alongside hips (zero chest/clavicle warping!)
+      let armLDir = [0.16, -0.985, 0.04];
+      let foreLDir = [0.10, -0.98, 0.14];
+      let armRDir = [-0.16, -0.985, 0.04];
+      let foreRDir = [-0.10, -0.98, 0.14];
       let legLDir = [0.03, -0.99, 0.0];
       let shinLDir = [0.02, -0.99, -0.05];
       let legRDir = [-0.03, -0.99, 0.0];
@@ -5608,12 +5635,10 @@ window.OOO.GLBLoader = (function () {
         spYaw = Math.sin(t * 0.85) * 0.06;
         hYaw = headYaw * 1.15;
         hPitch = headPitch;
-        shoulderLDir = [0.89, -0.45 + breath * 0.03, 0.02];
-        shoulderRDir = [-0.89, -0.45 + breath * 0.03, 0.02];
-        armLDir = [0.012 + swayL, -0.999, 0.02 + Math.sin(t * 1.45) * 0.028];
-        foreLDir = [0.01, -0.985, 0.15 + Math.sin(t * 1.5 + 0.4) * 0.035];
-        armRDir = [-0.012 + swayR, -0.999, 0.02 + Math.sin(t * 1.62 + 1.3) * 0.028];
-        foreRDir = [-0.01, -0.985, 0.15 + Math.sin(t * 1.62 + 1.7) * 0.035];
+        armLDir = [0.16 + swayL, -0.985, 0.04 + Math.sin(t * 1.45) * 0.026];
+        foreLDir = [0.10, -0.98, 0.14 + Math.sin(t * 1.5 + 0.4) * 0.032];
+        armRDir = [-0.16 + swayR, -0.985, 0.04 + Math.sin(t * 1.62 + 1.3) * 0.026];
+        foreRDir = [-0.10, -0.98, 0.14 + Math.sin(t * 1.62 + 1.7) * 0.032];
         bodyBounceY = breath * 0.015;
       } else if (riding) {
         // LOCKED MERGED HORSE-STRADDLING MOUNT POSE: zero double-bounce, wide flank hug, flight bank lean!
@@ -5661,8 +5686,6 @@ window.OOO.GLBLoader = (function () {
         hipPitch = -0.08;
         spPitch = -0.05;
         hPitch = -0.16;
-        shoulderLDir = [0.92, 0.34, 0.04];
-        shoulderRDir = [-0.92, 0.34, 0.04];
         armLDir = [0.14 + flail, 0.985, 0.09 + flail2];
         foreLDir = [0.09 + flail * 0.7, 0.99, 0.09 + flail2];
         armRDir = [-0.14 - flail, 0.985, 0.09 - flail2];
@@ -5675,8 +5698,6 @@ window.OOO.GLBLoader = (function () {
         // RISING JUMP: Energetic upward overhead reach!
         hipPitch = 0.06;
         hPitch = -0.12;
-        shoulderLDir = [0.93, 0.28, 0.04];
-        shoulderRDir = [-0.93, 0.28, 0.04];
         armLDir = [0.24, 0.94, 0.20];
         foreLDir = [0.15, 0.96, 0.22];
         armRDir = [-0.24, 0.94, 0.20];
@@ -5737,12 +5758,10 @@ window.OOO.GLBLoader = (function () {
         spYaw = Math.sin(t * 0.45) * 0.035;
         hYaw = headYaw;
         hPitch = headPitch;
-        shoulderLDir = [0.89, -0.45 + breath * 0.03, 0.02];
-        shoulderRDir = [-0.89, -0.45 + breath * 0.03, 0.02];
-        armLDir = [0.012 + swayL, -0.999, 0.02 + Math.sin(t * 1.45) * 0.026];
-        foreLDir = [0.01, -0.985, 0.14 + Math.sin(t * 1.5 + 0.45) * 0.032];
-        armRDir = [-0.012 + swayR, -0.999, 0.02 + Math.sin(t * 1.62 + 1.3) * 0.026];
-        foreRDir = [-0.01, -0.985, 0.14 + Math.sin(t * 1.62 + 1.75) * 0.032];
+        armLDir = [0.16 + swayL, -0.985, 0.04 + Math.sin(t * 1.45) * 0.026];
+        foreLDir = [0.10, -0.98, 0.14 + Math.sin(t * 1.5 + 0.45) * 0.032];
+        armRDir = [-0.16 + swayR, -0.985, 0.04 + Math.sin(t * 1.62 + 1.3) * 0.026];
+        foreRDir = [-0.10, -0.98, 0.14 + Math.sin(t * 1.62 + 1.75) * 0.032];
         bodyBounceY = breath * 0.012;
       }
 
@@ -5790,8 +5809,7 @@ window.OOO.GLBLoader = (function () {
 
       rotateBoneCharSpace(nr, 'head', hPitch * 0.65, hYaw * 0.65, 0, rRate, dt, qC);
 
-      aimBoneCharSpace(nr, 'shoulderL', shoulderLDir, rRate, dt, null);
-      aimBoneCharSpace(nr, 'shoulderR', shoulderRDir, rRate, dt, null);
+      // Keep clavicles (shoulderL/shoulderR) in native bind pose so torso/chest never warps!
       aimBoneCharSpace(nr, 'armL', armLDir, rRate, dt, null);
       aimBoneCharSpace(nr, 'foreArmL', foreLDir, rRate, dt, null);
       aimBoneCharSpace(nr, 'armR', armRDir, rRate, dt, null);
@@ -6047,11 +6065,50 @@ window.OOO.GLBLoader = (function () {
     if (profile) MODEL_PROFILES[modelId] = profile;
   }
 
+  function listModelIds() {
+    return Object.keys(MODEL_PATHS);
+  }
+
+  // Attach any mask GLB onto a character (uses head bone if natively rigged, else top-face anchor!)
+  function attachMaskToCharacter(rootGroup, maskId, opts = {}) {
+    if (!rootGroup || !maskId) return null;
+    const normId = MODEL_PATHS[maskId] ? maskId : (MODEL_PATHS['mask_' + maskId] ? 'mask_' + maskId : null);
+    if (!normId) return null;
+    // Remove previous mask if replacing
+    if (rootGroup.userData._activeMaskObj && rootGroup.userData._activeMaskObj.parent) {
+      rootGroup.userData._activeMaskObj.parent.remove(rootGroup.userData._activeMaskObj);
+      rootGroup.userData._activeMaskObj = null;
+    }
+    const holder = new THREE.Group();
+    holder.name = 'CharacterMask_' + normId;
+    const sc = opts.scale !== undefined ? opts.scale : 0.44;
+    const offY = opts.offsetY !== undefined ? opts.offsetY : 1.72;
+    const offZ = opts.offsetZ !== undefined ? opts.offsetZ : 0.24;
+    const rotY = opts.rotY !== undefined ? opts.rotY : 0;
+    const nr = rootGroup.userData.nativeRig;
+    const headBone = (nr && nr.bones && nr.bones.head && nr.bones.head.bone) || null;
+    if (headBone && opts.followHeadBone !== false) {
+      // Approximate local head-bone offset in unscaled bone space
+      holder.position.set(opts.boneOffX || 0, opts.boneOffY !== undefined ? opts.boneOffY : 0.04, opts.boneOffZ !== undefined ? opts.boneOffZ : 0.14);
+      holder.scale.setScalar(opts.boneScale || 1.0);
+      headBone.add(holder);
+    } else {
+      holder.position.set(opts.offsetX || 0, offY, offZ);
+      rootGroup.add(holder);
+    }
+    rootGroup.userData._activeMaskObj = holder;
+    rootGroup.userData._activeMaskId = normId;
+    attachStaticPropGlb(holder, normId, sc, { fitMax: true, centerY: true, rotY, shareMaterials: true });
+    return holder;
+  }
+
   return {
     MODEL_PATHS,
     MODEL_PROFILES,
     lastErrors,
     registerModelPath,
+    listModelIds,
+    attachMaskToCharacter,
     loadTemplate,
     attachGlbToRoot,
     attachStaticPropGlb,
@@ -6095,7 +6152,7 @@ window.OOO.Characters = (function () {
       story: 'Awakened by a vision from the Cosmic Owl, Finn grabs his trusty sword and green backpack! The Lich has stirred across Ooo\'s 10 ancient dungeons. Only by conquering every dungeon and helping Susan Strong remember the Human Homeland can Finn stop the Lich forever!',
       introLine: 'Mathematical! The Lich is creeping back into Ooo! Let\'s raid the 10 Dungeons, find hidden loot boxes, and help Susan Strong chart a way across the ocean!',
       baseHp: 120,
-      speed: 13.5,
+      speed: 15.5,
       powers: [
         { slot: 0, name: 'Scarlet Sword', icon: '⚔️', cooldown: 0.34, unlocked: true, desc: 'Heroic sword slash & crescent wave (upgrades to Grass & Finn Sword!)' },
         { slot: 1, name: 'Ninja Flip Kick', icon: '🌀', cooldown: 1.4, unlocked: true, desc: 'Acrobatic martial-arts somersault strike with knockback & dodge!' },
@@ -6120,7 +6177,7 @@ window.OOO.Characters = (function () {
       story: 'Jake\'s stretchy cosmic powers tingle whenever evil rises! With Finn and BMO cheering him on, Jake stretches across the Land of Ooo—morphing his body into hammers, wrecking balls, and giant armor—to smash the Lich\'s dungeon monsters and sail to the Human Homeland!',
       introLine: 'Algebraic! My stretchy senses say The Lich is messing with Ooo\'s dungeons. Time to stretch, morph, and clobber some spooky ghosts!',
       baseHp: 140,
-      speed: 13.0,
+      speed: 15.0,
       powers: [
         { slot: 0, name: 'Stretch Punch', icon: '👊', cooldown: 0.40, unlocked: true, desc: 'Launches an elastic giant golden fist across medium range!' },
         { slot: 1, name: 'Morph Wreck-Ball', icon: '🟡', cooldown: 1.8, unlocked: true, desc: 'Morphs Jake into a rolling spiked wrecking-ball form smashing foes!' },
@@ -6145,7 +6202,7 @@ window.OOO.Characters = (function () {
       story: 'Who wants to play video games?! BMO\'s MO-Factory sensors detected corrupted Lich code infecting Ooo\'s 10 Dungeons! Armed with pixel lasers, turbo-thrusters, and Football\'s tactical advice, BMO rolls out to save their friends and decode Susan Strong\'s ocean map!',
       introLine: 'Yay, BMO is the hero! BMO\'s sensors detect 10 haunted dungeons and shiny hidden boxes. Beep boop—time to zap The Lich!',
       baseHp: 110,
-      speed: 14.0,
+      speed: 16.0,
       powers: [
         { slot: 0, name: 'Pixel Laser', icon: '🔫', cooldown: 0.25, unlocked: true, desc: 'Rapid-fire 8-bit chiptune energy blasts straight from BMO\'s screen!' },
         { slot: 1, name: 'Turbo Thruster', icon: '🚀', cooldown: 1.5, unlocked: true, desc: 'Rocket-powered hover dash leaving a shocking electric pixel trail!' },
@@ -6170,7 +6227,7 @@ window.OOO.Characters = (function () {
       story: 'Princess Bubblegum\'s Candy Kingdom monitors show necrotic Lich energy spiking inside 10 forbidden vaults! Channeling her Candy Elemental powers to fire jellybeans straight from her hands, PB sets out with pure science to protect her citizens and uncover the Human Homeland!',
       introLine: 'According to my instruments, The Lich is corrupting the 10 Dungeons. My jellybean blasters and candy science are calibrated—let\'s go!',
       baseHp: 115,
-      speed: 13.6,
+      speed: 15.6,
       powers: [
         { slot: 0, name: 'Jellybean Hands', icon: '🍬', cooldown: 0.27, unlocked: true, desc: 'Fires rapid bursts of explosive rainbow jellybeans from both hands!' },
         { slot: 1, name: 'Bubblegum Blast', icon: '🫧', cooldown: 1.6, unlocked: true, desc: 'Launches a huge pressurized bubblegum orb that pops in an AoE shockwave!' },
@@ -6195,7 +6252,7 @@ window.OOO.Characters = (function () {
       story: 'OH MY GLOB! The Lich is totally ruining everyone\'s vibe across the Land of Ooo—and LSP\'s pure Lumpy Space energy is literally the only power immune to Elemental corruption! Floating out of Lumpy Forest with cosmic star-blasts and unstoppable drama, LSP joins the quest to conquer the dungeons, cross the ocean, and save Ooo!',
       introLine: 'OH MY GLOB, whatever! I guess I have to save the whole Land of Ooo myself! Let\'s blast these Lich creeps with my totally legendary Lumpy Powers!',
       baseHp: 125,
-      speed: 13.8,
+      speed: 15.8,
       powers: [
         { slot: 0, name: 'Lumpy Star-Blast', icon: '⭐', cooldown: 0.28, unlocked: true, desc: 'Launches sparkling purple-gold cosmic star bolts straight from LSP!' },
         { slot: 1, name: 'Drama Tantrum Dash', icon: '💜', cooldown: 1.55, unlocked: true, desc: 'Floating tantrum spin-dash knocking back foes in a dramatic purple wave!' },
@@ -6220,7 +6277,7 @@ window.OOO.Characters = (function () {
       story: 'Dark cold winds from The Lich\'s dungeons threaten to snuff out the Fire Kingdom! Blazing with radiant elemental fire, Flame Princess leaves her volcanic realm to burn away the ghosts and demons of the 10 Dungeons and light the way across the ocean!',
       introLine: 'The Lich thinks he can extinguish Ooo? Let\'s see how his monsters handle the fury of the Fire Kingdom!',
       baseHp: 115,
-      speed: 14.2,
+      speed: 16.2,
       powers: [
         { slot: 0, name: 'Fireball Volley', icon: '🔥', cooldown: 0.30, unlocked: true, desc: 'Hurls blazing elemental fireballs that scorch enemies on contact!' },
         { slot: 1, name: 'Inferno Tornado', icon: '🌪️', cooldown: 1.7, unlocked: true, desc: 'Spins forward as a blazing fire vortex incinerating foes!' },
@@ -13335,8 +13392,8 @@ window.OOO.World = (function () {
     return 2.0 - t * 2.35;
   }
 
-  // Pink Candy Kingdom Moat centered on PB's Fortress (-105, -105)
-  const CANDY_MOAT = { x: -105, z: -105, innerR: 23.5, outerR: 33.0, waterY: 1.98, bedY: -0.2 };
+  // Expanded Pink Candy Kingdom Moat centered on PB's Fortress (-105, -105)
+  const CANDY_MOAT = { x: -105, z: -105, innerR: 34.0, outerR: 45.0, waterY: 1.98, bedY: -0.2 };
 
   function getAnalyticalHeight(x, z) {
     if (z > SHORE_Z + 6) {
@@ -13404,7 +13461,7 @@ window.OOO.World = (function () {
     }
 
     const flatSpots = [
-      [0, 6, 48, 1.4], [-105, -105, 58, 2.2], [22, -260, 56, 3.0],
+      [0, 6, 48, 1.4], [-105, -105, 76, 2.2], [22, -260, 56, 3.0],
       [245, -60, 58, 3.0], [-240, 35, 52, 2.4], [0, SHORE_Z - 14, 46, 0.8],
       [150, 136, 42, 2.2], [-80, -320, 36, 1.8], [355, 14, 34, 1.4], [295, 162, 34, 1.2],
       [-405, -295, 42, 2.4], [400, 295, 44, 2.4], [205, -490, 34, 4.0],
@@ -13707,7 +13764,7 @@ window.OOO.World = (function () {
   }
 
   // Toggle visibility of the 4x4 terrain/forest/foliage chunks beyond the fog horizon!
-  function updateChunkVisibility(overworldObj, px, pz, viewRadius = 430) {
+  function updateChunkVisibility(overworldObj, px, pz, viewRadius = 245) {
     if (!overworldObj || !overworldObj.chunks) return;
     for (const ch of overworldObj.chunks) {
       ch.group.visible = Math.hypot(ch.cx - px, ch.cz - pz) <= viewRadius;
@@ -13835,7 +13892,7 @@ window.OOO.World = (function () {
       vertexColors: true,
       map: tMaps.map,
       normalMap: tMaps.normal,
-      normalScale: new THREE.Vector2(0.85, 0.85),
+      normalScale: new THREE.Vector2(0.34, 0.34),
       roughness: 0.90,
       metalness: 0.02
     }) : pbr(0xffffff, { vertexColors: true });
@@ -14027,49 +14084,59 @@ window.OOO.World = (function () {
     // Shift collider slightly north of the front entrance so the arched front door at +Z is freely approachable!
     obstacles.push({ x: 0, z: -10.5, r: 5.5, maxY: 16.5 });
 
-    // ===== PB'S PINK CANDY KINGDOM FORTRESS (Pink-Shaded Twin Towers, Frosted Walls, Pink Liquid Moat & Drawbridge!) =====
+    // ===== PB'S EXPANDED PINK CANDY KINGDOM FORTRESS (Large Courtyard, Open Castle Gate & Animated Drawbridge!) =====
     const candyCastle = new THREE.Group();
+    const candyGroundY = getHeight(-105, -105);
     const spire = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 8.2, 34, 20), pbr(0xf5a2dc, candyTex ? { map: candyTex, roughness: 0.62 } : {})); spire.position.y = 17;
     const candyTop = new THREE.Mesh(new THREE.ConeGeometry(6.8, 12, 16), pbr(0xffd447, { roughness: 0.5 })); candyTop.position.y = 39.5;
-    const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(16.2, 17.5, 8.5, 24), pbr(0xf7c3e6, candyTex ? { map: candyTex, roughness: 0.68 } : {})); wallRing.position.y = 4.25;
-    candyCastle.add(spire, candyTop, wallRing);
-    // Octagonal pink-frosted outer curtain walls & creamy battlements (open SE gateway at +45°!)
+    // Open courtyard pink paving disc so players walk cleanly across the enlarged Candy Kingdom plaza & into the castle!
+    const courtyardPaving = new THREE.Mesh(new THREE.CircleGeometry(33.5, 42), pbr(0xfce7f3, { roughness: 0.72, side: THREE.DoubleSide }));
+    courtyardPaving.rotation.x = -Math.PI / 2;
+    courtyardPaving.position.y = 0.08;
+    // Open-arched inner castle wall ring (SE doorway open wide so player can walk inside!)
+    const wallRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(16.2, 17.5, 8.5, 24, 1, true, Math.PI * 0.42, Math.PI * 1.66),
+      pbr(0xf7c3e6, candyTex ? { map: candyTex, roughness: 0.68, side: THREE.DoubleSide } : { side: THREE.DoubleSide })
+    );
+    wallRing.position.y = 4.25;
+    candyCastle.add(spire, candyTop, courtyardPaving, wallRing);
+    // Octagonal pink-frosted outer curtain walls & creamy battlements (expanded octR=32.5, wide SE gateway for drawbridge!)
     const pinkWallMat = pbr(0xf9a8d4, candyTex ? { map: candyTex, roughness: 0.55 } : { roughness: 0.55 });
     const frostMat = pbr(0xfff1f2, { roughness: 0.42 });
-    const octR = 21.8;
+    const octR = 32.5;
     for (let wi = 0; wi < 8; wi++) {
       const ang = wi * (Math.PI / 4) + (Math.PI / 8);
-      if (wi === 1) continue; // Open SE gateway facing drawbridge!
-      const wallSeg = new THREE.Mesh(new THREE.BoxGeometry(17.8, 7.6, 2.6), pinkWallMat);
-      wallSeg.position.set(Math.cos(ang) * octR, 3.8, Math.sin(ang) * octR);
+      if (wi === 1) continue; // Wide SE gateway opening onto the animated drawbridge!
+      const wallSeg = new THREE.Mesh(new THREE.BoxGeometry(26.5, 8.2, 2.8), pinkWallMat);
+      wallSeg.position.set(Math.cos(ang) * octR, 4.1, Math.sin(ang) * octR);
       wallSeg.rotation.y = -ang + Math.PI / 2;
-      const frostCap = new THREE.Mesh(new THREE.BoxGeometry(18.2, 0.9, 3.0), frostMat);
-      frostCap.position.set(0, 4.1, 0);
+      const frostCap = new THREE.Mesh(new THREE.BoxGeometry(27.0, 0.95, 3.2), frostMat);
+      frostCap.position.set(0, 4.45, 0);
       wallSeg.add(frostCap);
-      for (let bi = -3; bi <= 3; bi += 2) {
-        const merlon = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.45, 2.8), frostMat);
-        merlon.position.set(bi * 2.2, 5.1, 0);
+      for (let bi = -4; bi <= 4; bi += 2) {
+        const merlon = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 3.0), frostMat);
+        merlon.position.set(bi * 2.7, 5.45, 0);
         wallSeg.add(merlon);
       }
       candyCastle.add(wallSeg);
     }
-    // Two pink-shaded Medieval Fortress Towers flanking the SE gateway!
+    // Two pink-shaded Medieval Fortress Towers flanking the expanded SE gateway!
     const towerOffsets = [
-      { ox: 19.5, oz: 7.2, rotY: -0.78 },
-      { ox: 7.2,  oz: 19.5, rotY: -0.78 }
+      { ox: 29.8, oz: 12.2, rotY: -0.78 },
+      { ox: 12.2, oz: 29.8, rotY: -0.78 }
     ];
     towerOffsets.forEach(({ ox, oz, rotY }) => {
       const tw = new THREE.Group();
       tw.position.set(ox, -0.35, oz);
       tw.rotation.y = rotY;
-      const twFb = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.5, 20, 12), pbr(0xf472b6, { roughness: 0.6 }));
-      twFb.position.y = 10;
-      const twRoof = new THREE.Mesh(new THREE.ConeGeometry(4.8, 6.2, 12), pbr(0xec4899, { roughness: 0.45 }));
-      twRoof.position.y = 22.8;
+      const twFb = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.5, 22, 12), pbr(0xf472b6, { roughness: 0.6 }));
+      twFb.position.y = 11;
+      const twRoof = new THREE.Mesh(new THREE.ConeGeometry(4.8, 6.4, 12), pbr(0xec4899, { roughness: 0.45 }));
+      twRoof.position.y = 24.8;
       tw.add(twFb, twRoof);
       candyCastle.add(tw);
       if (window.OOO.GLBLoader) {
-        window.OOO.GLBLoader.attachStaticPropGlb(tw, 'prop_medieval_tower', 24.5, {
+        window.OOO.GLBLoader.attachStaticPropGlb(tw, 'prop_medieval_tower', 26.5, {
           hideFallback: false,
           tintColor: 0xf472b6,
           tintStrength: 0.72,
@@ -14077,23 +14144,63 @@ window.OOO.World = (function () {
           onLoaded: () => { twFb.visible = false; twRoof.visible = false; }
         });
       }
-      obstacles.push({ x: -105 + ox, z: -105 + oz, r: 4.3, maxY: 22.0 });
+      obstacles.push({ x: -105 + ox, z: -105 + oz, r: 4.3, maxY: 24.0 });
     });
-    // Pink Frosted Drawbridge spanning SE moat (+45°)
+
+    // Animated Retopologized Drawbridge & Portcullis Gate spanning SE moat (+45°) — opens/closes by Time of Day or Game Mods!
+    const dbAng = Math.PI * 0.25;
+    const dbDist = 37.8;
+    const dbX = -105 + Math.cos(dbAng) * dbDist;
+    const dbZ = -105 + Math.sin(dbAng) * dbDist;
+    const dbYaw = dbAng;
     const bridgeG = new THREE.Group();
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.9, 13.5), pbr(0xfbcfe8, { roughness: 0.55 }));
-    deck.position.y = 0.05;
-    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.35, 13.5), frostMat); railL.position.set(-4.1, 0.85, 0);
-    const railR = railL.clone(); railR.position.x = 4.1;
-    bridgeG.add(deck, railL, railR);
-    bridgeG.position.set(Math.cos(Math.PI * 0.25) * 28.0, 0.12, Math.sin(Math.PI * 0.25) * 28.0);
-    bridgeG.rotation.y = Math.PI * 0.25;
+    const deckFb = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.9, 16.5), pbr(0xfbcfe8, { roughness: 0.55 }));
+    deckFb.position.y = 0.05;
+    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.35, 16.5), frostMat); railL.position.set(-4.5, 0.85, 0);
+    const railR = railL.clone(); railR.position.x = 4.5;
+    bridgeG.add(deckFb, railL, railR);
+    bridgeG.position.set(Math.cos(dbAng) * dbDist, -0.35, Math.sin(dbAng) * dbDist);
+    bridgeG.rotation.y = dbYaw;
     candyCastle.add(bridgeG);
 
-    candyCastle.position.set(-105, getHeight(-105, -105), -105);
+    const candyDrawbridge = {
+      group: bridgeG,
+      bridgeHinge: null,
+      gateSlide: null,
+      gateBaseY: 0,
+      openAmount: 1.0,
+      mode: 'auto', // 'auto' (open day / close night), 'open', or 'close'
+      x: dbX,
+      z: dbZ,
+      yaw: dbYaw
+    };
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachStaticPropGlb(bridgeG, 'prop_candy_drawbridge', 20.5, {
+        hideFallback: false,
+        tintColor: 0xf9a8d4,
+        tintStrength: 0.36,
+        onLoaded: (rootObj) => {
+          deckFb.visible = false; railL.visible = false; railR.visible = false;
+          if (rootObj) {
+            rootObj.traverse((n) => {
+              if (n.name && n.name.indexOf('BridgeHinge') >= 0) {
+                candyDrawbridge.bridgeHinge = n;
+                n.userData._baseRotX = n.rotation.x || 0;
+              }
+              if (n.name && n.name.indexOf('GateSlide') >= 0) {
+                candyDrawbridge.gateSlide = n;
+                candyDrawbridge.gateBaseY = n.position.y || 0;
+              }
+            });
+          }
+        }
+      });
+    }
+
+    candyCastle.position.set(-105, candyGroundY, -105);
     getChunkGroup(-105, -105).add(candyCastle);
 
-    // Animated Glowing Pink Liquid Moat Ring!
+    // Animated Glowing Pink Liquid Moat Ring (expanded innerR=34, outerR=45)!
     const candyMoatMat = new THREE.MeshStandardMaterial({
       color: 0xff62b5,
       emissive: 0xdb2777,
@@ -14101,16 +14208,16 @@ window.OOO.World = (function () {
       roughness: 0.16,
       metalness: 0.15,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.80,
       side: THREE.DoubleSide
     });
-    const candyMoatMesh = new THREE.Mesh(new THREE.RingGeometry(CANDY_MOAT.innerR - 0.5, CANDY_MOAT.outerR + 0.8, 48), candyMoatMat);
+    const candyMoatMesh = new THREE.Mesh(new THREE.RingGeometry(CANDY_MOAT.innerR - 0.5, CANDY_MOAT.outerR + 0.8, 56), candyMoatMat);
     candyMoatMesh.rotation.x = -Math.PI / 2;
     candyMoatMesh.position.set(CANDY_MOAT.x, CANDY_MOAT.waterY, CANDY_MOAT.z);
     getChunkGroup(CANDY_MOAT.x, CANDY_MOAT.z).add(candyMoatMesh);
 
-    obstacles.push({ x: -105, z: -105, r: 16.5, maxY: 9.5 });
-    obstacles.push({ x: -105, z: -105, r: 6.8, maxY: 34.5 });
+    // Central spire collider only — courtyard & castle base are now WIDE OPEN to explore!
+    obstacles.push({ x: -105, z: -105, r: 7.4, maxY: 36.0 });
 
     const iceCastle = new THREE.Group();
     const iceCastleMat = pbr(0x9ce2f7, iceMaps ? { map: iceMaps.map, bumpMap: iceMaps.bump, bumpScale: 0.16, roughness: 0.25, metalness: 0.12 } : { roughness: 0.25 });
@@ -15235,6 +15342,20 @@ window.OOO.World = (function () {
               shareMaterials: true,
               onLoaded: () => { fb.visible = false; }
             });
+            // Realistic Store Clerk standing behind each outdoor Tea Cart wearing a unique mask!
+            const clerkG = new THREE.Group();
+            clerkG.position.set(0, 0, -1.55);
+            clerkG.userData.isClerk = true;
+            clerkG.userData.clerkName = sd.keeper;
+            sg.add(clerkG);
+            window.OOO.GLBLoader.attachGlbToRoot(clerkG, 'npc_store_clerk', 2.42, {
+              hideFallback: true,
+              onLoaded: () => {
+                if (sd.clerkMaskId && window.OOO.GLBLoader.attachMaskToCharacter) {
+                  window.OOO.GLBLoader.attachMaskToCharacter(clerkG, sd.clerkMaskId, { scale: 0.42, offsetY: 2.12, offsetZ: 0.22 });
+                }
+              }
+            });
           }
           obstacles.push({ x: sd.x - Math.sin(rY) * 0.5, z: sd.z - Math.cos(rY) * 0.5, r: 2.0 });
           getChunkGroup(sd.x, sd.z).add(sg);
@@ -15438,6 +15559,7 @@ window.OOO.World = (function () {
       shops: shopInstances,
       wildlife,
       candyMoatMesh,
+      candyDrawbridge,
       sandPit: { ...SAND_PIT, padX: SAND_PIT.x - 5, padZ: SAND_PIT.z, padY: pitEscapeY },
       cottagePos: { x: cotX, y: cotY, z: cotZ },
       specialTreePos: { x: specialTreeX, y: specialTreeY, z: specialTreeZ },
@@ -16511,6 +16633,7 @@ window.OOO.Shops = (function () {
       keeperRole: 'Traveling Noodle & Matcha Vendor',
       keeperColor: '#f59e0b',
       greeting: 'Warm up, hero! Fresh Ramen restores 100% HP instantly (hold up to 10 bowls!) or sip hot Matcha Tea!',
+      clerkMaskId: 'mask_bird',
       x: 14, z: 42, rotY: -1.45, scale: 4.8,
       canSell: true,
       buyItems: [
@@ -16532,6 +16655,7 @@ window.OOO.Shops = (function () {
       keeperRole: 'Chilly Peaks Ramen Specialist',
       keeperColor: '#38bdf8',
       greeting: 'Brrr! Grab steaming Ramen before heading into the Ice Kingdom, or stock up on Frost Shards!',
+      clerkMaskId: 'mask_majora',
       x: -12, z: -148, rotY: 1.45, scale: 4.8,
       canSell: true,
       buyItems: [
@@ -16554,6 +16678,7 @@ window.OOO.Shops = (function () {
       keeperRole: 'Seaside Ramen & Citrus Cart',
       keeperColor: '#fb923c',
       greeting: 'Welcome to the expanded Baobab Beach! Hot Ramen & sweet Mikans before you brave the Great Sand Pit!',
+      clerkMaskId: 'mask_classic',
       x: 518, z: 438, rotY: -1.10, scale: 4.8,
       canSell: true,
       buyItems: [
@@ -16582,14 +16707,15 @@ window.OOO.Shops = (function () {
       greeting: 'Welcome inside, dear! Warm yourself by the hibachi kettle. I brew rare Matcha, Ramen, and trade Golden Koi!',
       modelId: 'prop_teahouse',
       interiorModelId: 'interior_teahouse',
+      clerkMaskId: 'mask_kitsune',
       x: 28, z: 12, rotY: -1.15, scale: 14.5,
       doorLocalX: -0.055, doorLocalZ: 0.265,
-      halfW: 6.1, halfD: 5.1, counterZ: -1.4,
-      ambientColor: 0xffe2b8, ambientIntensity: 0.72,
+      halfW: 11.0, halfD: 9.2, counterZ: -3.6, roomHeight: 7.4,
+      ambientColor: 0xffe2b8, ambientIntensity: 0.92,
       bgColor: 0x241710, fogColor: 0x2b1b12,
-      keeperPos: { x: 0, z: -2.8 },
-      spawnPos: { x: 0, z: 1.45 },
-      exitPos: { x: 0, z: 4.35 },
+      keeperPos: { x: 0, z: -5.0 },
+      spawnPos: { x: 0, z: 5.2 },
+      exitPos: { x: 0, z: 8.2 },
       canSell: true,
       buyItems: [
         { id: 'ramen', price: 180 },
@@ -16619,14 +16745,15 @@ window.OOO.Shops = (function () {
       greeting: 'Irasshaimase! Fresh Aomori apples, crispy chips, hot yakitori skewers, and 10-pack Ramen deals inside!',
       modelId: 'prop_supermarket',
       interiorModelId: 'interior_supermarket',
+      clerkMaskId: null, // UNMASKED realistic clerk in the Supermarket!
       x: -68, z: -62, rotY: 0.72, scale: 11.2,
       doorLocalX: 0.065, doorLocalZ: 0.165,
-      halfW: 8.1, halfD: 7.0, counterZ: -3.2,
-      ambientColor: 0xf4f9ff, ambientIntensity: 0.96,
-      bgColor: 0xe6edf5, fogColor: 0xe0e8f0,
-      keeperPos: { x: 0, z: -4.8 },
-      spawnPos: { x: 0, z: 3.6 },
-      exitPos: { x: 0, z: 6.5 },
+      halfW: 14.0, halfD: 12.0, counterZ: -5.5, roomHeight: 7.8,
+      ambientColor: 0xf7f2e8, ambientIntensity: 1.05,
+      bgColor: 0x2c241d, fogColor: 0x322820,
+      keeperPos: { x: 0, z: -7.2 },
+      spawnPos: { x: 0, z: 7.6 },
+      exitPos: { x: 0, z: 10.8 },
       canSell: true,
       buyItems: [
         { id: 'ramen', price: 180 },
@@ -16661,14 +16788,15 @@ window.OOO.Shops = (function () {
       greeting: 'Sharp steel for sharp heroes! Buy razor-honed Dragon Shurikens, Elemental Stars, or trade rare scrolls!',
       modelId: 'prop_old_house_shop',
       interiorModelId: 'interior_curio_shop',
+      clerkMaskId: 'mask_oni',
       x: -134, z: 98, rotY: 0.65, scale: 14.2,
       doorLocalX: -0.065, doorLocalZ: 0.21,
-      halfW: 5.6, halfD: 5.1, counterZ: -1.6,
-      ambientColor: 0xffd9ad, ambientIntensity: 0.68,
+      halfW: 10.0, halfD: 9.0, counterZ: -3.4, roomHeight: 7.2,
+      ambientColor: 0xffd9ad, ambientIntensity: 0.88,
       bgColor: 0x1c1714, fogColor: 0x241d18,
-      keeperPos: { x: 0, z: -3.2 },
-      spawnPos: { x: 0, z: 1.85 },
-      exitPos: { x: 0, z: 4.7 },
+      keeperPos: { x: 0, z: -4.8 },
+      spawnPos: { x: 0, z: 5.0 },
+      exitPos: { x: 0, z: 8.0 },
       canSell: true,
       buyItems: [
         { id: 'shuriken', price: 18 },
@@ -16697,15 +16825,15 @@ window.OOO.Shops = (function () {
 
   function buildInteriorFallback(shopDef) {
     const g = new THREE.Group();
-    const w = shopDef.halfW * 2, d = shopDef.halfD * 2, h = 5.0;
-    const floorCol = shopDef.id === 'supermarket' ? 0xdde5ee : (shopDef.id === 'teahouse' ? 0xc2ab78 : 0x6b4d32);
-    const wallCol = shopDef.id === 'supermarket' ? 0xf5f7fa : (shopDef.id === 'teahouse' ? 0x61442a : 0x7c6f60);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: floorCol, roughness: 0.85 }));
+    const w = shopDef.halfW * 2, d = shopDef.halfD * 2, h = shopDef.roomHeight || 7.4;
+    const floorCol = shopDef.id === 'supermarket' ? 0xb4b1a8 : (shopDef.id === 'teahouse' ? 0xc2ab78 : 0x5c422c);
+    const wallCol = shopDef.id === 'supermarket' ? 0x4a3b2e : (shopDef.id === 'teahouse' ? 0x4d3622 : 0x6e6253);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: floorCol, roughness: 0.86 }));
     floor.rotation.x = -Math.PI / 2;
     const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.9, side: THREE.BackSide }));
     walls.position.y = h * 0.5;
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 1.15, 1.1), new THREE.MeshStandardMaterial({ color: 0x5c3a1e, roughness: 0.72 }));
-    counter.position.set(0, 0.575, shopDef.counterZ);
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(w * 0.44, 1.35, 1.5), new THREE.MeshStandardMaterial({ color: 0x4a2f18, roughness: 0.78 }));
+    counter.position.set(0, 0.675, shopDef.counterZ);
     g.add(floor, walls, counter);
     return g;
   }
@@ -16718,6 +16846,21 @@ window.OOO.Shops = (function () {
     group.add(roomHolder);
 
     const animRefs = { fanHead: null, shurikenDisplays: [], steamSprites: [] };
+    const wallMeshes = [];
+    // Dedicated invisible inner bounding planes for guaranteed 100% wall-proof indoor camera raycasting!
+    const rH = shopDef.roomHeight || 7.4;
+    const camBoxMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
+    const makeWallPlane = (pw, ph, px, py, pz, ry) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), camBoxMat);
+      m.position.set(px, py, pz);
+      m.rotation.y = ry;
+      group.add(m);
+      wallMeshes.push(m);
+    };
+    makeWallPlane(shopDef.halfW * 2.2, rH + 1, 0, rH * 0.5, -shopDef.halfD - 0.1, 0);
+    makeWallPlane(shopDef.halfW * 2.2, rH + 1, 0, rH * 0.5, shopDef.halfD + 0.1, Math.PI);
+    makeWallPlane(shopDef.halfD * 2.2, rH + 1, -shopDef.halfW - 0.1, rH * 0.5, 0, Math.PI / 2);
+    makeWallPlane(shopDef.halfD * 2.2, rH + 1, shopDef.halfW + 0.1, rH * 0.5, 0, -Math.PI / 2);
 
     if (window.OOO.GLBLoader) {
       window.OOO.GLBLoader.loadTemplate(shopDef.interiorModelId, true).then((tpl) => {
@@ -16737,6 +16880,9 @@ window.OOO.Shops = (function () {
               m.depthWrite = true;
               m.needsUpdate = true;
             });
+            if (/^Wall|^Ceiling|^Post_|^Gondola|^DeliCounter/.test(o.name || '')) {
+              wallMeshes.push(o);
+            }
           }
           if (o.name && o.name.indexOf('OscillatingFanHead') >= 0) animRefs.fanHead = o;
           if (o.name && o.name.indexOf('DisplayShuriken') >= 0) animRefs.shurikenDisplays.push(o);
@@ -16746,41 +16892,46 @@ window.OOO.Shops = (function () {
       });
     }
 
-    // Bright indoor illumination so Blender interior textures shine clearly from every angle!
-    const roomHemi = new THREE.HemisphereLight(shopDef.ambientColor || 0xfff8eb, 0x5c4c3d, shopDef.id === 'supermarket' ? 1.55 : 1.38);
-    const mainLight = new THREE.PointLight(shopDef.ambientColor || 0xffe8c2, shopDef.id === 'supermarket' ? 1.95 : 1.75, 42);
-    mainLight.position.set(0, 4.1, 1.2);
-    const backLight = new THREE.PointLight(shopDef.ambientColor || 0xffcc88, 1.45, 30);
-    backLight.position.set(0, 3.3, -shopDef.halfD + 2.2);
+    // Bright balanced indoor lighting across the 4x larger room!
+    const roomHemi = new THREE.HemisphereLight(shopDef.ambientColor || 0xfff8eb, 0x5c4c3d, shopDef.id === 'supermarket' ? 1.55 : 1.42);
+    const mainLight = new THREE.PointLight(shopDef.ambientColor || 0xffe8c2, shopDef.id === 'supermarket' ? 2.15 : 1.85, 68);
+    mainLight.position.set(0, 6.4, 2.2);
+    const backLight = new THREE.PointLight(shopDef.ambientColor || 0xffcc88, 1.75, 48);
+    backLight.position.set(0, 5.2, -shopDef.halfD + 3.2);
     group.add(roomHemi, mainLight, backLight);
 
-    // Shopkeeper stylized friendly NPC behind the counter
+    // Realistic Store Clerk GLB behind the counter (UNMASKED in Supermarket, DIFFERENT MASK in every other store!)
     const keeper = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.55, 1.35, 12),
+    const kBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.52, 1.5, 10),
       new THREE.MeshToonMaterial({ color: shopDef.keeperColor || '#a855f7' })
     );
-    body.position.y = 0.72;
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.42, 14, 12),
+    kBody.position.y = 0.78;
+    const kHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 12, 10),
       new THREE.MeshToonMaterial({ color: 0xf6d3b2 })
     );
-    head.position.y = 1.72;
-    const hair = new THREE.Mesh(
-      new THREE.SphereGeometry(0.44, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      new THREE.MeshToonMaterial({ color: shopDef.id === 'teahouse' ? 0x3b3538 : (shopDef.id === 'curio_shop' ? 0x222633 : 0x2a1f1b) })
-    );
-    hair.position.set(0, 1.78, -0.04);
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0x111827 }));
-    eyeL.position.set(-0.14, 1.74, 0.36);
-    const eyeR = eyeL.clone(); eyeR.position.x = 0.14;
-    keeper.add(body, head, hair, eyeL, eyeR);
+    kHead.position.y = 1.92;
+    keeper.add(kBody, kHead);
     keeper.position.set(shopDef.keeperPos.x, 0, shopDef.keeperPos.z);
+    keeper.userData.isClerk = true;
+    keeper.userData.clerkName = shopDef.keeper;
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachGlbToRoot(keeper, 'npc_store_clerk', 2.48, {
+        hideFallback: true,
+        onLoaded: () => {
+          kBody.visible = false; kHead.visible = false;
+          if (shopDef.clerkMaskId && window.OOO.GLBLoader.attachMaskToCharacter) {
+            window.OOO.GLBLoader.attachMaskToCharacter(keeper, shopDef.clerkMaskId, { scale: 0.42, offsetY: 2.16, offsetZ: 0.22 });
+          }
+        }
+      });
+    }
     group.add(keeper);
 
     // Bright green/amber exit mat indicator at front door
     const exitMat = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.4, 1.2),
+      new THREE.PlaneGeometry(3.4, 1.6),
       new THREE.MeshBasicMaterial({ color: shopDef.id === 'supermarket' ? 0x22c55e : 0xf59e0b, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
     );
     exitMat.rotation.x = -Math.PI / 2;
@@ -16789,14 +16940,14 @@ window.OOO.Shops = (function () {
 
     // Floating indicator above shopkeeper
     const orb = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.28),
+      new THREE.OctahedronGeometry(0.32),
       new THREE.MeshBasicMaterial({ color: 0xfde047 })
     );
-    orb.position.set(shopDef.keeperPos.x, 2.75, shopDef.keeperPos.z);
+    orb.position.set(shopDef.keeperPos.x, 3.25, shopDef.keeperPos.z);
     group.add(orb);
 
     scene.add(group);
-    return { shop: shopDef, group, keeper, orb, animRefs };
+    return { shop: shopDef, group, keeper, orb, exitMat, animRefs, wallMeshes };
   }
 
   return { SHOPS, getShopById, buildShopInteriorScene };
@@ -21276,7 +21427,7 @@ window.OOO = window.OOO || {};
   function initThree() {
     const container = document.getElementById('game-container');
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.BasicShadowMap;
@@ -24341,7 +24492,7 @@ window.OOO = window.OOO || {};
   function animate() {
     requestAnimationFrame(animate);
     if (siteBannedLocked) return;
-    const dt = Math.min(0.05, clock.getDelta());
+    const dt = Math.min(0.04, clock.getDelta());
     const input = window.OOO.Controls.getState();
 
     // Update calibration visualizer whenever Controls menu is open
@@ -25668,8 +25819,9 @@ window.OOO = window.OOO || {};
           });
         }
 
-        // Duck squash, Giant Jake, and Deep Mod playerScale!
-        let sx = liveMods.playerScale, sy = liveMods.playerScale, sz = liveMods.playerScale;
+        // Duck squash, Giant Jake, indoor 4x scale, and Deep Mod playerScale!
+        const inShopScale = player.inShop ? 0.84 : 1.0;
+        let sx = liveMods.playerScale * inShopScale, sy = liveMods.playerScale * inShopScale, sz = liveMods.playerScale * inShopScale;
         if (player.giantTimer > 0) {
           player.giantTimer -= dt;
           sx *= 2.05; sy *= 2.05; sz *= 2.05;
@@ -25957,19 +26109,45 @@ window.OOO = window.OOO || {};
       ).normalize();
 
       if (player.inShop && activeShopInterior) {
-        // Dedicated Clamped Indoor Shop Camera — elevated right-shoulder framing with zero backpack clipping!
+        // 100% Wall-Proof Elevated Over-the-Shoulder Indoor Camera inside the 4x larger store!
         const sDef = activeShopInterior.shop;
         if (player.mesh) player.mesh.visible = true;
         if (camera.near !== 0.12) { camera.near = 0.12; camera.updateProjectionMatrix(); }
-        const inDist = Math.min(3.4, sDef.halfD * 0.68);
-        const cx = Math.max(-sDef.halfW + 0.65, Math.min(sDef.halfW - 0.65, player.x + Math.sin(camRig.yaw) * inDist + Math.cos(camRig.yaw) * 0.42));
-        const cz = Math.max(sDef.counterZ + 0.9, Math.min(sDef.halfD - 0.55, player.z + Math.cos(camRig.yaw) * inDist));
-        const cy = Math.max(2.65, Math.min(4.15, 3.25 + Math.sin(camRig.pitch) * 1.15));
-        camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 12));
+        const wallMargin = 1.65;
+        const inDist = Math.min(4.8, sDef.halfD * 0.56);
+        const shoulderOff = 0.85;
+        const targetHead = new THREE.Vector3(player.x, 1.95, player.z);
+        let desiredCx = player.x + Math.sin(camRig.yaw) * inDist + Math.cos(camRig.yaw) * shoulderOff;
+        let desiredCz = player.z + Math.cos(camRig.yaw) * inDist - Math.sin(camRig.yaw) * shoulderOff;
+        let desiredCy = 3.65 + Math.sin(camRig.pitch) * 1.35;
+        // Clamp strictly inside room margins BEFORE raycast
+        desiredCx = Math.max(-sDef.halfW + wallMargin, Math.min(sDef.halfW - wallMargin, desiredCx));
+        desiredCz = Math.max(-sDef.halfD + wallMargin, Math.min(sDef.halfD - wallMargin, desiredCz));
+        desiredCy = Math.max(2.35, Math.min((sDef.roomHeight || 7.4) - 1.15, desiredCy));
+        const desiredPt = new THREE.Vector3(desiredCx, desiredCy, desiredCz);
+        // Raycast from player torso to desired camera against ALL walls/shelves — impossible to clip through wall!
+        if (activeShopInterior.wallMeshes && activeShopInterior.wallMeshes.length > 0) {
+          const rayDir = desiredPt.clone().sub(targetHead);
+          const rayLen = rayDir.length();
+          if (rayLen > 0.25) {
+            camRaycaster.set(targetHead, rayDir.normalize());
+            camRaycaster.near = 0.05;
+            camRaycaster.far = rayLen + 0.35;
+            const hits = camRaycaster.intersectObjects(activeShopInterior.wallMeshes, false);
+            if (hits.length > 0 && hits[0].distance - 0.75 < rayLen) {
+              const safeDist = Math.max(1.2, hits[0].distance - 0.75);
+              desiredPt.copy(targetHead).addScaledVector(rayDir, safeDist);
+              desiredPt.x = Math.max(-sDef.halfW + wallMargin, Math.min(sDef.halfW - wallMargin, desiredPt.x));
+              desiredPt.z = Math.max(-sDef.halfD + wallMargin, Math.min(sDef.halfD - wallMargin, desiredPt.z));
+              desiredPt.y = Math.max(2.25, Math.min((sDef.roomHeight || 7.4) - 1.15, desiredPt.y));
+            }
+          }
+        }
+        camera.position.lerp(desiredPt, Math.min(1, dt * 12));
         camera.lookAt(
-          player.x - Math.sin(camRig.yaw) * 4.8,
-          1.85 - Math.sin(camRig.pitch) * 0.55,
-          player.z - Math.cos(camRig.yaw) * 4.8
+          player.x - Math.sin(camRig.yaw) * 6.0,
+          1.92 - Math.sin(camRig.pitch) * 0.65,
+          player.z - Math.cos(camRig.yaw) * 6.0
         );
       } else if (player.inDungeon && dungeonArena && dungeonArena.wallMeshes.length > 0) {
         if (camera.near !== 0.08) { camera.near = 0.08; camera.updateProjectionMatrix(); }
@@ -26355,10 +26533,33 @@ window.OOO = window.OOO || {};
           si.doorHinge.rotation.y = baseRY - si.openAmount * Math.PI * 0.46;
         });
 
-        // Animate Ambient Wildlife + Attacking Great White Sharks!
+        // Animate Ambient Wildlife + Candy Kingdom Drawbridge (Time-of-Day or Game Mods!)
         const wt = Date.now() * 0.001;
         if (overworld.candyMoatMesh && overworld.candyMoatMesh.material) {
           overworld.candyMoatMesh.material.emissiveIntensity = 0.28 + Math.sin(wt * 2.2) * 0.10;
+        }
+        if (overworld.candyDrawbridge) {
+          const db = overworld.candyDrawbridge;
+          const isDayNow = (typeof dayNightTime === 'number') ? (dayNightTime >= 0.06 && dayNightTime <= 0.54) : true;
+          const wantOpen = db.mode === 'open' ? 1.0 : (db.mode === 'close' ? 0.0 : (isDayNow ? 1.0 : 0.0));
+          db.openAmount += (wantOpen - db.openAmount) * Math.min(1, dt * 2.4);
+          if (db.bridgeHinge) {
+            const bBase = db.bridgeHinge.userData._baseRotX || 0;
+            // Raised vertical when closed (0.0), flat across moat when open (1.0)
+            db.bridgeHinge.rotation.x = bBase - (1.0 - db.openAmount) * 1.22;
+          }
+          if (db.gateSlide) {
+            db.gateSlide.position.y = (db.gateBaseY || 0) + db.openAmount * 0.34;
+          }
+          // Soft gate barrier when drawbridge is raised closed!
+          if (db.openAmount < 0.35 && Math.hypot(player.x - db.x, player.z - db.z) < 5.5) {
+            const outX = Math.cos(db.yaw), outZ = Math.sin(db.yaw);
+            const rel = (player.x - (-105)) * outX + (player.z - (-105)) * outZ;
+            if (rel > 33 && rel < 43) {
+              player.x += outX * 1.2;
+              player.z += outZ * 1.2;
+            }
+          }
         }
         const playerWaterInfo = (window.OOO.SM64 && !player.inDungeon && !player.inShop)
           ? window.OOO.SM64.getWaterSurfaceAt(overworld, player.x, player.z)
@@ -26788,7 +26989,218 @@ window.OOO = window.OOO || {};
       return e;
     },
 
-    // --- Full Root Engine Access for Advanced Deep Mods ---
+    // --- Full Root Engine Access + v3 Skin, Mask, GLB, Drawbridge & Time-of-Day APIs! ---
+    setPlayerSkin(opts = {}) {
+      if (!player.mesh) return;
+      // Backup original material colors once so resetMods() restores cleanly!
+      if (!liveMods._origPlayerMats) {
+        liveMods._origPlayerMats = [];
+        player.mesh.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => {
+            liveMods._origPlayerMats.push({
+              m,
+              color: m.color ? m.color.getHex() : null,
+              emissive: m.emissive ? m.emissive.getHex() : null,
+              emissiveIntensity: m.emissiveIntensity || 0,
+              roughness: m.roughness,
+              metalness: m.metalness,
+              opacity: m.opacity,
+              transparent: m.transparent,
+              wireframe: m.wireframe
+            });
+          });
+        });
+      }
+      const hex = (v) => v ? new THREE.Color(v).getHex() : null;
+      player.mesh.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => {
+          if (opts.color && opts.color !== 'rainbow' && m.color) m.color.set(opts.color);
+          if (opts.emissive && m.emissive) { m.emissive.set(opts.emissive); m.emissiveIntensity = opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0.35; }
+          if (opts.metalness !== undefined && 'metalness' in m) m.metalness = opts.metalness;
+          if (opts.roughness !== undefined && 'roughness' in m) m.roughness = opts.roughness;
+          if (opts.opacity !== undefined) { m.transparent = opts.opacity < 0.99; m.opacity = opts.opacity; }
+          if (opts.wireframe !== undefined) m.wireframe = Boolean(opts.wireframe);
+          m.needsUpdate = true;
+        });
+      });
+      if (opts.color === 'rainbow') {
+        this.onUpdate((dt) => {
+          const hue = ((Date.now() * 0.0005) % 1);
+          const col = new THREE.Color().setHSL(hue, 0.85, 0.56);
+          if (!player.mesh) return;
+          player.mesh.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.copy(col); });
+        });
+      }
+      // Procedural costume accessories (bat wings, ears, horns, cape, aura!)
+      if (opts.wings) {
+        const wCol = opts.wings === 'angel' ? 0xf8fafc : (opts.wings === 'dragon' ? 0xdc2626 : (opts.wings === 'fairy' ? 0x67e8f9 : 0x2e1065));
+        const wingMat = new THREE.MeshStandardMaterial({ color: wCol, emissive: opts.wings === 'fairy' ? 0x22d3ee : 0x110022, emissiveIntensity: 0.25, roughness: 0.55, side: THREE.DoubleSide });
+        const wg = new THREE.Group();
+        wg.position.set(0, 1.55, -0.28);
+        const mkWing = (side) => {
+          const sh = new THREE.Shape();
+          sh.moveTo(0, 0); sh.lineTo(side * 1.45, 0.65); sh.lineTo(side * 1.65, -0.15);
+          sh.lineTo(side * 1.05, 0.05); sh.lineTo(side * 0.65, -0.45); sh.lineTo(side * 0.28, -0.12); sh.closePath();
+          const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), wingMat);
+          m.position.x = side * 0.12;
+          return m;
+        };
+        const wL = mkWing(-1), wR = mkWing(1);
+        wg.add(wL, wR);
+        this.addPlayerAttachment(wg);
+        this.onUpdate(() => { const fl = Math.sin(Date.now() * 0.009) * 0.36; wL.rotation.y = fl; wR.rotation.y = -fl; });
+      }
+      if (opts.ears) {
+        const eCol = opts.color && opts.color !== 'rainbow' ? hex(opts.color) : (opts.ears === 'bunny' ? 0xfce7f3 : 0x3b0764);
+        const eMat = new THREE.MeshStandardMaterial({ color: eCol, roughness: 0.6 });
+        const eg = new THREE.Group(); eg.position.set(0, 2.38, 0.02);
+        const eh = opts.ears === 'bunny' ? 0.65 : 0.42;
+        [-0.24, 0.24].forEach((ex) => {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, eh, 6), eMat);
+          ear.position.set(ex, eh * 0.42, 0);
+          ear.rotation.z = ex < 0 ? 0.24 : -0.24;
+          eg.add(ear);
+        });
+        this.addPlayerAttachment(eg);
+      }
+      if (opts.horns) {
+        const hMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.35 });
+        const hg = new THREE.Group(); hg.position.set(0, 2.42, 0.08);
+        [-0.22, 0.22].forEach((hx) => {
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.45, 7), hMat);
+          horn.position.set(hx, 0.18, 0);
+          horn.rotation.set(0.3, 0, hx < 0 ? 0.35 : -0.35);
+          hg.add(horn);
+        });
+        this.addPlayerAttachment(hg);
+      }
+      if (opts.cape) {
+        const cMat = new THREE.MeshStandardMaterial({ color: hex(opts.cape) || 0x7e22ce, roughness: 0.72, side: THREE.DoubleSide });
+        const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.55), cMat);
+        cape.position.set(0, 1.15, -0.38); cape.rotation.x = 0.22;
+        this.addPlayerAttachment(cape);
+        this.onUpdate(() => { cape.rotation.x = 0.22 + Math.abs(Math.sin(Date.now() * 0.006)) * 0.18; });
+      }
+      if (opts.aura) {
+        const aRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 8, 28), new THREE.MeshBasicMaterial({ color: hex(opts.aura) || 0xa855f7, transparent: true, opacity: 0.75 }));
+        aRing.rotation.x = Math.PI / 2; aRing.position.y = 0.2;
+        this.addPlayerAttachment(aRing);
+        this.onUpdate(() => { aRing.rotation.z += 0.04; });
+      }
+    },
+    wearMask(maskId, opts = {}) {
+      if (!window.OOO.GLBLoader || !window.OOO.GLBLoader.attachMaskToCharacter || !player.mesh) return null;
+      const m = window.OOO.GLBLoader.attachMaskToCharacter(player.mesh, String(maskId || 'kitsune'), {
+        scale: opts.scale || 0.48,
+        offsetY: opts.offsetY || 2.15,
+        offsetZ: opts.offsetZ || 0.24
+      });
+      if (m) liveMods.playerAttachments.push(m);
+      return m;
+    },
+    removeMask() {
+      if (player.mesh && player.mesh.userData && player.mesh.userData._activeMaskObj) {
+        const mo = player.mesh.userData._activeMaskObj;
+        if (mo.parent) mo.parent.remove(mo);
+        player.mesh.userData._activeMaskObj = null;
+      }
+    },
+    listGlbModels() {
+      return (window.OOO.GLBLoader && window.OOO.GLBLoader.listModelIds) ? window.OOO.GLBLoader.listModelIds() : [];
+    },
+    spawnGlb(modelId, opts = {}) {
+      if (!window.OOO.GLBLoader || !window.OOO.GLBLoader.MODEL_PATHS[modelId]) return null;
+      const g = new THREE.Group();
+      const px = opts.x !== undefined ? Number(opts.x) : (player.x + Math.sin(player.yaw) * 4.5);
+      const pz = opts.z !== undefined ? Number(opts.z) : (player.z + Math.cos(player.yaw) * 4.5);
+      const py = opts.y !== undefined ? Number(opts.y) : window.OOO.World.getHeight(px, pz);
+      g.position.set(px, py, pz);
+      if (opts.rotY) g.rotation.y = Number(opts.rotY);
+      scene.add(g);
+      liveMods.modMeshes.push(g);
+      window.OOO.GLBLoader.attachStaticPropGlb(g, modelId, Number(opts.scale) || 2.5, {
+        fitMax: opts.fitMax !== false,
+        tintColor: opts.tintColor ? new THREE.Color(opts.tintColor).getHex() : undefined
+      });
+      if (opts.followPlayer || opts.spin || opts.bob) {
+        const offX = Number(opts.offsetX) || 1.8, offY = Number(opts.offsetY) || 1.8, offZ = Number(opts.offsetZ) || 0;
+        this.onUpdate((dt) => {
+          if (opts.followPlayer) {
+            g.position.x += (player.x + offX - g.position.x) * Math.min(1, dt * 5);
+            g.position.z += (player.z + offZ - g.position.z) * Math.min(1, dt * 5);
+            g.position.y = player.y + offY + (opts.bob ? Math.sin(Date.now() * 0.004) * 0.25 : 0);
+          } else if (opts.bob) {
+            g.position.y = py + Math.sin(Date.now() * 0.004) * 0.25;
+          }
+          if (opts.spin) g.rotation.y += dt * (Number(opts.spin) || 1.5);
+        });
+      }
+      return g;
+    },
+    attachGlbToPlayer(modelId, opts = {}) {
+      if (!window.OOO.GLBLoader || !window.OOO.GLBLoader.MODEL_PATHS[modelId] || !player.mesh) return null;
+      const g = new THREE.Group();
+      g.position.set(Number(opts.offsetX) || 0, Number(opts.offsetY) || 1.8, Number(opts.offsetZ) || 0);
+      if (opts.rotY) g.rotation.y = Number(opts.rotY);
+      this.addPlayerAttachment(g);
+      window.OOO.GLBLoader.attachStaticPropGlb(g, modelId, Number(opts.scale) || 1.2, { fitMax: true });
+      return g;
+    },
+    swapPlayerModel(modelId, targetHeight = 2.5) {
+      if (!window.OOO.GLBLoader || !window.OOO.GLBLoader.MODEL_PATHS[modelId] || !player.mesh) return;
+      if (player.mesh.userData.glbPivot) player.mesh.userData.glbPivot.visible = false;
+      const swapG = new THREE.Group();
+      player.mesh.add(swapG);
+      liveMods.playerAttachments.push(swapG);
+      window.OOO.GLBLoader.attachGlbToRoot(swapG, modelId, Number(targetHeight) || 2.5, { hideFallback: true });
+      liveMods._swappedPlayerModel = true;
+    },
+    setCharacterSkin(target, opts = {}) {
+      const col = opts.color ? new THREE.Color(opts.color) : null;
+      const applyMat = (root) => {
+        if (!root) return;
+        root.traverse((o) => {
+          if (o.isMesh && o.material && col && o.material.color) {
+            o.material.color.copy(col); o.material.needsUpdate = true;
+          }
+        });
+      };
+      if (target === 'all' || target === 'enemies') activeEnemies.forEach(e => applyMat(e.mesh));
+      if (target === 'all' || target === 'clerks') {
+        if (activeShopInterior && activeShopInterior.keeper) applyMat(activeShopInterior.keeper);
+      }
+      if (opts.mask && activeShopInterior && activeShopInterior.keeper && window.OOO.GLBLoader) {
+        window.OOO.GLBLoader.attachMaskToCharacter(activeShopInterior.keeper, opts.mask, { scale: 0.42, offsetY: 2.16, offsetZ: 0.22 });
+      }
+    },
+    setDrawbridge(mode) {
+      if (!overworld || !overworld.candyDrawbridge) return;
+      const m = String(mode || 'auto').toLowerCase();
+      overworld.candyDrawbridge.mode = (m === 'open' || m === 'lower') ? 'open' : ((m === 'close' || m === 'raise' || m === 'shut') ? 'close' : 'auto');
+      this.toast(`🏰 Candy Kingdom Drawbridge set to: ${overworld.candyDrawbridge.mode.toUpperCase()}`, 'good');
+    },
+    setTimeOfDay(val) {
+      if (val === 'day') dayNightTime = 0.24;
+      else if (val === 'sunset') dayNightTime = 0.52;
+      else if (val === 'night') dayNightTime = 0.78;
+      else if (typeof val === 'number' && !isNaN(val)) dayNightTime = ((val % 24) / 24 + 0.75) % 1;
+      if (typeof updateDayNightCycle === 'function') updateDayNightCycle(0);
+    },
+    summonVehicle(id) {
+      if (typeof summonPlayerVehicle === 'function') summonPlayerVehicle(id || 'veh_ducati');
+    },
+    giveItem(itemId, qty = 1) {
+      if (window.OOO.Inventory) {
+        const res = window.OOO.Inventory.addItem(state, itemId, qty);
+        if (res.ok) saveGame();
+        return res;
+      }
+      return { ok: false };
+    },
     getEngine() {
       return {
         player, state, scene, camera, camRig, THREE,
@@ -26799,12 +27211,32 @@ window.OOO = window.OOO || {};
         controls: window.OOO.Controls,
         combat: window.OOO.Combat,
         world: window.OOO.World,
+        glbLoader: window.OOO.GLBLoader,
         audio: window.OOO.Audio,
         ui: window.OOO.UI
       };
     },
 
     resetMods() {
+      // Restore original player material colors & hero visibility cleanly!
+      if (Array.isArray(liveMods._origPlayerMats)) {
+        liveMods._origPlayerMats.forEach((rec) => {
+          if (!rec.m) return;
+          if (rec.color !== null && rec.m.color) rec.m.color.setHex(rec.color);
+          if (rec.emissive !== null && rec.m.emissive) { rec.m.emissive.setHex(rec.emissive); rec.m.emissiveIntensity = rec.emissiveIntensity; }
+          if (rec.roughness !== undefined && 'roughness' in rec.m) rec.m.roughness = rec.roughness;
+          if (rec.metalness !== undefined && 'metalness' in rec.m) rec.m.metalness = rec.metalness;
+          if (rec.opacity !== undefined) { rec.m.opacity = rec.opacity; rec.m.transparent = rec.transparent; }
+          if (rec.wireframe !== undefined) rec.m.wireframe = rec.wireframe;
+          rec.m.needsUpdate = true;
+        });
+        liveMods._origPlayerMats = null;
+      }
+      if (liveMods._swappedPlayerModel && player.mesh && player.mesh.userData && player.mesh.userData.glbPivot) {
+        player.mesh.userData.glbPivot.visible = true;
+        liveMods._swappedPlayerModel = false;
+      }
+      this.removeMask();
       // Run custom mod teardown functions cleanly
       liveMods.cleanupFns.forEach(fn => { try { fn(); } catch (e) {} });
       liveMods.cleanupFns = [];
@@ -26944,14 +27376,14 @@ window.OOO = window.OOO || {};
     player.z = shopDef.spawnPos.z;
     player.vy = 0; player.onGround = true;
     player.yaw = Math.PI;
-    camRig.yaw = 0; camRig.pitch = 0.16;
-    const initInDist = Math.min(3.4, shopDef.halfD * 0.68);
+    camRig.yaw = 0; camRig.pitch = 0.14;
+    const initInDist = Math.min(4.8, shopDef.halfD * 0.56);
     camera.position.set(
-      Math.max(-shopDef.halfW + 0.65, Math.min(shopDef.halfW - 0.65, player.x + 0.42)),
-      3.25 + Math.sin(camRig.pitch) * 1.15,
-      Math.min(shopDef.halfD - 0.55, player.z + initInDist)
+      Math.max(-shopDef.halfW + 1.65, Math.min(shopDef.halfW - 1.65, player.x + 0.85)),
+      3.65 + Math.sin(camRig.pitch) * 1.35,
+      Math.min(shopDef.halfD - 1.65, player.z + initInDist)
     );
-    camera.lookAt(player.x, 1.85 - Math.sin(camRig.pitch) * 0.55, shopDef.counterZ - 1.2);
+    camera.lookAt(player.x, 1.92 - Math.sin(camRig.pitch) * 0.65, shopDef.counterZ - 1.4);
     scene.background = new THREE.Color(shopDef.bgColor || 0x241710);
     scene.fog = new THREE.Fog(shopDef.fogColor || 0x241710, 18, 48);
     if (dirLight) dirLight.intensity = 0.45;
