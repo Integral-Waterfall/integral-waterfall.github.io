@@ -23378,7 +23378,12 @@ window.OOO = window.OOO || {};
     rodTipMarker: null,
     lineMesh: null,
     bobberGroup: null,
-    rippleCd: 0
+    rippleCd: 0,
+    jigAnimTimer: 0,
+    attractBoostTimer: 0,
+    fishBrain: null,
+    lastCastJigTime: -999,
+    jigCastToastCd: 0
   };
 
   function ensureFishingRig() {
@@ -23548,8 +23553,11 @@ window.OOO = window.OOO || {};
     fishing.active = false;
     fishing.state = 'idle';
     fishing.target = null;
+    fishing.fishBrain = null;
     fishing.circleElapsed = 0;
     fishing.biteWindowTimer = 0;
+    fishing.jigAnimTimer = 0;
+    fishing.attractBoostTimer = 0;
     clearFishingVisuals();
     if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) window.OOO.UI.setSm64ActivityBanner('');
     return caught;
@@ -23601,15 +23609,20 @@ window.OOO = window.OOO || {};
     fishing.biteWindowTimer = 0;
     fishing.caughtAnySinceStart = false;
     fishing.pitySpawned = false;
+    fishing.jigAnimTimer = 0;
+    fishing.attractBoostTimer = 0;
+    fishing.fishBrain = null;
+    fishing.lastCastJigTime = -999;
+    fishing.jigCastToastCd = 0;
     fishing.rodGroup.visible = true;
     fishing.lineMesh.visible = true;
     fishing.bobberGroup.visible = true;
     fishing.bobberGroup.position.set(castX, castWaterY + 0.05, castZ);
     window.OOO.Audio.sfx.splash();
     window.OOO.Combat.spawnRing(scene, new THREE.Vector3(castX, castWaterY + 0.05, castZ), 0x7ef2ff, 3.6, 0.34);
-    window.OOO.UI.toast('🎣 Line cast! Hold steady—nearby fish, octopuses & sharks may bite!', 'good');
+    window.OOO.UI.toast('🎣 Line cast! Tap Y gently every 10–15s to entice sea creatures!', 'good');
     if (window.OOO.UI.setSm64ActivityBanner) {
-      window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Wait for a bite! (Press Fishing Slot / A / X to reel in)', 'cannon');
+      window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Tap Y / F to wiggle bait • Fishing Slot to reel in', 'cannon');
     }
     return true;
   }
@@ -23662,6 +23675,174 @@ window.OOO = window.OOO || {};
     return true;
   }
 
+  // ===== v22 "FISH BRAIN" TEMPERAMENT, ODDS & Y-BUTTON BAIT JIGGING (Fish, Octopuses & Sharks!) =====
+  function recomputeFishBrainOdds(fb) {
+    if (!fb) return 0;
+    fb.biteOdds = Math.max(0.01, Math.min(0.90,
+      (fb.biteChanceBase + fb.interest * fb.biteScale) * Math.max(0.05, 1.0 - fb.spook * 0.85)
+    ));
+    return fb.biteOdds;
+  }
+
+  function createFishBrain(creature, isPitySpawn = false) {
+    const kind = (creature && creature.kind) || 'fish';
+    const r = Math.random();
+    let difficulty = 'medium';
+    if (kind === 'shark') difficulty = r < 0.18 ? 'easy' : (r < 0.58 ? 'medium' : 'difficult');
+    else if (kind === 'octopus') difficulty = r < 0.22 ? 'easy' : (r < 0.65 ? 'medium' : 'difficult');
+    else difficulty = r < 0.35 ? 'easy' : (r < 0.75 ? 'medium' : 'difficult');
+
+    const presets = {
+      easy:      { biteChanceBase: 0.34, jigGain: 0.22, interest: 0.26, maxSpook: 1.00, biteScale: 0.62, decisionScale: 0.065, immediateMult: 1.15 },
+      medium:    { biteChanceBase: 0.16, jigGain: 0.12, interest: 0.12, maxSpook: 0.90, biteScale: 0.38, decisionScale: 0.032, immediateMult: 0.60 },
+      difficult: { biteChanceBase: 0.045, jigGain: 0.045, interest: 0.04, maxSpook: 0.78, biteScale: 0.14, decisionScale: 0.008, immediateMult: 0.22 }
+    };
+    const p = presets[difficulty];
+    const fb = {
+      difficulty,
+      kind,
+      biteChanceBase: p.biteChanceBase,
+      jigGain: p.jigGain,
+      interest: p.interest,
+      maxSpook: p.maxSpook,
+      biteScale: p.biteScale,
+      decisionScale: p.decisionScale,
+      immediateMult: p.immediateMult,
+      spook: 0,
+      lastJigTime: -999,
+      recentRapidCount: 0,
+      totalJigsWithoutBite: 0,
+      decisionTimer: 3.5,
+      isPitySpawn: Boolean(isPitySpawn),
+      maxCircleTime: isPitySpawn ? 60.0 : 300.0,
+      curiosityNudge: 0,
+      biteOdds: p.biteChanceBase
+    };
+    recomputeFishBrainOdds(fb);
+    return fb;
+  }
+
+  function triggerFishingBite(surfY) {
+    const w = fishing.target;
+    if (!w || !w.alive) return false;
+    fishing.state = 'biting';
+    fishing.biteWindowTimer = 6.0;
+    w.baitState = 'biting';
+    window.OOO.Audio.sfx.chargeReady();
+    window.OOO.Audio.sfx.splash();
+    window.OOO.Combat.spawnRing(scene, new THREE.Vector3(fishing.bobberX, (surfY !== undefined ? surfY : fishing.waterY) + 0.08, fishing.bobberZ), 0xffffff, 4.8, 0.36);
+    window.OOO.UI.toast('🎣 BITE!! Press Fishing Slot / A / X / Y / F RIGHT NOW to REEL IN!', 'good');
+    if (window.OOO.UI.setSm64ActivityBanner) {
+      window.OOO.UI.setSm64ActivityBanner('🎣 BITE!! REEL IN NOW! (Fishing Slot / A / X / Y / F)', 'urgent');
+    }
+    return true;
+  }
+
+  function scareOffFishingCreature(reasonToast) {
+    const w = fishing.target;
+    if (w) {
+      w.baitState = null;
+      w.scaredTimer = 18.0;
+      w.fleeing = true;
+      if (w.mesh) {
+        const dx = w.mesh.position.x - fishing.bobberX;
+        const dz = w.mesh.position.z - fishing.bobberZ;
+        const d = Math.hypot(dx, dz) || 1;
+        w.mesh.position.x += (dx / d) * 3.2;
+        w.mesh.position.z += (dz / d) * 3.2;
+        w.x = w.mesh.position.x;
+        w.z = w.mesh.position.z;
+      }
+    }
+    fishing.target = null;
+    fishing.fishBrain = null;
+    fishing.state = 'cast';
+    fishing.circleElapsed = 0;
+    window.OOO.Audio.sfx.splash();
+    window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(fishing.bobberX, fishing.waterY + 0.25, fishing.bobberZ), 0xe2e8f0, 12, 0.26);
+    window.OOO.UI.toast(reasonToast || '💦 You tugged way too fast and scared it away! Wait ~10–15s between Y pulls!', 'lich');
+    if (window.OOO.UI.setSm64ActivityBanner) {
+      window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Tap Y / F to wiggle bait • Fishing Slot to reel in', 'cannon');
+    }
+  }
+
+  function jigFishingPole() {
+    if (!fishing.active || (fishing.state !== 'cast' && fishing.state !== 'circling')) return { ok: false };
+    fishing.jigAnimTimer = 0.45;
+    fishing.attractBoostTimer = 6.0;
+    window.OOO.Audio.sfx.ui();
+    window.OOO.Combat.spawnRing(scene, new THREE.Vector3(fishing.bobberX, fishing.waterY + 0.05, fishing.bobberZ), 0x7ef2ff, 2.4, 0.28);
+
+    if (fishing.state === 'cast') {
+      fishing.lastCastJigTime = fishing.castElapsed;
+      if ((fishing.jigCastToastCd || 0) <= 0) {
+        fishing.jigCastToastCd = 2.5;
+        window.OOO.UI.toast('🎣 Wiggled the bait! Nearby sea creatures may come check it out...', 'magic');
+      }
+      return { ok: true, state: 'cast' };
+    }
+
+    const fb = fishing.fishBrain;
+    if (!fb) return { ok: true, state: 'circling' };
+    const now = fishing.castElapsed;
+    const isFirstJig = fb.lastJigTime < 0;
+    const gap = isFirstJig ? 12.0 : (now - fb.lastJigTime);
+    fb.lastJigTime = now;
+    fb.totalJigsWithoutBite += 1;
+
+    if (gap < 1.8) {
+      fb.recentRapidCount += 1;
+      fb.interest = Math.max(0, fb.interest - 0.28);
+      fb.spook += 0.36;
+    } else if (gap < 3.5) {
+      fb.recentRapidCount += 1;
+      fb.interest = Math.max(0, fb.interest - 0.18);
+      fb.spook += 0.24;
+    } else if (gap < 8.0) {
+      fb.recentRapidCount = 0;
+      fb.interest = Math.max(0, fb.interest - 0.08);
+      fb.spook += 0.15;
+      window.OOO.UI.toast('🌊 Pulled a little too soon — wait ~10–15 seconds between Y tugs!', 'magic');
+    } else if (gap <= 20.0) {
+      fb.recentRapidCount = 0;
+      fb.interest = Math.min(1.0, fb.interest + fb.jigGain);
+      fb.spook = Math.max(0, fb.spook - 0.12);
+      fb.curiosityNudge = 1.0;
+      window.OOO.UI.toast('🎣 Nice gentle tug! The creature swims closer to inspect the bait...', 'good');
+    } else {
+      fb.recentRapidCount = 0;
+      fb.interest = Math.min(1.0, fb.interest + fb.jigGain * 0.85);
+      fb.spook = Math.max(0, fb.spook - 0.15);
+      fb.curiosityNudge = 0.85;
+      window.OOO.UI.toast('🎣 Gentle wiggle! Something darts in to check the bait...', 'good');
+    }
+
+    // Repeated unrewarded pulls inside 15s slightly lower odds & raise spook
+    if (fb.totalJigsWithoutBite >= 5 && gap < 15.0) {
+      fb.interest = Math.max(0, fb.interest - 0.06);
+      fb.spook += 0.08;
+    }
+    recomputeFishBrainOdds(fb);
+
+    // Rapid pressing or maxed spook scares the creature away completely!
+    if (fb.spook >= fb.maxSpook || fb.recentRapidCount >= 3) {
+      scareOffFishingCreature('💦 You pressed Y too rapidly and scared it off! Try 1 gentle tug every 10–15s!');
+      return { ok: true, scaredOff: true };
+    }
+    if (gap < 3.5) {
+      window.OOO.UI.toast('⚠️ Too fast! Rapidly pressing Y aggravates & scares sea creatures!', 'lich');
+    }
+    // Enticement bite roll only on patient well-paced tugs (>= 8s)
+    if (gap >= 8.0) {
+      const biteRoll = fb.biteOdds * fb.immediateMult * (fb.difficulty === 'easy' ? 0.85 : (fb.difficulty === 'medium' ? 0.48 : 0.20));
+      if (Math.random() < biteRoll) {
+        triggerFishingBite(fishing.waterY);
+        return { ok: true, bit: true, biteOdds: fb.biteOdds, spook: fb.spook };
+      }
+    }
+    return { ok: true, state: 'circling', biteOdds: fb.biteOdds, spook: fb.spook, interest: fb.interest, difficulty: fb.difficulty };
+  }
+
   function updateFishing(dt) {
     if (!fishing.active) return;
     if (player.inDungeon || player.inShop || player.inVrWorld || fishing.castWorldId !== activeWorldId) {
@@ -23675,6 +23856,9 @@ window.OOO = window.OOO || {};
     }
     ensureFishingRig();
     fishing.castElapsed += dt;
+    if (fishing.jigAnimTimer > 0) fishing.jigAnimTimer = Math.max(0, fishing.jigAnimTimer - dt);
+    if (fishing.attractBoostTimer > 0) fishing.attractBoostTimer = Math.max(0, fishing.attractBoostTimer - dt);
+    if (fishing.jigCastToastCd > 0) fishing.jigCastToastCd = Math.max(0, fishing.jigCastToastCd - dt);
     const tSec = Date.now() * 0.001;
     const curW = activeExtraWorld || overworld;
     const list = (curW && curW.wildlife) ? curW.wildlife : [];
@@ -23685,25 +23869,31 @@ window.OOO = window.OOO || {};
       : 0;
     const surfY = fishing.waterY + waveY;
 
-    // Position 3D rod in player's hand facing bobber
+    const jigU = fishing.jigAnimTimer > 0 ? (1 - fishing.jigAnimTimer / 0.45) : 0;
+    const jigLift = fishing.jigAnimTimer > 0 ? Math.sin(jigU * Math.PI) * 0.28 : 0;
+    const jigWigX = fishing.jigAnimTimer > 0 ? Math.sin(jigU * Math.PI * 3) * 0.22 : 0;
+    const jigWigZ = fishing.jigAnimTimer > 0 ? Math.cos(jigU * Math.PI * 3) * 0.18 : 0;
+    const jigDipY = fishing.jigAnimTimer > 0 ? -Math.sin(jigU * Math.PI) * 0.16 : 0;
+
+    // Position 3D rod in player's hand facing bobber (lifts cleanly when Y-jigging!)
     const yawToBob = Math.atan2(fishing.bobberX - player.x, fishing.bobberZ - player.z);
     fishing.rodGroup.position.set(player.x + Math.cos(yawToBob) * 0.45, player.y + 1.15, player.z - Math.sin(yawToBob) * 0.45);
     fishing.rodGroup.rotation.y = yawToBob;
     fishing.rodGroup.rotation.x = fishing.state === 'biting'
       ? (-0.36 + Math.sin(tSec * 28) * 0.14)
-      : (Math.sin(tSec * 1.8) * 0.03);
+      : (Math.sin(tSec * 1.8) * 0.03 - jigLift);
     fishing.rodGroup.updateMatrixWorld(true);
 
-    // State machine: 'cast' -> 'circling' -> 'biting'
+    // State machine: 'cast' -> 'circling' (Fish Brain!) -> 'biting'
     if (fishing.state === 'cast') {
       let closest = null, bestD = Infinity;
       for (const w of list) {
-        if (!w || !w.alive) continue;
+        if (!w || !w.alive || (w.scaredTimer || 0) > 0) continue;
         if (w.kind !== 'fish' && w.kind !== 'shark' && w.kind !== 'octopus') continue;
         if (!w.mesh) continue;
         const wx = w.mesh.position.x, wz = w.mesh.position.z;
         const d = Math.hypot(wx - fishing.bobberX, wz - fishing.bobberZ);
-        const noticeR = Math.max(26, (w.radius || 10) + 14);
+        const noticeR = Math.max(26, (w.radius || 10) + 14) + (fishing.attractBoostTimer > 0 ? 10 : 0);
         if (d <= noticeR && d < bestD) {
           bestD = d;
           closest = w;
@@ -23713,12 +23903,11 @@ window.OOO = window.OOO || {};
         fishing.target = closest;
         fishing.state = 'circling';
         fishing.circleElapsed = 0;
-        // Random bite delay between 0 seconds (right away!) and 300 seconds (5 minutes!)
-        fishing.biteDelay = Math.random() * 300.0;
+        fishing.fishBrain = createFishBrain(closest, false);
         closest.baitState = 'circling';
         closest.baitAngle = Math.atan2(closest.mesh.position.z - fishing.bobberZ, closest.mesh.position.x - fishing.bobberX);
         if (window.OOO.UI.setSm64ActivityBanner) {
-          window.OOO.UI.setSm64ActivityBanner('🎣 Something spotted your bait and is circling it...', 'cannon');
+          window.OOO.UI.setSm64ActivityBanner('🎣 Something is circling! Gently tap Y / F (wait 10–15s) to entice it • Fishing Slot to cancel', 'cannon');
         }
       } else {
         fishing.noNoticeElapsed += dt;
@@ -23730,25 +23919,34 @@ window.OOO = window.OOO || {};
             fishing.target = sp;
             fishing.state = 'circling';
             fishing.circleElapsed = 0;
-            fishing.biteDelay = 60.0; // Circles bait for ~1 minute before biting!
+            fishing.fishBrain = createFishBrain(sp, true);
             sp.baitState = 'circling';
             window.OOO.UI.toast('🌊 After 8 minutes, a mysterious shadow rises toward your bait!', 'magic');
             if (window.OOO.UI.setSm64ActivityBanner) {
-              window.OOO.UI.setSm64ActivityBanner('🌊 Something finally noticed your bait and is circling...', 'cannon');
+              window.OOO.UI.setSm64ActivityBanner('🌊 Something finally noticed your bait! Wait ~10–15s between Y pulls!', 'cannon');
             }
           }
         }
       }
-      fishing.bobberY = surfY + 0.04 + Math.sin(tSec * 2.6) * 0.05;
+      fishing.bobberY = surfY + 0.04 + Math.sin(tSec * 2.6) * 0.05 + jigDipY;
     } else if (fishing.state === 'circling') {
       const w = fishing.target;
       if (!w || !w.alive) {
         fishing.target = null;
+        fishing.fishBrain = null;
         fishing.state = 'cast';
       } else {
+        if (!fishing.fishBrain) fishing.fishBrain = createFishBrain(w, Boolean(w.isPitySpawn));
+        const fb = fishing.fishBrain;
         fishing.circleElapsed += dt;
-        w.baitAngle = (w.baitAngle || 0) + dt * 0.85;
-        const orbR = 2.6 + Math.sin(fishing.circleElapsed * 0.7) * 0.9;
+        fb.curiosityNudge = Math.max(0, fb.curiosityNudge - dt * 0.5);
+        fb.spook = Math.max(0, fb.spook - 0.015 * dt);
+        recomputeFishBrainOdds(fb);
+
+        const spookOut = fb.spook > 0.35 ? fb.spook * 2.4 : 0;
+        const orbSpeed = fb.spook > 0.35 ? 1.45 : 0.85;
+        w.baitAngle = (w.baitAngle || 0) + dt * orbSpeed;
+        const orbR = Math.max(1.35, 2.75 - fb.curiosityNudge * 1.15 + spookOut + Math.sin(fishing.circleElapsed * 0.7) * 0.75);
         const tx = fishing.bobberX + Math.cos(w.baitAngle) * orbR;
         const tz = fishing.bobberZ + Math.sin(w.baitAngle) * orbR;
         const ty = surfY - 1.1;
@@ -23758,17 +23956,35 @@ window.OOO = window.OOO || {};
         w.mesh.position.y += (ty - w.mesh.position.y) * Math.min(1, dt * 3.0);
         w.mesh.rotation.y = Math.atan2(-Math.sin(w.baitAngle), Math.cos(w.baitAngle));
         w.x = w.mesh.position.x; w.y = w.mesh.position.y; w.z = w.mesh.position.z;
-        fishing.bobberY = surfY + 0.03 + Math.sin(tSec * 3.5) * 0.08;
-        if (fishing.circleElapsed >= fishing.biteDelay) {
-          fishing.state = 'biting';
-          fishing.biteWindowTimer = 6.0;
-          w.baitState = 'biting';
-          window.OOO.Audio.sfx.chargeReady();
-          window.OOO.Audio.sfx.splash();
-          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(fishing.bobberX, surfY + 0.08, fishing.bobberZ), 0xffffff, 4.8, 0.36);
-          window.OOO.UI.toast('🎣 BITE!! Press Fishing Slot / A / X / F RIGHT NOW to REEL IN!', 'good');
-          if (window.OOO.UI.setSm64ActivityBanner) {
-            window.OOO.UI.setSm64ActivityBanner('🎣 BITE!! REEL IN NOW! (Fishing Slot / A / X / F)', 'urgent');
+        fishing.bobberY = surfY + 0.03 + Math.sin(tSec * 3.5) * 0.08 + jigDipY;
+
+        // Periodic Fish Brain decision check (~every 4s)
+        fb.decisionTimer -= dt;
+        if (fb.decisionTimer <= 0) {
+          fb.decisionTimer = 4.0;
+          if (Math.random() < fb.biteOdds * fb.decisionScale) {
+            triggerFishingBite(surfY);
+          }
+        }
+        // Pity spawn bites after ~60s unless player scared it off!
+        if (fishing.state === 'circling' && fb.isPitySpawn && fishing.circleElapsed >= 60.0) {
+          triggerFishingBite(surfY);
+        }
+        // 5-minute (300s) cap for regular circling sea creatures
+        if (fishing.state === 'circling' && !fb.isPitySpawn && fishing.circleElapsed >= 300.0) {
+          if (Math.random() < fb.biteOdds) {
+            triggerFishingBite(surfY);
+          } else {
+            w.baitState = null;
+            w.scaredTimer = 10.0;
+            fishing.target = null;
+            fishing.fishBrain = null;
+            fishing.state = 'cast';
+            fishing.circleElapsed = 0;
+            window.OOO.UI.toast('🐟 It lost interest and swam away—try recasting or gently jigging with Y!', 'magic');
+            if (window.OOO.UI.setSm64ActivityBanner) {
+              window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Tap Y / F to wiggle bait • Fishing Slot to reel in', 'cannon');
+            }
           }
         }
       }
@@ -23790,21 +24006,24 @@ window.OOO = window.OOO || {};
       if (fishing.biteWindowTimer <= 0) {
         if (w) w.baitState = null;
         fishing.target = null;
+        fishing.fishBrain = null;
         fishing.state = 'cast';
         fishing.circleElapsed = 0;
         window.OOO.UI.toast('🎣 It slipped off the hook! Keep your line in the water...', 'magic');
         if (window.OOO.UI.setSm64ActivityBanner) {
-          window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Wait for a bite! (Press Fishing Slot / A / X to reel in)', 'cannon');
+          window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Tap Y / F to wiggle bait • Fishing Slot to reel in', 'cannon');
         }
       }
     }
 
-    fishing.bobberGroup.position.set(fishing.bobberX, fishing.bobberY, fishing.bobberZ);
+    const bx = fishing.bobberX + jigWigX;
+    const bz = fishing.bobberZ + jigWigZ;
+    fishing.bobberGroup.position.set(bx, fishing.bobberY, bz);
     const tipWorld = new THREE.Vector3();
     fishing.rodTipMarker.getWorldPosition(tipWorld);
-    const bobPos = new THREE.Vector3(fishing.bobberX, fishing.bobberY + 0.18, fishing.bobberZ);
+    const bobPos = new THREE.Vector3(bx, fishing.bobberY + 0.18, bz);
     const posAttr = fishing.lineMesh.geometry.attributes.position;
-    const sag = fishing.state === 'biting' ? 0.08 : 0.72;
+    const sag = fishing.state === 'biting' ? 0.08 : (fishing.jigAnimTimer > 0 ? 0.22 : 0.72);
     for (let i = 0; i < 12; i++) {
       const u = i / 11;
       const lx = tipWorld.x + (bobPos.x - tipWorld.x) * u;
@@ -28999,7 +29218,9 @@ window.OOO = window.OOO || {};
       }
       wasPrimaryHeld = primaryHeld;
 
-      // Quick reel-in when a fish/shark/octopus is BITING the Fishing Pole!
+      // Quick reel-in when a fish/shark/octopus is BITING, or Y-button bait-jigging while fishing!
+      let consumedInteractForJig = false;
+      let consumedYForJig = false;
       if (fishing.active && fishing.state === 'biting') {
         const reelPressed = Boolean(
           input.actions.interact || input.actions.magic ||
@@ -29009,6 +29230,19 @@ window.OOO = window.OOO || {};
         if (reelPressed) {
           reelInFishingLine(false);
           cooldowns[4] = 0.35;
+          consumedInteractForJig = true;
+          consumedYForJig = true;
+        }
+      } else if (fishing.active && (fishing.state === 'cast' || fishing.state === 'circling')) {
+        const jigPressed = Boolean(
+          input.actions.interact ||
+          (input.padJustPressed && input.padJustPressed.has(3)) ||
+          (input.keysJustPressed && (input.keysJustPressed.has('KeyF') || input.keysJustPressed.has('KeyY')))
+        );
+        if (jigPressed) {
+          jigFishingPole();
+          consumedInteractForJig = true;
+          consumedYForJig = true;
         }
       }
 
@@ -29017,7 +29251,7 @@ window.OOO = window.OOO || {};
 
       // Swimming X / Y / F Grab for nearby Fish, Octopuses & Sharks!
       const grabPressed = Boolean(
-        nearbyGrabCreature && (
+        !consumedInteractForJig && nearbyGrabCreature && (
           input.actions.magic ||
           input.actions.interact ||
           (input.padJustPressed && (
@@ -29044,7 +29278,7 @@ window.OOO = window.OOO || {};
         [1, input.actions.attackSpecial],
         [2, input.actions.attackAux1],
         [3, input.actions.attackAux2],
-        [4, consumedXForGrab ? false : input.actions.magic]
+        [4, (consumedXForGrab || consumedYForJig) ? false : input.actions.magic]
       ];
       for (const [slot, pressed] of abilityTriggers) {
         if (pressed && cooldowns[slot] <= 0) {
@@ -29074,7 +29308,7 @@ window.OOO = window.OOO || {};
 
       // 4. Unified Talk & Interact (Y on Logitech / F, V, Enter on Keyboard)
       const { bestInteract, bestNpc } = getNearbyInteractables();
-      if (input.actions.interact && !consumedInteractForGrab) {
+      if (input.actions.interact && !consumedInteractForGrab && !consumedInteractForJig) {
         if (bestInteract) {
           handleInteract(bestInteract);
         } else if (bestNpc) {
@@ -29180,7 +29414,9 @@ window.OOO = window.OOO || {};
       let promptInfo = null;
       const interactKey = window.OOO.Controls.getBindLabel('interact');
       if (fishing.active && fishing.state === 'biting') {
-        promptInfo = { key: 'A / X / F', label: '🎣 REEL IN!! Something is BITING!' };
+        promptInfo = { key: 'A / X / Y / F', label: '🎣 REEL IN!! Something is BITING!' };
+      } else if (fishing.active && fishing.state === 'circling') {
+        promptInfo = { key: 'Y / F', label: '🎣 Gently Tug Bait (Wait 10–15s!)' };
       } else if (nearbyGrabCreature && nearbyGrabCreature.alive) {
         const gDef = window.OOO.Inventory ? window.OOO.Inventory.getItemDef(nearbyGrabCreature.itemId) : null;
         promptInfo = { key: 'X / Y / F', label: `${gDef ? gDef.icon : '🐟'} Grab ${gDef ? gDef.name : 'Aquatic Creature'}!` };
@@ -29719,6 +29955,7 @@ window.OOO = window.OOO || {};
         };
 
         (overworld.wildlife || []).forEach(w => {
+          if (w.scaredTimer > 0) w.scaredTimer = Math.max(0, w.scaredTimer - dt);
           const wDist = Math.hypot((w.homeX || 0) - player.x, (w.homeZ || 0) - player.z);
           if (w.kind === 'shark') {
             if (!w.alive) {
@@ -29983,6 +30220,7 @@ window.OOO = window.OOO || {};
         const owt = Date.now() * 0.001;
         const pInWater = Boolean(window.OOO.SM64 && window.OOO.SM64.getWaterSurfaceAt(activeExtraWorld, player.x, player.z) && player.y < 0.0 && !player.sailing && !player.subDriving);
         activeExtraWorld.wildlife.forEach(w => {
+          if (w.scaredTimer > 0) w.scaredTimer = Math.max(0, w.scaredTimer - dt);
           if (w.kind !== 'shark' && w.kind !== 'octopus' && w.kind !== 'fish') return;
           if (!w.alive) {
             w.mesh.visible = false;
@@ -30286,7 +30524,17 @@ window.OOO = window.OOO || {};
         pitySpawned: fishing.pitySpawned,
         caughtAnySinceStart: fishing.caughtAnySinceStart,
         targetKind: fishing.target ? fishing.target.kind : null,
-        targetItemId: fishing.target ? fishing.target.itemId : null
+        targetItemId: fishing.target ? fishing.target.itemId : null,
+        jigAnimTimer: fishing.jigAnimTimer,
+        attractBoostTimer: fishing.attractBoostTimer,
+        fishBrain: fishing.fishBrain ? {
+          difficulty: fishing.fishBrain.difficulty,
+          interest: fishing.fishBrain.interest,
+          spook: fishing.fishBrain.spook,
+          biteOdds: fishing.fishBrain.biteOdds,
+          recentRapidCount: fishing.fishBrain.recentRapidCount,
+          totalJigsWithoutBite: fishing.fishBrain.totalJigsWithoutBite
+        } : null
       };
     },
     setFlight(enabled, opts = {}) {
