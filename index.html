@@ -3569,84 +3569,132 @@ window.OOO.Graphics = (function () {
     return { map, bump, normal };
   }
 
-  // 2. Ancient Zelda Dungeon Stone Masonry Wall Texture + Deep Mortar Bump!
+  // 2. HD 512x512 Ancient Zelda Dungeon Stone Masonry Wall Texture + Deep Mortar Bump + Normal Map!
   function getStoneWallMaps(repX = 3, repY = 2) {
-    const map = makeCanvasTex('stone_wall_col', 256, (ctx, S) => {
+    const map = makeCanvasTex('stone_wall_col_v2', 512, (ctx, S) => {
       const rng = seededRng(202);
-      ctx.fillStyle = '#7c828c';
+      ctx.fillStyle = '#4a4f59';
       ctx.fillRect(0, 0, S, S);
-      const rows = 6, cols = 4;
+      const rows = 8, cols = 4;
       const bh = S / rows, bw = S / cols;
       for (let r = 0; r < rows; r++) {
         const off = (r % 2) * (bw * 0.5);
         for (let c = -1; c <= cols; c++) {
           const x = c * bw + off, y = r * bh;
-          const v = Math.floor(175 + (rng() - 0.5) * 58);
-          ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
-          ctx.fillRect(x + 3, y + 3, bw - 6, bh - 6);
-          ctx.fillStyle = 'rgba(255,255,255,0.22)';
-          ctx.fillRect(x + 3, y + 3, bw - 6, 4);
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.fillRect(x + 3, y + bh - 6, bw - 6, 3);
-          if (rng() > 0.65) {
-            ctx.strokeStyle = 'rgba(20,24,32,0.35)';
-            ctx.lineWidth = 1.4;
+          const v = Math.floor(156 + (rng() - 0.5) * 62);
+          ctx.fillStyle = `rgb(${v},${v + 1},${v + 4})`;
+          ctx.fillRect(x + 4, y + 4, bw - 8, bh - 8);
+          // Carved ashlar chisel bevel & highlight
+          ctx.fillStyle = 'rgba(255,255,255,0.20)';
+          ctx.fillRect(x + 4, y + 4, bw - 8, 5);
+          ctx.fillStyle = 'rgba(255,255,255,0.10)';
+          ctx.fillRect(x + 4, y + 4, 5, bh - 8);
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.fillRect(x + 4, y + bh - 10, bw - 8, 6);
+          // Fine pitted mineral grain inside each block
+          for (let g = 0; g < 18; g++) {
+            const gx = x + 6 + rng() * (bw - 12), gy = y + 6 + rng() * (bh - 12);
+            ctx.fillStyle = rng() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(20,24,30,0.14)';
+            ctx.fillRect(gx, gy, 3 + rng() * 5, 2 + rng() * 4);
+          }
+          // Subtle temple weathering cracks & moss flecks
+          if (rng() > 0.55) {
+            ctx.strokeStyle = 'rgba(18,22,28,0.48)';
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.moveTo(x + 10 + rng() * (bw - 20), y + 4);
-            ctx.lineTo(x + 10 + rng() * (bw - 20), y + bh - 6);
+            const cx0 = x + 16 + rng() * (bw - 32);
+            ctx.moveTo(cx0, y + 5);
+            ctx.lineTo(cx0 + (rng() - 0.5) * 16, y + bh * 0.5);
+            ctx.lineTo(cx0 + (rng() - 0.5) * 20, y + bh - 6);
             ctx.stroke();
+          }
+          if (rng() > 0.72) {
+            ctx.fillStyle = 'rgba(54,94,52,0.24)';
+            ctx.beginPath(); ctx.ellipse(x + rng() * bw, y + bh - 5, 10 + rng() * 14, 5 + rng() * 5, 0, 0, Math.PI * 2); ctx.fill();
           }
         }
       }
     }, repX, repY, true);
 
-    const bump = makeCanvasTex('stone_wall_bump', 256, (ctx, S) => {
-      ctx.fillStyle = '#202020';
+    const bump = makeCanvasTex('stone_wall_bump_v2', 512, (ctx, S) => {
+      const rng = seededRng(203);
+      ctx.fillStyle = '#141414';
       ctx.fillRect(0, 0, S, S);
-      const rows = 6, cols = 4;
+      const rows = 8, cols = 4;
       const bh = S / rows, bw = S / cols;
       for (let r = 0; r < rows; r++) {
         const off = (r % 2) * (bw * 0.5);
         for (let c = -1; c <= cols; c++) {
-          ctx.fillStyle = '#dcdcdc';
-          ctx.fillRect(c * bw + off + 4, r * bh + 4, bw - 8, bh - 8);
+          const x = c * bw + off, y = r * bh;
+          const v = Math.floor(205 + (rng() - 0.5) * 35);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(x + 5, y + 5, bw - 10, bh - 10);
+          ctx.strokeStyle = '#909090';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 7, y + 7, bw - 14, bh - 14);
+          for (let g = 0; g < 12; g++) {
+            const gv = rng() > 0.5 ? 240 : 120;
+            ctx.fillStyle = `rgba(${gv},${gv},${gv},0.22)`;
+            ctx.fillRect(x + 8 + rng() * (bw - 16), y + 8 + rng() * (bh - 16), 4 + rng() * 6, 3 + rng() * 5);
+          }
         }
       }
     }, repX, repY, false);
-    return { map, bump };
+    const normal = heightCanvasToNormalMap('stone_wall_nrm_v2', texCache['_cv_stone_wall_bump_v2'], 3.2, repX, repY);
+    return { map, bump, normal };
   }
 
-  // 3. Dungeon Flagstone Tile Floor Texture + Bump
+  // 3. HD 512x512 Dungeon Flagstone Tile Floor Texture + Bump + Normal Map!
   function getStoneFloorMaps(repX = 4, repY = 4) {
-    const map = makeCanvasTex('stone_floor_col', 256, (ctx, S) => {
+    const map = makeCanvasTex('stone_floor_col_v2', 512, (ctx, S) => {
       const rng = seededRng(303);
-      ctx.fillStyle = '#5e6470';
+      ctx.fillStyle = '#3b404b';
       ctx.fillRect(0, 0, S, S);
       const n = 4, sz = S / n;
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
-          const v = Math.floor(185 + (rng() - 0.5) * 44);
-          ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
-          ctx.fillRect(c * sz + 3, r * sz + 3, sz - 6, sz - 6);
-          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+          const x = c * sz, y = r * sz;
+          const v = Math.floor(172 + (rng() - 0.5) * 48);
+          ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+          ctx.fillRect(x + 4, y + 4, sz - 8, sz - 8);
+          ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 8, y + 8, sz - 16, sz - 16);
+          // Inner carved diamond temple border
+          ctx.strokeStyle = 'rgba(0,0,0,0.20)';
           ctx.lineWidth = 2;
-          ctx.strokeRect(c * sz + 5, r * sz + 5, sz - 10, sz - 10);
+          ctx.strokeRect(x + 18, y + 18, sz - 36, sz - 36);
+          for (let g = 0; g < 22; g++) {
+            ctx.fillStyle = rng() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(18,22,30,0.14)';
+            ctx.fillRect(x + 10 + rng() * (sz - 20), y + 10 + rng() * (sz - 20), 4 + rng() * 6, 3 + rng() * 5);
+          }
         }
       }
     }, repX, repY, true);
 
-    const bump = makeCanvasTex('stone_floor_bump', 256, (ctx, S) => {
-      ctx.fillStyle = '#252525';
+    const bump = makeCanvasTex('stone_floor_bump_v2', 512, (ctx, S) => {
+      const rng = seededRng(304);
+      ctx.fillStyle = '#181818';
       ctx.fillRect(0, 0, S, S);
       const n = 4, sz = S / n;
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
-          ctx.fillStyle = '#dadada';
-          ctx.fillRect(c * sz + 4, r * sz + 4, sz - 8, sz - 8);
+          const x = c * sz, y = r * sz;
+          ctx.fillStyle = '#dcdcdc';
+          ctx.fillRect(x + 5, y + 5, sz - 10, sz - 10);
+          ctx.strokeStyle = '#999999';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 18, y + 18, sz - 36, sz - 36);
+          for (let g = 0; g < 10; g++) {
+            const gv = rng() > 0.5 ? 245 : 140;
+            ctx.fillStyle = `rgba(${gv},${gv},${gv},0.22)`;
+            ctx.fillRect(x + 10 + rng() * (sz - 20), y + 10 + rng() * (sz - 20), 5, 4);
+          }
         }
       }
     }, repX, repY, false);
-    return { map, bump };
+    const normal = heightCanvasToNormalMap('stone_floor_nrm_v2', texCache['_cv_stone_floor_bump_v2'], 2.8, repX, repY);
+    return { map, bump, normal };
   }
 
   // 4. Wood Planks & Tree Bark Texture + Bump
@@ -4139,66 +4187,91 @@ window.OOO.Graphics = (function () {
       return meshes;
     }
 
-    // Procedural multi-blade alpha-cutout grass tuft texture (crisp curved tapered blades, zero rectangles!)
-    const grassTex = makeCanvasTex('grass_tuft_cutout_v1', 128, (ctx, S) => {
+    // Procedural crisp tall multi-blade alpha-cutout grass tuft texture (rich meadow greens, ZERO white glare!)
+    const grassTex = makeCanvasTex('grass_tuft_cutout_v2', 256, (ctx, S) => {
       ctx.clearRect(0, 0, S, S);
       const blades = [
-        [18, 128, 12, 58, 6, 36, 13],
-        [34, 128, 28, 42, 18, 18, 15],
-        [52, 128, 50, 32, 42, 8, 16],
-        [66, 128, 68, 26, 76, 4, 16],
-        [82, 128, 88, 38, 98, 14, 15],
-        [98, 128, 108, 54, 118, 30, 14],
-        [110, 128, 116, 70, 124, 52, 11]
+        [24, 256, 12, 148, 4, 88, 18],
+        [52, 256, 40, 118, 22, 42, 20],
+        [80, 256, 72, 92, 54, 18, 22],
+        [108, 256, 106, 78, 98, 8, 24],
+        [136, 256, 140, 68, 148, 6, 24],
+        [164, 256, 174, 86, 192, 20, 22],
+        [192, 256, 206, 112, 224, 48, 20],
+        [218, 256, 232, 148, 248, 92, 18]
       ];
       blades.forEach(([x0, y0, cx, cy, x1, y1, w]) => {
         const g = ctx.createLinearGradient(x0, y0, x1, y1);
-        g.addColorStop(0, 'rgba(65,105,58,1)');
-        g.addColorStop(0.55, 'rgba(155,205,135,1)');
-        g.addColorStop(1, 'rgba(225,245,195,1)');
+        g.addColorStop(0.0, 'rgba(32,76,28,1)');
+        g.addColorStop(0.52, 'rgba(68,136,44,1)');
+        g.addColorStop(1.0, 'rgba(112,182,58,1)');
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.moveTo(x0 - w * 0.5, y0);
-        ctx.quadraticCurveTo(cx - w * 0.35, cy, x1, y1);
-        ctx.quadraticCurveTo(cx + w * 0.35, cy, x0 + w * 0.5, y0);
+        ctx.quadraticCurveTo(cx - w * 0.36, cy, x1, y1);
+        ctx.quadraticCurveTo(cx + w * 0.36, cy, x0 + w * 0.5, y0);
         ctx.closePath();
         ctx.fill();
       });
     }, 1, 1, true);
 
-    // Crossed 3-plane tapered grass cluster geometry with UVs + alphaTest cutout (natural ankle/knee height!)
-    const b1 = new THREE.PlaneGeometry(1.05, 0.78); b1.translate(0, 0.34, 0);
+    // Tall visibly individual 3-plane crossed grass blade clusters (~1.5m-2.3m tall) + GPU wind-sway vertex shader!
+    const b1 = new THREE.PlaneGeometry(1.45, 1.75); b1.translate(0, 0.82, 0);
     const b2 = b1.clone(); b2.rotateY(Math.PI / 3);
     const b3 = b1.clone(); b3.rotateY((Math.PI * 2) / 3);
     const grassGeo = mergeSimpleGeos([b1, b2, b3]);
     const grassMat = pbr(0xffffff, {
       map: grassTex,
-      alphaTest: 0.42,
+      alphaTest: 0.44,
       side: THREE.DoubleSide,
-      roughness: 0.86
+      roughness: 0.90,
+      metalness: 0.0
     });
-    const gMax = 2200;
+    grassMat.customProgramCacheKey = () => 'ooo_tall_grass_wind_v18';
+    grassMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = ENV_UNIFORMS.uTime;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float _gBend = smoothstep(0.15, 1.0, uv.y);
+          vec4 _gWp = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            _gWp = instanceMatrix * _gWp;
+          #endif
+          _gWp = modelMatrix * _gWp;
+          float _gWave = sin(_gWp.x * 0.09 + uTime * 2.1 + _gWp.z * 0.06) + 0.45 * cos(_gWp.z * 0.14 - uTime * 1.5);
+          transformed.x += _gWave * 0.34 * _gBend * _gBend;
+          transformed.z += _gWave * 0.14 * _gBend * _gBend;`
+        );
+    };
+    const gMax = 4200;
     const gItems = [];
     const gCol = new THREE.Color();
     const span = worldHalf * 1.85;
-    for (let i = 0; i < gMax * 2 && gItems.length < gMax; i++) {
+    for (let i = 0; i < gMax * 2.2 && gItems.length < gMax; i++) {
       const x = (rng() - 0.5) * span;
       const z = -worldHalf * 0.82 + rng() * (SHORE_Z + worldHalf * 0.72);
       if (Math.hypot(x, z - 8) < 28) continue;
-      if (z < -230 && x > -205 && x < 245) continue;
+      if (z < -180 && x > -215 && x < 245) continue;
       if (x > 205 && z < 105) continue;
-      if (z > SHORE_Z - 32) continue;
+      if (x > 490 && z > 316) continue;
+      if (z > SHORE_Z - 34) continue;
+      // Keep tall grass out of the Candy Kingdom moat water!
+      const cmD = Math.hypot(x + 158, z + 168);
+      if (cmD > 103 && cmD < 121) continue;
       const y = getHeight(x, z);
-      if (y < 0.2) continue;
-      dummy.position.set(x, y - 0.08, z);
+      if (y < 0.35) continue;
+      dummy.position.set(x, y - 0.12, z);
       dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-      const s = 0.65 + rng() * 0.5;
-      dummy.scale.set(s, s * (0.8 + rng() * 0.35), s);
+      const s = 0.85 + rng() * 0.50;
+      dummy.scale.set(s, s * (0.85 + rng() * 0.38), s);
       dummy.updateMatrix();
-      if (x < -30 && z < -30 && x > -215 && z > -235) gCol.setHex(rng() > 0.5 ? 0xe87cc4 : 0x70cfe6);
-      else if (x < -205 && z <= -28) gCol.setHex(0x8862bf);
-      else if (x < -205 && z > -28) gCol.setHex(0xada83a);
-      else gCol.setHex(rng() > 0.5 ? 0x388532 : 0x52a33d);
+      if (cmD <= 103) gCol.setHex(rng() > 0.5 ? 0xd96fb8 : 0x6cb8d6);
+      else if (x < -205 && z <= -28) gCol.setHex(0x7c54b0);
+      else if (x < -205 && z > -28) gCol.setHex(0x9a9630);
+      else gCol.setHex(rng() > 0.5 ? 0x2e7528 : 0x459232);
       gItems.push({ x, z, m: dummy.matrix.clone(), c: gCol.clone() });
     }
     const grassInst = emitChunked(gItems, grassGeo, grassMat, false);
@@ -4347,7 +4420,7 @@ window.OOO.Graphics = (function () {
     const t = timeOverride !== undefined ? timeOverride : ENV_UNIFORMS.uTime.value;
     const shoreDist = z - ENV_UNIFORMS.uShoreZ.value;
     if (shoreDist < -4.0) return 0;
-    const fade = _smoothstepJS(-4.0, 28.0, shoreDist);
+    const fade = _smoothstepJS(4.0, 34.0, shoreDist);
     const w1 = Math.sin((0.15 * x - 0.98 * z) * 0.085 + t * 1.45) * 0.62;
     const w2 = Math.sin((-0.42 * x - 0.90 * z) * 0.135 + t * 1.85) * 0.36;
     const w3 = Math.sin((0.68 * x - 0.73 * z) * 0.210 + t * 2.25) * 0.20;
@@ -4455,7 +4528,7 @@ window.OOO.Graphics = (function () {
         'void main() {',
         '  vec4 wp = modelMatrix * vec4(position, 1.0);',
         '  float sd = wp.z - uShoreZ;',
-        '  float fade = smoothstep(-4.0, 28.0, sd);',
+        '  float fade = smoothstep(4.0, 34.0, sd);',
         '  float p1 = (0.15 * wp.x - 0.98 * wp.z) * 0.085 + uTime * 1.45;',
         '  float p2 = (-0.42 * wp.x - 0.90 * wp.z) * 0.135 + uTime * 1.85;',
         '  float p3 = (0.68 * wp.x - 0.73 * wp.z) * 0.210 + uTime * 2.25;',
@@ -4526,9 +4599,9 @@ window.OOO.Graphics = (function () {
         '  col += uSunColor * (spec + broadSpec);',
         '  // Smooth atmospheric horizon haze matching skyDome (pushed far out so the vast ocean stays vivid deep blue!)',
         '  float camDist = length(cameraPosition - vWorldPos);',
-        '  float haze = smoothstep(420.0, 1480.0, camDist);',
-        '  col = mix(col, uSkyHorizon, haze * 0.75);',
-        '  float alpha = mix(0.50, 0.90, clamp(dShallow * 0.65 + dDeep * 0.35 + fresnel * 0.25, 0.0, 1.0));',
+        '  float haze = smoothstep(480.0, 1520.0, camDist);',
+        '  col = mix(col, uSkyHorizon, haze * 0.58);',
+        '  float alpha = mix(0.68, 0.92, clamp(dShallow * 0.65 + dDeep * 0.35 + fresnel * 0.25, 0.0, 1.0));',
         '  alpha = max(alpha, foam * 0.85);',
         '  gl_FragColor = vec4(col, alpha);',
         '}'
@@ -4603,7 +4676,7 @@ window.OOO.Graphics = (function () {
       roughness: 0.90,
       metalness: 0.02
     });
-    mat.customProgramCacheKey = () => 'ooo_terrain_splat_v13';
+    mat.customProgramCacheKey = () => 'ooo_terrain_splat_v18';
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = ENV_UNIFORMS.uTime;
       shader.uniforms.uSkyHorizon = ENV_UNIFORMS.uSkyHorizon;
@@ -4661,18 +4734,18 @@ window.OOO.Graphics = (function () {
           vec3 _sandTex  = texture2D(tSand,  _wp.xz * 0.075).rgb * 0.75 + texture2D(tSand,  _wp.xz * 0.021).rgb * 0.25;
           vec3 _snowTex  = texture2D(tSnow,  _wp.xz * 0.055).rgb;
 
-          // Choose surface detail texture by biome color + altitude + slope!
+          // Choose surface detail texture strictly by real biome region & altitude (NO white snow mirages on grass!)
           float _isSand = smoothstep(uShoreZ - 46.0, uShoreZ - 14.0, _wp.z);
           if (_wp.x > 495.0 && _wp.z > 316.0) _isSand = 1.0;
-          float _luma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          float _isSnow = smoothstep(0.76, 0.90, _luma) * smoothstep(0.62, 0.85, abs(_wn.y));
+          float _inIceBiome = step(-235.0, _wp.x) * step(_wp.x, 255.0) * step(_wp.z, -165.0);
+          float _isSnow = max(_inIceBiome * smoothstep(0.62, 0.85, abs(_wn.y)), smoothstep(32.0, 44.0, _wp.y));
           float _slope = 1.0 - abs(_wn.y);
           float _cliffMask = smoothstep(0.14, 0.42, _slope);
 
           vec3 _detail = mix(_grassTex, _sandTex, _isSand);
           _detail = mix(_detail, _snowTex, _isSnow);
           // Blend natural grass/sand texture modulation while preserving Land of Ooo biome hues!
-          vec3 _baseCol = diffuseColor.rgb * mix(vec3(1.0), _detail * 1.18, 0.62);
+          vec3 _baseCol = diffuseColor.rgb * mix(vec3(1.0), _detail * 1.12, 0.58);
           // Triplanar stratified cliff rock overlays steep faces naturally
           vec3 _cliffCol = mix(diffuseColor.rgb * 0.78, _rockTex * vec3(0.95, 0.91, 0.86), 0.72);
           diffuseColor.rgb = mix(_baseCol, _cliffCol, _cliffMask);
@@ -4681,21 +4754,21 @@ window.OOO.Graphics = (function () {
           float _wet = smoothstep(0.85, -0.85, _wp.y) * _isSand;
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.58, 0.52), _wet * 0.65);
 
-          // Animated shimmering underwater seabed caustics!
-          if (_wp.y < -0.55) {
-            float _cFade = smoothstep(-16.0, -0.55, _wp.y) * (1.0 - uNight * 0.72);
+          // Animated shimmering underwater seabed caustics STRICTLY inside the real ocean (never dry valleys or Sand Pit!)
+          if (_wp.z > uShoreZ - 2.0 && _wp.y < -0.65) {
+            float _cFade = smoothstep(-16.0, -0.65, _wp.y) * (1.0 - uNight * 0.72);
             float _c1 = sin(_wp.x * 0.48 + uTime * 1.6 + sin(_wp.z * 0.42 - uTime * 1.3));
             float _c2 = sin(_wp.z * 0.55 - uTime * 1.9 + cos(_wp.x * 0.38 + uTime * 1.1));
             float _caust = pow(clamp(0.5 + 0.5 * _c1 * _c2, 0.0, 1.0), 3.0);
-            diffuseColor.rgb += vec3(0.28, 0.95, 0.90) * _caust * _cFade * 0.55;
+            diffuseColor.rgb += vec3(0.28, 0.95, 0.90) * _caust * _cFade * 0.52;
           }`
         )
         .replace(
           '#include <fog_fragment>',
           `#include <fog_fragment>
           float _hazeDist = length(cameraPosition - vTerrainWorldPos);
-          float _haze = smoothstep(185.0, 560.0, _hazeDist);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, uSkyHorizon, _haze * 0.62);`
+          float _haze = smoothstep(260.0, 720.0, _hazeDist);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uSkyHorizon, _haze * 0.38);`
         );
     };
     mat.needsUpdate = true;
@@ -4952,8 +5025,9 @@ window.OOO.GLBLoader = (function () {
       hipY: 0.30, spineY: 0.50, neckY: 0.78, restArmDrop: 0, twoHandCast: false
     },
     emesius: {
-      rotY: 0, rig: 'biped', hasLegs: false, floats: false, slimeJiggle: true, noArmRig: true,
-      hipY: 0.25, spineY: 0.45, neckY: 0.75, restArmDrop: 0, twoHandCast: false
+      rotY: 0, rig: 'biped', hasLegs: false, floats: false, slimeJiggle: false, subtleSlime: true, noArmRig: false,
+      torsoHalfW: 0.22, shoulderX: 0.23, shoulderY: 0.56, armMinY: 0.26, armMaxY: 0.68,
+      hipY: 0.25, spineY: 0.45, neckY: 0.75, restArmDrop: 0.14, twoHandCast: true
     },
     enemy_chomper: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: false, slimeJiggle: false, noArmRig: true,
@@ -6432,7 +6506,30 @@ window.OOO.GLBLoader = (function () {
         bodyBounceY = breath * 0.012;
       }
 
-      if (swinging) {
+      if (p.subtleSlime) {
+        // Calm, restrained Emesius motion: flat bottom pinned on ground, minimal breathing pulse,
+        // calm arms at sides when idle/moving, thrust both arms cleanly FORWARD when throwing acid blob!
+        sRotX = 0;
+        sRotY = 0;
+        sScaleY = 1 + Math.sin(t * (moving ? 2.8 : 1.6)) * (moving ? 0.025 : 0.014);
+        hRotX = 0;
+        hRotY = Math.sin(t * 0.7) * 0.04;
+        if (swinging) {
+          aLX = -1.48;
+          aRX = -1.48;
+          aLZ = -0.06;
+          aRZ = 0.06;
+          sRotX = 0.12;
+        } else {
+          aLX = 0.04;
+          aRX = 0.04;
+          aLZ = -0.14;
+          aRZ = 0.14;
+        }
+        lLX = 0; lRX = 0;
+      }
+
+      if (swinging && !p.subtleSlime) {
         if (p.twoHandCast) {
           const pulse = Math.sin(t * 24) * 0.14;
           armLDir = [0.22, -0.10 + pulse, 0.96];
@@ -6677,7 +6774,30 @@ window.OOO.GLBLoader = (function () {
         hRotX = Math.sin(t * 0.58) * 0.035;
       }
 
-      if (swinging) {
+      if (p.subtleSlime) {
+        // Calm, restrained Emesius motion: flat bottom pinned on ground, minimal breathing pulse,
+        // calm arms at sides when idle/moving, thrust both arms cleanly FORWARD when throwing acid blob!
+        sRotX = 0;
+        sRotY = 0;
+        sScaleY = 1 + Math.sin(t * (moving ? 2.8 : 1.6)) * (moving ? 0.025 : 0.014);
+        hRotX = 0;
+        hRotY = Math.sin(t * 0.7) * 0.04;
+        if (swinging) {
+          aLX = -1.48;
+          aRX = -1.48;
+          aLZ = -0.06;
+          aRZ = 0.06;
+          sRotX = 0.12;
+        } else {
+          aLX = 0.04;
+          aRX = 0.04;
+          aLZ = -0.14;
+          aRZ = 0.14;
+        }
+        lLX = 0; lRX = 0;
+      }
+
+      if (swinging && !p.subtleSlime) {
         if (p.twoHandCast) {
           aLX = -1.25 + Math.sin(t * 26) * 0.18;
           aRX = -1.25 - Math.sin(t * 26) * 0.18;
@@ -6725,18 +6845,28 @@ window.OOO.GLBLoader = (function () {
       let sy = 1 - sq * 0.34;
       let sz = 1 + sq * 0.42;
 
-      if (p.slimeJiggle) {
-        // Bottom ALWAYS pinned flat on the ground — gelatinous volume-preserving morph & jiggle!
+      if (p.subtleSlime) {
+        // Bottom ALWAYS pinned flat on the ground, minimal restrained pulse (NOT hyperactive!)
         posY = baseY;
-        const jFreq = moving ? 9.5 : 3.8;
-        const jAmp = moving ? 0.16 : 0.085;
+        const eFreq = moving ? 3.0 : 1.7;
+        const eAmp = moving ? 0.032 : 0.016;
+        const eSy = 1 + Math.sin(t * eFreq) * eAmp;
+        const eInv = 1 / Math.sqrt(eSy);
+        sx *= eInv;
+        sy *= eSy;
+        sz *= eInv;
+      } else if (p.slimeJiggle) {
+        // Bottom ALWAYS pinned flat on the ground — toned-down gelatinous volume-preserving morph & jiggle!
+        posY = baseY;
+        const jFreq = moving ? 6.0 : 2.8;
+        const jAmp = moving ? 0.09 : 0.045;
         const jWave = Math.sin(t * jFreq);
         const jWave2 = Math.cos(t * jFreq * 1.37);
-        const jSy = Math.max(0.72, 1 + jWave * jAmp);
+        const jSy = Math.max(0.82, 1 + jWave * jAmp);
         const invSqrt = 1 / Math.sqrt(jSy);
-        sx *= invSqrt * (1 + jWave2 * jAmp * 0.45);
+        sx *= invSqrt * (1 + jWave2 * jAmp * 0.40);
         sy *= jSy;
-        sz *= invSqrt * (1 - jWave2 * jAmp * 0.45);
+        sz *= invSqrt * (1 - jWave2 * jAmp * 0.40);
       } else if (floats) {
         posY += 0.16 + Math.sin(t * 3.1) * 0.16;
       } else if (moving && onGround && !ducking) {
@@ -6751,8 +6881,8 @@ window.OOO.GLBLoader = (function () {
       }
 
       pivot.position.y = posY;
-      pivot.rotation.x = damp(pivot.rotation.x, p.slimeJiggle ? Math.cos(t * (moving ? 6.2 : 2.7)) * (moving ? 0.07 : 0.025) : (flying && moving ? 0.22 : 0), 12, dt);
-      pivot.rotation.z = damp(pivot.rotation.z, p.slimeJiggle ? Math.sin(t * (moving ? 7.5 : 3.1)) * (moving ? 0.09 : 0.035) : (floats && moving ? Math.sin(t * 6) * 0.07 : (p.skirtSway && moving ? Math.sin(t * 10) * 0.05 : 0)), 12, dt);
+      pivot.rotation.x = damp(pivot.rotation.x, p.subtleSlime ? 0 : (p.slimeJiggle ? Math.cos(t * (moving ? 4.8 : 2.2)) * (moving ? 0.04 : 0.018) : (flying && moving ? 0.22 : 0)), 12, dt);
+      pivot.rotation.z = damp(pivot.rotation.z, p.subtleSlime ? Math.sin(t * 2.2) * (moving ? 0.018 : 0.008) : (p.slimeJiggle ? Math.sin(t * (moving ? 5.2 : 2.5)) * (moving ? 0.05 : 0.022) : (floats && moving ? Math.sin(t * 6) * 0.07 : (p.skirtSway && moving ? Math.sin(t * 10) * 0.05 : 0))), 12, dt);
       pivot.scale.set(
         damp(pivot.scale.x, sx, 16, dt),
         damp(pivot.scale.y, sy, 16, dt),
@@ -8881,8 +9011,8 @@ window.OOO.Dungeons = (function () {
         name: 'Crypt Spiral Ascent',
         wayOutPuzzle: 'Pull the Sunlit Crypt Pulley to raise the mossy staircase back up to the Grasslands!'
       },
-      vanguard: ['enemy_goof_ghost', 'tacks'],
-      deepGuards: ['emesius', 'enemy_goof_ghost', 'owlex']
+      vanguard: ['emesius', 'tacks'],
+      deepGuards: ['emesius', 'owlex', 'enemy_goof_ghost']
     },
     {
       num: 2,
@@ -8908,8 +9038,8 @@ window.OOO.Dungeons = (function () {
         name: 'Gumdrop Pneumatic Elevator',
         wayOutPuzzle: 'Engage the Bubblegum Pressure Lever to launch the pneumatic elevator back up to the Candy Kingdom!'
       },
-      vanguard: ['enemy_cupcake_fiend', 'enemy_goober'],
-      deepGuards: ['enemy_cupcake_fiend', 'emesius', 'tacks']
+      vanguard: ['enemy_cupcake_fiend', 'emesius'],
+      deepGuards: ['enemy_cupcake_fiend', 'tacks', 'enemy_goober']
     },
     {
       num: 3,
@@ -8942,8 +9072,8 @@ window.OOO.Dungeons = (function () {
         name: 'Glacier Geyser Lift',
         wayOutPuzzle: 'Release the Warm Thermal Vent Valve to ride the frozen geyser shaft back up to the Ice Kingdom!'
       },
-      vanguard: ['enemy_rock_golem', 'enemy_goof_ghost'],
-      deepGuards: ['enemy_rock_golem', 'enemy_eyeball']
+      vanguard: ['owlex', 'emesius'],
+      deepGuards: ['enemy_cupcake_fiend', 'enemy_goof_ghost']
     },
     {
       num: 4,
@@ -8969,7 +9099,7 @@ window.OOO.Dungeons = (function () {
         name: 'Earl\'s Secret Escape Chute',
         wayOutPuzzle: 'Unlock the Acceptable Exit Hatch to climb the secret ramp out of Castle Lemongrab!'
       },
-      vanguard: ['enemy_gremlin', 'tacks'],
+      vanguard: ['tacks', 'emesius'],
       deepGuards: ['amanda_caterpillar', 'emesius', 'enemy_gremlin']
     },
     {
@@ -9003,8 +9133,8 @@ window.OOO.Dungeons = (function () {
         name: 'Enchiridion Starbeam Ascent',
         wayOutPuzzle: 'Activate the Enchiridion Sunbeam Pedestal to ascend on a beam of starlight back up to Ooo!'
       },
-      vanguard: ['emesius', 'enemy_eyeball'],
-      deepGuards: ['enemy_rock_golem', 'owlex', 'enemy_goof_ghost']
+      vanguard: ['emesius', 'owlex'],
+      deepGuards: ['enemy_cupcake_fiend', 'owlex', 'enemy_eyeball']
     },
     {
       num: 6,
@@ -9037,8 +9167,8 @@ window.OOO.Dungeons = (function () {
         name: 'Volcanic Magma Lift',
         wayOutPuzzle: 'Trigger the Basalt Counterweight Lever to ride the obsidian lift back up to the Fire Kingdom!'
       },
-      vanguard: ['spine_cactus', 'enemy_goblin'],
-      deepGuards: ['enemy_rock_golem', 'spine_cactus', 'enemy_goblin']
+      vanguard: ['spine_cactus', 'emesius'],
+      deepGuards: ['spine_cactus', 'enemy_cupcake_fiend', 'enemy_goblin']
     },
     {
       num: 7,
@@ -9064,8 +9194,8 @@ window.OOO.Dungeons = (function () {
         name: 'Banishment Rift Anchor',
         wayOutPuzzle: 'Channel Marceline\'s Banishment Seal to tear open an upward exit portal back to the Shadow Chasm!'
       },
-      vanguard: ['grim_reaper', 'enemy_eyeball'],
-      deepGuards: ['enemy_rock_golem', 'grim_reaper', 'emesius']
+      vanguard: ['grim_reaper', 'emesius'],
+      deepGuards: ['grim_reaper', 'tacks', 'enemy_rock_golem']
     },
     {
       num: 8,
@@ -9091,8 +9221,8 @@ window.OOO.Dungeons = (function () {
         name: 'Sunken Hyooman Lift Hatch',
         wayOutPuzzle: 'Power the Hyooman Emergency Lift to ride the rusted elevator back up to Beautopia Coast!'
       },
-      vanguard: ['enemy_goop_slime', 'emesius'],
-      deepGuards: ['enemy_rock_golem', 'enemy_chomper', 'emesius']
+      vanguard: ['emesius', 'tacks'],
+      deepGuards: ['emesius', 'amanda_caterpillar', 'enemy_chomper']
     },
     {
       num: 9,
@@ -9125,8 +9255,8 @@ window.OOO.Dungeons = (function () {
         name: 'Crater Sky-Ladder Shaft',
         wayOutPuzzle: 'Unseal the Blast-Door Sky Shaft to climb out of the Mushroom Crater back into Ooo!'
       },
-      vanguard: ['enemy_chomper', 'enemy_goblin'],
-      deepGuards: ['enemy_rock_golem', 'emesius', 'spine_cactus']
+      vanguard: ['emesius', 'spine_cactus'],
+      deepGuards: ['enemy_cupcake_fiend', 'spine_cactus', 'enemy_goop_slime']
     },
     {
       num: 10,
@@ -9159,8 +9289,8 @@ window.OOO.Dungeons = (function () {
         name: 'Grand Sunlit Ascension Stairs',
         wayOutPuzzle: 'Activate the Master Keystone to open the sunlit staircase leading back to Ooo—Susan Strong is waiting!'
       },
-      vanguard: ['enemy_rock_golem', 'emesius'],
-      deepGuards: ['grim_reaper', 'owlex', 'enemy_rock_golem']
+      vanguard: ['emesius', 'grim_reaper'],
+      deepGuards: ['grim_reaper', 'owlex', 'enemy_cupcake_fiend']
     },
     // ===== ACT III: 10 MORE ELEMENTAL DUNGEONS (Unlocked after returning from Founders' Mainland!) =====
     {
@@ -9176,8 +9306,8 @@ window.OOO.Dungeons = (function () {
       bossType: 'patience',
       bossPuzzle: { propName: 'Cryo Amplifier Spire', clue: 'Patience St. Pim\'s Ice Barrier is powered by 3 Cryo Amplifier Spires! Smash or disable all 3!' },
       exitMeta: { name: 'Frozen Skyhook Elevator', wayOutPuzzle: 'Pull the Thaw Lever to ride the Skyhook Elevator back to Elemental Ooo!' },
-      vanguard: ['enemy_goof_ghost', 'enemy_eyeball'],
-      deepGuards: ['enemy_rock_golem', 'enemy_goof_ghost', 'owlex']
+      vanguard: ['owlex', 'emesius'],
+      deepGuards: ['owlex', 'enemy_cupcake_fiend', 'enemy_goof_ghost']
     },
     {
       num: 12, act3: true, entranceStyle: 'tree_secret',
@@ -9193,7 +9323,7 @@ window.OOO.Dungeons = (function () {
       bossPuzzle: { propName: 'Frosting Relay Node', clue: 'The Elemental Candy Entity shields itself via 3 Frosting Relay Nodes! Disable all 3!' },
       exitMeta: { name: 'Taffy Launch Tube', wayOutPuzzle: 'Engage the Taffy Spring Switch to launch back up to Elemental Ooo!' },
       vanguard: ['enemy_cupcake_fiend', 'tacks'],
-      deepGuards: ['enemy_cupcake_fiend', 'enemy_goober', 'amanda_caterpillar']
+      deepGuards: ['enemy_cupcake_fiend', 'amanda_caterpillar', 'enemy_goober']
     },
     {
       num: 13, act3: true, entranceStyle: 'ground_hole',
@@ -9208,8 +9338,8 @@ window.OOO.Dungeons = (function () {
       bossType: 'slime_colossus',
       bossPuzzle: { propName: 'Ooze Bass Speaker', clue: 'The Elemental Slime Colossus vibrates behind 3 Ooze Bass Speakers! Break all 3 speakers!' },
       exitMeta: { name: 'Slime Bubble Geyser', wayOutPuzzle: 'Pop the Giant Slime Valve to float back up to Elemental Ooo!' },
-      vanguard: ['enemy_goop_slime', 'emesius'],
-      deepGuards: ['enemy_goop_slime', 'enemy_chomper', 'emesius']
+      vanguard: ['emesius', 'enemy_goop_slime'],
+      deepGuards: ['emesius', 'enemy_cupcake_fiend', 'tacks']
     },
     {
       num: 14, act3: true, entranceStyle: 'temple_glb',
@@ -9226,8 +9356,8 @@ window.OOO.Dungeons = (function () {
       bossType: 'feral_flame',
       bossPuzzle: { propName: 'Dragon Flame Brazier', clue: 'The Feral Flame Dragon channels 3 Dragon Flame Braziers! Quench all 3 to expose it!' },
       exitMeta: { name: 'Phoenix Updraft Chimney', wayOutPuzzle: 'Open the Thermal Damper to soar back up to Elemental Ooo!' },
-      vanguard: ['spine_cactus', 'enemy_goblin'],
-      deepGuards: ['enemy_goblin', 'spine_cactus', 'grim_reaper']
+      vanguard: ['spine_cactus', 'emesius'],
+      deepGuards: ['spine_cactus', 'grim_reaper', 'enemy_goblin']
     },
     {
       num: 15, act3: true, entranceStyle: 'rift_crack',
@@ -9242,8 +9372,8 @@ window.OOO.Dungeons = (function () {
       bossType: 'patience',
       bossPuzzle: { propName: 'Skyhook Relay Crystal', clue: 'Disable all 3 Skyhook Relay Crystals to break the Elemental Warden\'s shield!' },
       exitMeta: { name: 'Magnetic Sky-Lift', wayOutPuzzle: 'Flip the Sky-Lift Breaker to ascend back to Elemental Ooo!' },
-      vanguard: ['enemy_goof_ghost', 'enemy_eyeball'],
-      deepGuards: ['enemy_rock_golem', 'enemy_eyeball', 'owlex']
+      vanguard: ['owlex', 'emesius'],
+      deepGuards: ['owlex', 'tacks', 'enemy_eyeball']
     },
     {
       num: 16, act3: true, entranceStyle: 'tree_secret',
@@ -9258,8 +9388,8 @@ window.OOO.Dungeons = (function () {
       bossType: 'magicman',
       bossPuzzle: { propName: 'Astral Mirror Prism', clue: 'Shatter all 3 Astral Mirror Prisms to break the illusion shield!' },
       exitMeta: { name: 'Time-Rift Stairway', wayOutPuzzle: 'Activate the Astral Warp Anchor to return to Elemental Ooo!' },
-      vanguard: ['enemy_goof_ghost', 'enemy_cupcake_fiend'],
-      deepGuards: ['amanda_caterpillar', 'enemy_gremlin', 'enemy_goof_ghost']
+      vanguard: ['enemy_cupcake_fiend', 'amanda_caterpillar'],
+      deepGuards: ['emesius', 'enemy_cupcake_fiend', 'enemy_gremlin']
     },
     {
       num: 17, act3: true, entranceStyle: 'vault_hatch',
@@ -9274,8 +9404,8 @@ window.OOO.Dungeons = (function () {
       bossType: 'lubglub_queen',
       bossPuzzle: { propName: 'Mutagen Shield Generator', clue: 'Destroy all 3 Mutagen Shield Generators around the vault!' },
       exitMeta: { name: 'Lab Emergency Airlock', wayOutPuzzle: 'Cycle the Airlock Switch to surface back into Elemental Ooo!' },
-      vanguard: ['emesius', 'enemy_chomper'],
-      deepGuards: ['emesius', 'enemy_goop_slime', 'enemy_chomper']
+      vanguard: ['emesius', 'tacks'],
+      deepGuards: ['emesius', 'enemy_cupcake_fiend', 'enemy_chomper']
     },
     {
       num: 18, act3: true, entranceStyle: 'rift_crack',
@@ -9290,8 +9420,8 @@ window.OOO.Dungeons = (function () {
       bossType: 'feral_flame',
       bossPuzzle: { propName: 'Storm Wind Pylon', clue: 'Disable all 3 Storm Wind Pylons to shatter the Sky Guardian\'s barrier!' },
       exitMeta: { name: 'Golden Rainbow Lift', wayOutPuzzle: 'Trigger the Sky-Beam Switch to soar back out into Elemental Ooo!' },
-      vanguard: ['enemy_goblin', 'enemy_eyeball'],
-      deepGuards: ['owlex', 'enemy_goblin', 'enemy_rock_golem']
+      vanguard: ['owlex', 'emesius'],
+      deepGuards: ['owlex', 'enemy_cupcake_fiend', 'enemy_rock_golem']
     },
     {
       num: 19, act3: true, entranceStyle: 'ground_hole',
@@ -9306,8 +9436,8 @@ window.OOO.Dungeons = (function () {
       bossType: 'candy_titan',
       bossPuzzle: { propName: 'Elemental Fusion Core', clue: 'Shatter all 3 Elemental Fusion Cores to drop the Nexus Titan\'s shield!' },
       exitMeta: { name: 'Prismatic Vortex Shaft', wayOutPuzzle: 'Flip the Prismatic Release to rise back into Elemental Ooo!' },
-      vanguard: ['enemy_cupcake_fiend', 'enemy_goop_slime'],
-      deepGuards: ['emesius', 'enemy_cupcake_fiend', 'enemy_goober']
+      vanguard: ['enemy_cupcake_fiend', 'emesius'],
+      deepGuards: ['enemy_cupcake_fiend', 'tacks', 'enemy_goop_slime']
     },
     {
       num: 20, act3: true, entranceStyle: 'ruin_crypt',
@@ -9322,8 +9452,8 @@ window.OOO.Dungeons = (function () {
       bossType: 'slime_colossus',
       bossPuzzle: { propName: 'Elemental Crown Anchor', clue: 'Disable all 3 Elemental Crown Anchors to break the Final Nexus Guardian\'s shield!' },
       exitMeta: { name: 'Lumpy Starlight Ascension', wayOutPuzzle: 'Engage the Anti-Elemental Capstone to ascend back to Ooo for LSP\'s Grand Reset!' },
-      vanguard: ['emesius', 'enemy_rock_golem'],
-      deepGuards: ['grim_reaper', 'enemy_cupcake_fiend', 'owlex']
+      vanguard: ['emesius', 'enemy_cupcake_fiend'],
+      deepGuards: ['grim_reaper', 'owlex', 'enemy_cupcake_fiend']
     },
     // ===== BONUS DESERT TEMPLE (Expanded Baobab Beach — Enterable prop_desert_temple.glb!) =====
     {
@@ -9341,46 +9471,38 @@ window.OOO.Dungeons = (function () {
       bossType: 'lich_phantom',
       bossPuzzle: { propName: 'Sun Obelisk Prism', clue: 'The Desert Pharaoh Phantom draws power from 3 Sun Obelisk Prisms! Shatter all 3 golden prisms to drop its shield!' },
       exitMeta: { name: 'Sunlit Sandstone Ascent', wayOutPuzzle: 'Activate the Solar Keystone to ascend back to Baobab Beach!' },
-      vanguard: ['spine_cactus', 'enemy_goblin'],
-      deepGuards: ['enemy_rock_golem', 'spine_cactus', 'tacks']
+      vanguard: ['spine_cactus', 'tacks'],
+      deepGuards: ['spine_cactus', 'emesius', 'enemy_cupcake_fiend']
     }
   ];
 
-  // Build 4 distinct MASSIVE Zelda-style multi-chamber cavern/temple floorplans (exact 2x scale, 38-44m vaulted ceilings!)
+  // Build 4 distinct CATHEDRAL-SCALE Zelda-style multi-chamber cavern/temple floorplans (2.8x scale, 52-58m vaulted ceilings!)
   // Each room is { id, x1, x2, z1, z2, yFloor, ceilingH, zone }
   // Rooms connect seamlessly along shared edges (zero gaps!)
-  function scaleLayout(lay, S = 2.0) {
+  function scaleLayout(lay, S = 2.8) {
     const sp = (p) => ({ x: p.x * S, z: p.z * S });
     const sg = (g) => g ? ({ ...g, pos: g.pos * S, min: g.min * S, max: g.max * S }) : undefined;
     const rooms = lay.rooms.map(r => ({
       ...r,
       x1: r.x1 * S, x2: r.x2 * S,
       z1: r.z1 * S, z2: r.z2 * S,
-      ceilingH: r.id === 'boss' ? 44.0 : 38.0
+      ceilingH: r.id === 'boss' ? 58.0 : 52.0
     }));
     const puz = rooms.find(r => r.id === 'puzHall');
     const bossR = rooms.find(r => r.id === 'boss');
     const tun1 = rooms.find(r => r.id === 'tun1' || r.id === 'tun1a');
-    const tun2 = rooms.find(r => r.id === 'tun2' || r.id === 'tun2b');
+    // Lean distant patrol list (4-5 atmospheric patrols instead of crowded spam!)
     const distantPatrolPos = [];
     if (tun1) {
       const cx = (tun1.x1 + tun1.x2) / 2;
-      distantPatrolPos.push({ x: cx - 3.5, z: tun1.z1 + (tun1.z2 - tun1.z1) * 0.35, zone: 0 });
-      distantPatrolPos.push({ x: cx + 3.5, z: tun1.z1 + (tun1.z2 - tun1.z1) * 0.70, zone: 0 });
+      distantPatrolPos.push({ x: cx, z: tun1.z1 + (tun1.z2 - tun1.z1) * 0.50, zone: 0 });
     }
     if (puz) {
-      distantPatrolPos.push({ x: puz.x1 + 5.5, z: puz.z1 + 5.5, zone: 0, y: 0 });
-      distantPatrolPos.push({ x: puz.x2 - 5.5, z: puz.z1 + 5.5, zone: 0, y: 0 });
-      distantPatrolPos.push({ x: puz.x1 + 6.5, z: puz.z2 - 6.5, zone: 0, y: 0 });
-      distantPatrolPos.push({ x: (puz.x1 + puz.x2) / 2, z: puz.z1 + 2.8, zone: 0, y: 6.5 });
-    }
-    if (tun2) {
-      const cx = (tun2.x1 + tun2.x2) / 2;
-      distantPatrolPos.push({ x: cx, z: (tun2.z1 + tun2.z2) / 2, zone: 1 });
+      distantPatrolPos.push({ x: puz.x1 + 9, z: puz.z1 + 9, zone: 0, y: 0 });
+      distantPatrolPos.push({ x: (puz.x1 + puz.x2) / 2, z: puz.z1 + 3.2, zone: 0, y: 6.5 });
     }
     if (bossR) {
-      distantPatrolPos.push({ x: bossR.x1 + 9, z: bossR.z1 + 14, zone: 1 });
-      distantPatrolPos.push({ x: bossR.x2 - 9, z: bossR.z1 + 14, zone: 1 });
+      distantPatrolPos.push({ x: bossR.x1 + 14, z: bossR.z1 + 18, zone: 1 });
     }
     return {
       ...lay,
@@ -9434,7 +9556,7 @@ window.OOO.Dungeons = (function () {
         exitSwitch: { x: 35, z: -80 },
         exitPortal: { x: 35, z: -90 },
         backDoor:   { x: 0,  z: 57.5 }
-      }, 2.0);
+      }, 2.8);
     }
 
     if (kind === 'zig_west') {
@@ -9465,7 +9587,7 @@ window.OOO.Dungeons = (function () {
         exitSwitch: { x: -35, z: -80 },
         exitPortal: { x: -35, z: -90 },
         backDoor:   { x: 0,   z: 57.5 }
-      }, 2.0);
+      }, 2.8);
     }
 
     if (kind === 's_bend') {
@@ -9496,7 +9618,7 @@ window.OOO.Dungeons = (function () {
         exitSwitch: { x: 1, z: -82 },
         exitPortal: { x: 1, z: -92 },
         backDoor:   { x: 0, z: 59.5 }
-      }, 2.0);
+      }, 2.8);
     }
 
     if (kind === 'maze_logic') {
@@ -9531,7 +9653,7 @@ window.OOO.Dungeons = (function () {
         exitSwitch: { x: 0, z: -80 },
         exitPortal: { x: 0, z: -90 },
         backDoor:   { x: 0, z: 57.5 }
-      }, 2.0);
+      }, 2.8);
     }
 
     // Default: 'long_straight' — Grand Catacomb Corridor with twin side chambers!
@@ -9887,11 +10009,12 @@ window.OOO.Dungeons = (function () {
 
     const G = window.OOO.Graphics;
     const wallMeshes = []; // ALL opaque walls, ceilings & closed gates for Camera Raycast Prevention!
-    const flMaps = G ? G.getStoneFloorMaps(4, 4) : null;
-    const wlMaps = G ? G.getStoneWallMaps(3, 2) : null;
-    const floorMat = G ? G.toon(t.floor, { side: THREE.DoubleSide, map: flMaps.map, bumpMap: flMaps.bump, bumpScale: 0.12 }) : new THREE.MeshToonMaterial({ color: t.floor, side: THREE.DoubleSide });
-    const wallMat = G ? G.toon(t.wall, { side: THREE.DoubleSide, map: wlMaps.map, bumpMap: wlMaps.bump, bumpScale: 0.18 }) : new THREE.MeshToonMaterial({ color: t.wall, side: THREE.DoubleSide });
-    const ceilMat = G ? G.toon(t.ceil, { side: THREE.DoubleSide, map: flMaps.map }) : new THREE.MeshToonMaterial({ color: t.ceil, side: THREE.DoubleSide });
+    // HD 512x512 PBR Dungeon Interiors with true normal maps, architectural buttress pillars & glowing sconces!
+    const flMaps = G ? G.getStoneFloorMaps(6, 6) : null;
+    const wlMaps = G ? G.getStoneWallMaps(5, 3) : null;
+    const floorMat = G ? G.pbr(t.floor, { side: THREE.DoubleSide, map: flMaps.map, normalMap: flMaps.normal, normalScale: new THREE.Vector2(1.05, 1.05), roughness: 0.80, metalness: 0.08 }) : new THREE.MeshStandardMaterial({ color: t.floor, side: THREE.DoubleSide });
+    const wallMat = G ? G.pbr(t.wall, { side: THREE.DoubleSide, map: wlMaps.map, normalMap: wlMaps.normal, normalScale: new THREE.Vector2(1.15, 1.15), roughness: 0.82, metalness: 0.06 }) : new THREE.MeshStandardMaterial({ color: t.wall, side: THREE.DoubleSide });
+    const ceilMat = G ? G.pbr(t.ceil, { side: THREE.DoubleSide, map: flMaps.map, normalMap: flMaps.normal, roughness: 0.88 }) : new THREE.MeshStandardMaterial({ color: t.ceil, side: THREE.DoubleSide });
     const trimMat = new THREE.MeshBasicMaterial({ color: t.accent });
     const WALL_T = 2.4;
 
@@ -10248,7 +10371,7 @@ window.OOO.Dungeons = (function () {
 
     let highLedgePlat = null;
     let sightLiftPlat = null;
-    let logicState = { toggleColor: 'BLUE', lockAlpha: false, lockBeta: false };
+    let logicState = { toggleColor: 'BLUE', lockAlpha: false, lockBeta: false, lockGamma: false };
     let eyeOrder = [];
     let eyeStep = 0;
     let betaEyeOrder = [];
@@ -10274,21 +10397,58 @@ window.OOO.Dungeons = (function () {
       }
     }
 
-    // Add elevated 2nd-Floor Mezzanine Catwalk in Puzzle Hall so every dungeon is multi-level!
-    if (puzBoundsRoom && puzBoundsRoom.id === 'puzHall' && gp.kind !== 'logic_maze') {
+    // Grand cathedral architectural stone buttress pillars & glowing wall sconces in Puzzle Hall & Boss Sanctum!
+    const sconceMat = new THREE.MeshBasicMaterial({ color: t.accent });
+    ['puzHall', 'boss'].forEach((rid) => {
+      const rm = rooms.find(r => r.id === rid);
+      if (!rm) return;
+      const pSpots = [
+        [rm.x1 + 3.6, rm.z1 + 3.6], [rm.x2 - 3.6, rm.z1 + 3.6],
+        [rm.x1 + 3.6, rm.z2 - 3.6], [rm.x2 - 3.6, rm.z2 - 3.6]
+      ];
+      pSpots.forEach(([px, pz]) => {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(3.2, rm.ceilingH, 3.2), wallMat);
+        pil.position.set(px, rm.ceilingH * 0.5, pz);
+        group.add(pil);
+        wallMeshes.push(pil);
+        const sconce = new THREE.Mesh(new THREE.OctahedronGeometry(0.95), sconceMat);
+        sconce.position.set(px, 8.5, pz + (pz < (rm.z1 + rm.z2) * 0.5 ? 2.1 : -2.1));
+        group.add(sconce);
+      });
+    });
+
+    // Add elevated 2nd-Floor Mezzanine Catwalk + Multi-Stage Seal Rune in Puzzle Hall!
+    let mezzanineSeal = null;
+    if (puzBoundsRoom && puzBoundsRoom.id === 'puzHall') {
       const catW = (puzBoundsRoom.x2 - puzBoundsRoom.x1) - 1.5;
-      const catD = 4.6;
+      const catD = 5.4;
       const catX = (puzBoundsRoom.x1 + puzBoundsRoom.x2) / 2;
-      const catZ = puzBoundsRoom.z1 + 2.6;
+      const catZ = puzBoundsRoom.z1 + 3.0;
       const catY = 6.2;
       const catMesh = new THREE.Mesh(new THREE.BoxGeometry(catW, 0.9, catD), wallMat);
       catMesh.position.set(catX, catY - 0.45, catZ);
       catMesh.receiveShadow = true;
       group.add(catMesh);
       extraLevelPlats.push({ x: catX, y: catY, z: catZ, w: catW, d: catD, baseX: catX, baseY: catY, baseZ: catZ, mesh: { position: { set: () => {} } }, phase: 0 });
-      // Stone ramp on the outer flank up to the 2nd floor
-      const rampX = dungeonDef.layout === 'zig_west' ? puzBoundsRoom.x2 - 2.6 : puzBoundsRoom.x1 + 2.6;
-      addSteppedRamp(rampX, puzBoundsRoom.z2 - 2.8, catZ + 2.2, 0, catY, 3.6, 8);
+      // Solid stepped stone ramp on the outer flank up to the 2nd floor
+      const rampX = dungeonDef.layout === 'zig_west' ? puzBoundsRoom.x2 - 3.6 : puzBoundsRoom.x1 + 3.6;
+      addSteppedRamp(rampX, puzBoundsRoom.z2 - 3.6, catZ + 2.6, 0, catY, 4.4, 8);
+      // 2nd-Floor Mezzanine Seal Rune (required for multi-stage puzzles: Lock Gamma / Upper Sanctum Seal / Resonance Keystone!)
+      const sealLabel = gp.kind === 'logic_maze' ? 'LOCK C' : (gp.kind === 'eye_targets' ? 'KEYSTONE' : 'SEAL RUNE');
+      const sealCol = gp.kind === 'logic_maze' ? 0xc084fc : (gp.kind === 'eye_targets' ? 0x48e5ff : 0xff4d6d);
+      const sealMesh = buildPillarSwitch(catX, catZ, sealCol, sealLabel);
+      sealMesh.position.y = catY;
+      group.add(sealMesh);
+      mezzanineSeal = {
+        kind: 'mezzanine_seal',
+        x: catX, y: catY, z: catZ,
+        label: sealLabel,
+        mesh: sealMesh,
+        activated: false,
+        requiresEyeOrder: gp.kind === 'eye_targets',
+        logicLock: gp.kind === 'logic_maze' ? 'lockGamma' : null
+      };
+      puzzleNodes.push(mezzanineSeal);
     }
 
     if (gp.kind === 'block_climb') {
@@ -10442,34 +10602,53 @@ window.OOO.Dungeons = (function () {
       group.add(blueDoorObj.group, amberDoorObj.group);
       logicDoors.push(blueDoorObj, amberDoorObj);
 
-      // Flip Crystals in Hub AND inside BOTH wings (impossible to soft-lock!) — scaled 2x with logic_maze!
-      addFlipCrystal('fc_hub', pc.x, pc.z + 12.0, 'BLUE');
-      addFlipCrystal('fc_west', -39.0, 24.0, 'BLUE');
-      addFlipCrystal('fc_east', 39.0, 24.0, 'BLUE');
+      // Dynamic bounds-derived Flip Crystals & Wings (scales cleanly to S=2.8 cathedral size!)
+      const wRoom = rooms.find(r => r.id === 'wingW');
+      const eRoom = rooms.find(r => r.id === 'wingE');
+      const wCx = wRoom ? (wRoom.x1 + wRoom.x2) / 2 : -70;
+      const wCz = wRoom ? (wRoom.z1 + wRoom.z2) / 2 : 10;
+      const eCx = eRoom ? (eRoom.x1 + eRoom.x2) / 2 : 70;
+      const eCz = eRoom ? (eRoom.z1 + eRoom.z2) / 2 : 10;
+      addFlipCrystal('fc_hub', pc.x, Math.min(puzBoundsRoom.z2 - 8, pc.z + 18.0), 'BLUE');
+      addFlipCrystal('fc_west', wRoom ? wRoom.x2 - 9 : wCx + 10, wRoom ? wRoom.z2 - 9 : wCz + 10, 'BLUE');
+      addFlipCrystal('fc_east', eRoom ? eRoom.x1 + 9 : eCx - 10, eRoom ? eRoom.z2 - 9 : eCz + 10, 'BLUE');
 
       // West BLUE Wing: Push-Block + Lock Alpha Floor Socket!
-      const wRoom = rooms.find(r => r.id === 'wingW');
-      const sockAlpha = addFloorSocket(-58, 4, 0x38bdf8, 'LOCK A');
-      const wBlk = addPushBlock('ALPHA', -48, 4, 0x38bdf8, wRoom, false);
+      const sockAX = wRoom ? wRoom.x1 + 14 : wCx - 12;
+      const sockAZ = wCz;
+      const sockAlpha = addFloorSocket(sockAX, sockAZ, 0x38bdf8, 'LOCK A');
+      const wBlk = addPushBlock('ALPHA', sockAX + 14, sockAZ, 0x38bdf8, wRoom, false);
       wBlk.targetSocket = sockAlpha;
       wBlk.logicLock = 'lockAlpha';
 
       // East AMBER Wing: 2-Target Ordered Brazier Mini-Sequence (1 Flame -> 2 Flames) for Lock Beta!
-      addEyeTarget('beta_eye_2', 52, 8.8, -7.0, 'lockBeta', null, { flameCount: 2, orderGroup: 'beta' });
-      addEyeTarget('beta_eye_1', 62, 5.6, -7.0, 'lockBeta', null, { flameCount: 1, orderGroup: 'beta' });
+      const eNorthZ = eRoom ? eRoom.z1 + 3.0 : -14;
+      addEyeTarget('beta_eye_2', eCx - 10, 9.2, eNorthZ, 'lockBeta', null, { flameCount: 2, orderGroup: 'beta' });
+      addEyeTarget('beta_eye_1', eCx + 10, 5.8, eNorthZ, 'lockBeta', null, { flameCount: 1, orderGroup: 'beta' });
       betaEyeOrder = ['beta_eye_1', 'beta_eye_2'];
 
-      // Glowing Floor Conduits connecting Lock A & Lock B -> Master Gate 1 (AND logic!)
-      logicConduits.alpha = addConduit([[-58, 4], [-28, 4], [-4, 4], [-4, -15.6]], 0x38bdf8);
-      logicConduits.beta  = addConduit([[60, -7.0], [28, -7.0], [4, -7.0], [4, -15.6]], 0xf59e0b);
+      // Glowing Floor Conduits connecting Lock A, Lock B & 2nd-floor Lock Gamma -> Master Gate 1 (3-lock AND logic!)
+      const g1PosZ = layout.gate1 ? layout.gate1.pos : -22;
+      logicConduits.alpha = addConduit([[sockAX, sockAZ], [pc.x - 4, sockAZ], [pc.x - 4, g1PosZ]], 0x38bdf8);
+      logicConduits.beta  = addConduit([[eCx, eNorthZ + 4], [pc.x + 4, eNorthZ + 4], [pc.x + 4, g1PosZ]], 0xf59e0b);
+      logicConduits.gamma = addConduit([[pc.x, puzBoundsRoom.z1 + 4], [pc.x, g1PosZ]], 0xc084fc);
     }
 
-    // 4. Build Boss Sanctum Vulnerability Puzzle Pylons (3 glowing mechanisms — Core 3 elevated on 2nd-floor gallery!)
+    // 4. Build Boss Sanctum Vulnerability Puzzle Pylons (3 glowing mechanisms — Core 3 elevated on climbable gallery!)
     const bossPylons = layout.bossPylons.map((bp, idx) => {
       const pyY = idx === 2 ? 6.5 : 0;
       const m = buildPillarSwitch(bp.x, bp.z, 0x48e5ff, `CORE ${idx + 1}`);
       m.position.y = pyY;
       group.add(m);
+      if (idx === 2) {
+        // Climbable stone dais & solid stepped stone ramp up to elevated Boss Core #3!
+        const dais = new THREE.Mesh(new THREE.BoxGeometry(8.4, pyY, 8.4), wallMat);
+        dais.position.set(bp.x, pyY * 0.5, bp.z);
+        group.add(dais);
+        wallMeshes.push(dais);
+        extraLevelPlats.push({ x: bp.x, y: pyY, z: bp.z, w: 8.4, d: 8.4, solid: true, baseX: bp.x, baseY: pyY, baseZ: bp.z, mesh: { position: { set: () => {} } }, phase: 0 });
+        addSteppedRamp(bp.x, bp.z + 18.0, bp.z + 4.4, 0, pyY, 4.4, 8);
+      }
       // Glowing energy beam tether toward Boss Center!
       const beamMat = new THREE.LineBasicMaterial({ color: 0x48e5ff });
       const beamGeo = new THREE.BufferGeometry().setFromPoints([
@@ -10766,6 +10945,7 @@ window.OOO.Dungeons = (function () {
       gate2,
       unlockedZone: 0, // 0 = Entry+Tunnel1+PuzzleHall, 1 = +Tunnel2+BossSanctum, 2 = +ExitAscent
       puzzleNodes,
+      mezzanineSeal,
       pushBlocks,
       eyeTargets,
       flipCrystals,
@@ -12106,11 +12286,7 @@ window.OOO.SM64 = (function () {
       if (W.CANDY_MOAT) {
         const md = Math.hypot(x - W.CANDY_MOAT.x, z - W.CANDY_MOAT.z);
         if (md >= W.CANDY_MOAT.innerR && md <= W.CANDY_MOAT.outerR) {
-          const ang = Math.atan2(z - W.CANDY_MOAT.z, x - W.CANDY_MOAT.x);
-          const bridgeDiff = Math.abs(Math.atan2(Math.sin(ang - Math.PI * 0.25), Math.cos(ang - Math.PI * 0.25)));
-          if (bridgeDiff >= 0.085) {
-            return { surfaceY: W.CANDY_MOAT.waterY, floorY: W.CANDY_MOAT.bedY };
-          }
+          return { surfaceY: W.CANDY_MOAT.waterY, floorY: W.CANDY_MOAT.bedY };
         }
       }
       if (z > -425 && z < 475 && W.distToRiver && W.getRiverWaterY && W.distToRiver(x, z) < 16) {
@@ -13638,15 +13814,14 @@ window.OOO.ExtraWorlds = (function () {
       chests.push({ ...c, mesh: m, opened: false });
     });
 
-    // 14 Goofy HD Sky Enemies + Cloud King Boss!
+    // 11 Goofy HD Sky Enemies (User & Tripo Cupcake most common, Mint cameos rare!) + Cloud King Boss!
     [
-      ['enemy_gremlin', 0, -78, 3.5], ['owlex', 238, -8, 14.0], ['enemy_eyeball', 390, 0, 26.0],
-      ['enemy_rock_golem', 470, -10, 32.0], ['enemy_rock_golem', -470, 12, 26.0],
-      ['enemy_goof_ghost', -322, 8, 19.0], ['enemy_goof_ghost', 0, 162, 7.0], ['enemy_goober', 0, 412, 22.0],
-      ['enemy_rock_golem', -340, -330, 24.0], ['enemy_rock_golem', 340, -330, 24.0],
-      ['enemy_eyeball', -22, -496, 48.0], ['enemy_eyeball', 22, -496, 48.0],
-      ['amanda_caterpillar', -140, 0, 9.0], ['spine_cactus', 220, 0, 14.0], ['emesius', -290, 0, 19.0], ['grim_reaper', 340, -310, 24.0],
-      ['tacks', 0, -325, 28.0], ['magicman', 0, -514, 48.0]
+      ['emesius', 0, -78, 3.5], ['owlex', 238, -8, 14.0], ['enemy_cupcake_fiend', 390, 0, 26.0],
+      ['tacks', 470, -10, 32.0], ['emesius', -470, 12, 26.0],
+      ['enemy_goof_ghost', -322, 8, 19.0], ['owlex', 0, 412, 22.0],
+      ['amanda_caterpillar', -140, 0, 9.0], ['spine_cactus', 220, 0, 14.0],
+      ['grim_reaper', 340, -310, 24.0], ['enemy_eyeball', 0, -325, 28.0],
+      ['magicman', 0, -514, 48.0]
     ].forEach(([type, ex, ez, ey]) => {
       const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, () => ey, type === 'magicman' ? 1.45 : 1.18);
       if (type === 'magicman') e.name = 'Cloud King Illusionist';
@@ -13906,14 +14081,13 @@ window.OOO.ExtraWorlds = (function () {
       chests.push({ ...c, mesh: m, opened: false });
     });
 
-    // 16 Goofy HD Cavern Enemies + Crystal Mountain Titan!
+    // 11 Goofy HD Cavern Enemies (User & Tripo Cupcake most common, Mint cameos rare!) + Crystal Mountain Titan!
     [
-      ['enemy_rock_golem', -26, 295], ['enemy_goop_slime', 28, 280], ['enemy_goblin', -85, 210],
-      ['enemy_eyeball', 80, 195], ['enemy_chomper', -240, 26], ['enemy_rock_golem', 240, -18],
-      ['enemy_goof_ghost', -392, 18], ['emesius', -428, -4], ['enemy_goblin', 410, 0],
-      ['enemy_eyeball', -160, -220], ['enemy_rock_golem', 165, -225], ['enemy_gremlin', 0, -270],
-      ['enemy_rock_golem', -75, -395], ['enemy_rock_golem', 75, -395], ['amanda_caterpillar', 0, -340],
-      ['tacks', -110, 210], ['emesius', 135, 190], ['grim_reaper', -42, -310], ['spine_cactus', 180, -250],
+      ['emesius', -26, 295], ['enemy_cupcake_fiend', 28, 280], ['tacks', -110, 210],
+      ['enemy_rock_golem', 240, -18], ['emesius', -428, -4], ['owlex', 410, 0],
+      ['enemy_chomper', -160, -220], ['amanda_caterpillar', 0, -340],
+      ['grim_reaper', -42, -310], ['spine_cactus', 180, -250],
+      ['enemy_goof_ghost', 75, -395],
       ['hunson_warden', 0, -472]
     ].forEach(([type, ex, ez]) => {
       const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, getCavernHeight, type === 'hunson_warden' ? 1.5 : 1.2);
@@ -14081,7 +14255,7 @@ window.OOO.ExtraWorlds = (function () {
       ['emesius', -92, mZ + 22],
       ['giant_bear',   -42, mZ + 96],
       ['giant_boar',    46, mZ + 110],
-      ['enemy_rock_golem',  92, mZ + 82],
+      ['enemy_cupcake_fiend',  92, mZ + 82],
       ['giant_spider',  96, mZ + 54],
       ['sea_mine', -24, I ? I.Z_SUB_START + 85 : 3705],
       ['sea_mine',  26, I ? I.Z_SUB_START + 175 : 3795],
@@ -14676,23 +14850,16 @@ window.OOO.World = (function () {
         h = by * (1 - sm) + h * sm;
       }
     }
-    // Pink Candy Kingdom Fortress Island & Circular Moat (SE drawbridge causeway at +45°!)
+    // 360° Sealed Pink Candy Kingdom Fortress Island & Continuous Circular Moat (NO dry causeway gap!)
     const cmDist = Math.hypot(x - CANDY_MOAT.x, z - CANDY_MOAT.z);
     if (cmDist < CANDY_MOAT.outerR + 8) {
-      const ang = Math.atan2(z - CANDY_MOAT.z, x - CANDY_MOAT.x);
-      const bridgeDiff = Math.abs(Math.atan2(Math.sin(ang - Math.PI * 0.25), Math.cos(ang - Math.PI * 0.25)));
-      const isBridge = bridgeDiff < 0.085; // ~19m wide SE drawbridge causeway
       if (cmDist <= CANDY_MOAT.innerR) {
         h = 2.2;
       } else if (cmDist < CANDY_MOAT.outerR) {
-        if (isBridge) {
-          h = 2.18;
-        } else {
-          const edge = Math.min(cmDist - CANDY_MOAT.innerR, CANDY_MOAT.outerR - cmDist);
-          const t = Math.max(0, Math.min(1, edge / 2.8));
-          const sm = t * t * (3 - 2 * t);
-          h = 2.2 * (1 - sm) + CANDY_MOAT.bedY * sm;
-        }
+        const edge = Math.min(cmDist - CANDY_MOAT.innerR, CANDY_MOAT.outerR - cmDist);
+        const t = Math.max(0, Math.min(1, edge / 2.8));
+        const sm = t * t * (3 - 2 * t);
+        h = 2.2 * (1 - sm) + CANDY_MOAT.bedY * sm;
       } else {
         const t = (cmDist - CANDY_MOAT.outerR) / 8.0;
         const sm = t * t * (3 - 2 * t);
@@ -15183,16 +15350,16 @@ window.OOO.World = (function () {
       extraBeachChunks.push(chGroup);
     }
 
-    // 2. Realistic GLSL Gerstner Wave Ocean (north edge starts cleanly at SHORE_Z - 10, NEVER under End Lake at z=445!)
-    const oceanGeo = new THREE.PlaneGeometry(3800, 2600, 140, 110);
+    // 2. Realistic GLSL Gerstner Wave Ocean (extends slightly north under sloping beach sand so shoreline has ZERO floating seam!)
+    const oceanGeo = new THREE.PlaneGeometry(3800, 2624, 140, 110);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMesh = new THREE.Mesh(
       oceanGeo,
       (G && G.buildRealisticOceanMaterial)
         ? G.buildRealisticOceanMaterial()
-        : pbr(0x1680cc, { roughness: 0.14, metalness: 0.22, transparent: true, opacity: 0.82 })
+        : pbr(0x1680cc, { roughness: 0.14, metalness: 0.22, transparent: true, opacity: 0.84 })
     );
-    oceanMesh.position.set(260, -0.75, SHORE_Z + 1290);
+    oceanMesh.position.set(260, -0.75, SHORE_Z + 1278);
     group.add(oceanMesh);
 
     // 3. CRAGGY PBR MOUNTAIN RING (OPEN on East south of z=315 so players walk past old rocks onto Expanded Beach!)
@@ -15335,30 +15502,29 @@ window.OOO.World = (function () {
       obstacles.push({ x: CK_X + fx, z: CK_Z + fz, r: 7.4, maxY: 3.0 });
     });
     candyCastle.add(spire, candyTop, courtyardPaving, royalWalk, wallRing);
-    // Octagonal pink-frosted outer curtain walls & creamy battlements (expanded octR=102.5, wide SE gateway for drawbridge!)
+    // 100% SEALED 360° octagonal pink-frosted outer curtain walls (ALL 8 segments, overlapping corners!)
     const pinkWallMat = pbr(0xf9a8d4, candyTex ? { map: candyTex, roughness: 0.55 } : { roughness: 0.55 });
     const frostMat = pbr(0xfff1f2, { roughness: 0.42 });
     const octR = 102.5;
     for (let wi = 0; wi < 8; wi++) {
       const ang = wi * (Math.PI / 4) + (Math.PI / 8);
-      if (wi === 1) continue; // Wide SE gateway opening onto the flat drawbridge!
-      const wallSeg = new THREE.Mesh(new THREE.BoxGeometry(82.0, 10.5, 3.6), pinkWallMat);
+      const wallSeg = new THREE.Mesh(new THREE.BoxGeometry(88.5, 11.5, 3.8), pinkWallMat);
       const wx = Math.cos(ang) * octR;
       const wz = Math.sin(ang) * octR;
       const wRotY = -ang + Math.PI / 2;
-      wallSeg.position.set(wx, 5.25, wz);
+      wallSeg.position.set(wx, 5.75, wz);
       wallSeg.rotation.y = wRotY;
-      const frostCap = new THREE.Mesh(new THREE.BoxGeometry(83.0, 1.15, 4.1), frostMat);
-      frostCap.position.set(0, 5.65, 0);
+      const frostCap = new THREE.Mesh(new THREE.BoxGeometry(89.5, 1.15, 4.3), frostMat);
+      frostCap.position.set(0, 6.15, 0);
       wallSeg.add(frostCap);
-      for (let bi = -12; bi <= 12; bi += 3) {
-        const merlon = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.9, 3.9), frostMat);
-        merlon.position.set(bi * 2.9, 6.95, 0);
+      for (let bi = -14; bi <= 14; bi += 3.5) {
+        const merlon = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.9, 4.0), frostMat);
+        merlon.position.set(bi * 2.9, 7.45, 0);
         wallSeg.add(merlon);
       }
       candyCastle.add(wallSeg);
-      // Solid OBB collider for every curtain wall segment!
-      addBuildingObb(CK_X + wx, CK_Z + wz, wRotY, 41.0, 2.0, 12.5, null);
+      // Solid OBB collider for ALL 8 curtain wall segments (must vault/fly/cannon over walls to enter!)
+      addBuildingObb(CK_X + wx, CK_Z + wz, wRotY, 44.5, 2.2, 13.5, null);
     }
     // Two pink-shaded Medieval Fortress Towers flanking the expanded SE gateway!
     const towerOffsets = [
@@ -15387,7 +15553,7 @@ window.OOO.World = (function () {
       obstacles.push({ x: CK_X + ox, z: CK_Z + oz, r: 5.0, maxY: 28.0 });
     });
 
-    // Animated Retopologized Drawbridge & Portcullis Gate lying FLAT ON THE GROUND across SE moat (+45°)!
+    // Sealed Drawbridge & Portcullis Gate mounted outside SE wall face (raised closed by default; open only via Game Mod!)
     const dbAng = Math.PI * 0.25;
     const dbDist = 112.0;
     const dbX = CK_X + Math.cos(dbAng) * dbDist;
@@ -15399,24 +15565,19 @@ window.OOO.World = (function () {
     const railL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.35, 19.5), frostMat); railL.position.set(-5.0, 3.85, 0);
     const railR = railL.clone(); railR.position.x = 5.0;
     bridgeG.add(deckFb, railL, railR);
-    // Sink gatehouse foundation below moat so BridgeDeck plank sits FLUSH at candyGroundY (y=2.26)!
     bridgeG.position.set(Math.cos(dbAng) * dbDist, -3.12, Math.sin(dbAng) * dbDist);
     bridgeG.rotation.y = dbYaw;
     candyCastle.add(bridgeG);
-    // Flat walkable deck platform across moat so player walks smoothly flat over the drawbridge!
-    platforms.push({
-      x: dbX, y: candyGroundY + 0.06, z: dbZ, w: 12.5, d: 18.0,
-      baseX: dbX, baseY: candyGroundY + 0.06, baseZ: dbZ,
-      mesh: { position: { set: () => {} } }, phase: 0
-    });
+    // Solid barrier OBB blocking passage when sealed closed!
+    addBuildingObb(dbX, dbZ, dbYaw, 6.2, 2.5, 14.0, null);
 
     const candyDrawbridge = {
       group: bridgeG,
       bridgeHinge: null,
       gateSlide: null,
       gateBaseY: 0,
-      openAmount: 1.0,
-      mode: 'auto', // 'auto' keeps drawbridge FLAT ON GROUND (1.0) unless Game Mod sets 'close'
+      openAmount: 0.0,
+      mode: 'close', // Sealed shut 360° fortress — open only via Game Mod setDrawbridge('open')!
       x: dbX,
       z: dbZ,
       yaw: dbYaw
@@ -15472,7 +15633,7 @@ window.OOO.World = (function () {
       opacity: 0.80,
       side: THREE.DoubleSide
     });
-    const candyMoatMesh = new THREE.Mesh(new THREE.RingGeometry(CANDY_MOAT.innerR - 0.5, CANDY_MOAT.outerR + 0.8, 72), candyMoatMat);
+    const candyMoatMesh = new THREE.Mesh(new THREE.RingGeometry(CANDY_MOAT.innerR - 3.2, CANDY_MOAT.outerR + 3.2, 96), candyMoatMat);
     candyMoatMesh.rotation.x = -Math.PI / 2;
     candyMoatMesh.position.set(CANDY_MOAT.x, CANDY_MOAT.waterY, CANDY_MOAT.z);
     group.add(candyMoatMesh);
@@ -15710,38 +15871,60 @@ window.OOO.World = (function () {
     const midWaterMat = new THREE.MeshStandardMaterial({ color: 0x0e5e99, roughness: 0.25, transparent: true, opacity: 0.86, depthWrite: false });
     const deepWaterMat = new THREE.MeshBasicMaterial({ color: 0x072b4c });
 
-    for (let i = 0; i < RIVER_POINTS.length - 1; i++) {
-      const [ax, az] = RIVER_POINTS[i], [bx, bz] = RIVER_POINTS[i + 1];
-      const ang = Math.atan2(bx - ax, bz - az);
-      const subSegs = 3;
-      for (let s = 0; s < subSegs; s++) {
-        const t0 = s / subSegs, t1 = (s + 1) / subSegs;
-        const x1 = ax + (bx - ax) * t0, z1 = az + (bz - az) * t0;
-        const x2 = ax + (bx - ax) * t1, z2 = az + (bz - az) * t1;
-        const midX = (x1 + x2) / 2, midZ = (z1 + z2) / 2;
-        const len = Math.hypot(x2 - x1, z2 - z1) + 8;
-        const wY = getRiverWaterY(midZ);
-
-        const surf = new THREE.Mesh(new THREE.BoxGeometry(25, 0.28, len), riverMat);
-        surf.position.set(midX, wY, midZ);
-        surf.rotation.y = ang;
-        const mid = new THREE.Mesh(new THREE.BoxGeometry(27, 1.6, len), midWaterMat);
-        mid.position.set(midX, wY - 0.95, midZ);
-        mid.rotation.y = ang;
-        const deep = new THREE.Mesh(new THREE.BoxGeometry(30, 14.0, len + 2), deepWaterMat);
-        deep.position.set(midX, wY - 8.6, midZ);
-        deep.rotation.y = ang;
-        getChunkGroup(midX, midZ).add(surf, mid, deep);
-      }
+    // Single continuous terrain-hugging river ribbon (zero stepped box seams, edges tucked inside rising riverbanks!)
+    const RIB_STEPS = 160;
+    const RIB_HALF_W = 19.0; // ±19m wide so both edges ALWAYS extend cleanly into banks at rivD=11..24!
+    function sampleRiverPoint(u) {
+      const segF = u * (RIVER_POINTS.length - 1);
+      const idx = Math.min(RIVER_POINTS.length - 2, Math.floor(segF));
+      const f = segF - idx;
+      const p0 = RIVER_POINTS[idx], p1 = RIVER_POINTS[idx + 1];
+      return [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f];
     }
+    function buildRiverRibbon(yOffset, halfW) {
+      const pos = new Float32Array((RIB_STEPS + 1) * 2 * 3);
+      const uvs = new Float32Array((RIB_STEPS + 1) * 2 * 2);
+      const indices = [];
+      for (let i = 0; i <= RIB_STEPS; i++) {
+        const u = i / RIB_STEPS;
+        const [cx, cz] = sampleRiverPoint(u);
+        const [nx0, nz0] = sampleRiverPoint(Math.max(0, u - 0.008));
+        const [nx1, nz1] = sampleRiverPoint(Math.min(1, u + 0.008));
+        const tx = nx1 - nx0, tz = nz1 - nz0;
+        const tl = Math.hypot(tx, tz) || 1;
+        // Perpendicular horizontal normal
+        const px = -tz / tl, pz = tx / tl;
+        const wY = getRiverWaterY(cz) + yOffset;
+        const vi = i * 6;
+        pos[vi]     = cx - px * halfW; pos[vi + 1] = wY; pos[vi + 2] = cz - pz * halfW;
+        pos[vi + 3] = cx + px * halfW; pos[vi + 4] = wY; pos[vi + 5] = cz + pz * halfW;
+        const ui = i * 4;
+        uvs[ui] = 0; uvs[ui + 1] = u * 20;
+        uvs[ui + 2] = 1; uvs[ui + 3] = u * 20;
+        if (i < RIB_STEPS) {
+          const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      return g;
+    }
+    const riverRibbonSurf = new THREE.Mesh(buildRiverRibbon(0.0, RIB_HALF_W), riverMat);
+    const riverRibbonMid = new THREE.Mesh(buildRiverRibbon(-1.2, RIB_HALF_W + 2.0), midWaterMat);
+    const riverRibbonDeep = new THREE.Mesh(buildRiverRibbon(-3.2, RIB_HALF_W + 4.0), deepWaterMat);
+    group.add(riverRibbonSurf, riverRibbonMid, riverRibbonDeep);
 
-    // Northern Waterfall Plunge Lake (98, -415) & Southern End Lake (40, 445)
-    [[98, -415, 36, 2.0], [40, 445, 50, -0.35]].forEach(([lx, lz, rad, wY]) => {
-      const lSurf = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.28, 32), riverMat);
+    // Northern Waterfall Plunge Lake (98, -415) & Southern End Lake (40, 445) — edges tucked cleanly inside carved banks!
+    [[98, -415, 41, 2.0], [40, 445, 53, -0.35]].forEach(([lx, lz, rad, wY]) => {
+      const lSurf = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.28, 36), riverMat);
       lSurf.position.set(lx, wY, lz);
-      const lMid = new THREE.Mesh(new THREE.CylinderGeometry(rad + 2, rad + 2, 1.6, 32), midWaterMat);
+      const lMid = new THREE.Mesh(new THREE.CylinderGeometry(rad + 2, rad + 2, 1.6, 36), midWaterMat);
       lMid.position.set(lx, wY - 0.95, lz);
-      const lDeep = new THREE.Mesh(new THREE.CylinderGeometry(rad + 5, rad + 5, 14.0, 28), deepWaterMat);
+      const lDeep = new THREE.Mesh(new THREE.CylinderGeometry(rad + 5, rad + 5, 14.0, 32), deepWaterMat);
       lDeep.position.set(lx, wY - 8.6, lz);
       getChunkGroup(lx, lz).add(lSurf, lMid, lDeep);
     });
@@ -22663,6 +22846,7 @@ window.OOO = window.OOO || {};
     godMode: false,
     infiniteMagic: false,
     noClip: false,
+    noFallDamage: false,
     gravityDisabled: false,
     flight: {
       enabled: false,
@@ -22697,6 +22881,9 @@ window.OOO = window.OOO || {};
     x: 0, y: 0, z: 14,
     vy: 0,
     onGround: true,
+    fallStartY: 0,
+    fallFromMount: false,
+    magicSealedTimer: 0,
     jumpCombo: 0,
     landTimer: 0,
     groundPounding: false,
@@ -23210,6 +23397,9 @@ window.OOO = window.OOO || {};
     player.mesh.rotation.z = 0;
     player.mounted = null;
     player.mountSeatOffset = null;
+    player.fallStartY = player.y;
+    player.fallFromMount = true;
+    player.onGround = false;
     if (window.OOO.LiveAPI) window.OOO.LiveAPI.removeHudBadge('mount');
     window.OOO.UI.toast(`Dismounted ${m.name}`, 'good');
   }
@@ -23412,42 +23602,29 @@ window.OOO = window.OOO || {};
     const I = window.OOO.Islands;
     const mZ = I ? I.Z_MUTANT_ISL : 1520;
     const spots = [
-      // --- Grasslands & Ruins (Goofy HD GLB groups: Emesius, Tacks, Angry Caterpillar, Slime, Chomper, Goober!) ---
-      ['emesius', 62, -18], ['enemy_goop_slime', 142, 134], ['emesius', 202, 150],
-      ['enemy_goober', 70, 74], ['enemy_chomper', 180, 114],
-      ['enemy_goblin', 132, 136], ['enemy_chomper', 168, 136], ['enemy_rock_golem', -372, -295],
-      ['enemy_rock_golem', 150, 156], ['enemy_rock_golem', 396, 272], ['enemy_rock_golem', -418, -295],
-      // --- Candy Kingdom (Expanded 10x Courtyard Rim & Meadow!) ---
-      ['enemy_cupcake_fiend', -75, -148], ['enemy_cupcake_fiend', -122, -132],
-      ['enemy_gremlin', -142, -124], ['enemy_cupcake_fiend', -158, -145], ['enemy_goober', -128, -158],
+      // --- Grasslands & Ruins (~36 well-spaced enemies total: User's models + Tripo Cupcake most common, Mint rare!) ---
+      ['emesius', 62, -18], ['emesius', 142, 134], ['emesius', 202, 150],
+      ['enemy_cupcake_fiend', 132, 136], ['enemy_cupcake_fiend', 168, 136],
+      ['enemy_goop_slime', 70, 74], ['enemy_chomper', 180, 114],
+      // --- Candy Kingdom Perimeter (sealed 360° fortress!) ---
+      ['enemy_cupcake_fiend', -75, -148], ['enemy_cupcake_fiend', -52, -72], ['enemy_cupcake_fiend', -142, -124],
+      ['emesius', -128, -158], ['enemy_goober', -158, -145],
       // --- Ice Kingdom ---
-      ['enemy_goof_ghost', 62, -255], ['enemy_eyeball', -26, -304], ['owlex', 18, -365],
-      // --- Fire Kingdom (Spine Cactus, Scrap Goblin, Boulder Brute & Emesius!) ---
-      ['enemy_goblin', 246, -26], ['enemy_eyeball', 278, -58],
-      ['enemy_goblin', 290, -100], ['enemy_rock_golem', 326, -54],
-      ['enemy_rock_golem', 334, -36], ['enemy_chomper', 268, 22],
+      ['owlex', 62, -255], ['owlex', -26, -304], ['emesius', 18, -365], ['enemy_goof_ghost', 48, -320],
+      // --- Fire Kingdom (Spine Cactus home + rare Mint cameos!) ---
       ['spine_cactus', 238, -18], ['spine_cactus', 262, -110], ['spine_cactus', 302, -18],
-      ['spine_cactus', 318, -82], ['spine_cactus', 348, 8], ['spine_cactus', 284, 52],
+      ['emesius', 246, -26], ['enemy_goblin', 290, -100], ['enemy_rock_golem', 326, -54],
       // --- Expanded Golden Sands & Baobab Beach (Spine Cactus territory!) ---
-      ['spine_cactus', 548, 422], ['spine_cactus', 628, 456], ['spine_cactus', 712, 392],
-      ['spine_cactus', 796, 444], ['spine_cactus', 908, 412], ['spine_cactus', 972, 416],
+      ['spine_cactus', 548, 422], ['spine_cactus', 668, 434], ['spine_cactus', 840, 412],
       // --- Lemongrab Wastes (+ 1 rare out-of-place stray Spine Cactus!) ---
-      ['enemy_gremlin', -260, 84], ['enemy_chomper', -288, 42],
-      ['emesius', -235, 118], ['emesius', -312, 74],
-      ['spine_cactus', -216, 128],
-      // --- Haunted Lumpy Forest & Nightosphere (Goofy Ghosts, Eyeballs, Owlex & Night-Only Grim Reapers!) ---
-      ['enemy_goof_ghost', -236, -158], ['enemy_eyeball', -268, -118],
-      ['enemy_eyeball', -210, -225], ['enemy_gremlin', -292, -196],
-      ['emesius', -272, -202], ['enemy_chomper', -340, -52], ['emesius', 272, 162],
-      ['grim_reaper', -172, -196], ['grim_reaper', 184, -184],
-      ['grim_reaper', -294, -148], ['grim_reaper', 216, 178],
-      // --- Southern Beautopia Coast ---
-      ['enemy_goop_slime', -92, 325], ['emesius', -115, 392],
+      ['emesius', -235, 118], ['emesius', -312, 74], ['enemy_gremlin', -260, 84], ['spine_cactus', -216, 128],
+      // --- Haunted Lumpy Forest & Nightosphere (Owlex, Emesius, rare Eyeball & Night-Only Grim Reapers!) ---
+      ['owlex', -236, -158], ['enemy_eyeball', -268, -118],
+      ['grim_reaper', -172, -196], ['grim_reaper', 184, -184], ['grim_reaper', 216, 178],
       // --- Random across Ooo: Tacks (gem thief — leaves you alone at 0 gems!) ---
-      ['tacks', -54, 72], ['tacks', -86, -84], ['tacks', 124, 62],
-      ['tacks', 488, 462], ['tacks', 754, 428], ['tacks', -245, 22],
-      // --- Random across Ooo: Angry Caterpillar (RARER than Tacks, throws non-lethal household items!) ---
-      ['amanda_caterpillar', 44, -6], ['amanda_caterpillar', 668, 434], ['amanda_caterpillar', -182, 14],
+      ['tacks', -54, 72], ['tacks', 124, 62], ['tacks', 488, 462], ['tacks', -245, 22],
+      // --- Random across Ooo: Angry Caterpillar (throws household items, SEALS Magic for 10s!) ---
+      ['amanda_caterpillar', 44, -6], ['amanda_caterpillar', 754, 428],
       // Distant Towering Guardian Colossus visible far out on the southern ocean horizon from Ooo!
       ['colossus', 0, 1380],
       // Giant Animals & Dr. Gross Hybrids spread across Mutant Island!
@@ -23624,18 +23801,20 @@ window.OOO = window.OOO || {};
     const ls = dungeonArena.logicState;
     if (ls[lockName]) return;
     ls[lockName] = true;
-    const cond = lockName === 'lockAlpha' ? dungeonArena.logicConduits.alpha : dungeonArena.logicConduits.beta;
+    const cond = lockName === 'lockAlpha'
+      ? dungeonArena.logicConduits.alpha
+      : (lockName === 'lockGamma' ? dungeonArena.logicConduits.gamma : dungeonArena.logicConduits.beta);
     if (cond && cond.material) cond.material.color.setHex(0x4ef27c);
     window.OOO.Audio.sfx.riddleOk();
-    if (ls.lockAlpha && ls.lockBeta) {
-      openDungeonGate(dungeonArena.gate1, 1, '🔓 BOTH AND-LOCKS ACTIVE (Alpha ✓ AND Beta ✓)! Master Gate 1 opened!');
+    const needGamma = Boolean(dungeonArena.mezzanineSeal && dungeonArena.mezzanineSeal.logicLock === 'lockGamma');
+    if (ls.lockAlpha && ls.lockBeta && (!needGamma || ls.lockGamma)) {
+      openDungeonGate(dungeonArena.gate1, 1, '🔓 ALL 3 AND-LOCKS ACTIVE (Alpha ✓ Beta ✓ Gamma ✓)! Master Gate 1 opened!');
     } else {
-      window.OOO.UI.toast(
-        lockName === 'lockAlpha'
-          ? '✅ Lock Alpha ACTIVE! Now flip to AMBER Wing & shoot the Eye-Switch for Lock Beta!'
-          : '✅ Lock Beta ACTIVE! Now flip to BLUE Wing & push the block onto Socket A for Lock Alpha!',
-        'good'
-      );
+      const rem = [];
+      if (!ls.lockAlpha) rem.push('Lock A (BLUE Wing Block)');
+      if (!ls.lockBeta) rem.push('Lock B (AMBER Wing Eye-Switches)');
+      if (needGamma && !ls.lockGamma) rem.push('Lock C (2nd-Floor Mezzanine Rune)');
+      window.OOO.UI.toast(`✅ ${lockName === 'lockGamma' ? 'Lock C (Gamma)' : (lockName === 'lockAlpha' ? 'Lock A (Alpha)' : 'Lock B (Beta)')} ACTIVE! Remaining: ${rem.join(', ')}`, 'good');
     }
   }
 
@@ -23699,6 +23878,9 @@ window.OOO = window.OOO || {};
           window.OOO.Audio.sfx.riddleOk();
           if (isBeta && target.lockName) {
             activateLogicLock(target.lockName);
+          } else if (dungeonArena.mezzanineSeal && dungeonArena.mezzanineSeal.requiresEyeOrder && !dungeonArena.mezzanineSeal.activated) {
+            dungeonArena.eyeOrderSolved = true;
+            window.OOO.UI.toast('🎯 Sacred Eye Order COMPLETE! Climb to the 2nd-Floor Mezzanine & activate the Resonance Keystone!', 'good');
           } else {
             openDungeonGate(dungeonArena.gate1, 1, '🎯 SACRED ORDER COMPLETE! All Eye-Switches unlocked Gate 1!');
           }
@@ -23738,7 +23920,7 @@ window.OOO = window.OOO || {};
       }
       if (gp.kind === 'logic_maze') {
         const ls = dungeonArena.logicState;
-        return `MAZE LOGIC: [${ls.toggleColor} OPEN / ${ls.toggleColor === 'BLUE' ? 'AMBER' : 'BLUE'} CLOSED] • Master Gate needs Lock A [${ls.lockAlpha ? '✓' : '✗'}] AND Lock B [${ls.lockBeta ? '✓' : '✗'}]`;
+        return `MAZE LOGIC: [${ls.toggleColor} OPEN / ${ls.toggleColor === 'BLUE' ? 'AMBER' : 'BLUE'} CLOSED] • Gate needs A[${ls.lockAlpha ? '✓' : '✗'}] B[${ls.lockBeta ? '✓' : '✗'}] C[${ls.lockGamma ? '✓' : '✗'}]`;
       }
       return `CHAMBER 1 PUZZLE: ${gp.clue}`;
     }
@@ -24161,7 +24343,7 @@ window.OOO = window.OOO || {};
       window.OOO.UI.toast('🤢 ACID BURN! Taking damage for 3 seconds!', 'lich');
     }
 
-    // Angry Caterpillar throws random NON-LETHAL household objects (0 HP damage, playful bonk!)
+    // Angry Caterpillar throws random NON-LETHAL household objects (0 HP damage, SEALS Magic for 10s!)
     if (opts.nonLethal) {
       const hi = opts.householdItem || { emoji: '☕', label: 'Coffee Cup', sfx: 'CLINK!' };
       player.invulnTimer = 0.35;
@@ -24171,9 +24353,17 @@ window.OOO = window.OOO || {};
         player.dashVx += (kx / kl) * 7.5;
         player.dashVz += (kz / kl) * 7.5;
       }
-      window.OOO.Audio.sfx.jump();
+      if (state.magicUnlocked) {
+        state.mp = 0;
+        player.magicSealedTimer = 10.0;
+        window.OOO.Audio.sfx.hurt();
+        if (window.OOO.UI.flashDamage) window.OOO.UI.flashDamage('#a855f7');
+        window.OOO.UI.toast(`${hi.emoji} Angry Caterpillar hit you with a ${hi.label}! Magic SEALED for 10s!`, 'lich');
+      } else {
+        window.OOO.Audio.sfx.jump();
+        window.OOO.UI.toast(`${hi.emoji} Angry Caterpillar threw a ${hi.label} at you! ${hi.sfx} (Non-lethal)`, 'magic');
+      }
       window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.5, player.z), 0xfde047, 10, 0.22);
-      window.OOO.UI.toast(`${hi.emoji} Angry Caterpillar threw a ${hi.label} at you! ${hi.sfx} (Non-lethal)`, 'magic');
       return;
     }
 
@@ -25321,12 +25511,13 @@ window.OOO = window.OOO || {};
       if (e.mesh.userData.bomberKey) {
         e.mesh.userData.bomberKey.rotation.x += dt * (e.lit ? 16 : 4);
       }
+      if (e.throwAnimTimer > 0) e.throwAnimTimer = Math.max(0, e.throwAnimTimer - dt);
       if (window.OOO.GLBLoader && e.mesh.userData.glbPivot) {
         if (eDist < 55 || (eDist < 115 && ((e._animTick = (e._animTick || 0) + 1) % 4 === 0))) {
           window.OOO.GLBLoader.updateGlbMotion(e.mesh, eDist < 55 ? dt : dt * 4, {
             moving: eDist < 32 && eDist > 2.2,
             onGround: true,
-            swinging: e.attackCd > 0 && e.attackCd < 0.35
+            swinging: (e.throwAnimTimer || 0) > 0 || (e.type !== 'emesius' && e.attackCd > 0 && e.attackCd < 0.35)
           });
         }
       }
@@ -25611,6 +25802,7 @@ window.OOO = window.OOO || {};
             const isLich = e.type === 'lich' || e.type === 'lich_phantom';
             const isCactus = Boolean(e.spineVolley);
             const isAcid = Boolean(e.acidAttack);
+            if (isAcid) e.throwAnimTimer = 0.55;
             e.attackCd = isLich ? (e.hp < e.maxHp * 0.5 ? 1.15 : 1.65) : (isCactus ? 2.4 : 2.1);
             const bolts = e.type === 'lich' ? (e.hp < e.maxHp * 0.5 ? 5 : 3) : (isCactus ? 3 : 1);
             const projSpd = isLich ? 22 : (isCactus ? 21 : 17);
@@ -27213,6 +27405,7 @@ window.OOO = window.OOO || {};
                   if ((fwdX * inX + fwdZ * inZ) > 0.42) {
                     player.ledgeHang = { pl, x: pl.x + sgn * (hx + 0.42), z: player.z, y: pl.y - hangDrop, inX, inZ };
                     player.yaw = Math.atan2(inX, inZ);
+                    player.fallStartY = player.y;
                     player.vy = 0; player.diving = false;
                     window.OOO.Audio.sfx.ledgeGrab();
                     window.OOO.UI.showJumpCombo('🧗 LEDGE GRAB!');
@@ -27224,6 +27417,7 @@ window.OOO = window.OOO || {};
                   if ((fwdX * inX + fwdZ * inZ) > 0.42) {
                     player.ledgeHang = { pl, x: player.x, z: pl.z + sgn * (hz + 0.42), y: pl.y - hangDrop, inX, inZ };
                     player.yaw = Math.atan2(inX, inZ);
+                    player.fallStartY = player.y;
                     player.vy = 0; player.diving = false;
                     window.OOO.Audio.sfx.ledgeGrab();
                     window.OOO.UI.showJumpCombo('🧗 LEDGE GRAB!');
@@ -27531,14 +27725,35 @@ window.OOO = window.OOO || {};
             if (!liveMods.noClip && player.y <= groundY) {
               player.y = groundY;
               const wasGroundPounding = player.groundPounding;
+              const wasAirborne = !player.onGround;
+              const fallDrop = (player.fallStartY !== undefined ? player.fallStartY : player.y) - player.y;
               player.vy = 0;
               player.onGround = true;
               player.groundPounding = false;
+              const wasCannon = player.cannonFlight;
               player.cannonFlight = false;
               player.jumpSpinTimer = 0;
               player.jumpSpinMode = 'none';
               if (player.diveTimer <= 0) player.diving = false;
               player.landTimer = 0.34;
+              // Treehouse-Height Fall Damage! Jumping from ground (even 10x cheat) keeps fallStartY at takeoff ground -> 0 dmg!
+              if (wasAirborne && !wasCannon && !liveMods.godMode && !liveMods.noFallDamage && fallDrop >= 20.0 && state.hp > 0) {
+                window.OOO.Audio.sfx.groundPound();
+                window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.4, player.z), 0xe2e8f0, 18, 0.35);
+                if (window.OOO.UI.flashDamage) window.OOO.UI.flashDamage('#ff2b47');
+                if (fallDrop > 29.5) {
+                  state.hp = 0;
+                  window.OOO.UI.toast('💀 Fatal fall from above Treehouse height!', 'lich');
+                  window.OOO.UI.showEndModal(false, state, currentHero);
+                } else {
+                  const fDmg = Math.max(1, Math.ceil(state.maxHp * 0.5));
+                  state.hp = Math.max(0, state.hp - fDmg);
+                  window.OOO.UI.toast(`💥 Hard fall from Treehouse height! Lost 50% HP (-${fDmg})!`, 'lich');
+                  if (state.hp <= 0) window.OOO.UI.showEndModal(false, state, currentHero);
+                }
+              }
+              player.fallStartY = player.y;
+              player.fallFromMount = false;
               if (wasGroundPounding) {
                 window.OOO.Audio.sfx.groundPound();
                 window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffae24, 9.5, 0.42);
@@ -27556,6 +27771,8 @@ window.OOO = window.OOO || {};
             player.y = groundY;
             player.vy = 0;
             player.onGround = true;
+            player.fallStartY = player.y;
+            player.fallFromMount = false;
             player.jumpSpinTimer = 0;
             player.jumpSpinMode = 'none';
             if (player.diveTimer <= 0) player.diving = false;
@@ -27807,14 +28024,16 @@ window.OOO = window.OOO || {};
 
       // Timers & Magic Regen
       if (player.invulnTimer > 0) player.invulnTimer -= dt;
+      if (player.magicSealedTimer > 0) player.magicSealedTimer = Math.max(0, player.magicSealedTimer - dt);
       if (player.shieldSuppressTimer > 0) player.shieldSuppressTimer = Math.max(0, player.shieldSuppressTimer - dt);
       if (player.boundaryToastCd > 0) player.boundaryToastCd -= dt;
       if (shieldToastCd > 0) shieldToastCd -= dt;
       for (let i = 0; i < 5; i++) if (cooldowns[i] > 0) cooldowns[i] = Math.max(0, cooldowns[i] - dt);
       if (liveMods.infiniteMagic) {
         state.mp = state.maxMp;
+        player.magicSealedTimer = 0;
         cooldowns[4] = 0;
-      } else if (state.magicUnlocked && state.mp < state.maxMp) {
+      } else if (state.magicUnlocked && player.magicSealedTimer <= 0 && state.mp < state.maxMp) {
         state.mp = Math.min(state.maxMp, state.mp + dt * 7.5 * state.mpRegenBonus);
       }
 
@@ -27878,6 +28097,11 @@ window.OOO = window.OOO || {};
       ];
       for (const [slot, pressed] of abilityTriggers) {
         if (pressed && cooldowns[slot] <= 0) {
+          if (slot === 4 && player.magicSealedTimer > 0 && !liveMods.infiniteMagic) {
+            window.OOO.UI.toast(`🚫 Magic sealed by Angry Caterpillar! (${Math.ceil(player.magicSealedTimer)}s left)`, 'lich');
+            cooldowns[4] = 0.4;
+            continue;
+          }
           if (slot !== 1) {
             const res = triggerEquippedSlotItem(slot, manualAimActive);
             if (res.handled) {
@@ -27932,10 +28156,36 @@ window.OOO = window.OOO || {};
             sl.mesh.position.set(sl.x, sl.y - 0.6, sl.z);
           }
         }
-        // Auto-press High Ledge Master Button when standing on top of it!
+        // Auto-press High Ledge Master Button & 2nd-Floor Mezzanine Seal Rune when standing on top!
         if (!dungeonArena.gate1.open) {
           dungeonArena.puzzleNodes.forEach(n => {
+            if (n.kind === 'mezzanine_seal' && !n.activated && Math.abs(player.y - n.y) < 2.2 && Math.hypot(player.x - n.x, player.z - n.z) < 2.6) {
+              if (n.requiresEyeOrder && !dungeonArena.eyeOrderSolved) {
+                if ((player.boundaryToastCd || 0) <= 0) {
+                  player.boundaryToastCd = 2.4;
+                  window.OOO.UI.toast('🔒 Solve the Sacred 4-Eye sequence first to awaken the Resonance Keystone!', 'magic');
+                }
+                return;
+              }
+              n.activated = true;
+              if (n.mesh && n.mesh.userData && n.mesh.userData.crystal) n.mesh.userData.crystal.material.color.setHex(0x4ef27c);
+              window.OOO.Audio.sfx.riddleOk();
+              if (n.logicLock) {
+                activateLogicLock(n.logicLock);
+              } else if (n.requiresEyeOrder && dungeonArena.eyeOrderSolved) {
+                openDungeonGate(dungeonArena.gate1, 1, '✨ RESONANCE KEYSTONE AWAKENED! Gate 1 unsealed!');
+              } else {
+                window.OOO.UI.toast('🔓 UPPER SANCTUM SEAL ACTIVATED! High Ledge Master Button is now unlocked!', 'good');
+              }
+            }
             if (n.kind === 'high_button' && !n.activated && player.y >= 3.9 && Math.hypot(player.x - n.x, player.z - n.z) < 1.65) {
+              if (dungeonArena.mezzanineSeal && !dungeonArena.mezzanineSeal.activated) {
+                if ((player.boundaryToastCd || 0) <= 0) {
+                  player.boundaryToastCd = 2.4;
+                  window.OOO.UI.toast('🔒 Climb the 2nd-Floor stone staircase & activate the Seal Rune first!', 'magic');
+                }
+                return;
+              }
               n.activated = true;
               n.mesh.material.color.setHex(0x4ef27c);
               openDungeonGate(dungeonArena.gate1, 1, '🏆 HIGH LEDGE BUTTON PRESSED! Gate 1 unsealed!');
@@ -28469,8 +28719,8 @@ window.OOO = window.OOO || {};
         }
         if (overworld.candyDrawbridge) {
           const db = overworld.candyDrawbridge;
-          // Default 'auto' stays FLAT ON THE GROUND (1.0) day & night unless a Game Mod explicitly sets 'close'!
-          const wantOpen = db.mode === 'close' ? 0.0 : 1.0;
+          // 360° Sealed Candy Fortress: drawbridge stays raised SHUT unless a Game Mod explicitly sets 'open'!
+          const wantOpen = db.mode === 'open' ? 1.0 : 0.0;
           db.openAmount += (wantOpen - db.openAmount) * Math.min(1, dt * 2.4);
           if (db.bridgeHinge) {
             const bBase = db.bridgeHinge.userData._baseRotX || 0;
@@ -28902,6 +29152,7 @@ window.OOO = window.OOO || {};
       if (enabled) { state.magicUnlocked = true; state.mp = state.maxMp; }
     },
     setNoClip(enabled) { liveMods.noClip = Boolean(enabled); },
+    setNoFallDamage(enabled) { liveMods.noFallDamage = Boolean(enabled); },
     setFlight(enabled, opts = {}) {
       const on = Boolean(enabled);
       const fl = liveMods.flight;
@@ -29296,6 +29547,7 @@ window.OOO = window.OOO || {};
       liveMods.godMode = false;
       liveMods.infiniteMagic = false;
       liveMods.noClip = false;
+      liveMods.noFallDamage = false;
       liveMods.gravityDisabled = false;
       liveMods.flight.enabled = false;
       liveMods.flight.active = false;
