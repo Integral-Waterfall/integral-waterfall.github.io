@@ -3778,7 +3778,7 @@ window.OOO.Graphics = (function () {
         '}'
       ].join('\n')
     });
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(820, 24, 16), mat);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(680, 28, 18), mat);
     mesh.renderOrder = -30;
     mesh.frustumCulled = false;
     return { mesh, uniforms };
@@ -4711,7 +4711,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=11';
+    const url = MODEL_PATHS[modelId] + '?v=12';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -5404,6 +5404,7 @@ window.OOO.GLBLoader = (function () {
       rootGroup.userData.glbPhase = Math.random() * Math.PI * 2;
       rootGroup.userData.glbPrevGround = true;
       rootGroup.userData.glbSquash = 0;
+      if (typeof opts.onLoaded === 'function') opts.onLoaded(glbPivot, tpl.rawBox);
     }).catch((err) => {
       lastErrors[modelId] = 'mount: ' + String((err && err.message) || err || 'unknown');
       if (typeof console !== 'undefined' && console.warn) {
@@ -5425,7 +5426,7 @@ window.OOO.GLBLoader = (function () {
       if (!tpl || !rootGroup || rootGroup.userData.glbPivot) return;
       const profile = MODEL_PROFILES[modelId] || { rotY: 0 };
       const rotY = opts.rotY !== undefined ? opts.rotY : (profile.rotY || 0);
-      const clone = cloneGltfScene(tpl.scene, Boolean(opts.shareMaterials && !opts.treeShader && !opts.tintColor));
+      const clone = cloneGltfScene(tpl.scene, Boolean(opts.shareMaterials && !opts.treeShader && !opts.tintColor && !opts.noNormalMap));
       const rawH = Math.max(0.001, tpl.rawBox.size.y);
       const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
       const scale = opts.fitMax ? (targetHeight / rawMax) : (targetHeight / rawH);
@@ -5457,6 +5458,20 @@ window.OOO.GLBLoader = (function () {
           if (!o.isMesh || !o.material) return;
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           mats.forEach((m) => { m.side = THREE.DoubleSide; m.needsUpdate = true; });
+        });
+      }
+      if (opts.noNormalMap || opts.noReceiveShadow) {
+        clone.traverse((o) => {
+          if (!o.isMesh) return;
+          if (opts.noReceiveShadow) o.receiveShadow = false;
+          if (opts.noNormalMap && o.material) {
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach((m) => {
+              m.normalMap = null;
+              m.bumpMap = null;
+              m.needsUpdate = true;
+            });
+          }
         });
       }
       if (opts.treeShader) {
@@ -6098,20 +6113,25 @@ window.OOO.GLBLoader = (function () {
     const offY = opts.offsetY !== undefined ? opts.offsetY : 1.72;
     const offZ = opts.offsetZ !== undefined ? opts.offsetZ : 0.24;
     const rotY = opts.rotY !== undefined ? opts.rotY : 0;
-    const nr = rootGroup.userData.nativeRig;
+    const nr = rootGroup.userData.glbNativeRig || rootGroup.userData.nativeRig;
     const headBone = (nr && nr.bones && nr.bones.head && nr.bones.head.bone) || null;
+    const autoHead = (rootGroup.userData.glbRig && rootGroup.userData.glbRig.boneMap && rootGroup.userData.glbRig.boneMap.head) || null;
     if (headBone && opts.followHeadBone !== false) {
       // Approximate local head-bone offset in unscaled bone space
       holder.position.set(opts.boneOffX || 0, opts.boneOffY !== undefined ? opts.boneOffY : 0.04, opts.boneOffZ !== undefined ? opts.boneOffZ : 0.14);
       holder.scale.setScalar(opts.boneScale || 1.0);
       headBone.add(holder);
+    } else if (autoHead && opts.followHeadBone !== false) {
+      // Auto-rigged bipeds (e.g. npc_store_clerk): attach directly to head bone so mask tracks breathing/sway/nods!
+      holder.position.set(opts.headOffX || 0, opts.headOffY !== undefined ? opts.headOffY : 0.16, opts.headOffZ !== undefined ? opts.headOffZ : 0.15);
+      autoHead.add(holder);
     } else {
       holder.position.set(opts.offsetX || 0, offY, offZ);
       rootGroup.add(holder);
     }
     rootGroup.userData._activeMaskObj = holder;
     rootGroup.userData._activeMaskId = normId;
-    attachStaticPropGlb(holder, normId, sc, { fitMax: true, centerY: true, rotY, shareMaterials: true });
+    attachStaticPropGlb(holder, normId, sc, { fitMax: true, centerY: true, rotY, shareMaterials: false, noNormalMap: true, noReceiveShadow: true });
     return holder;
   }
 
@@ -8162,7 +8182,14 @@ window.OOO.Dungeons = (function () {
     },
     {
       num: 3,
-      entranceStyle: 'cave_mouth',
+      entranceStyle: 'temple_glb',
+      embeddedInHill: true,
+      hillColor: 0x6c94b8,
+      hillSnow: true,
+      templeTint: 0xaadfff,
+      templeTintStrength: 0.48,
+      templeScale: 15.0,
+      rotY: 0.15,
       name: 'Iceberg Cavern of Gunter',
       region: 'Ice Kingdom',
       x: 42, z: -260,
@@ -8216,7 +8243,14 @@ window.OOO.Dungeons = (function () {
     },
     {
       num: 5,
-      entranceStyle: 'tree_secret',
+      entranceStyle: 'temple_glb',
+      embeddedInHill: true,
+      hillColor: 0x68655e,
+      hillSnow: false,
+      templeTint: 0x9995a8,
+      templeTintStrength: 0.42,
+      templeScale: 15.0,
+      rotY: 0.25,
       name: 'The Enchiridion Sanctum',
       region: 'Mount Cragdor Foothills (HALFWAY!)',
       x: -42, z: -195,
@@ -8243,7 +8277,14 @@ window.OOO.Dungeons = (function () {
     },
     {
       num: 6,
-      entranceStyle: 'cave_mouth',
+      entranceStyle: 'temple_glb',
+      embeddedInHill: true,
+      hillColor: 0x45221b,
+      hillSnow: false,
+      templeTint: 0x8a3a26,
+      templeTintStrength: 0.52,
+      templeScale: 15.5,
+      rotY: -1.35,
       name: 'Fire Kingdom Caldera',
       region: 'Fire Kingdom',
       x: 248, z: -58,
@@ -8324,7 +8365,14 @@ window.OOO.Dungeons = (function () {
     },
     {
       num: 9,
-      entranceStyle: 'ruin_crypt',
+      entranceStyle: 'temple_glb',
+      embeddedInHill: true,
+      hillColor: 0x526943,
+      hillSnow: false,
+      templeTint: 0x7a9668,
+      templeTintStrength: 0.44,
+      templeScale: 14.5,
+      rotY: -0.9,
       name: 'Mushroom Crater Ruins',
       region: 'Eastern Wastes',
       x: 214, z: 138,
@@ -8351,7 +8399,14 @@ window.OOO.Dungeons = (function () {
     },
     {
       num: 10,
-      entranceStyle: 'ruin_crypt',
+      entranceStyle: 'temple_glb',
+      embeddedInHill: true,
+      hillColor: 0x465c4a,
+      hillSnow: true,
+      templeTint: 0x5a7f63,
+      templeTintStrength: 0.48,
+      templeScale: 15.5,
+      rotY: -0.3,
       name: 'The Well of Power Spire',
       region: 'High Northern Crags',
       x: 150, z: -214,
@@ -8426,7 +8481,9 @@ window.OOO.Dungeons = (function () {
       deepGuards: ['goo', 'bomber', 'lubglub']
     },
     {
-      num: 14, act3: true, entranceStyle: 'cave_mouth',
+      num: 14, act3: true, entranceStyle: 'temple_glb',
+      embeddedInHill: true, hillColor: 0x4f1e14, hillSnow: false,
+      templeTint: 0xa8381c, templeTintStrength: 0.55, templeScale: 15.5, rotY: -1.2,
       name: 'Feral Dragon Caldera (Elemental Fire)',
       region: 'Elemental Fire Quadrant',
       x: 370, z: -140,
@@ -8536,6 +8593,25 @@ window.OOO.Dungeons = (function () {
       exitMeta: { name: 'Lumpy Starlight Ascension', wayOutPuzzle: 'Engage the Anti-Elemental Capstone to ascend back to Ooo for LSP\'s Grand Reset!' },
       vanguard: ['magma_bomber', 'gross_mutant'],
       deepGuards: ['hunson_warden', 'candy_bomber', 'magma_bomber']
+    },
+    // ===== BONUS DESERT TEMPLE (Expanded Baobab Beach — Enterable prop_desert_temple.glb!) =====
+    {
+      num: 21, bonusTemple: true, entranceStyle: 'temple_glb',
+      embeddedInHill: true, hillColor: 0xa6895c, hillSnow: false,
+      templeScale: 16.5, rotY: 0.0,
+      name: 'Temple of the Baobab Sands',
+      region: 'Expanded Baobab Beach',
+      x: 835, z: 358,
+      layout: 'zig_east',
+      theme: { floor: 0xb88b4a, wall: 0x7a5628, ceil: 0x4d3416, accent: 0xffd447, fog: 0x3b260c },
+      rewardType: 'desert_relic',
+      rewardLabel: 'Pharaoh\'s Baobab Relic (+25 Max HP, +250 Gems, 3x Ramen & 10x Shurikens)!',
+      gatePuzzle: { kind: 'block_climb', title: 'Sands Block Seal', clue: 'Push Block A onto Socket A to free Block B, push Block B to the High Ledge & hit the Master Button!' },
+      bossType: 'lich_phantom',
+      bossPuzzle: { propName: 'Sun Obelisk Prism', clue: 'The Desert Pharaoh Phantom draws power from 3 Sun Obelisk Prisms! Shatter all 3 golden prisms to drop its shield!' },
+      exitMeta: { name: 'Sunlit Sandstone Ascent', wayOutPuzzle: 'Activate the Solar Keystone to ascend back to Baobab Beach!' },
+      vanguard: ['stalfos', 'spine_cactus'],
+      deepGuards: ['iron_knight', 'spine_cactus', 'redead']
     }
   ];
 
@@ -13868,6 +13944,63 @@ window.OOO.World = (function () {
       pGroup.add(bunk, hatch, wheel, light);
       indicator = light;
       doorOffset = { x: 0, z: 2.6 };
+    } else if (style === 'temple_glb') {
+      // Grand Enterable Sandstone Temple GLB — optionally embedded directly into a craggy hillside/mountain!
+      const sc = d.templeScale || 15.0;
+      const doorFwd = sc * 0.44;
+      const templeHolder = new THREE.Group();
+      const fb = new THREE.Mesh(
+        new THREE.BoxGeometry(sc * 0.72, sc * 0.56, sc * 0.62),
+        pbr(d.templeTint || 0xc4a472, { roughness: 0.9 })
+      );
+      fb.position.set(0, sc * 0.28, 0);
+      templeHolder.add(fb);
+      if (window.OOO.GLBLoader) {
+        window.OOO.GLBLoader.attachStaticPropGlb(templeHolder, 'prop_desert_temple', sc, {
+          shareMaterials: false,
+          tintColor: d.templeTint,
+          tintStrength: d.templeTintStrength !== undefined ? d.templeTintStrength : 0.48,
+          noNormalMap: true,
+          hideFallback: false,
+          onLoaded: () => { fb.visible = false; }
+        });
+      }
+      pGroup.add(templeHolder);
+
+      // Dark portal interior backdrop, glowing doorway ring, twin braziers & entry steps facing +Z
+      const portalBack = new THREE.Mesh(new THREE.PlaneGeometry(sc * 0.20, sc * 0.28), darkMat);
+      portalBack.position.set(0, sc * 0.14, doorFwd * 0.78);
+      const portalArch = new THREE.Mesh(
+        new THREE.TorusGeometry(sc * 0.125, sc * 0.018, 8, 22, Math.PI),
+        glowMat
+      );
+      portalArch.position.set(0, sc * 0.14, doorFwd * 0.80);
+      const step1 = new THREE.Mesh(new THREE.BoxGeometry(sc * 0.26, 0.42, sc * 0.14), stoneMat);
+      step1.position.set(0, 0.21, doorFwd * 0.88);
+      const step2 = new THREE.Mesh(new THREE.BoxGeometry(sc * 0.30, 0.24, sc * 0.12), stoneMat);
+      step2.position.set(0, 0.12, doorFwd * 1.0);
+      const brazierL = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), glowMat);
+      brazierL.position.set(-sc * 0.17, 2.35, doorFwd * 0.88);
+      const brazierR = brazierL.clone();
+      brazierR.position.x = sc * 0.17;
+      pGroup.add(portalBack, portalArch, step1, step2, brazierL, brazierR);
+
+      if (d.embeddedInHill) {
+        const hCol = d.hillColor !== undefined ? d.hillColor : 0x6b655a;
+        const hSnow = Boolean(d.hillSnow);
+        const mkCrag = (r, h) => G
+          ? G.buildCraggyMountain(r, h, hCol, hSnow)
+          : new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), rockMat);
+        const backPeak = mkCrag(sc * 1.15, sc * 1.95);
+        backPeak.position.set(0, sc * 0.58, -sc * 0.68);
+        const wingL = mkCrag(sc * 0.62, sc * 1.12);
+        wingL.position.set(-sc * 0.66, sc * 0.25, -sc * 0.34);
+        const wingR = mkCrag(sc * 0.62, sc * 1.12);
+        wingR.position.set(sc * 0.66, sc * 0.25, -sc * 0.34);
+        pGroup.add(backPeak, wingL, wingR);
+      }
+      indicator = portalArch;
+      doorOffset = { x: 0, z: doorFwd };
     } else {
       // 'rift_crack': Towering split monolith cracked open with a humming vertical fissure!
       const slabL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 6.2, 1.8), rockMat); slabL.position.set(-1.55, 2.9, 0); slabL.rotation.z = 0.08;
@@ -14388,21 +14521,29 @@ window.OOO.World = (function () {
 
     // 9. OLD LOW-POLY PROCEDURAL TREES REMOVED (replaced below by GPU-instanced textured Tripo trees with wind/snow/fire shaders!)
 
-    // 10. ALL 20 CREATIVE HANDCRAFTED DUNGEON ENTRANCES (NO sky pillars, doorway-only entry!)
+    // 10. ALL 21 CREATIVE HANDCRAFTED DUNGEON & TEMPLE ENTRANCES (NO sky pillars, doorway-only entry!)
     const dungeonPortals = [];
     D.DUNGEON_LIST.forEach(d => {
       const { pGroup, indicator, doorOffset } = buildDungeonEntrance(d, G, stoneMaps, woodMat, barkMat);
-      pGroup.position.set(d.x, getHeight(d.x, d.z), d.z);
+      const rY = d.rotY || 0;
+      pGroup.rotation.y = rY;
+      pGroup.position.set(d.x, getHeight(d.x, d.z) - (d.entranceStyle === 'temple_glb' ? 0.55 : 0), d.z);
       if (d.act3) pGroup.visible = false;
       getChunkGroup(d.x, d.z).add(pGroup);
+      const rotDoorX = doorOffset.x * Math.cos(rY) + doorOffset.z * Math.sin(rY);
+      const rotDoorZ = -doorOffset.x * Math.sin(rY) + doorOffset.z * Math.cos(rY);
+      if (d.entranceStyle === 'temple_glb') {
+        obstacles.push({ x: d.x - Math.sin(rY) * 2.5, z: d.z - Math.cos(rY) * 2.5, r: (d.templeScale || 15) * 0.38 });
+      }
       dungeonPortals.push({
         dungeon: d,
         mesh: pGroup,
         portal: indicator,
         x: d.x,
         z: d.z,
-        doorX: d.x + doorOffset.x,
-        doorZ: d.z + doorOffset.z
+        doorX: d.x + rotDoorX,
+        doorZ: d.z + rotDoorZ,
+        doorRadius: d.entranceStyle === 'temple_glb' ? 6.2 : 3.8
       });
     });
 
@@ -14628,18 +14769,21 @@ window.OOO.World = (function () {
       const tex = new THREE.CanvasTexture(c);
       if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
       let lastDrawnPhase = -1;
+      let lastDrawnDay = null;
 
-      function drawMoonPhase(phaseInput) {
+      function drawMoonPhase(phaseInput, isDay = false) {
         const phase = (((Number(phaseInput) || 0) % 1) + 1) % 1;
-        if (lastDrawnPhase >= 0 && Math.abs(phase - lastDrawnPhase) < 0.002) return;
+        const dayFlag = Boolean(isDay);
+        if (lastDrawnPhase >= 0 && lastDrawnDay === dayFlag && Math.abs(phase - lastDrawnPhase) < 0.002) return;
         lastDrawnPhase = phase;
+        lastDrawnDay = dayFlag;
 
         const theta = phase * Math.PI * 2;
         const illum = (1 - Math.cos(theta)) * 0.5;
         ctx.clearRect(0, 0, 512, 512);
 
-        // Outer eerie crimson aura scales with how full the real Moon is!
-        const auraAlpha = 0.20 + illum * 0.80;
+        // Outer eerie crimson aura scales with how full the real Moon is (softened in bright daylight)!
+        const auraAlpha = (0.20 + illum * 0.80) * (dayFlag ? 0.38 : 1.0);
         const aura = ctx.createRadialGradient(256, 256, 115, 256, 256, 248);
         aura.addColorStop(0, `rgba(255, 240, 175, ${(0.45 * auraAlpha).toFixed(3)})`);
         aura.addColorStop(0.55, `rgba(220, 48, 68, ${(0.28 * auraAlpha).toFixed(3)})`);
@@ -14653,8 +14797,8 @@ window.OOO.World = (function () {
         mg.addColorStop(0.75, '#f4e095');
         mg.addColorStop(1, '#c9aa58');
         ctx.fillStyle = mg;
-        ctx.strokeStyle = '#18141c';
-        ctx.lineWidth = 10;
+        ctx.strokeStyle = dayFlag ? 'rgba(200, 180, 120, 0.35)' : '#18141c';
+        ctx.lineWidth = dayFlag ? 5 : 10;
         ctx.beginPath(); ctx.arc(256, 256, 142, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
         ctx.fillStyle = 'rgba(120, 96, 48, 0.22)';
@@ -14707,38 +14851,48 @@ window.OOO.World = (function () {
           const cosT = Math.cos(theta);
           ctx.save();
           ctx.beginPath();
-          ctx.arc(cx, cy, R + 1, 0, Math.PI * 2);
+          ctx.arc(cx, cy, R + 8, 0, Math.PI * 2);
           ctx.clip();
-          ctx.fillStyle = 'rgba(10, 12, 26, 0.90)';
-          ctx.beginPath();
-          if (phase < 0.5) {
-            // Left semicircle (from bottom to top)
-            ctx.arc(cx, cy, R + 2, Math.PI * 0.5, Math.PI * 1.5, false);
-            // Terminator from top (-pi/2) to bottom (+pi/2)
-            for (let i = 0; i <= 32; i++) {
-              const a = -Math.PI * 0.5 + (i / 32) * Math.PI;
-              const px = cx + cosT * R * Math.cos(a);
-              const py = cy + R * Math.sin(a);
-              ctx.lineTo(px, py);
+          const traceShadowPath = () => {
+            ctx.beginPath();
+            if (phase < 0.5) {
+              // Left semicircle (from bottom to top)
+              ctx.arc(cx, cy, R + 6, Math.PI * 0.5, Math.PI * 1.5, false);
+              for (let i = 0; i <= 32; i++) {
+                const a = -Math.PI * 0.5 + (i / 32) * Math.PI;
+                const px = cx + cosT * R * Math.cos(a);
+                const py = cy + R * Math.sin(a);
+                ctx.lineTo(px, py);
+              }
+            } else {
+              // Right semicircle (from top to bottom)
+              ctx.arc(cx, cy, R + 6, -Math.PI * 0.5, Math.PI * 0.5, false);
+              for (let i = 0; i <= 32; i++) {
+                const a = Math.PI * 0.5 - (i / 32) * Math.PI;
+                const px = cx - cosT * R * Math.cos(a);
+                const py = cy + R * Math.sin(a);
+                ctx.lineTo(px, py);
+              }
             }
-          } else {
-            // Right semicircle (from top to bottom)
-            ctx.arc(cx, cy, R + 2, -Math.PI * 0.5, Math.PI * 0.5, false);
-            // Terminator from bottom (+pi/2) to top (-pi/2)
-            for (let i = 0; i <= 32; i++) {
-              const a = Math.PI * 0.5 - (i / 32) * Math.PI;
-              const px = cx - cosT * R * Math.cos(a);
-              const py = cy + R * Math.sin(a);
-              ctx.lineTo(px, py);
-            }
-          }
-          ctx.closePath();
+            ctx.closePath();
+          };
+          // Erase unlit half to 100% TRANSPARENT so the real sky gradient shows through (NO black circle!)
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.fillStyle = 'rgba(0, 0, 0, 1)';
+          traceShadowPath();
           ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+          // Subtle translucent cool-silver earthshine at NIGHT only so silhouette stays readable
+          if (!dayFlag) {
+            ctx.fillStyle = 'rgba(155, 185, 240, 0.10)';
+            traceShadowPath();
+            ctx.fill();
+          }
           ctx.restore();
         }
 
-        // Near New Moon: two faint eerie crimson eye glints so the Soul Eater silhouette stays cheeky!
-        if (illum < 0.06) {
+        // Near New Moon at night only: two faint eerie crimson eye glints so the Soul Eater silhouette stays cheeky!
+        if (illum < 0.06 && !dayFlag) {
           ctx.fillStyle = 'rgba(255, 80, 90, 0.42)';
           ctx.beginPath(); ctx.arc(204, 221, 7, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(308, 221, 7, 0, Math.PI * 2); ctx.fill();
@@ -15349,6 +15503,7 @@ window.OOO.World = (function () {
           const sign = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
           sign.position.set(0, 5.4, 0);
           sg.add(sign);
+          let clerkG = null;
           if (window.OOO.GLBLoader) {
             window.OOO.GLBLoader.attachStaticPropGlb(sg, 'prop_tea_cart', sd.scale || 4.8, {
               hideFallback: false,
@@ -15356,7 +15511,7 @@ window.OOO.World = (function () {
               onLoaded: () => { fb.visible = false; }
             });
             // Realistic Store Clerk standing behind each outdoor Tea Cart wearing a unique mask!
-            const clerkG = new THREE.Group();
+            clerkG = new THREE.Group();
             clerkG.position.set(0, 0, -1.55);
             clerkG.userData.isClerk = true;
             clerkG.userData.clerkName = sd.keeper;
@@ -15365,7 +15520,7 @@ window.OOO.World = (function () {
               hideFallback: true,
               onLoaded: () => {
                 if (sd.clerkMaskId && window.OOO.GLBLoader.attachMaskToCharacter) {
-                  window.OOO.GLBLoader.attachMaskToCharacter(clerkG, sd.clerkMaskId, { scale: 0.42, offsetY: 2.12, offsetZ: 0.22 });
+                  window.OOO.GLBLoader.attachMaskToCharacter(clerkG, sd.clerkMaskId, { scale: 0.44, headOffY: 0.16, headOffZ: 0.15, offsetY: 2.12, offsetZ: 0.22 });
                 }
               }
             });
@@ -15423,10 +15578,9 @@ window.OOO.World = (function () {
       });
     }
 
-    // Extra Landmarks: Harbor Cargo Warehouse (beside dock), Desert Temple (Expanded Beach), Collectible Diorama Pedestal
+    // Extra Landmarks: Harbor Cargo Warehouse (beside dock) — Desert Temple is now Bonus Enterable Temple #21!
     const extraLandmarks = [
-      { id: 'prop_harbor_warehouse', x: -28, z: 488, scale: 12.5, rotY: 0.55, r: 6.2, pd: 8.6, footR: 5.5, steps: true },
-      { id: 'prop_desert_temple',    x: 835, z: 358, scale: 16.5, rotY: 0.0,  r: 7.2, pd: 11.4, footR: 6.2, steps: true }
+      { id: 'prop_harbor_warehouse', x: -28, z: 488, scale: 12.5, rotY: 0.55, r: 6.2, pd: 8.6, footR: 5.5, steps: true }
     ];
     extraLandmarks.forEach((lm) => {
       const lg = new THREE.Group();
@@ -15506,7 +15660,12 @@ window.OOO.World = (function () {
       wg.position.set(x, y, z);
       getChunkGroup(x, z).add(wg);
       const isAquatic = (kind === 'shark' || kind === 'fish');
-      if (window.OOO.GLBLoader) window.OOO.GLBLoader.attachStaticPropGlb(wg, modelId, scale, { fitMax: true, shareMaterials: true, centerY: isAquatic });
+      if (window.OOO.GLBLoader) {
+        const propOpts = isAquatic
+          ? { fitMax: true, shareMaterials: false, centerY: true, doubleSide: false, noNormalMap: true, noReceiveShadow: true }
+          : { fitMax: true, shareMaterials: true, centerY: false };
+        window.OOO.GLBLoader.attachStaticPropGlb(wg, modelId, scale, propOpts);
+      }
       const extra = kind === 'shark'
         ? { hp: 140, maxHp: 140, alive: true, respawnTimer: 0, state: 'patrol', attackCd: 0, warnCd: 0, hurtFlash: 0, yaw: 0 }
         : {};
@@ -16935,7 +17094,7 @@ window.OOO.Shops = (function () {
         onLoaded: () => {
           kBody.visible = false; kHead.visible = false;
           if (shopDef.clerkMaskId && window.OOO.GLBLoader.attachMaskToCharacter) {
-            window.OOO.GLBLoader.attachMaskToCharacter(keeper, shopDef.clerkMaskId, { scale: 0.42, offsetY: 2.16, offsetZ: 0.22 });
+            window.OOO.GLBLoader.attachMaskToCharacter(keeper, shopDef.clerkMaskId, { scale: 0.44, headOffY: 0.17, headOffZ: 0.15, offsetY: 2.16, offsetZ: 0.22 });
           }
         }
       });
@@ -19614,7 +19773,7 @@ window.OOO.UI = (function () {
     } else if (state.elementsResetDone) {
       obj = 'Ooo is saved from both The Lich AND the Elemental Crisis! Keep exploring high platforms, side missions & hidden boxes!';
     } else if (state.elementsActive) {
-      const elemDone = state.dungeonsCleared.filter(n => n > 10).length;
+      const elemDone = state.dungeonsCleared.filter(n => n > 10 && n <= 20).length;
       obj = `ACT III (ELEMENTS GONE CRAZY!): Conquer the 10 Elemental Dungeons (${elemDone}/10) & 10 Side Missions (${(state.sideMissionsCompleted || []).length}/10), then visit LSP!`;
     } else if (state.lichDefeated) {
       obj = 'THE LICH IS DEFEATED! Board Minerva Campbell\'s green Sky-Ship on Founders\' Mainland to return to Ooo (Act III: Elements!)';
@@ -19630,9 +19789,9 @@ window.OOO.UI = (function () {
     } else if (state.dungeonsCleared.filter(n => n <= 10).length >= 10) {
       obj = 'ALL 10 ACT I DUNGEONS CLEARED! Speak to Susan Strong at the Southern Coast (South) to draw the Ocean Map!';
     } else if (!state.magicUnlocked) {
-      obj = `Conquer Dungeons (${state.dungeonsCleared.length}/10). Reach Dungeon 5 (Enchiridion Sanctum) to awaken your auto-homing Magic Power!`;
+      obj = `Conquer Dungeons (${state.dungeonsCleared.filter(n => n <= 10).length}/10). Reach Dungeon 5 (Enchiridion Sanctum) to awaken your auto-homing Magic Power!`;
     } else {
-      obj = `Magic Awakened! Conquer remaining Act I Dungeons (${state.dungeonsCleared.length}/10) so Susan charts the Ocean Map!`;
+      obj = `Magic Awakened! Conquer remaining Act I Dungeons (${state.dungeonsCleared.filter(n => n <= 10).length}/10) so Susan charts the Ocean Map!`;
     }
     $('hud-objective').textContent = obj;
 
@@ -20147,7 +20306,7 @@ window.OOO.UI = (function () {
     });
 
     const act1Done = state.dungeonsCleared.filter(n => n <= 10).length;
-    const act3Done = state.dungeonsCleared.filter(n => n > 10).length;
+    const act3Done = state.dungeonsCleared.filter(n => n > 10 && n <= 20).length;
     $('susan-progress-card').innerHTML = `
       <strong style="color:#ffd447">⛵ ISLANDS VOYAGE &amp; ELEMENTS CAMPAIGN</strong><br/>
       Act I Dungeons: <b>${act1Done} / 10</b> &nbsp;|&nbsp; Act III Elemental Dungeons: <b>${act3Done} / 10</b><br/>
@@ -22346,6 +22505,12 @@ window.OOO = window.OOO || {};
         if (d.num === 18) state.jumpBoost = 1.12;
       } else if (d.rewardType === 'elements_final') {
         state.maxHp += 30; state.hp = state.maxHp; state.gems += 200;
+      } else if (d.rewardType === 'desert_relic') {
+        state.maxHp += 25; state.hp = state.maxHp; state.gems += 250;
+        if (window.OOO.Inventory && window.OOO.Inventory.addItem) {
+          window.OOO.Inventory.addItem(state, 'ramen', 3);
+          window.OOO.Inventory.addItem(state, 'shuriken', 10);
+        }
       }
 
       saveGame();
@@ -22995,12 +23160,15 @@ window.OOO = window.OOO || {};
           if (!p.mesh.visible) continue;
           const dx = p.doorX !== undefined ? p.doorX : p.x;
           const dz = p.doorZ !== undefined ? p.doorZ : p.z;
-          if (Math.hypot(player.x - dx, player.z - dz) < 3.8) {
+          if (Math.hypot(player.x - dx, player.z - dz) < (p.doorRadius || 3.8)) {
             const cleared = state.dungeonsCleared.includes(p.dungeon.num);
+            const isTemple = p.dungeon.bonusTemple || p.dungeon.entranceStyle === 'temple_glb';
             bestInteract = {
               type: 'enter_dungeon',
               dungeon: p.dungeon,
-              label: `Enter Dungeon ${p.dungeon.num}: ${p.dungeon.name}${cleared ? ' (Cleared)' : ''}`
+              label: isTemple
+                ? `Enter Temple: ${p.dungeon.name}${cleared ? ' (Cleared)' : ''}`
+                : `Enter Dungeon ${p.dungeon.num}: ${p.dungeon.name}${cleared ? ' (Cleared)' : ''}`
             };
             break;
           }
@@ -23566,7 +23734,7 @@ window.OOO = window.OOO || {};
     if (!npc) return;
     window.OOO.Audio.sfx.ui();
     if (npc.id === 'lsp' && state.elementsActive && !state.elementsResetDone) {
-      const elemDone = state.dungeonsCleared.filter(n => n > 10).length;
+      const elemDone = state.dungeonsCleared.filter(n => n > 10 && n <= 20).length;
       if (elemDone >= 5) {
         state.elementsResetDone = true;
         if (!(state.sideMissionsCompleted || []).includes('sm_10')) state.sideMissionsCompleted.push('sm_10');
@@ -24276,6 +24444,7 @@ window.OOO = window.OOO || {};
   let _astroCache = null;
   let _astroLastMs = 0;
   let _lastMoonPhaseDrawn = -1;
+  let _lastMoonIsDay = null;
   function computeLocalAstronomy(date, latDeg, lonDeg) {
     const D2R = Math.PI / 180;
     const R2D = 180 / Math.PI;
@@ -24367,9 +24536,11 @@ window.OOO = window.OOO || {};
     }
     const astro = _astroCache;
     const rig = overworld.skyRig;
-    const cx = player.x, cy = player.y, cz = player.z;
-    // Place sky bodies FAR beyond terrain/chunks/fog (skyDome radius = 820, camera.far >= 960) so the Sun NEVER sits on the ground!
-    const R = 740;
+    const cx = camera ? camera.position.x : player.x;
+    const cy = camera ? camera.position.y : player.y;
+    const cz = camera ? camera.position.z : player.z;
+    // Place sky bodies cleanly INSIDE camera.far (>= 920) & skyDome (radius 680) so nothing ever clips or drops onto the ground!
+    const R = 620;
     const D2R = Math.PI / 180;
 
     // Smooth horizon-lift visual arc so winter Denver sun (0..27 deg) always arches unmistakably HIGH in the sky!
@@ -24384,7 +24555,10 @@ window.OOO = window.OOO || {};
     rig.sunOrb.material.opacity = Math.max(0, Math.min(1, (astro.sunAltDeg + 1.5) / 5.0));
     rig.sunOrb.visible = sunVisible;
 
-    const moonVisible = astro.moonAltDeg > -1.0;
+    const altDeg = astro.sunAltDeg;
+    const moonIllum = (1 - Math.cos(astro.moonPhase * Math.PI * 2)) * 0.5;
+    const moonIsDay = altDeg > 2;
+    const moonVisible = astro.moonAltDeg > -1.0 && !(altDeg > 3 && moonIllum < 0.05);
     const visMoonAltRad = (astro.moonAltDeg > 0 ? (11 + (astro.moonAltDeg / 75) * 61) : Math.max(-4, astro.moonAltDeg)) * D2R;
     const cosMoon = Math.cos(visMoonAltRad);
     rig.moonOrb.position.set(
@@ -24392,17 +24566,18 @@ window.OOO = window.OOO || {};
       cy + R * Math.sin(visMoonAltRad),
       cz - R * cosMoon * Math.cos(astro.moonAz)
     );
-    rig.moonOrb.material.opacity = Math.max(0, Math.min(1, (astro.moonAltDeg + 1.0) / 4.5));
+    const baseMoonOp = Math.max(0, Math.min(1, (astro.moonAltDeg + 1.0) / 4.5));
+    rig.moonOrb.material.opacity = altDeg > 3 ? baseMoonOp * Math.min(0.68, 0.22 + moonIllum * 0.55) : baseMoonOp;
     rig.moonOrb.visible = moonVisible;
 
     if (rig.starGroup) rig.starGroup.position.set(cx, cy, cz);
 
-    if (rig.updateMoonPhase && (_lastMoonPhaseDrawn < 0 || Math.abs(astro.moonPhase - _lastMoonPhaseDrawn) > 0.004)) {
+    if (rig.updateMoonPhase && (_lastMoonPhaseDrawn < 0 || _lastMoonIsDay !== moonIsDay || Math.abs(astro.moonPhase - _lastMoonPhaseDrawn) > 0.004)) {
       _lastMoonPhaseDrawn = astro.moonPhase;
-      rig.updateMoonPhase(astro.moonPhase);
+      _lastMoonIsDay = moonIsDay;
+      rig.updateMoonPhase(astro.moonPhase, moonIsDay);
     }
 
-    const altDeg = astro.sunAltDeg;
     const isNight = altDeg <= -1.5;
     // Smoothstep nightFactor: 0 during day (>= +6 deg), 1 at true night (<= -4 deg)
     const ntRaw = Math.max(0, Math.min(1, (6 - altDeg) / 10));
@@ -24437,7 +24612,6 @@ window.OOO = window.OOO || {};
     }
 
     // True Day / Sunset / Moonlit Night lighting on landscape & trees!
-    const moonIllum = (1 - Math.cos(astro.moonPhase * Math.PI * 2)) * 0.5;
     if (dirLight) {
       const sunCol = new THREE.Color(0xfff4d6).lerp(new THREE.Color(0xff8c42), sunsetFactor * 0.72);
       const moonCol = new THREE.Color(0x7aa4ff);
@@ -24561,7 +24735,10 @@ window.OOO = window.OOO || {};
       camera.position.set(0, 3.0, 7.6);
       camera.lookAt(1.0, 2.35, 0);
       window.OOO.UI.updateHud(state, currentHero, player, input, '', null, null, cooldowns);
-      renderer.render(scene, camera);
+      if (overworld && overworld.skyRig && overworld.skyRig.skyDome && overworld.group.visible) {
+      overworld.skyRig.skyDome.mesh.position.copy(camera.position);
+    }
+    renderer.render(scene, camera);
       return;
     }
 
@@ -24589,7 +24766,10 @@ window.OOO = window.OOO || {};
       }
       camera.position.set(player.x - 24, Math.max(12, player.y + 10), player.z - 22);
       camera.lookAt(player.x, Math.max(2, player.y), player.z + 6);
-      renderer.render(scene, camera);
+      if (overworld && overworld.skyRig && overworld.skyRig.skyDome && overworld.group.visible) {
+      overworld.skyRig.skyDome.mesh.position.copy(camera.position);
+    }
+    renderer.render(scene, camera);
 
       if (lt >= 2.65) {
         if (colossusLaserCutscene.beamMesh) { scene.remove(colossusLaserCutscene.beamMesh); colossusLaserCutscene.beamMesh = null; }
@@ -24664,7 +24844,10 @@ window.OOO = window.OOO || {};
       camera.position.set(bx - 22, 11.5, bz - 16);
       camera.lookAt(bx + 2, 5.5, bz + 7);
       window.OOO.Combat.update(dt, scene, player, state, activeEnemies, onDamageEnemy, onDamagePlayer, null, null);
-      renderer.render(scene, camera);
+      if (overworld && overworld.skyRig && overworld.skyRig.skyDome && overworld.group.visible) {
+      overworld.skyRig.skyDome.mesh.position.copy(camera.position);
+    }
+    renderer.render(scene, camera);
 
       if (t >= 3.8) {
         // Cutscene complete -> wash up alone on the shore of Deserted Mutant Island with Giant Animals prowling ahead!
@@ -24792,7 +24975,10 @@ window.OOO = window.OOO || {};
           player.slidingCourse = null;
           window.OOO.UI.setSm64ActivityBanner('');
         }
-        renderer.render(scene, camera);
+        if (overworld && overworld.skyRig && overworld.skyRig.skyDome && overworld.group.visible) {
+      overworld.skyRig.skyDome.mesh.position.copy(camera.position);
+    }
+    renderer.render(scene, camera);
         return;
       }
 
@@ -24833,7 +25019,10 @@ window.OOO = window.OOO || {};
           window.OOO.UI.setSm64ActivityBanner('');
           window.OOO.UI.toast('Exited cannon.', 'good');
         }
-        renderer.render(scene, camera);
+        if (overworld && overworld.skyRig && overworld.skyRig.skyDome && overworld.group.visible) {
+      overworld.skyRig.skyDome.mesh.position.copy(camera.position);
+    }
+    renderer.render(scene, camera);
         return;
       }
 
@@ -26823,6 +27012,9 @@ window.OOO = window.OOO || {};
       window.OOO.UI.renderMinimap(player, state, activeExtraWorld ? [] : npcObjects, mapChests, player.inDungeon, dungeonArena, activeEnemies);
     }
 
+    if (overworld && overworld.skyRig && overworld.skyRig.skyDome && overworld.group.visible) {
+      overworld.skyRig.skyDome.mesh.position.copy(camera.position);
+    }
     renderer.render(scene, camera);
   }
 
