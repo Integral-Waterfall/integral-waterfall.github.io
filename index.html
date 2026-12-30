@@ -4378,12 +4378,13 @@ window.OOO.Graphics = (function () {
         '  // Subtle shimmering subsurface turquoise caustics in shallow water',
         '  float caust = pow(0.5 + 0.5 * sin(uv.x * 0.42 + uTime * 1.4 + sin(uv.y * 0.36 - uTime * 1.1)), 3.0);',
         '  col += vec3(0.22, 0.92, 0.88) * caust * (1.0 - dShallow) * 0.22 * (1.0 - uNight * 0.7);',
-        '  // Animated crisp shoreline surf foam bands + wave crest whitecaps',
-        '  float surfBand = smoothstep(22.0, -1.0, vShoreDist);',
+        '  // Animated crisp shoreline surf foam bands (STRICTLY clamped to ocean side of shoreline!) + wave crest whitecaps',
+        '  float oceanMask = smoothstep(-2.5, 0.8, vShoreDist);',
+        '  float surfBand = smoothstep(20.0, 0.5, vShoreDist) * oceanMask;',
         '  float surfWave = pow(0.5 + 0.5 * sin(vShoreDist * 0.72 - uTime * 3.1 + sin(uv.x * 0.12) * 2.2), 4.0);',
-        '  float shoreEdge = smoothstep(4.2, -0.5, vShoreDist);',
+        '  float shoreEdge = smoothstep(3.8, 0.0, vShoreDist) * oceanMask;',
         '  float crestFoam = smoothstep(0.74, 0.96, vWaveCrest) * smoothstep(10.0, 40.0, vShoreDist) * (0.45 + 0.55 * max(0.0, r1 + r2));',
-        '  float foam = clamp(surfBand * surfWave * 0.75 + shoreEdge * 0.85 + crestFoam * 0.42, 0.0, 1.0);',
+        '  float foam = clamp(surfBand * surfWave * 0.65 + shoreEdge * 0.75 + crestFoam * 0.42, 0.0, 1.0);',
         '  vec3 foamCol = mix(vec3(0.95, 0.99, 1.0), vec3(0.55, 0.68, 0.88), uNight * 0.65);',
         '  col = mix(col, foamCol, foam * 0.88);',
         '  // Crisp sun / moon specular sparkle',
@@ -4391,10 +4392,10 @@ window.OOO.Graphics = (function () {
         '  float spec = pow(max(dot(N, H), 0.0), 160.0) * mix(1.35, 0.55, uNight);',
         '  float broadSpec = pow(max(dot(N, H), 0.0), 22.0) * mix(0.22, 0.08, uNight);',
         '  col += uSunColor * (spec + broadSpec);',
-        '  // Smooth atmospheric horizon haze matching skyDome',
+        '  // Smooth atmospheric horizon haze matching skyDome (pushed far out so the vast ocean stays vivid deep blue!)',
         '  float camDist = length(cameraPosition - vWorldPos);',
-        '  float haze = smoothstep(240.0, 780.0, camDist);',
-        '  col = mix(col, uSkyHorizon, haze * 0.82);',
+        '  float haze = smoothstep(420.0, 1480.0, camDist);',
+        '  col = mix(col, uSkyHorizon, haze * 0.75);',
         '  float alpha = mix(0.50, 0.90, clamp(dShallow * 0.65 + dDeep * 0.35 + fresnel * 0.25, 0.0, 1.0));',
         '  alpha = max(alpha, foam * 0.85);',
         '  gl_FragColor = vec4(col, alpha);',
@@ -4443,16 +4444,16 @@ window.OOO.Graphics = (function () {
         '  vec3 N = normalize(vec3(flow2 * 0.14, 1.0, flow1 * 0.18));',
         '  vec3 V = normalize(cameraPosition - vWorldPos);',
         '  float fres = 0.06 + 0.94 * pow(1.0 - max(dot(N, V), 0.0), 3.6);',
-        '  vec3 base = mix(vec3(0.08, 0.54, 0.80), vec3(0.18, 0.78, 0.82), 0.5 + 0.5 * flow1);',
+        '  vec3 base = mix(vec3(0.05, 0.36, 0.66), vec3(0.11, 0.58, 0.78), 0.5 + 0.5 * flow1);',
         '  base *= mix(1.0, 0.42, uNight);',
-        '  vec3 col = mix(base, uSkyHorizon, fres * 0.58);',
-        '  float streak = smoothstep(0.68, 0.98, flow1 * 0.6 + flow2 * 0.5) * 0.38;',
-        '  col += mix(vec3(0.92, 0.98, 1.0), vec3(0.55, 0.70, 0.90), uNight) * streak;',
+        '  vec3 col = mix(base, uSkyHorizon, fres * 0.22);',
+        '  float streak = smoothstep(0.76, 0.99, flow1 * 0.55 + flow2 * 0.45) * 0.12;',
+        '  col += mix(vec3(0.78, 0.95, 1.0), vec3(0.45, 0.62, 0.85), uNight) * streak;',
         '  vec3 H = normalize(normalize(uSunDir) + V);',
-        '  col += uSunColor * pow(max(dot(N, H), 0.0), 96.0) * mix(0.95, 0.35, uNight);',
-        '  float haze = smoothstep(220.0, 620.0, length(cameraPosition - vWorldPos));',
-        '  col = mix(col, uSkyHorizon, haze * 0.72);',
-        '  gl_FragColor = vec4(col, 0.66);',
+        '  col += uSunColor * pow(max(dot(N, H), 0.0), 110.0) * mix(0.65, 0.25, uNight);',
+        '  float haze = smoothstep(260.0, 760.0, length(cameraPosition - vWorldPos));',
+        '  col = mix(col, uSkyHorizon, haze * 0.25);',
+        '  gl_FragColor = vec4(col, 0.78);',
         '}'
       ].join('\n')
     });
@@ -6100,6 +6101,48 @@ window.OOO.GLBLoader = (function () {
         legRDir = [-0.06, -0.97, 0.10 - sw];
         shinRDir = [-0.05, -0.94, -0.24 - sw];
         bodyBounceY = 0;
+      } else if (animState.swimming) {
+        // HUMAN SWIMMING: True alternating front-crawl (freestyle) arms + flutter kicks, or calm treading water!
+        const divingDown = Boolean(animState.divingDown);
+        if (moving || divingDown) {
+          const ph = t * (divingDown ? 6.4 : 5.2);
+          const sL = Math.sin(ph), cL = Math.cos(ph);
+          const sR = -sL, cR = -cL;
+          // In prone character space (+Y = forward overhead, +Z = belly/down into water, -Z = skyward recovery):
+          armLDir = [0.22 + Math.max(0, -sL) * 0.28, cL, sL * 0.92];
+          foreLDir = [0.16 + Math.max(0, -sL) * 0.24, cL * 0.88 + 0.12, sL * 0.92 + Math.max(0, sL) * 0.25];
+          armRDir = [-0.22 - Math.max(0, -sR) * 0.28, cR, sR * 0.92];
+          foreRDir = [-0.16 - Math.max(0, -sR) * 0.24, cR * 0.88 + 0.12, sR * 0.92 + Math.max(0, sR) * 0.25];
+          if (hasLegs) {
+            const kick = Math.sin(ph * 2.0) * 0.42;
+            legLDir = [0.06, -0.92, kick];
+            shinLDir = [0.04, -0.88, kick * 1.15 - 0.18];
+            legRDir = [-0.06, -0.92, -kick];
+            shinRDir = [-0.04, -0.88, -kick * 1.15 - 0.18];
+          }
+          spYaw = sL * 0.20;
+          hipRoll = sL * 0.12;
+          hPitch = divingDown ? -0.18 : -0.45;
+          hYaw = Math.sin(ph) * 0.14;
+          bodyBounceY = 0;
+        } else {
+          // Treading water (calm sculling arms & gentle leg kick)
+          const tr = t * 3.0;
+          armLDir = [0.46 + Math.sin(tr) * 0.18, -0.42, 0.52 + Math.cos(tr) * 0.18];
+          foreLDir = [0.34 + Math.sin(tr) * 0.22, -0.35, 0.72 + Math.cos(tr) * 0.15];
+          armRDir = [-0.46 - Math.sin(tr) * 0.18, -0.42, 0.52 - Math.cos(tr) * 0.18];
+          foreRDir = [-0.34 - Math.sin(tr) * 0.22, -0.35, 0.72 - Math.cos(tr) * 0.15];
+          if (hasLegs) {
+            const tk = Math.sin(tr * 1.15) * 0.30;
+            legLDir = [0.10, -0.92, tk];
+            shinLDir = [0.08, -0.88, tk - 0.22];
+            legRDir = [-0.10, -0.92, -tk];
+            shinRDir = [-0.08, -0.88, -tk - 0.22];
+          }
+          spPitch = 0.08;
+          hPitch = -0.18;
+          bodyBounceY = Math.sin(tr * 0.8) * 0.06;
+        }
       } else if (falling) {
         // FALLING: Arms shoot HIGH UP straight overhead with lively wind-flail!
         const flail = Math.sin(t * 14.0) * 0.07;
@@ -6336,6 +6379,35 @@ window.OOO.GLBLoader = (function () {
         lLX = 0.12 + Math.sin(t * 2.2) * 0.05;
         lRX = 0.08 - Math.sin(t * 2.2) * 0.05;
         hRotX = -0.25;
+      } else if (animState.swimming) {
+        // HUMAN SWIMMING (auto-rigged heroes): Alternating front-crawl arms + flutter kicks, or treading water!
+        const divingDown = Boolean(animState.divingDown);
+        if (moving || divingDown) {
+          const ph = t * (divingDown ? 6.4 : 5.2);
+          const sL = Math.sin(ph), cL = Math.cos(ph);
+          aLX = -1.55 + cL * 1.45;
+          aRX = -1.55 - cL * 1.45;
+          aLZ = -0.16 - Math.max(0, -sL) * 0.32;
+          aRZ = 0.16 + Math.max(0, -sL) * 0.32;
+          if (hasLegs) {
+            lLX = Math.sin(ph * 2.0) * 0.45;
+            lRX = -Math.sin(ph * 2.0) * 0.45;
+          }
+          sRotY = sL * 0.20;
+          hRotX = divingDown ? -0.16 : -0.40;
+        } else {
+          const tr = t * 3.0;
+          aLX = -0.45 + Math.sin(tr) * 0.28;
+          aRX = -0.45 - Math.sin(tr) * 0.28;
+          aLZ = -0.34 - Math.cos(tr) * 0.16;
+          aRZ = 0.34 + Math.cos(tr) * 0.16;
+          if (hasLegs) {
+            lLX = Math.sin(tr * 1.15) * 0.28;
+            lRX = -Math.sin(tr * 1.15) * 0.28;
+          }
+          sRotX = 0.08;
+          hRotX = -0.14;
+        }
       } else if (falling) {
         // FALLING: Lift arms smoothly in the natural Z shoulder plane (no corkscrew twist or shoulder detachment!)
         const airRaise = p.maxAirArmRaise || 1.05;
@@ -10574,14 +10646,14 @@ window.OOO.SM64 = (function () {
       { id: 'md_skytrail_page', worldId: 'mountain_depths', icon: '📜', title: 'Abyssal Gauntlet Summit Page', desc: 'Leap across the 20-platform Crystal Caverns Abyssal Gauntlet to claim the Golden Summit chest & Page!', hintPos: { x: 60, z: 45 } }
     ],
     open_ocean: [
-      { id: 'oc_red_coins', worldId: 'open_ocean', icon: '🔴', title: '8 Red Coins of Mutant Island', desc: 'Hunt down all 8 Red Coins around Mutant Island\'s shipwreck beach and jungle valley!', hintPos: { x: 0, z: 1400 } },
-      { id: 'oc_cannon',    worldId: 'open_ocean', icon: '💣', title: 'Mutant Beach Cannon Launch', desc: 'Use the Shipwreck Beach Cannon to soar through 5 Sky-Rings straight toward the upper cliff trail!', hintPos: { x: 22, z: 1384 } },
-      { id: 'oc_seesaw',    worldId: 'open_ocean', icon: '⚖️', title: 'Sunken Atoll Seesaw & Crumble', desc: 'Balance across the tilting seesaw and crumbling drop-blocks on Sunken Ruin Atoll!', hintPos: { x: -340, z: 1140 } },
-      { id: 'oc_race',      worldId: 'open_ocean', icon: '🏁', title: 'Founders\' Mainland Beach Sprint', desc: 'Race Minerva\'s Runner Bot along Founders\' Mainland coast to the northern pier flag!', hintPos: { x: -24, z: 2560 } },
-      { id: 'oc_switch',    worldId: 'open_ocean', icon: '❗', title: 'VR Hub Timed "!" Switch', desc: 'Hit the Better Reality VR Hub "!" Switch and sprint up the neon stairs before time runs out!', hintPos: { x: 24, z: 2040 } },
-      { id: 'oc_100gems',   worldId: 'open_ocean', icon: '⚙️', title: 'Coral Spire Gear Summit Page', desc: 'Ascend the spinning sea-gears at Coral Spire Island to seize this ocean Enchiridion Page!', hintPos: { x: 360, z: 1500 } },
-      { id: 'oc_phantom_cage', worldId: 'open_ocean', icon: '👻', title: 'Mutant Island Phantom Vault', desc: 'Grab the Phantom Cap Box beside Dr. Gross\'s Bio-Dome and phase through the iron containment cage!', hintPos: { x: -96, z: 1496 } },
-      { id: 'oc_underwater', worldId: 'open_ocean', icon: '🫧', title: 'Coral Spire Reef Deep-Dive', desc: 'Dive beneath the waves beside Coral Spire Island and pass through the Bubble Rings for this sunken Page!', hintPos: { x: 332, z: 1500 } }
+      { id: 'oc_red_coins', worldId: 'open_ocean', icon: '🔴', title: '8 Red Coins of Mutant Island', desc: 'Hunt down all 8 Red Coins around Mutant Island\'s shipwreck beach and jungle valley!', hintPos: { x: 0, z: 2780 } },
+      { id: 'oc_cannon',    worldId: 'open_ocean', icon: '💣', title: 'Mutant Beach Cannon Launch', desc: 'Use the Shipwreck Beach Cannon to soar through 5 Sky-Rings straight toward the upper cliff trail!', hintPos: { x: 22, z: 2764 } },
+      { id: 'oc_seesaw',    worldId: 'open_ocean', icon: '⚖️', title: 'Sunken Atoll Seesaw & Crumble', desc: 'Balance across the tilting seesaw and crumbling drop-blocks on Sunken Ruin Atoll!', hintPos: { x: -420, z: 1650 } },
+      { id: 'oc_race',      worldId: 'open_ocean', icon: '🏁', title: 'Founders\' Mainland Beach Sprint', desc: 'Race Minerva\'s Runner Bot along Founders\' Mainland coast to the northern pier flag!', hintPos: { x: -24, z: 4100 } },
+      { id: 'oc_switch',    worldId: 'open_ocean', icon: '❗', title: 'VR Hub Timed "!" Switch', desc: 'Hit the Better Reality VR Hub "!" Switch and sprint up the neon stairs before time runs out!', hintPos: { x: 24, z: 3480 } },
+      { id: 'oc_100gems',   worldId: 'open_ocean', icon: '⚙️', title: 'Coral Spire Gear Summit Page', desc: 'Ascend the spinning sea-gears at Coral Spire Island to seize this ocean Enchiridion Page!', hintPos: { x: 440, z: 2100 } },
+      { id: 'oc_phantom_cage', worldId: 'open_ocean', icon: '👻', title: 'Mutant Island Phantom Vault', desc: 'Grab the Phantom Cap Box beside Dr. Gross\'s Bio-Dome and phase through the iron containment cage!', hintPos: { x: -96, z: 2876 } },
+      { id: 'oc_underwater', worldId: 'open_ocean', icon: '🫧', title: 'Coral Spire Reef Deep-Dive', desc: 'Dive beneath the waves beside Coral Spire Island and pass through the Bubble Rings for this sunken Page!', hintPos: { x: 412, z: 2100 } }
     ]
   };
 
@@ -11925,8 +11997,8 @@ window.OOO.SM64 = (function () {
       worldObj.group.add(mDock.mesh, mWind.mesh, rBld.mesh);
       sm.capBoxes.push(mDock, mWind); sm.breakableBoulders.push(rBld);
 
-      // Entirely swimmable ocean & Baobab surf extending far out to the Guardian Colossus!
-      sm.waterZones.push({ x1: -620, x2: 1240, z1: 468, z2: 1380, surfaceY: -0.75, floorY: -12.5 });
+      // Entirely swimmable ocean & Baobab surf extending far out to the distant Guardian Colossus!
+      sm.waterZones.push({ x1: -620, x2: 1240, z1: 468, z2: 1520, surfaceY: -0.75, floorY: -13.5 });
       const sArch = new THREE.Mesh(new THREE.TorusGeometry(6.5, 1.35, 8, 18, Math.PI), pbr(0x64748b, { roughness: 0.9 }));
       sArch.position.set(34, -9.8, 545);
       worldObj.group.add(sArch);
@@ -12120,9 +12192,9 @@ window.OOO.SM64 = (function () {
     }
 
     if (worldId === 'open_ocean') {
-      const mZ = window.OOO.Islands ? window.OOO.Islands.Z_MUTANT_ISL : 1520;
-      const vrZ = window.OOO.Islands ? window.OOO.Islands.Z_VR_HUB : 2040;
-      const mainZ = window.OOO.Islands ? window.OOO.Islands.Z_MAINLAND : 2620;
+      const mZ = window.OOO.Islands ? window.OOO.Islands.Z_MUTANT_ISL : 2900;
+      const vrZ = window.OOO.Islands ? window.OOO.Islands.Z_VR_HUB : 3480;
+      const mainZ = window.OOO.Islands ? window.OOO.Islands.Z_MAINLAND : 4160;
 
       addRedCoins([
         [-12, mZ - 134], [12, mZ - 134], [-42, mZ - 102], [44, mZ - 98],
@@ -12142,17 +12214,17 @@ window.OOO.SM64 = (function () {
       );
 
       // Sunken Ruin Atoll Seesaw & Crumble Blocks
-      const os1 = buildSeesaw({ x: -340, y: 8.8, z: 1128, w: 20, d: 6.5, axis: 'x', color: 0x059669 });
-      const ocb1 = buildCrumbleBlock({ x: -322, y: 10.6, z: 1128, w: 7, d: 7, color: 0x6ee7b7 });
+      const os1 = buildSeesaw({ x: -420, y: 8.8, z: 1638, w: 20, d: 6.5, axis: 'x', color: 0x059669 });
+      const ocb1 = buildCrumbleBlock({ x: -402, y: 10.6, z: 1638, w: 7, d: 7, color: 0x6ee7b7 });
       worldObj.group.add(os1.mesh, ocb1.mesh);
       sm.seesaws.push(os1); sm.crumbles.push(ocb1);
-      addStar({ id: 'oc_seesaw', title: 'Sunken Atoll Seesaw Star', x: -322, y: 11.4, z: 1128 });
+      addStar({ id: 'oc_seesaw', title: 'Sunken Atoll Seesaw Star', x: -402, y: 11.4, z: 1638 });
 
       // Coral Spire Gear Summit
-      const og1 = buildTurntable({ x: 360, y: 9.5, z: 1500, radius: 10.5, rotSpeed: 0.82, color: 0xea580c, toothColor: 0xfef08a });
+      const og1 = buildTurntable({ x: 440, y: 9.5, z: 2100, radius: 10.5, rotSpeed: 0.82, color: 0xea580c, toothColor: 0xfef08a });
       worldObj.group.add(og1.mesh);
       sm.turntables.push(og1);
-      addStar({ id: 'oc_100gems', title: 'Coral Spire Gear Star', x: 360, y: 10.8, z: 1500 });
+      addStar({ id: 'oc_100gems', title: 'Coral Spire Gear Star', x: 440, y: 10.8, z: 2100 });
 
       // Founders' Mainland Beach Sprint
       const rsY = safeH(-24, mainZ - 60), rfY = safeH(0, mainZ + 48);
@@ -12185,18 +12257,20 @@ window.OOO.SM64 = (function () {
       // Mutant Island Phantom Box HIDDEN FAR AWAY behind Western Sea Bluff (-138, mZ+48)!
       const opBox = buildCapBox({ kind: 'phantom', x: -138, y: safeH(-138, mZ + 48), z: mZ + 48 });
       const opCage = buildPhantomCage({ x: -96, y: safeH(-96, mZ - 24), z: mZ - 24, halfW: 3.8, halfD: 3.8, height: 6.5 });
-      const omBox = buildCapBox({ kind: 'metal', x: -352, y: 6.5, z: 1144 });
+      const omBox = buildCapBox({ kind: 'metal', x: -432, y: 6.5, z: 1654 });
       worldObj.group.add(opBox.mesh, opCage.mesh, omBox.mesh);
       sm.capBoxes.push(opBox, omBox); sm.phantomCages.push(opCage);
       addStar({ id: 'oc_phantom_cage', title: 'Mutant Island Phantom Vault', x: -96, y: safeH(-96, mZ - 24) + 0.5, z: mZ - 24 });
 
-      sm.waterZones.push({ x: 360, z: 1500, radius: 92, surfaceY: -0.6, floorY: -10.5 });
-      [[336, -5.0, 1488], [322, -7.0, 1508], [344, -6.5, 1528]].forEach(([ax, ay, az]) => {
+      // Full-ocean swimmable & diveable zone across the entire expanded Open Ocean!
+      sm.waterZones.push({ x1: -1200, x2: 1200, z1: 800, z2: 4450, surfaceY: -0.75, floorY: -13.5 });
+      sm.waterZones.push({ x: 440, z: 2100, radius: 92, surfaceY: -0.6, floorY: -10.5 });
+      [[416, -5.0, 2088], [402, -7.0, 2108], [424, -6.5, 2128]].forEach(([ax, ay, az]) => {
         const ar = buildAirRing({ x: ax, y: ay, z: az });
         worldObj.group.add(ar.mesh);
         sm.airRings.push(ar);
       });
-      addStar({ id: 'oc_underwater', title: 'Coral Spire Reef Deep-Dive', x: 332, y: -8.0, z: 1500 });
+      addStar({ id: 'oc_underwater', title: 'Coral Spire Reef Deep-Dive', x: 412, y: -8.0, z: 2100 });
     }
 
     worldObj.sm64 = sm;
@@ -13539,21 +13613,21 @@ window.OOO.ExtraWorlds = (function () {
       group.add(skyDome.mesh);
     }
 
-    const oceanGeo = new THREE.PlaneGeometry(3400, 4400, 68, 86);
+    const oceanGeo = new THREE.PlaneGeometry(5400, 6200, 128, 128);
     oceanGeo.rotateX(-Math.PI / 2);
-    const oceanMat = G
-      ? G.makeWaterMaterial(72, 92, 0x1a7cc4)
-      : new THREE.MeshStandardMaterial({ color: 0x1982cf, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.92 });
+    const oceanMat = G && G.buildRealisticOceanMaterial
+      ? G.buildRealisticOceanMaterial()
+      : (G ? G.makeWaterMaterial(96, 120, 0x1a7cc4) : new THREE.MeshStandardMaterial({ color: 0x1982cf, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.92 }));
     const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
-    oceanMesh.position.set(0, -0.75, 2150);
+    oceanMesh.position.set(0, -0.75, 2750);
     group.add(oceanMesh);
 
     // 3 Distant Explorable Outer Atolls / Sea Islands (wide lateral ocean exploration!)
     const D = window.OOO.Dungeons;
     [
-      { name: 'Sunken Ruin Atoll', x: -340, z: 1140, r: 44, col: 0x527a58, cIds: ['oc_1', 'oc_2'] },
-      { name: 'Coral Spire Island', x: 360, z: 1500, r: 48, col: 0xd98a6c, cIds: ['oc_3', 'oc_4'] },
-      { name: 'Glacier Reef Outpost', x: -320, z: 2060, r: 46, col: 0x99d6f2, cIds: ['oc_5', 'oc_6'] }
+      { name: 'Sunken Ruin Atoll', x: -420, z: 1650, r: 46, col: 0x527a58, cIds: ['oc_1', 'oc_2'] },
+      { name: 'Coral Spire Island', x: 440, z: 2100, r: 50, col: 0xd98a6c, cIds: ['oc_3', 'oc_4'] },
+      { name: 'Glacier Reef Outpost', x: -400, z: 2750, r: 48, col: 0x99d6f2, cIds: ['oc_5', 'oc_6'] }
     ].forEach((at) => {
       const cg = new THREE.Group();
       const base = new THREE.Mesh(new THREE.CylinderGeometry(at.r * 0.85, at.r * 1.15, 7, 16), toon(0xdcc38c));
@@ -13576,8 +13650,8 @@ window.OOO.ExtraWorlds = (function () {
       oceanChunks.push({ cx: at.x, cz: at.z, group: cg });
     });
 
-    // Towering Sea Stacks & Glowing Nautical Buoys lining the long Sea Dragon ocean chase!
-    [[-135, 680], [142, 740], [-145, 920], [150, 980], [-138, 1180], [146, 1260], [-142, 1440], [148, 1520], [-130, 2420], [138, 2500]].forEach(([sx, sz]) => {
+    // Towering Sea Stacks lining the vast expanded Open Ocean Dragon chase!
+    [[-175, 1100], [182, 1260], [-195, 1520], [190, 1740], [-180, 2040], [188, 2240], [-175, 2560], [185, 2780], [-165, 3150], [175, 3500]].forEach(([sx, sz]) => {
       const stack = G ? G.buildCraggyMountain(22, 68, 0x525b66, false) : new THREE.Mesh(new THREE.ConeGeometry(22, 68, 8), toon(0x475569));
       stack.position.set(sx, 24, sz);
       group.add(stack);
@@ -13594,28 +13668,41 @@ window.OOO.ExtraWorlds = (function () {
     const flag = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.78, 0.1), toon(0xff4d6d)); flag.position.set(1.0, 9.8, 0.4);
     boat.add(hull, bow, mast, sail, flag);
     if (I) boat.add(I.buildBoatCrewMeshes(chosenHeroId));
-    const oceanStartZ = window.OOO.World.SHORE_Z + 85;
+    const oceanStartZ = 940;
     boat.position.set(0, -0.35, oceanStartZ);
     group.add(boat);
 
     // Build full Massive Islands Archipelago inside the dedicated Open Ocean World!
     const archipelago = I ? I.buildIslandsArchipelago(group, platforms, chosenHeroId) : { interactables: [], subGroup: null, skyShip: null };
 
-    // Glowing Return-to-Ooo Harbor Buoy Gate at the North Horizon!
-    const buoyGateZ = window.OOO.World.SHORE_Z + 52;
-    const buoyGate = new THREE.Group();
-    const buoyArch = new THREE.Mesh(new THREE.TorusGeometry(7.5, 0.6, 8, 20, Math.PI), toon(0xffd447)); buoyArch.position.y = 0.5;
-    const buoySwirl = new THREE.Mesh(new THREE.CircleGeometry(6.8, 20), new THREE.MeshBasicMaterial({ color: 0x5cf28c, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); buoySwirl.position.y = 3.6;
-    buoyGate.add(buoyArch, buoySwirl);
-    buoyGate.position.set(0, 0, buoyGateZ);
-    group.add(buoyGate);
+    // Invisible northern sail-back trigger (NO visible glowing portal arch in the ocean!)
+    const buoyGateZ = 820;
+
+    // 12 Great White Sharks patrolling the vast Open Ocean!
+    const oceanWildlife = [];
+    if (window.OOO.GLBLoader) {
+      [
+        [-110, 1140, 8.0, 60, 0.36], [120, 1280, 8.2, 62, 0.38],
+        [-75, 1460, 8.0, 58, 0.38],  [90, 1620, 8.4, 65, 0.40],
+        [-140, 1780, 8.2, 64, 0.38], [60, 1940, 8.6, 55, 0.42],
+        [-50, 2080, 8.8, 52, 0.42],  [145, 2220, 8.4, 60, 0.40],
+        [-125, 2400, 8.2, 62, 0.38], [130, 2560, 8.5, 58, 0.40],
+        [-95, 2680, 8.2, 56, 0.36],  [115, 2790, 8.4, 60, 0.38]
+      ].forEach(([sx, sz, ssc, srad, sspd]) => {
+        const wg = new THREE.Group();
+        wg.position.set(sx, -2.15, sz);
+        group.add(wg);
+        window.OOO.GLBLoader.attachStaticPropGlb(wg, 'wildlife_shark', ssc, { fitMax: true, shareMaterials: false, centerY: true, doubleSide: false, noNormalMap: true, noReceiveShadow: true });
+        oceanWildlife.push({ mesh: wg, kind: 'shark', homeX: sx, homeY: -2.15, homeZ: sz, x: sx, y: -2.15, z: sz, phase: Math.random() * Math.PI * 2, radius: srad, speed: sspd, isDeepShark: true, hp: 140, maxHp: 140, alive: true, respawnTimer: 0, state: 'patrol', attackCd: 0, warnCd: 0, hurtFlash: 0, yaw: 0 });
+      });
+    }
 
     // Spread Giant Animals & Dr. Gross Hybrids across Mutant Island's beach, West gorge & South canyon trail!
     let seaDragonBoss = null, colossusBoss = null, lichBoss = null;
-    const mZ = I ? I.Z_MUTANT_ISL : 1520;
+    const mZ = I ? I.Z_MUTANT_ISL : 2900;
     const spots = [
-      ['sea_dragon', 0, I ? I.Z_DRAGON : 760],
-      ['colossus', 0, I ? I.Z_COLOSSUS : 1080],
+      ['sea_dragon', 0, I ? I.Z_DRAGON : 1180],
+      ['colossus', 0, I ? I.Z_COLOSSUS : 2300],
       ['giant_bear',   -28, mZ - 118],
       ['giant_boar',   -58, mZ - 82],
       ['giant_spider', -84, mZ - 48],
@@ -13624,15 +13711,15 @@ window.OOO.ExtraWorlds = (function () {
       ['giant_boar',    46, mZ + 110],
       ['gross_mutant',  92, mZ + 82],
       ['giant_spider',  96, mZ + 54],
-      ['sea_mine', -24, I ? I.Z_SUB_START + 85 : 2250],
-      ['sea_mine',  26, I ? I.Z_SUB_START + 175 : 2340],
-      ['sea_mine', -12, I ? I.Z_SUB_START + 265 : 2430],
+      ['sea_mine', -24, I ? I.Z_SUB_START + 85 : 3705],
+      ['sea_mine',  26, I ? I.Z_SUB_START + 175 : 3795],
+      ['sea_mine', -12, I ? I.Z_SUB_START + 265 : 3885],
       ['lich', 0, window.OOO.World.ISLAND_Z + 72]
     ];
     spots.forEach(([type, ex, ez]) => {
       const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, window.OOO.World.getHeight, 1.0);
       if (type === 'sea_dragon') seaDragonBoss = e;
-      if (type === 'colossus') colossusBoss = e;
+      if (type === 'colossus') { colossusBoss = e; if (e.mesh) e.mesh.scale.setScalar(2.0); }
       if (type === 'lich') lichBoss = e;
       enemies.push(e);
     });
@@ -13640,11 +13727,12 @@ window.OOO.ExtraWorlds = (function () {
     scene.add(group);
     const worldObj = {
       id: 'open_ocean',
-      name: '🌊 The Great Open Ocean & Outer Atolls (1,200×2,600m)',
+      name: '🌊 The Great Open Ocean & Outer Atolls',
       group,
       chunks: oceanChunks,
+      wildlife: oceanWildlife,
       skyColor: 0x52c2ff,
-      fogNear: 140, fogFar: 490,
+      fogNear: 240, fogFar: 1450,
       spawnPos: { x: 0, y: 0.6, z: oceanStartZ },
       oceanMesh,
       boat,
@@ -13660,7 +13748,7 @@ window.OOO.ExtraWorlds = (function () {
       chests,
       enemies,
       mounts: [],
-      portals: [{ id: 'return_ooo_ocean', targetWorld: 'ooo', returnPos: { x: 0, y: 2.0, z: window.OOO.World.SHORE_Z - 12 }, x: 0, y: 0.5, z: buoyGateZ, radius: 18, label: '⛵ Sail Back to Land of Ooo Harbor!' }]
+      portals: [{ id: 'return_ooo_ocean', targetWorld: 'ooo', returnPos: { x: 0, y: 2.0, z: window.OOO.World.SHORE_Z - 12 }, x: 0, y: 0.5, z: buoyGateZ, radius: 120, label: '⛵ Sail Back to Land of Ooo Harbor!' }]
     };
     if (window.OOO.SM64) {
       window.OOO.SM64.populateWorld('open_ocean', worldObj, null, window.OOO.World.getHeight, null);
@@ -13668,9 +13756,10 @@ window.OOO.ExtraWorlds = (function () {
     return worldObj;
   }
 
-  // Animate 3D rolling vertex waves inside the dedicated Open Ocean World!
+  // Animate 3D rolling vertex waves inside the dedicated Open Ocean World (ShaderMaterial waves run on GPU!)
   function animateOceanWaves(oceanMesh, tSec) {
     if (!oceanMesh || !oceanMesh.geometry || !oceanMesh.geometry.attributes.position) return;
+    if (oceanMesh.material && oceanMesh.material.isShaderMaterial) return;
     const pos = oceanMesh.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i), vz = pos.getZ(i);
@@ -13994,7 +14083,7 @@ window.OOO = window.OOO || {};
 window.OOO.World = (function () {
   const WORLD_HALF = 605;
   const SHORE_Z = 506;
-  const ISLAND_Z = 2620;
+  const ISLAND_Z = 4160;
   // Expanded Golden Beach stretches past the old Eastern rock cutoff (x=545 -> 1065) with a dramatic Sand Pit!
   const BEACH_MAX_X = 1065;
   const BEACH_MIN_Z = 322;
@@ -14048,14 +14137,14 @@ window.OOO.World = (function () {
 
   function getAnalyticalHeight(x, z) {
     if (z > SHORE_Z + 6) {
-      if (z <= SHORE_Z + 440 && x >= -620 && x <= 1220) {
-        // Entirely swimmable & seabed-walkable Southern Ocean sloping smoothly down to -12m!
-        const t = Math.min(1, (z - (SHORE_Z + 6)) / 52);
-        return -1.4 - t * 10.6 + Math.sin(x * 0.05) * Math.cos(z * 0.05) * 0.72;
+      if (z <= 1600 && x >= -620 && x <= 1220) {
+        // Vast swimmable & seabed-walkable Southern Ocean sloping smoothly down to -13.5m!
+        const t = Math.min(1, (z - (SHORE_Z + 6)) / 65);
+        return -1.4 - t * 12.1 + Math.sin(x * 0.045) * Math.cos(z * 0.045) * 0.72;
       }
       const I = window.OOO.Islands;
       if (I && I.getIslandHeight) return I.getIslandHeight(x, z);
-      return -11.5;
+      return -13.0;
     }
     // Extended Eastern Beach Peninsula (x > 495, z in [BEACH_MIN_Z, SHORE_Z+6]) with Large Far-Edge Sand Pit!
     if (x > 495 && z >= BEACH_MIN_Z) {
@@ -14368,7 +14457,7 @@ window.OOO.World = (function () {
       if (x < -570) x = -570;
       if (x > BEACH_MAX_X + 60) x = BEACH_MAX_X + 60;
       if (z < -560) z = -560;
-      if (z > 1280) z = 1280;
+      if (z > 1450) z = 1450;
       return { x, z, blockedMsg };
     }
     if (z <= SHORE_Z + 8) {
@@ -14380,16 +14469,16 @@ window.OOO.World = (function () {
       if (z < -532) { z = -532; blockedMsg = 'Unclimbable Ice Kingdom Mountains tower ahead!'; }
       return { x, z, blockedMsg };
     }
-    // Deep open ocean: ENTIRELY swimmable & seabed-walkable! Only the Guardian Colossus blocks reaching the Islands without S.S. Ooo!
-    if (!sailing && !subDriving && z <= 1200) {
-      if (x < -560) x = -560;
-      if (x > BEACH_MAX_X + 40) x = BEACH_MAX_X + 40;
-      if (z > SHORE_Z + 420) z = SHORE_Z + 420;
+    // Deep open ocean: ENTIRELY swimmable & seabed-walkable! Only the distant Guardian Colossus blocks reaching the Islands without S.S. Ooo!
+    if (!oceanUnlocked && !sailing && !subDriving) {
+      if (x < -590) x = -590;
+      if (x > 1220) x = 1220;
+      if (z > 1450) z = 1450;
       return { x, z, blockedMsg };
     }
     const I = window.OOO.Islands;
     if (oceanUnlocked && I) {
-      if (!sailing && !subDriving && z > 1200) {
+      if (!sailing && !subDriving && z > 2700) {
         const islands = [
           { cz: I.Z_MUTANT_ISL, r: I.MUTANT_RADIUS - 6 },
           { cz: I.Z_VR_HUB,     r: I.VR_RADIUS - 6 },
@@ -14409,13 +14498,13 @@ window.OOO.World = (function () {
           blockedMsg = 'Board the S.S. Ooo at Susan\'s Dock (Y / F) to set sail across the distant ocean!';
         }
       } else if (sailing) {
-        if (x < -560) x = -560;
-        if (x > 560)  x = 560;
+        if (x < -950) x = -950;
+        if (x > 950)  x = 950;
         if (z > I.Z_COLOSSUS + 4) z = I.Z_COLOSSUS + 4;
       } else if (subDriving) {
-        if (x < -560) x = -560;
-        if (x > 560)  x = 560;
-        if (z > I.Z_MAINLAND + 120) z = I.Z_MAINLAND + 120;
+        if (x < -950) x = -950;
+        if (x > 950)  x = 950;
+        if (z > I.Z_MAINLAND + 280) z = I.Z_MAINLAND + 280;
       }
     }
     return { x, z, blockedMsg };
@@ -14722,16 +14811,16 @@ window.OOO.World = (function () {
       extraBeachChunks.push(chGroup);
     }
 
-    // 2. Realistic GLSL Gerstner Wave Ocean (shoreline foam, Fresnel sky, depth tint, caustics, horizon haze!)
-    const oceanGeo = new THREE.PlaneGeometry(3100, 1650, 128, 96);
+    // 2. Realistic GLSL Gerstner Wave Ocean (north edge starts cleanly at SHORE_Z - 10, NEVER under End Lake at z=445!)
+    const oceanGeo = new THREE.PlaneGeometry(3800, 2600, 140, 110);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMesh = new THREE.Mesh(
       oceanGeo,
       (G && G.buildRealisticOceanMaterial)
         ? G.buildRealisticOceanMaterial()
-        : pbr(0x1a7cc4, { roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.85 })
+        : pbr(0x1680cc, { roughness: 0.14, metalness: 0.22, transparent: true, opacity: 0.82 })
     );
-    oceanMesh.position.set(360, -0.75, SHORE_Z + 720);
+    oceanMesh.position.set(260, -0.75, SHORE_Z + 1290);
     group.add(oceanMesh);
 
     // 3. CRAGGY PBR MOUNTAIN RING (OPEN on East south of z=315 so players walk past old rocks onto Expanded Beach!)
@@ -15516,12 +15605,7 @@ window.OOO.World = (function () {
       ? window.OOO.ExtraWorlds.buildOverworldSkyCloudsAndDoors(group, platforms, getHeight)
       : { mounts: [], worldPortals: [] };
 
-    const horizonGate = new THREE.Group();
-    const hArch = new THREE.Mesh(new THREE.TorusGeometry(8.2, 0.65, 8, 20, Math.PI), toon(0xffd447)); hArch.position.y = 0.5;
-    const hSwirl = new THREE.Mesh(new THREE.CircleGeometry(7.5, 20), new THREE.MeshBasicMaterial({ color: 0x48e5ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide })); hSwirl.position.y = 3.8;
-    horizonGate.add(hArch, hSwirl);
-    horizonGate.position.set(0, 0, SHORE_Z + 62);
-    group.add(horizonGate);
+    // Seamless Open Ocean horizon (no visible portal arch — S.S. Ooo transitions automatically halfway to the Guardian!)
 
     const cloudMat = pbr(0xffffff, { roughness: 0.96, emissive: 0xd8ecff, emissiveIntensity: 0.14 });
     for (let i = 0; i < 24; i++) {
@@ -16261,38 +16345,52 @@ window.OOO.World = (function () {
     [[22, -260, 28, 34], [-40, -310, 32, 26], [85, -290, 30, 30], [10, -390, 35, 38]].forEach(([ox, oz, oh, or]) => {
       spawnWildlife('wildlife_snowy_owl', 'owl', ox, oh, oz, 3.2, { radius: or, speed: 0.42 + Math.random() * 0.2 });
     });
-    // 15 Great White Sharks patrolling shallow harbor, expanded beach & dense deep ocean guarding the Colossus!
+    // 22 Great White Sharks patrolling harbor, expanded beach & the vast deep ocean guarding the distant Guardian Colossus!
     [
       [-32, SHORE_Z + 32, 6.8, 36, 0.32],
       [68,  SHORE_Z + 36, 7.2, 42, 0.28],
       [260, SHORE_Z + 42, 7.0, 68, 0.26],
       [540, SHORE_Z + 38, 7.5, 56, 0.25],
       [810, SHORE_Z + 40, 7.4, 72, 0.24],
-      // Deep-ocean Guardian shark pack (makes swimming/diving out to the Guardian genuinely intense!)
-      [-160, SHORE_Z + 115, 7.6, 54, 0.36],
-      [0,    SHORE_Z + 128, 7.8, 48, 0.38],
-      [190,  SHORE_Z + 140, 7.6, 62, 0.35],
-      [420,  SHORE_Z + 145, 7.8, 60, 0.36],
-      [690,  SHORE_Z + 150, 7.4, 58, 0.35],
-      [-95,  SHORE_Z + 205, 8.2, 52, 0.40],
-      [95,   SHORE_Z + 215, 8.2, 52, 0.40],
-      [295,  SHORE_Z + 225, 8.0, 56, 0.38],
-      [-40,  SHORE_Z + 270, 8.5, 44, 0.42],
-      [115,  SHORE_Z + 278, 8.5, 44, 0.42]
+      // Deep-ocean Guardian shark pack (makes swimming/diving out to the distant Guardian nearly impossible!)
+      [-160, SHORE_Z + 120, 7.6, 54, 0.36],
+      [0,    SHORE_Z + 135, 7.8, 48, 0.38],
+      [195,  SHORE_Z + 165, 7.8, 52, 0.38],
+      [420,  SHORE_Z + 150, 7.8, 60, 0.36],
+      [740,  SHORE_Z + 168, 7.8, 52, 0.38],
+      [-95,  SHORE_Z + 260, 8.2, 56, 0.40],
+      [95,   SHORE_Z + 280, 8.2, 56, 0.40],
+      [295,  SHORE_Z + 305, 8.0, 62, 0.38],
+      [-40,  SHORE_Z + 390, 8.5, 52, 0.42],
+      [115,  SHORE_Z + 410, 8.5, 52, 0.42],
+      [-140, SHORE_Z + 500, 8.4, 60, 0.42],
+      [45,   SHORE_Z + 530, 8.6, 50, 0.44],
+      [220,  SHORE_Z + 560, 8.4, 58, 0.42],
+      [-65,  SHORE_Z + 660, 8.8, 52, 0.45],
+      [110,  SHORE_Z + 690, 8.8, 52, 0.45],
+      [-25,  SHORE_Z + 760, 9.0, 48, 0.46],
+      [60,   SHORE_Z + 795, 9.0, 48, 0.46]
     ].forEach(([sx, sz, ssc, srad, sspd]) => {
       spawnWildlife('wildlife_shark', 'shark', sx, -2.15, sz, ssc, { radius: srad, speed: sspd, isDeepShark: sz > SHORE_Z + 90 });
     });
 
-    // Towering Visible Overworld Guardian Colossus blocking swimmers & seabed divers from reaching the Islands!
-    let oceanGuardian = null;
-    if (window.OOO.Enemies && window.OOO.Enemies.buildEnemyMesh) {
-      const gWrap = window.OOO.Enemies.buildEnemyMesh('colossus');
-      gWrap.scale.setScalar(1.38);
-      gWrap.position.set(0, -6.5, SHORE_Z + 325);
-      gWrap.rotation.y = Math.PI;
-      group.add(gWrap);
-      oceanGuardian = { mesh: gWrap, x: 0, y: -6.5, z: SHORE_Z + 325, homeZ: SHORE_Z + 325 };
-    }
+    // 2 Rare Hard-to-Reach Deep Underwater Trench Chests containing the Aqua Water Breather!
+    [
+      { id: 'ow_deep_trench_breather_1', x: 195, y: -12.2, z: SHORE_Z + 185, hint: 'Deep Ocean Trench — Rare Aqua Breather Chest!' },
+      { id: 'ow_deep_trench_breather_2', x: 740, y: -12.2, z: SHORE_Z + 170, hint: 'Baobab Abyssal Trench — Rare Aqua Breather Chest!' }
+    ].forEach((tc) => {
+      const tMesh = window.OOO.Dungeons ? window.OOO.Dungeons.buildChestMesh(false) : new THREE.Group();
+      tMesh.position.set(tc.x, tc.y, tc.z);
+      // Short underwater cyan glow beacon so deep divers can spot the trench chest on the seabed
+      const beacon = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.9, 6.2, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })
+      );
+      beacon.position.y = 3.2;
+      tMesh.add(beacon);
+      group.add(tMesh);
+      chests.push({ ...tc, mesh: tMesh, lid: tMesh.userData ? tMesh.userData.lid : null, glow: beacon, opened: false, guaranteedItem: 'water_breather' });
+    });
 
     // Candy Kingdom Banana Guard Beach Rescue Squad (shown briefly after washing ashore!)
     const bananaGuards = new THREE.Group();
@@ -16357,7 +16455,6 @@ window.OOO.World = (function () {
       wildlife,
       candyMoatMesh,
       candyDrawbridge,
-      oceanGuardian,
       bananaGuards,
       sandPit: { ...SAND_PIT, padX: SAND_PIT.x - 5, padZ: SAND_PIT.z, padY: pitEscapeY },
       cottagePos: { x: cotX, y: cotY, z: cotZ },
@@ -16408,13 +16505,13 @@ window.OOO.Islands = (function () {
   const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
   const pbr = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.pbr(color, opts) : new THREE.MeshStandardMaterial({ color, ...opts });
 
-  // Vastly expanded ocean spacing across the Southern Sea (long Annoying Sea Dragon chase before Colossus!)
-  const Z_DRAGON     = 690;
-  const Z_COLOSSUS   = 1620;
-  const Z_MUTANT_ISL = 2120;
-  const Z_VR_HUB     = 2640;
-  const Z_SUB_START  = 2765;
-  const Z_MAINLAND   = 3220;
+  // Vastly expanded ocean spacing across the Southern Sea (long Annoying Sea Dragon chase & huge ocean before Colossus!)
+  const Z_DRAGON     = 1180;
+  const Z_COLOSSUS   = 2300;
+  const Z_MUTANT_ISL = 2900;
+  const Z_VR_HUB     = 3480;
+  const Z_SUB_START  = 3620;
+  const Z_MAINLAND   = 4160;
 
   const MUTANT_RADIUS = 185;
   const VR_RADIUS = 105;
@@ -17204,8 +17301,8 @@ window.OOO.Inventory = (function () {
     // --- Underwater Diving Gear (Combine Metal Armor + Water Breather!) ---
     water_breather: {
       id: 'water_breather', name: 'Aqua Water Breather', icon: '🤿', cat: 'gear',
-      maxStack: 1, buyPrice: 220, sellPrice: 110,
-      desc: 'Bubblegum Aqua-Rebreather! Equip or combine with Metal Armor to walk underwater without suffocating!'
+      maxStack: 1, buyPrice: 12000, sellPrice: 6000,
+      desc: 'Rare Bubblegum Aqua-Rebreather (12,000 Gems, hard dungeon chests, or deep ocean trenches)! Unlimited oxygen underwater when diving with B or wearing Metal Armor.'
     },
     metal_armor: {
       id: 'metal_armor', name: 'Metal Armor Suit', icon: '🛡️', cat: 'gear',
@@ -17246,9 +17343,7 @@ window.OOO.Inventory = (function () {
     { a: 'shuriken', b: 'ice_crystal', out: 'frost_shuriken', qty: 3, hint: '3x Slowing Frost Stars' },
     { a: 'shuriken', b: 'fire_pepper', out: 'flame_shuriken', qty: 3, hint: '3x Exploding Fire Stars' },
     { a: 'fuji_apple', b: 'snack_chips', out: 'hero_lunchbox', qty: 1, hint: 'Full HP + 60% Magic' },
-    { a: 'metal_armor', b: 'water_breather', out: 'deep_sea_suit', qty: 1, hint: '65s Metal Armor + Water Breather!' },
-    { a: 'ice_crystal', b: 'glow_mushroom', out: 'water_breather', qty: 1, hint: 'Craft Aqua Water Breather!' },
-    { a: 'golden_koi', b: 'honey_jar', out: 'water_breather', qty: 1, hint: 'Craft Aqua Water Breather!' }
+    { a: 'metal_armor', b: 'water_breather', out: 'deep_sea_suit', qty: 1, hint: '65s Metal Armor + Water Breather!' }
   ];
 
   function ensureInventory(state) {
@@ -17487,7 +17582,7 @@ window.OOO.Shops = (function () {
         { id: 'mikan_citrus', price: 15 },
         { id: 'tropical_perch', price: 55 },
         { id: 'crimson_snapper', price: 85 },
-        { id: 'water_breather', price: 220 }
+        { id: 'water_breather', price: 12000 }
       ],
       trades: [
         { giveId: 'mikan_citrus', giveQty: 2, getId: 'fire_pepper', getQty: 1, label: '2x Mikan → 1x Fire Pepper' }
@@ -17526,7 +17621,7 @@ window.OOO.Shops = (function () {
         { id: 'glow_mushroom', price: 55 },
         { id: 'golden_koi', price: 95 },
         { id: 'river_trout', price: 40 },
-        { id: 'water_breather', price: 220 }
+        { id: 'water_breather', price: 12000 }
       ],
       trades: [
         { giveId: 'golden_koi', giveQty: 1, getId: 'feast_bowl', getQty: 1, label: '1x Golden Koi → 1x Shogun Feast Bowl' },
@@ -17567,7 +17662,7 @@ window.OOO.Shops = (function () {
         { id: 'crimson_snapper', price: 85 },
         { id: 'golden_koi', price: 95 },
         { id: 'fire_pepper', price: 60 },
-        { id: 'water_breather', price: 220 },
+        { id: 'water_breather', price: 12000 },
         { id: 'metal_armor', price: 350 },
         { id: 'veh_scooter', price: 10000, isVehicle: true, vehicleName: 'Vintage Beach Moped' }
       ],
@@ -17606,7 +17701,7 @@ window.OOO.Shops = (function () {
         { id: 'fire_pepper', price: 60 },
         { id: 'ice_crystal', price: 65 },
         { id: 'ramen', price: 190 },
-        { id: 'water_breather', price: 220 },
+        { id: 'water_breather', price: 12000 },
         { id: 'metal_armor', price: 350 },
         { id: 'veh_scooter', price: 10000, isVehicle: true, vehicleName: 'Vintage Beach Moped' },
         { id: 'veh_ducati', price: 50000, isVehicle: true, vehicleName: 'Red Ducati Superbike' }
@@ -22182,8 +22277,8 @@ window.OOO = window.OOO || {};
         count++;
       } else if (id === 'colossus') {
         if (colossusBoss && colossusBoss.mesh && colossusBoss.mesh.parent) colossusBoss.mesh.parent.remove(colossusBoss.mesh);
-        colossusBoss = window.OOO.Enemies.spawnEnemy(scene, 'colossus', 0, 1120, () => 0.0, 1.0);
-        if (colossusBoss.mesh) colossusBoss.mesh.scale.setScalar(1.65);
+        colossusBoss = window.OOO.Enemies.spawnEnemy(scene, 'colossus', 0, 1380, () => 0.0, 1.0);
+        if (colossusBoss.mesh) colossusBoss.mesh.scale.setScalar(2.0);
         overworldEnemies.push(colossusBoss);
         count++;
       } else if (['patience', 'slime_colossus', 'feral_flame', 'candy_titan'].includes(id)) {
@@ -22495,7 +22590,7 @@ window.OOO = window.OOO || {};
     state.currentWorldId = activeWorldId;
     scene.background = new THREE.Color(activeExtraWorld.skyColor);
     scene.fog = new THREE.Fog(activeExtraWorld.skyColor, activeExtraWorld.fogNear || 100, activeExtraWorld.fogFar || 380);
-    camera.far = 920;
+    camera.far = activeWorldId === 'open_ocean' ? 1650 : 920;
     camera.updateProjectionMatrix();
 
     const sp = opts.spawnPos || activeExtraWorld.spawnPos || { x: 0, y: 1, z: 0 };
@@ -22657,7 +22752,7 @@ window.OOO = window.OOO || {};
       // --- Random across Ooo: Angry Caterpillar (RARER than Tacks, throws non-lethal household items!) ---
       ['amanda_caterpillar', 44, -6], ['amanda_caterpillar', 668, 434],
       // Distant Towering Guardian Colossus visible far out on the southern ocean horizon from Ooo!
-      ['colossus', 0, 1120],
+      ['colossus', 0, 1380],
       // Giant Animals & Dr. Gross Hybrids spread across Mutant Island!
       ['giant_bear',   -28, mZ - 118],
       ['giant_boar',   -58, mZ - 82],
@@ -22667,16 +22762,16 @@ window.OOO = window.OOO || {};
       ['giant_boar',    46, mZ + 110],
       ['gross_mutant',  92, mZ + 82],
       ['giant_spider',  96, mZ + 54],
-      ['sea_mine', -24, I ? I.Z_SUB_START + 85 : 2250],
-      ['sea_mine',  26, I ? I.Z_SUB_START + 175 : 2340],
-      ['sea_mine', -12, I ? I.Z_SUB_START + 265 : 2430]
+      ['sea_mine', -24, I ? I.Z_SUB_START + 85 : 3705],
+      ['sea_mine',  26, I ? I.Z_SUB_START + 175 : 3795],
+      ['sea_mine', -12, I ? I.Z_SUB_START + 265 : 3885]
     ];
     spots.forEach(([type, x, z]) => {
       const e = window.OOO.Enemies.spawnEnemy(scene, type, x, z, window.OOO.World.getHeight, 1.0);
       if (type === 'sea_dragon') seaDragonBoss = e;
       if (type === 'colossus') {
         colossusBoss = e;
-        if (e.mesh) e.mesh.scale.setScalar(1.65);
+        if (e.mesh) e.mesh.scale.setScalar(2.0);
       }
       overworldEnemies.push(e);
     });
@@ -23879,19 +23974,35 @@ window.OOO = window.OOO || {};
         window.OOO.Audio.sfx.lich();
         window.OOO.UI.toast(`⚠️ AMBUSH CHEST! +${gemGain} Gems — a ${amb.name} sprang from the shadows!`, 'lich');
       } else {
-        // Chance to discover a box of 20 Throwing Knives or 3 Ooo Bombs inside treasure chests!
+        // Guaranteed rare Aqua Water Breather in deep underwater trench chests, or rare drop in harder dungeons!
         let bonusTxt = '';
+        let foundBreather = false;
         if (window.OOO.Inventory) {
-          const dropRoll = Math.random();
-          if (dropRoll < 0.34 && window.OOO.Inventory.canAddItem(state, 'throwing_knife', 20)) {
-            window.OOO.Inventory.addItem(state, 'throwing_knife', 20);
-            bonusTxt = ' + 🗡️ Box of 20 Throwing Knives!';
-          } else if (dropRoll < 0.62 && window.OOO.Inventory.canAddItem(state, 'ooo_bomb', 3)) {
-            window.OOO.Inventory.addItem(state, 'ooo_bomb', 3);
-            bonusTxt = ' + 💣 3x Ooo Bombs!';
+          const alreadyHasBreather = window.OOO.Inventory.countItem(state, 'water_breather') > 0;
+          const isHardDungeon = Boolean(player.inDungeon && currentDungeonDef && [8, 10, 14, 15, 18, 20].includes(currentDungeonDef.num));
+          const breatherChance = c.bonusSky ? 0.45 : 0.18;
+          if (c.guaranteedItem === 'water_breather' || (!alreadyHasBreather && isHardDungeon && Math.random() < breatherChance)) {
+            window.OOO.Inventory.addItem(state, 'water_breather', 1);
+            state.waterBreatherEquipped = true;
+            foundBreather = true;
+            bonusTxt = ' + 🤿 RARE AQUA WATER BREATHER! (Auto-Equipped!)';
+          } else {
+            const dropRoll = Math.random();
+            if (dropRoll < 0.34 && window.OOO.Inventory.canAddItem(state, 'throwing_knife', 20)) {
+              window.OOO.Inventory.addItem(state, 'throwing_knife', 20);
+              bonusTxt = ' + 🗡️ Box of 20 Throwing Knives!';
+            } else if (dropRoll < 0.62 && window.OOO.Inventory.canAddItem(state, 'ooo_bomb', 3)) {
+              window.OOO.Inventory.addItem(state, 'ooo_bomb', 3);
+              bonusTxt = ' + 💣 3x Ooo Bombs!';
+            }
           }
         }
-        window.OOO.UI.toast(`📦 ${c.bonusSky ? 'Secret Balcony Treasure' : 'Hidden Box'} Opened! +${gemGain} Gems & +35 HP${bonusTxt} (${state.chestsOpened.length} found)`, 'good');
+        window.OOO.UI.toast(
+          foundBreather
+            ? `🫧 RARE TREASURE! Found the Aqua Water Breather! +${gemGain} Gems${bonusTxt}`
+            : `📦 ${c.bonusSky ? 'Secret Balcony Treasure' : 'Hidden Box'} Opened! +${gemGain} Gems & +35 HP${bonusTxt} (${state.chestsOpened.length} found)`,
+          'good'
+        );
       }
       saveGame();
     } else if (item.type === 'enter_dungeon') {
@@ -25401,11 +25512,11 @@ window.OOO = window.OOO || {};
       return;
     }
 
-    // Live 3D Cutscene: OVERWORLD GUARDIAN INTERCEPTS SWIMMERS / SEABED DIVERS & BANANA GUARDS RESCUE YOU!
+    // Live 3D Cutscene: SINGLE DISTANT GUARDIAN INTERCEPTS SWIMMERS / SEABED DIVERS & BANANA GUARDS RESCUE YOU!
     if (guardianSwimIntercept.active && overworld && !player.inDungeon) {
       guardianSwimIntercept.timer += dt;
       const gt = guardianSwimIntercept.timer;
-      const gObj = overworld.oceanGuardian;
+      const gObj = colossusBoss;
       const shoreZ = window.OOO.World.SHORE_Z;
       const arc = Math.sin(Math.min(1, gt / 2.4) * Math.PI);
       if (guardianSwimIntercept.mode === 'pickup') {
@@ -25413,7 +25524,7 @@ window.OOO = window.OOO || {};
         player.z = guardianSwimIntercept.startZ - (gt / 2.4) * 55;
         if (gObj && gObj.mesh) {
           gObj.mesh.position.y = -4.0 + Math.sin(Math.min(1, gt / 1.4) * Math.PI * 0.5) * 8.0;
-          if (gObj.mesh.userData.colossusArms) {
+          if (gObj.mesh.userData && gObj.mesh.userData.colossusArms) {
             gObj.mesh.userData.colossusArms.forEach(a => { a.rotation.x = -1.25 * Math.min(1, gt / 0.8); });
           }
         }
@@ -25430,15 +25541,15 @@ window.OOO = window.OOO || {};
       if (gt >= 2.55) {
         guardianSwimIntercept.active = false;
         if (gObj && gObj.mesh) {
-          gObj.x = 0; gObj.z = gObj.homeZ; gObj.y = -6.5;
-          gObj.mesh.position.set(0, -6.5, gObj.homeZ);
-          if (gObj.mesh.userData.colossusArms) gObj.mesh.userData.colossusArms.forEach(a => { a.rotation.x = 0; });
+          gObj.x = 0; gObj.z = 1380; gObj.y = -1.8;
+          gObj.mesh.position.set(0, -1.8, 1380);
+          if (gObj.mesh.userData && gObj.mesh.userData.colossusArms) gObj.mesh.userData.colossusArms.forEach(a => { a.rotation.x = 0; });
         }
         player.x = 18;
         player.z = shoreZ - 14;
         player.y = window.OOO.World.getHeight(18, shoreZ - 14);
         player.vy = 0; player.onGround = true;
-        player.swimming = false; player.underwater = false; player.oxygen = 100;
+        player.swimming = false; player.underwater = false; player.divingUnderwater = false; player.oxygen = 100;
         state.hp = Math.max(state.hp, Math.round(state.maxHp * 0.55));
         if (player.mesh) player.mesh.rotation.set(0, Math.PI, 0);
         if (player.preSwimFogHex !== null && scene.fog) {
@@ -26167,8 +26278,9 @@ window.OOO = window.OOO || {};
             curWorldObj.boat.position.set(player.x, -0.35 + waveH, player.z);
             curWorldObj.boat.rotation.y = player.yaw;
 
-            // AUTO-LOAD DEDICATED OPEN OCEAN WORLD when sailing out past the harbor buoy arch!
-            if (activeWorldId === 'ooo' && player.z > window.OOO.World.SHORE_Z + 55) {
+            // SEAMLESS AUTO-TRANSITION TO OPEN OCEAN halfway out toward the distant Guardian Colossus!
+            if (activeWorldId === 'ooo' && player.z > 940) {
+              window.OOO.UI.toast('⛵ Entering the Great Open Ocean! The distant Guardian looms ahead...', 'magic');
               enterWorld('open_ocean', { startSailing: true });
               return;
             }
@@ -26384,26 +26496,29 @@ window.OOO = window.OOO || {};
           window.OOO.UI.toast('☁️ Whoops! Caught by a cloud breeze—back to Nimbus Plaza!', 'magic');
         }
 
-        // ===== PHASE 4: FLOAT BY DEFAULT, WALK UNDERWATER WITH METAL ARMOR + WATER BREATHER =====
+        // ===== PHASE 4: HUMAN FRONT-CRAWL SWIMMING, ZERO BOUNCE, HOLD B TO DIVE (OXYGEN), & METAL ARMOR =====
         const waterInfo = (!isFlying && !player.sailing && !player.subDriving && !player.inDungeon && !player.inVrWorld && window.OOO.SM64)
           ? window.OOO.SM64.getWaterSurfaceAt(curWorldObj, player.x, player.z)
           : null;
-        const wasUnderwater = player.underwater;
+        const wasUnderwater = Boolean(player.underwater);
+        const wasInWater = Boolean(player.swimming || player.underwater);
         const inDeepWater = Boolean(waterInfo && groundY < waterInfo.surfaceY - 0.35 && player.y < waterInfo.surfaceY - 0.25);
+        if (player.oxygenWarnCd > 0) player.oxygenWarnCd = Math.max(0, player.oxygenWarnCd - dt);
         if (inDeepWater) {
           if (player.capPower === 'metal') {
             // Metal Armor lets Finn SINK & WALK on the seabed! Requires Water Breather to avoid suffocating!
             if (player.swimming) window.OOO.Audio.sfx.splash();
             player.swimming = false;
-            player.underwater = player.y < waterInfo.surfaceY - 1.15;
+            player.divingUnderwater = false;
+            player.underwater = player.y < waterInfo.surfaceY - 1.05;
             if (player.underwater) {
               if (player.waterBreatherActive) {
                 player.oxygen = 100;
               } else {
-                player.oxygen = Math.max(0, player.oxygen - 6.5 * dt);
+                player.oxygen = Math.max(0, player.oxygen - 6.8 * dt);
                 if (player.oxygen < 75 && player.oxygenWarnCd <= 0) {
                   player.oxygenWarnCd = 9.0;
-                  window.OOO.UI.toast('🫧 Suffocating! Equip or combine a Water Breather with Metal Armor!', 'lich');
+                  window.OOO.UI.toast('🫧 Suffocating! Equip a Water Breather (12,000 Gems or rare chests)!', 'lich');
                 }
                 if (player.oxygen <= 0) {
                   player.oxygenDmgTick = (player.oxygenDmgTick || 0) - dt;
@@ -26415,47 +26530,95 @@ window.OOO = window.OOO || {};
                 }
               }
             } else {
-              player.oxygen = Math.min(100, player.oxygen + 50 * dt);
+              player.oxygen = Math.min(100, player.oxygen + 36 * dt);
             }
           } else {
-            // Without Metal Armor: Finn ALWAYS FLOATS & swims gently on the surface!
-            if (!player.swimming) {
+            // Smooth water entry with ZERO bouncing!
+            if (!wasInWater) {
               player.swimming = true;
               player.groundPounding = false;
               player.diving = false;
+              player.vy = Math.max(-3.5, Math.min(0.4, player.vy * 0.15));
+              if (player.y > waterInfo.surfaceY - 0.55) player.y = waterInfo.surfaceY - 0.55;
               window.OOO.Audio.sfx.splash();
               window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, waterInfo.surfaceY, player.z), 0x7ef2ff, 4.0, 0.32);
             }
-            if (input.actions.jump) {
-              // Leap cleanly out of the water surface!
-              player.vy = 15.8;
+            // Hold B (Gamepad Btn 1) or keyboard B / C / Duck to DIVE straight down (drains oxygen!)
+            const holdingDiveBtn = Boolean(
+              (input.padHeld && input.padHeld.has(1)) ||
+              (input.keysDown && input.keysDown.has('KeyB')) ||
+              (input.actionsHeld && input.actionsHeld.duck)
+            );
+            player.diveHoldTime = holdingDiveBtn ? ((player.diveHoldTime || 0) + dt) : 0;
+            player.divingUnderwater = holdingDiveBtn;
+            const nearShore = (waterInfo.surfaceY - groundY) < 2.6;
+            const shoreHop = !holdingDiveBtn && nearShore && (
+              (input.keysDown && input.keysDown.has('Space')) ||
+              (input.padJustPressed && input.padJustPressed.has && input.padJustPressed.has(0))
+            );
+            if (shoreHop) {
+              // Hop cleanly onto the beach/dock from shallow water
+              player.vy = 13.8;
               player.swimming = false;
               player.underwater = false;
+              player.divingUnderwater = false;
               window.OOO.Audio.sfx.jump();
+            } else if (holdingDiveBtn) {
+              player.swimming = true;
+              player.onGround = false;
+              player.y -= 7.8 * dt;
+              player.vy = -2.2;
+              if (player.y < groundY + 0.22) player.y = groundY + 0.22;
+              player.underwater = player.y < waterInfo.surfaceY - 0.95;
             } else {
+              // Critically damped float up to the wave surface (ZERO spring overshoot / zero bounce!)
+              player.swimming = true;
+              player.onGround = false;
               const oceanWave = (window.OOO.Graphics && window.OOO.Graphics.getOceanWaveHeight && player.z > window.OOO.World.SHORE_Z - 2)
                 ? window.OOO.Graphics.getOceanWaveHeight(player.x, player.z)
                 : 0;
-              const targetFloatY = (waterInfo.surfaceY + oceanWave) - 0.82;
-              player.vy += ((targetFloatY - player.y) * 9.5 - player.vy) * Math.min(1, dt * 6.0);
-              player.y += player.vy * dt;
-              const minFloatY = Math.max(groundY, waterInfo.surfaceY - 1.15);
-              if (player.y < minFloatY) { player.y = minFloatY; if (player.vy < 0) player.vy = 0; }
-              if (player.y > waterInfo.surfaceY - 0.25) { player.y = waterInfo.surfaceY - 0.25; if (player.vy > 0) player.vy = 0; }
-              player.onGround = false;
+              const targetFloatY = (waterInfo.surfaceY + oceanWave) - 0.78;
+              const riseRate = player.y < targetFloatY - 0.6 ? 4.2 : 7.5;
+              player.y += (targetFloatY - player.y) * Math.min(1, dt * riseRate);
+              player.vy = 0;
+              const minFloatY = Math.max(groundY + 0.12, -13.0);
+              if (player.y < minFloatY) player.y = minFloatY;
+              player.underwater = player.y < waterInfo.surfaceY - 0.95;
               const movingInWater = Math.hypot(input.moveX || 0, input.moveZ || 0) > 0.15;
-              if (movingInWater && player.swimRippleCd <= 0) {
-                player.swimRippleCd = 0.65;
+              if (movingInWater && !player.underwater && player.swimRippleCd <= 0) {
+                player.swimRippleCd = 0.52;
                 window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, waterInfo.surfaceY + 0.04, player.z), 0x7ef2ff, 2.2, 0.26);
               }
             }
-            player.underwater = false;
-            player.oxygen = Math.min(100, player.oxygen + 50 * dt);
+            // Oxygen drain while diving underwater (unlimited with Water Breather!)
+            if (player.underwater) {
+              if (player.waterBreatherActive) {
+                player.oxygen = 100;
+              } else {
+                player.oxygen = Math.max(0, player.oxygen - 6.8 * dt);
+                if (player.oxygen < 35 && player.oxygenWarnCd <= 0) {
+                  player.oxygenWarnCd = 7.5;
+                  window.OOO.UI.toast('🫧 Low oxygen! Release B to surface or equip an Aqua Water Breather!', 'lich');
+                }
+                if (player.oxygen <= 0) {
+                  player.oxygenDmgTick = (player.oxygenDmgTick || 0) - dt;
+                  if (player.oxygenDmgTick <= 0) {
+                    player.oxygenDmgTick = 1.0;
+                    onDamagePlayer(8, { ignoreShield: true });
+                    window.OOO.UI.toast('🫧 Out of Air! Release B to surface!', 'lich');
+                  }
+                }
+              }
+            } else {
+              player.oxygen = Math.min(100, player.oxygen + 32 * dt);
+            }
           }
         } else {
           player.swimming = false;
           player.underwater = false;
-          player.oxygen = Math.min(100, player.oxygen + 60 * dt);
+          player.divingUnderwater = false;
+          player.diveHoldTime = 0;
+          player.oxygen = Math.min(100, player.oxygen + 48 * dt);
         }
 
         // Underwater deep-blue fog tint transition
@@ -26755,7 +26918,9 @@ window.OOO = window.OOO || {};
           });
         }
       } else if (player.mesh && !player.mounted && !player.minecart) {
+        const isSwimAnim = Boolean((player.swimming || (player.underwater && player.capPower !== 'metal')) && !player.sailing && !player.subDriving);
         player.mesh.position.set(player.x, player.y, player.z);
+        player.mesh.rotation.order = 'YXZ';
         player.mesh.rotation.y = player.yaw;
         if (window.OOO.GLBLoader) {
           window.OOO.GLBLoader.updateGlbMotion(player.mesh, dt, {
@@ -26765,6 +26930,8 @@ window.OOO = window.OOO || {};
             vy: player.vy,
             flying: isFlying,
             ducking: player.ducking,
+            swimming: isSwimAnim,
+            divingDown: Boolean(player.divingUnderwater),
             ledgeHang: Boolean(player.ledgeHang),
             swinging: player.swingTimer > 0,
             walkPhase: player.walkPhase,
@@ -26790,6 +26957,10 @@ window.OOO = window.OOO || {};
         } else if (isFlying) {
           player.mesh.rotation.x = wishLen > 0.15 ? 0.32 : 0.08;
           player.mesh.rotation.z = -input.moveX * 0.22;
+        } else if (isSwimAnim) {
+          const targetPitch = player.divingUnderwater ? 1.45 : (wishLen > 0.08 ? 1.15 : 0.14);
+          player.mesh.rotation.x += (targetPitch - player.mesh.rotation.x) * Math.min(1, dt * 8.5);
+          player.mesh.rotation.z += (0 - player.mesh.rotation.z) * Math.min(1, dt * 8.5);
         } else if (player.jumpSpinTimer > 0 && !player.onGround) {
           player.jumpSpinTimer -= dt;
           if (player.jumpSpinMode === 'front') player.mesh.rotation.x = player.jumpSpinTimer * 14;
@@ -26840,17 +27011,26 @@ window.OOO = window.OOO || {};
           }
         }
 
-        // Arm / leg walk, jump & swing animation
+        // Arm / leg walk, human front-crawl swim, jump & swing animation (procedural fallback!)
         const swing = wishLen > 0.05 && !player.sailing && player.onGround ? Math.sin(player.walkPhase) * 0.65 : 0;
-        if (parts.leftLeg) parts.leftLeg.rotation.x = player.onGround ? swing : -0.45;
-        if (parts.rightLeg) parts.rightLeg.rotation.x = player.onGround ? -swing : 0.35;
-        if (parts.leftArm) parts.leftArm.rotation.x = player.onGround ? -swing * 0.8 : -2.3;
-        if (parts.rightArm) {
-          if (player.swingTimer > 0) {
-            player.swingTimer -= dt;
-            parts.rightArm.rotation.x = -1.7 + player.swingTimer * 5;
-          } else {
-            parts.rightArm.rotation.x = player.onGround ? swing * 0.8 : -2.3;
+        if (isSwimAnim) {
+          const ph = (Date.now() * 0.001) * (player.divingUnderwater ? 6.4 : 5.2);
+          const sSwim = wishLen > 0.08 || player.divingUnderwater;
+          if (parts.leftLeg) parts.leftLeg.rotation.x = Math.sin(sSwim ? ph * 2.0 : ph * 0.65) * (sSwim ? 0.45 : 0.28);
+          if (parts.rightLeg) parts.rightLeg.rotation.x = -Math.sin(sSwim ? ph * 2.0 : ph * 0.65) * (sSwim ? 0.45 : 0.28);
+          if (parts.leftArm) parts.leftArm.rotation.x = sSwim ? (-1.55 + Math.cos(ph) * 1.45) : (-0.45 + Math.sin(ph * 0.6) * 0.28);
+          if (parts.rightArm) parts.rightArm.rotation.x = sSwim ? (-1.55 - Math.cos(ph) * 1.45) : (-0.45 - Math.sin(ph * 0.6) * 0.28);
+        } else {
+          if (parts.leftLeg) parts.leftLeg.rotation.x = player.onGround ? swing : -0.45;
+          if (parts.rightLeg) parts.rightLeg.rotation.x = player.onGround ? -swing : 0.35;
+          if (parts.leftArm) parts.leftArm.rotation.x = player.onGround ? -swing * 0.8 : -2.3;
+          if (parts.rightArm) {
+            if (player.swingTimer > 0) {
+              player.swingTimer -= dt;
+              parts.rightArm.rotation.x = -1.7 + player.swingTimer * 5;
+            } else {
+              parts.rightArm.rotation.x = player.onGround ? swing * 0.8 : -2.3;
+            }
           }
         }
       }
@@ -27639,15 +27819,11 @@ window.OOO = window.OOO || {};
           }
         });
 
-        // Overworld Guardian Colossus blocks swimmers & seabed divers from reaching the Islands!
-        if (overworld.oceanGuardian && !player.sailing && !player.subDriving && !isFlying && !guardianSwimIntercept.active) {
-          const g = overworld.oceanGuardian;
-          if (player.z > window.OOO.World.SHORE_Z + 120) {
-            g.x += (player.x - g.x) * Math.min(1, dt * 1.4);
-            g.mesh.position.set(g.x, -6.5 + Math.sin(wt * 1.5) * 0.65, g.z);
-          }
+        // Single distant Guardian Colossus blocks swimmers & seabed divers from reaching the Islands!
+        if (activeWorldId === 'ooo' && colossusBoss && !player.sailing && !player.subDriving && !isFlying && !guardianSwimIntercept.active) {
+          const g = colossusBoss;
           const gDist = Math.hypot(player.x - g.x, player.z - g.z);
-          if (player.z > window.OOO.World.SHORE_Z + 305 || gDist < 76) {
+          if (gDist < 95 || player.z > 1300) {
             guardianSwimIntercept.active = true;
             guardianSwimIntercept.timer = 0;
             guardianSwimIntercept.mode = player.underwater ? 'pickup' : 'attack';
@@ -27676,6 +27852,63 @@ window.OOO = window.OOO || {};
           window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.5, player.z), 0xffd447, 14, 0.26);
           window.OOO.UI.toast('🦘 BOING! Launched out of the Great Sand Pit!', 'good');
         }
+      }
+      // Open Ocean Shark Patrol & Attack Loop!
+      if (activeExtraWorld && activeExtraWorld.id === 'open_ocean' && activeExtraWorld.wildlife && !player.inDungeon && !player.inShop) {
+        const owt = Date.now() * 0.001;
+        const pInWater = Boolean(window.OOO.SM64 && window.OOO.SM64.getWaterSurfaceAt(activeExtraWorld, player.x, player.z) && player.y < 0.0 && !player.sailing && !player.subDriving);
+        activeExtraWorld.wildlife.forEach(w => {
+          if (w.kind !== 'shark') return;
+          if (!w.alive) {
+            w.mesh.visible = false;
+            w.respawnTimer = (w.respawnTimer || 0) - dt;
+            if (w.respawnTimer <= 0) { w.alive = true; w.hp = w.maxHp || 140; w.mesh.position.set(w.homeX, w.homeY, w.homeZ); }
+            return;
+          }
+          if (w.attackCd > 0) w.attackCd = Math.max(0, w.attackCd - dt);
+          if (w.warnCd > 0) w.warnCd = Math.max(0, w.warnCd - dt);
+          if (w.hurtFlash > 0) w.hurtFlash = Math.max(0, w.hurtFlash - dt);
+          const sDist = Math.hypot(player.x - w.mesh.position.x, player.z - w.mesh.position.z);
+          if (sDist > 360) { w.mesh.visible = false; return; }
+          w.mesh.visible = true;
+          if (pInWater && sDist < (w.state === 'chase' ? 92 : 76)) {
+            w.state = 'chase';
+            if (w.warnCd <= 0) { w.warnCd = 7.0; window.OOO.UI.toast('🦈 OPEN OCEAN SHARK ATTACK!', 'lich'); }
+            const dx = player.x - w.mesh.position.x, dz = player.z - w.mesh.position.z, d = Math.hypot(dx, dz) || 1;
+            const targetY = Math.min(-1.0, Math.max(-12.5, player.y + 0.4));
+            w.mesh.position.x += (dx / d) * 14.2 * dt;
+            w.mesh.position.z += (dz / d) * 14.2 * dt;
+            w.mesh.position.y += (targetY - w.mesh.position.y) * Math.min(1, dt * 4.5);
+            w.mesh.rotation.y = Math.atan2(dx, dz);
+            if (sDist < 4.6 && w.attackCd <= 0 && Math.abs(player.y - w.mesh.position.y) < 3.6) {
+              w.attackCd = 1.6;
+              onDamagePlayer(player.capPower === 'metal' ? 9 : 18, { ignoreShield: false });
+              window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.9, player.z), 0xff3b5c, 12, 0.25);
+              window.OOO.Audio.sfx.hit();
+            }
+          } else {
+            w.state = 'patrol';
+            const a = owt * (w.speed || 0.36) + w.phase;
+            const tx = w.homeX + Math.cos(a) * w.radius;
+            const tz = w.homeZ + Math.sin(a) * w.radius * 0.45;
+            w.mesh.position.x += (tx - w.mesh.position.x) * Math.min(1, dt * 2.5);
+            w.mesh.position.z += (tz - w.mesh.position.z) * Math.min(1, dt * 2.5);
+            w.mesh.position.y += (-1.9 + Math.sin(owt * 1.2 + w.phase) * 0.14 - w.mesh.position.y) * Math.min(1, dt * 2.5);
+            w.mesh.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a) * 0.45);
+          }
+          if (player.swingTimer > 0 && sDist < 5.2 && w.hurtFlash <= 0) {
+            w.hurtFlash = 0.38;
+            w.hp = (w.hp || 140) - (28 + ((state.weaponTier || 1) - 1) * 12);
+            window.OOO.Combat.spawnBurst(scene, w.mesh.position.clone(), 0x7ef2ff, 10, 0.22);
+            window.OOO.Audio.sfx.hit();
+            if (w.hp <= 0) {
+              w.alive = false; w.respawnTimer = 35; w.mesh.visible = false;
+              state.gems = (state.gems || 0) + 65; state.xp = (state.xp || 0) + 45;
+              window.OOO.UI.toast('🦈 Defeated Open Ocean Shark! +65 Gems & +45 XP!', 'good');
+              saveGame();
+            }
+          }
+        });
       }
       // Spin dropped inventory pickups on the ground!
       for (const dp of droppedPickups) {
@@ -27766,10 +27999,13 @@ window.OOO = window.OOO || {};
           if (window.OOO.World.updateChunkVisibility) {
             window.OOO.World.updateChunkVisibility(overworld, player.x, player.z, 250);
           }
-          const wantFar = (player.z > 280 || player.x > 420 || player.sailing || player.mounted || isFlying) ? 1150 : 960;
+          const wantFar = (player.z > 280 || player.x > 420 || player.sailing || player.mounted || isFlying) ? 1650 : 960;
           if (camera.far !== wantFar) {
             camera.far = wantFar;
             camera.updateProjectionMatrix();
+          }
+          if (scene.fog && !player.underwater && player.z > 300) {
+            scene.fog.far = Math.max(scene.fog.far, 1500);
           }
         }
       } else if (activeExtraWorld && activeExtraWorld.chunks && window.OOO.ExtraWorlds && window.OOO.ExtraWorlds.updateExtraWorldChunks) {
