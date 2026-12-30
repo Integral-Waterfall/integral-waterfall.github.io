@@ -5102,7 +5102,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=13';
+    const url = MODEL_PATHS[modelId] + '?v=14';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -14603,6 +14603,7 @@ window.OOO.World = (function () {
     const chunkGrid = [];
 
     // Multi-texture splat + triplanar stratified cliff rock + wet shoreline sand + underwater caustics + horizon haze!
+    const tMaps = G ? G.getTerrainMaps(24) : null;
     const terrainMat = (G && G.buildRealisticTerrainMaterial)
       ? G.buildRealisticTerrainMaterial()
       : pbr(0xffffff, { vertexColors: true });
