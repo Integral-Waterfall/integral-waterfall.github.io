@@ -2050,7 +2050,7 @@ html, body {
         <button class="j-tab active" data-jtab="dungeons" type="button">🏰 Dungeons (<span id="jtab-d-count">0/10</span>)</button>
         <button class="j-tab" data-jtab="story" type="button">⛵ Story &amp; Islands Arc</button>
         <button class="j-tab" data-jtab="sides" type="button">⭐ 10 Side Missions (<span id="jtab-s-count">0/10</span>)</button>
-        <button class="j-tab" data-jtab="stars" type="button">🌟 Power Stars (<span id="jtab-star-count">0/34</span>)</button>
+        <button class="j-tab" data-jtab="stars" type="button">📜 Enchiridion Pages (<span id="jtab-star-count">0/37</span>)</button>
       </div>
       <div id="journal-pane-dungeons" class="journal-columns">
         <div class="journal-col">
@@ -2078,7 +2078,7 @@ html, body {
         <div id="journal-side-missions" class="journal-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;"></div>
       </div>
       <div id="journal-pane-stars" class="hidden">
-        <h3 style="margin:0 0 10px;color:#ffd447;font-size:15px;">34 Hidden Power Stars (Climbable Landmarks, Ice Slide, Rainbow Carpet, Wet-Dry Flood, Cap Boxes, Swimming &amp; More!)</h3>
+        <h3 style="margin:0 0 10px;color:#ffd447;font-size:15px;">Hidden Pages from the Enchiridion (Climbable Landmarks, Summit Trails, Ice Slide, Rainbow Carpet, Swimming &amp; More!)</h3>
         <div id="journal-power-stars" class="journal-list" style="display:flex;flex-direction:column;gap:14px;"></div>
       </div>
     </div>
@@ -4177,10 +4177,396 @@ window.OOO.Graphics = (function () {
   }
 
   function update(dt) {
+    const safeDt = Math.min(0.05, dt || 0.016);
+    ENV_UNIFORMS.uTime.value += safeDt;
     for (const a of animatedTextures) {
-      a.tex.offset.x = (a.tex.offset.x + a.vx * dt) % 1;
-      a.tex.offset.y = (a.tex.offset.y + a.vy * dt) % 1;
+      a.tex.offset.x = (a.tex.offset.x + a.vx * safeDt) % 1;
+      a.tex.offset.y = (a.tex.offset.y + a.vy * safeDt) % 1;
     }
+  }
+
+  // ==================== REALISTIC GLSL OCEAN, FLOWING RIVER & TRIPLANAR LANDSCAPE ENGINE ====================
+  const ENV_UNIFORMS = {
+    uTime:       { value: 0 },
+    uSunDir:     { value: new THREE.Vector3(0.45, 0.72, -0.52).normalize() },
+    uSunColor:   { value: new THREE.Color(0xfff4d6) },
+    uSkyTop:     { value: new THREE.Color(0x2884e8) },
+    uSkyHorizon: { value: new THREE.Color(0x88d4ff) },
+    uNight:      { value: 0 },
+    uShoreZ:     { value: 506.0 }
+  };
+
+  function updateEnvironmentShaderUniforms(dt, sunDir, sunCol, skyTop, skyHorizon, nightFactor) {
+    if (dt) ENV_UNIFORMS.uTime.value += Math.min(0.05, dt);
+    if (sunDir) ENV_UNIFORMS.uSunDir.value.copy(sunDir).normalize();
+    if (sunCol) ENV_UNIFORMS.uSunColor.value.copy(sunCol);
+    if (skyTop) ENV_UNIFORMS.uSkyTop.value.copy(skyTop);
+    if (skyHorizon) ENV_UNIFORMS.uSkyHorizon.value.copy(skyHorizon);
+    if (nightFactor !== undefined) ENV_UNIFORMS.uNight.value = Math.max(0, Math.min(1, nightFactor));
+  }
+
+  function _smoothstepJS(e0, e1, x) {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  }
+
+  // Exact JS match of the 4 GLSL Gerstner ocean waves so swimmers & S.S. Ooo bob on real 3D swells!
+  function getOceanWaveHeight(x, z, timeOverride) {
+    const t = timeOverride !== undefined ? timeOverride : ENV_UNIFORMS.uTime.value;
+    const shoreDist = z - ENV_UNIFORMS.uShoreZ.value;
+    if (shoreDist < -4.0) return 0;
+    const fade = _smoothstepJS(-4.0, 28.0, shoreDist);
+    const w1 = Math.sin((0.15 * x - 0.98 * z) * 0.085 + t * 1.45) * 0.62;
+    const w2 = Math.sin((-0.42 * x - 0.90 * z) * 0.135 + t * 1.85) * 0.36;
+    const w3 = Math.sin((0.68 * x - 0.73 * z) * 0.210 + t * 2.25) * 0.20;
+    const w4 = Math.sin((-0.78 * x - 0.62 * z) * 0.340 + t * 2.75) * 0.10;
+    return (w1 + w2 + w3 + w4) * fade;
+  }
+
+  function getGrassSplatTex() {
+    return makeCanvasTex('splat_grass_v1', 256, (ctx, S) => {
+      const rng = seededRng(1301);
+      ctx.fillStyle = '#9aa88c';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 650; i++) {
+        const x = rng() * S, y = rng() * S, len = 5 + rng() * 9;
+        ctx.strokeStyle = rng() > 0.45 ? 'rgba(195,215,170,0.45)' : 'rgba(65,92,48,0.38)';
+        ctx.lineWidth = 1.2 + rng() * 1.4;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rng() - 0.5) * 5, y - len); ctx.stroke();
+      }
+      for (let i = 0; i < 80; i++) {
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(215,230,180,0.16)' : 'rgba(55,80,40,0.16)';
+        ctx.beginPath(); ctx.arc(rng() * S, rng() * S, 6 + rng() * 14, 0, Math.PI * 2); ctx.fill();
+      }
+    }, 1, 1, true);
+  }
+
+  function getSandSplatTex() {
+    return makeCanvasTex('splat_sand_v1', 256, (ctx, S) => {
+      const rng = seededRng(1302);
+      ctx.fillStyle = '#dad0b8';
+      ctx.fillRect(0, 0, S, S);
+      for (let y = 0; y < S; y += 8) {
+        const wob = Math.sin((y / S) * Math.PI * 4) * 5;
+        ctx.fillStyle = (y % 16 === 0) ? 'rgba(255,248,220,0.22)' : 'rgba(165,142,95,0.20)';
+        ctx.fillRect(0, y + wob * 0.2, S, 4);
+      }
+      for (let i = 0; i < 900; i++) {
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(255,252,235,0.42)' : 'rgba(155,130,82,0.34)';
+        ctx.fillRect(rng() * S, rng() * S, 2, 2);
+      }
+    }, 1, 1, true);
+  }
+
+  function getRockSplatTex() {
+    return makeCanvasTex('splat_rock_v1', 256, (ctx, S) => {
+      const rng = seededRng(1303);
+      ctx.fillStyle = '#92908c';
+      ctx.fillRect(0, 0, S, S);
+      // Horizontal sedimentary cliff strata bands!
+      for (let y = 0; y < S; y += 10) {
+        const v = Math.round(115 + (rng() - 0.5) * 60);
+        ctx.fillStyle = `rgba(${v},${v - 4},${v - 8},0.48)`;
+        ctx.fillRect(0, y, S, 6 + rng() * 8);
+      }
+      ctx.strokeStyle = 'rgba(38,36,34,0.38)';
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 42; i++) {
+        const x = rng() * S, y = rng() * S;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rng() - 0.5) * 34, y + (rng() - 0.5) * 18); ctx.stroke();
+      }
+      for (let i = 0; i < 500; i++) {
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(215,210,200,0.22)' : 'rgba(42,40,38,0.22)';
+        ctx.fillRect(rng() * S, rng() * S, 3, 2);
+      }
+    }, 1, 1, true);
+  }
+
+  function getSnowSplatTex() {
+    return makeCanvasTex('splat_snow_v1', 256, (ctx, S) => {
+      const rng = seededRng(1304);
+      ctx.fillStyle = '#eef6fc';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 240; i++) {
+        ctx.fillStyle = rng() > 0.45 ? 'rgba(255,255,255,0.65)' : 'rgba(182,216,242,0.32)';
+        ctx.beginPath(); ctx.arc(rng() * S, rng() * S, 4 + rng() * 14, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = 0; i < 160; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillRect(rng() * S, rng() * S, 2, 2);
+      }
+    }, 1, 1, true);
+  }
+
+  // Animated 3D GLSL Gerstner Ocean Shader (shoreline foam, Fresnel sky, depth tint, caustics, horizon haze!)
+  function buildRealisticOceanMaterial() {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uTime:       ENV_UNIFORMS.uTime,
+        uSunDir:     ENV_UNIFORMS.uSunDir,
+        uSunColor:   ENV_UNIFORMS.uSunColor,
+        uSkyTop:     ENV_UNIFORMS.uSkyTop,
+        uSkyHorizon: ENV_UNIFORMS.uSkyHorizon,
+        uNight:      ENV_UNIFORMS.uNight,
+        uShoreZ:     ENV_UNIFORMS.uShoreZ
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: [
+        'uniform float uTime;',
+        'uniform float uShoreZ;',
+        'varying vec3 vWorldPos;',
+        'varying vec3 vWaveNrm;',
+        'varying float vWaveCrest;',
+        'varying float vShoreDist;',
+        'void main() {',
+        '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+        '  float sd = wp.z - uShoreZ;',
+        '  float fade = smoothstep(-4.0, 28.0, sd);',
+        '  float p1 = (0.15 * wp.x - 0.98 * wp.z) * 0.085 + uTime * 1.45;',
+        '  float p2 = (-0.42 * wp.x - 0.90 * wp.z) * 0.135 + uTime * 1.85;',
+        '  float p3 = (0.68 * wp.x - 0.73 * wp.z) * 0.210 + uTime * 2.25;',
+        '  float p4 = (-0.78 * wp.x - 0.62 * wp.z) * 0.340 + uTime * 2.75;',
+        '  float h = (sin(p1) * 0.62 + sin(p2) * 0.36 + sin(p3) * 0.20 + sin(p4) * 0.10) * fade;',
+        '  // Slight horizontal Gerstner pinch for sharper crests',
+        '  wp.x += (cos(p1) * 0.12 + cos(p3) * 0.08) * fade;',
+        '  wp.z -= (cos(p1) * 0.48 + cos(p2) * 0.24) * fade;',
+        '  wp.y += h;',
+        '  float dx = (cos(p1) * 0.085 * 0.15 * 0.62 + cos(p2) * 0.135 * -0.42 * 0.36 + cos(p3) * 0.21 * 0.68 * 0.20 + cos(p4) * 0.34 * -0.78 * 0.10) * fade;',
+        '  float dz = (cos(p1) * 0.085 * -0.98 * 0.62 + cos(p2) * 0.135 * -0.90 * 0.36 + cos(p3) * 0.21 * -0.73 * 0.20 + cos(p4) * 0.34 * -0.62 * 0.10) * fade;',
+        '  vWaveNrm = normalize(vec3(-dx * 2.6, 1.0, -dz * 2.6));',
+        '  vWaveCrest = clamp((h / 1.15) * 0.5 + 0.5, 0.0, 1.0);',
+        '  vWorldPos = wp.xyz;',
+        '  vShoreDist = sd;',
+        '  gl_Position = projectionMatrix * viewMatrix * wp;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform float uTime;',
+        'uniform vec3 uSunDir;',
+        'uniform vec3 uSunColor;',
+        'uniform vec3 uSkyTop;',
+        'uniform vec3 uSkyHorizon;',
+        'uniform float uNight;',
+        'varying vec3 vWorldPos;',
+        'varying vec3 vWaveNrm;',
+        'varying float vWaveCrest;',
+        'varying float vShoreDist;',
+        'void main() {',
+        '  vec2 uv = vWorldPos.xz;',
+        '  // Dual fine scrolling ripple normal detail',
+        '  float r1 = sin(uv.x * 0.32 + uv.y * 0.24 + uTime * 2.1) * cos(uv.y * 0.38 - uv.x * 0.19 - uTime * 1.7);',
+        '  float r2 = sin(uv.x * 0.71 - uv.y * 0.63 - uTime * 2.9) * cos(uv.x * 0.52 + uv.y * 0.68 + uTime * 2.3);',
+        '  vec3 N = normalize(vWaveNrm + vec3((r1 + r2 * 0.5) * 0.11, 0.0, (r2 - r1 * 0.5) * 0.11));',
+        '  vec3 V = normalize(cameraPosition - vWorldPos);',
+        '  float ndotv = clamp(dot(N, V), 0.0, 1.0);',
+        '  float fresnel = 0.04 + 0.96 * pow(1.0 - ndotv, 4.0);',
+        '  // Shallow turquoise -> cerulean -> deep abyssal navy gradient',
+        '  float dShallow = smoothstep(-2.0, 42.0, vShoreDist);',
+        '  float dDeep = smoothstep(28.0, 260.0, vShoreDist);',
+        '  vec3 cShallow = vec3(0.16, 0.80, 0.78);',
+        '  vec3 cMid = vec3(0.06, 0.44, 0.74);',
+        '  vec3 cDeep = vec3(0.02, 0.12, 0.29);',
+        '  vec3 waterCol = mix(cShallow, cMid, dShallow);',
+        '  waterCol = mix(waterCol, cDeep, dDeep);',
+        '  // Dim deep water naturally at night',
+        '  waterCol *= mix(1.0, 0.38, uNight);',
+        '  // Sky Fresnel reflection',
+        '  vec3 skyRefl = mix(uSkyHorizon, uSkyTop, clamp(0.15 + V.y * 0.85, 0.0, 1.0));',
+        '  vec3 col = mix(waterCol, skyRefl, fresnel * mix(0.72, 0.48, uNight));',
+        '  // Subtle shimmering subsurface turquoise caustics in shallow water',
+        '  float caust = pow(0.5 + 0.5 * sin(uv.x * 0.42 + uTime * 1.4 + sin(uv.y * 0.36 - uTime * 1.1)), 3.0);',
+        '  col += vec3(0.22, 0.92, 0.88) * caust * (1.0 - dShallow) * 0.22 * (1.0 - uNight * 0.7);',
+        '  // Animated crisp shoreline surf foam bands + wave crest whitecaps',
+        '  float surfBand = smoothstep(22.0, -1.0, vShoreDist);',
+        '  float surfWave = pow(0.5 + 0.5 * sin(vShoreDist * 0.72 - uTime * 3.1 + sin(uv.x * 0.12) * 2.2), 4.0);',
+        '  float shoreEdge = smoothstep(4.2, -0.5, vShoreDist);',
+        '  float crestFoam = smoothstep(0.74, 0.96, vWaveCrest) * smoothstep(10.0, 40.0, vShoreDist) * (0.45 + 0.55 * max(0.0, r1 + r2));',
+        '  float foam = clamp(surfBand * surfWave * 0.75 + shoreEdge * 0.85 + crestFoam * 0.42, 0.0, 1.0);',
+        '  vec3 foamCol = mix(vec3(0.95, 0.99, 1.0), vec3(0.55, 0.68, 0.88), uNight * 0.65);',
+        '  col = mix(col, foamCol, foam * 0.88);',
+        '  // Crisp sun / moon specular sparkle',
+        '  vec3 H = normalize(normalize(uSunDir) + V);',
+        '  float spec = pow(max(dot(N, H), 0.0), 160.0) * mix(1.35, 0.55, uNight);',
+        '  float broadSpec = pow(max(dot(N, H), 0.0), 22.0) * mix(0.22, 0.08, uNight);',
+        '  col += uSunColor * (spec + broadSpec);',
+        '  // Smooth atmospheric horizon haze matching skyDome',
+        '  float camDist = length(cameraPosition - vWorldPos);',
+        '  float haze = smoothstep(240.0, 780.0, camDist);',
+        '  col = mix(col, uSkyHorizon, haze * 0.82);',
+        '  float alpha = mix(0.50, 0.90, clamp(dShallow * 0.65 + dDeep * 0.35 + fresnel * 0.25, 0.0, 1.0));',
+        '  alpha = max(alpha, foam * 0.85);',
+        '  gl_FragColor = vec4(col, alpha);',
+        '}'
+      ].join('\n')
+    });
+  }
+
+  // Flowing River & Lake Shader (directional downstream current, Fresnel glint, translucent for koi!)
+  function buildFlowingRiverMaterial() {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uTime:       ENV_UNIFORMS.uTime,
+        uSunDir:     ENV_UNIFORMS.uSunDir,
+        uSunColor:   ENV_UNIFORMS.uSunColor,
+        uSkyHorizon: ENV_UNIFORMS.uSkyHorizon,
+        uNight:      ENV_UNIFORMS.uNight
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: [
+        'uniform float uTime;',
+        'varying vec3 vWorldPos;',
+        'varying vec2 vUv;',
+        'void main() {',
+        '  vUv = uv;',
+        '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+        '  wp.y += sin(wp.z * 0.35 - uTime * 3.4 + wp.x * 0.22) * 0.08;',
+        '  vWorldPos = wp.xyz;',
+        '  gl_Position = projectionMatrix * viewMatrix * wp;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform float uTime;',
+        'uniform vec3 uSunDir;',
+        'uniform vec3 uSunColor;',
+        'uniform vec3 uSkyHorizon;',
+        'uniform float uNight;',
+        'varying vec3 vWorldPos;',
+        'varying vec2 vUv;',
+        'void main() {',
+        '  vec2 p = vWorldPos.xz;',
+        '  float flow1 = sin(p.y * 0.65 - uTime * 4.2 + sin(p.x * 0.45) * 1.6);',
+        '  float flow2 = cos(p.y * 1.15 - uTime * 5.6 + p.x * 0.55);',
+        '  vec3 N = normalize(vec3(flow2 * 0.14, 1.0, flow1 * 0.18));',
+        '  vec3 V = normalize(cameraPosition - vWorldPos);',
+        '  float fres = 0.06 + 0.94 * pow(1.0 - max(dot(N, V), 0.0), 3.6);',
+        '  vec3 base = mix(vec3(0.08, 0.54, 0.80), vec3(0.18, 0.78, 0.82), 0.5 + 0.5 * flow1);',
+        '  base *= mix(1.0, 0.42, uNight);',
+        '  vec3 col = mix(base, uSkyHorizon, fres * 0.58);',
+        '  float streak = smoothstep(0.68, 0.98, flow1 * 0.6 + flow2 * 0.5) * 0.38;',
+        '  col += mix(vec3(0.92, 0.98, 1.0), vec3(0.55, 0.70, 0.90), uNight) * streak;',
+        '  vec3 H = normalize(normalize(uSunDir) + V);',
+        '  col += uSunColor * pow(max(dot(N, H), 0.0), 96.0) * mix(0.95, 0.35, uNight);',
+        '  float haze = smoothstep(220.0, 620.0, length(cameraPosition - vWorldPos));',
+        '  col = mix(col, uSkyHorizon, haze * 0.72);',
+        '  gl_FragColor = vec4(col, 0.66);',
+        '}'
+      ].join('\n')
+    });
+  }
+
+  // Multi-Texture Splat + Triplanar Stratified Cliff Rock + Wet Sand + Seabed Caustics + Atmospheric Haze!
+  function buildRealisticTerrainMaterial() {
+    const tGrass = getGrassSplatTex();
+    const tSand = getSandSplatTex();
+    const tRock = getRockSplatTex();
+    const tSnow = getSnowSplatTex();
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.90,
+      metalness: 0.02
+    });
+    mat.customProgramCacheKey = () => 'ooo_terrain_splat_v13';
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = ENV_UNIFORMS.uTime;
+      shader.uniforms.uSkyHorizon = ENV_UNIFORMS.uSkyHorizon;
+      shader.uniforms.uNight = ENV_UNIFORMS.uNight;
+      shader.uniforms.uShoreZ = ENV_UNIFORMS.uShoreZ;
+      shader.uniforms.tGrass = { value: tGrass };
+      shader.uniforms.tSand = { value: tSand };
+      shader.uniforms.tRock = { value: tRock };
+      shader.uniforms.tSnow = { value: tSnow };
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec3 vTerrainWorldPos;
+          varying vec3 vTerrainWorldNrm;`
+        )
+        .replace(
+          '#include <worldpos_vertex>',
+          `#include <worldpos_vertex>
+          vTerrainWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          vTerrainWorldNrm = normalize(mat3(modelMatrix) * objectNormal);`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform float uTime;
+          uniform vec3 uSkyHorizon;
+          uniform float uNight;
+          uniform float uShoreZ;
+          uniform sampler2D tGrass;
+          uniform sampler2D tSand;
+          uniform sampler2D tRock;
+          uniform sampler2D tSnow;
+          varying vec3 vTerrainWorldPos;
+          varying vec3 vTerrainWorldNrm;`
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          vec3 _wp = vTerrainWorldPos;
+          vec3 _wn = normalize(vTerrainWorldNrm);
+          // Triplanar blend weights so cliffs & steep hills NEVER stretch!
+          vec3 _tw = pow(abs(_wn), vec3(4.0));
+          _tw /= max(0.0001, _tw.x + _tw.y + _tw.z);
+          float _uvR = 0.045;
+          vec3 _rockX = texture2D(tRock, _wp.zy * _uvR).rgb;
+          vec3 _rockY = texture2D(tRock, _wp.xz * _uvR).rgb;
+          vec3 _rockZ = texture2D(tRock, _wp.xy * _uvR).rgb;
+          vec3 _rockTex = _rockX * _tw.x + _rockY * _tw.y + _rockZ * _tw.z;
+
+          vec3 _grassTex = texture2D(tGrass, _wp.xz * 0.065).rgb * 0.72 + texture2D(tGrass, _wp.xz * 0.017).rgb * 0.28;
+          vec3 _sandTex  = texture2D(tSand,  _wp.xz * 0.075).rgb * 0.75 + texture2D(tSand,  _wp.xz * 0.021).rgb * 0.25;
+          vec3 _snowTex  = texture2D(tSnow,  _wp.xz * 0.055).rgb;
+
+          // Choose surface detail texture by biome color + altitude + slope!
+          float _isSand = smoothstep(uShoreZ - 46.0, uShoreZ - 14.0, _wp.z);
+          if (_wp.x > 495.0 && _wp.z > 316.0) _isSand = 1.0;
+          float _luma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          float _isSnow = smoothstep(0.76, 0.90, _luma) * smoothstep(0.62, 0.85, abs(_wn.y));
+          float _slope = 1.0 - abs(_wn.y);
+          float _cliffMask = smoothstep(0.14, 0.42, _slope);
+
+          vec3 _detail = mix(_grassTex, _sandTex, _isSand);
+          _detail = mix(_detail, _snowTex, _isSnow);
+          // Blend natural grass/sand texture modulation while preserving Land of Ooo biome hues!
+          vec3 _baseCol = diffuseColor.rgb * mix(vec3(1.0), _detail * 1.18, 0.62);
+          // Triplanar stratified cliff rock overlays steep faces naturally
+          vec3 _cliffCol = mix(diffuseColor.rgb * 0.78, _rockTex * vec3(0.95, 0.91, 0.86), 0.72);
+          diffuseColor.rgb = mix(_baseCol, _cliffCol, _cliffMask);
+
+          // Wet darkened shoreline sand right at the ocean waterline
+          float _wet = smoothstep(0.85, -0.85, _wp.y) * _isSand;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.58, 0.52), _wet * 0.65);
+
+          // Animated shimmering underwater seabed caustics!
+          if (_wp.y < -0.55) {
+            float _cFade = smoothstep(-16.0, -0.55, _wp.y) * (1.0 - uNight * 0.72);
+            float _c1 = sin(_wp.x * 0.48 + uTime * 1.6 + sin(_wp.z * 0.42 - uTime * 1.3));
+            float _c2 = sin(_wp.z * 0.55 - uTime * 1.9 + cos(_wp.x * 0.38 + uTime * 1.1));
+            float _caust = pow(clamp(0.5 + 0.5 * _c1 * _c2, 0.0, 1.0), 3.0);
+            diffuseColor.rgb += vec3(0.28, 0.95, 0.90) * _caust * _cFade * 0.55;
+          }`
+        )
+        .replace(
+          '#include <fog_fragment>',
+          `#include <fog_fragment>
+          float _hazeDist = length(cameraPosition - vTerrainWorldPos);
+          float _haze = smoothstep(185.0, 560.0, _hazeDist);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uSkyHorizon, _haze * 0.62);`
+        );
+    };
+    mat.needsUpdate = true;
+    return mat;
   }
 
   return {
@@ -4205,6 +4591,11 @@ window.OOO.Graphics = (function () {
     buildCraggyMountain,
     buildRealisticForest,
     buildLivingFoliage,
+    buildRealisticOceanMaterial,
+    buildFlowingRiverMaterial,
+    buildRealisticTerrainMaterial,
+    updateEnvironmentShaderUniforms,
+    getOceanWaveHeight,
     update
   };
 })();
@@ -4711,7 +5102,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=12';
+    const url = MODEL_PATHS[modelId] + '?v=13';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -5694,6 +6085,21 @@ window.OOO.GLBLoader = (function () {
         shinLDir = [0.04, -0.76, -0.64];
         legRDir = [-0.06, -0.90, -0.42];
         shinRDir = [-0.04, -0.86, -0.50];
+      } else if (animState.ledgeHang) {
+        // LEDGE GRAB HANG: arms reach cleanly up gripping top ground rim, legs dangle relaxed!
+        const sw = Math.sin(t * 2.2) * 0.04;
+        hipPitch = 0.04;
+        spPitch = -0.06;
+        hPitch = -0.28;
+        armLDir = [0.20, 0.94, 0.28];
+        foreLDir = [0.12, 0.95, 0.26];
+        armRDir = [-0.20, 0.94, 0.28];
+        foreRDir = [-0.12, 0.95, 0.26];
+        legLDir = [0.06, -0.97, 0.14 + sw];
+        shinLDir = [0.05, -0.94, -0.24 + sw];
+        legRDir = [-0.06, -0.97, 0.10 - sw];
+        shinRDir = [-0.05, -0.94, -0.24 - sw];
+        bodyBounceY = 0;
       } else if (falling) {
         // FALLING: Arms shoot HIGH UP straight overhead with lively wind-flail!
         const flail = Math.sin(t * 14.0) * 0.07;
@@ -5923,6 +6329,13 @@ window.OOO.GLBLoader = (function () {
         aLZ = 0.25; aRZ = -0.25;
         lLX = 0.35; lRX = 0.18;
         sRotX = moving ? 0.26 : 0.08;
+      } else if (animState.ledgeHang) {
+        // LEDGE GRAB HANG (auto-rigged heroes): arms straight up gripping top rim, relaxed dangling legs!
+        aLX = -0.45; aRX = -0.45;
+        aLZ = 1.38; aRZ = -1.38;
+        lLX = 0.12 + Math.sin(t * 2.2) * 0.05;
+        lRX = 0.08 - Math.sin(t * 2.2) * 0.05;
+        hRotX = -0.25;
       } else if (falling) {
         // FALLING: Lift arms smoothly in the natural Z shoulder plane (no corkscrew twist or shoulder detachment!)
         const airRaise = p.maxAirArmRaise || 1.05;
@@ -8615,13 +9028,68 @@ window.OOO.Dungeons = (function () {
     }
   ];
 
-  // Build 4 distinct long multi-chamber tunnel floorplans!
+  // Build 4 distinct MASSIVE Zelda-style multi-chamber cavern/temple floorplans (exact 2x scale, 38-44m vaulted ceilings!)
   // Each room is { id, x1, x2, z1, z2, yFloor, ceilingH, zone }
   // Rooms connect seamlessly along shared edges (zero gaps!)
+  function scaleLayout(lay, S = 2.0) {
+    const sp = (p) => ({ x: p.x * S, z: p.z * S });
+    const sg = (g) => g ? ({ ...g, pos: g.pos * S, min: g.min * S, max: g.max * S }) : undefined;
+    const rooms = lay.rooms.map(r => ({
+      ...r,
+      x1: r.x1 * S, x2: r.x2 * S,
+      z1: r.z1 * S, z2: r.z2 * S,
+      ceilingH: r.id === 'boss' ? 44.0 : 38.0
+    }));
+    const puz = rooms.find(r => r.id === 'puzHall');
+    const bossR = rooms.find(r => r.id === 'boss');
+    const tun1 = rooms.find(r => r.id === 'tun1' || r.id === 'tun1a');
+    const tun2 = rooms.find(r => r.id === 'tun2' || r.id === 'tun2b');
+    const distantPatrolPos = [];
+    if (tun1) {
+      const cx = (tun1.x1 + tun1.x2) / 2;
+      distantPatrolPos.push({ x: cx - 3.5, z: tun1.z1 + (tun1.z2 - tun1.z1) * 0.35, zone: 0 });
+      distantPatrolPos.push({ x: cx + 3.5, z: tun1.z1 + (tun1.z2 - tun1.z1) * 0.70, zone: 0 });
+    }
+    if (puz) {
+      distantPatrolPos.push({ x: puz.x1 + 5.5, z: puz.z1 + 5.5, zone: 0, y: 0 });
+      distantPatrolPos.push({ x: puz.x2 - 5.5, z: puz.z1 + 5.5, zone: 0, y: 0 });
+      distantPatrolPos.push({ x: puz.x1 + 6.5, z: puz.z2 - 6.5, zone: 0, y: 0 });
+      distantPatrolPos.push({ x: (puz.x1 + puz.x2) / 2, z: puz.z1 + 2.8, zone: 0, y: 6.5 });
+    }
+    if (tun2) {
+      const cx = (tun2.x1 + tun2.x2) / 2;
+      distantPatrolPos.push({ x: cx, z: (tun2.z1 + tun2.z2) / 2, zone: 1 });
+    }
+    if (bossR) {
+      distantPatrolPos.push({ x: bossR.x1 + 9, z: bossR.z1 + 14, zone: 1 });
+      distantPatrolPos.push({ x: bossR.x2 - 9, z: bossR.z1 + 14, zone: 1 });
+    }
+    return {
+      ...lay,
+      rooms,
+      spawn: sp(lay.spawn),
+      gate1: sg(lay.gate1),
+      gate2: sg(lay.gate2),
+      blueDoor: sg(lay.blueDoor),
+      amberDoor: sg(lay.amberDoor),
+      chest1: sp(lay.chest1),
+      chest2: sp(lay.chest2),
+      vanguardPos: lay.vanguardPos.map(sp),
+      puzzleCenter: sp(lay.puzzleCenter),
+      deepPos: lay.deepPos.map(sp),
+      bossCenter: sp(lay.bossCenter),
+      bossPylons: lay.bossPylons.map(sp),
+      exitSwitch: sp(lay.exitSwitch),
+      exitPortal: sp(lay.exitPortal),
+      backDoor: sp(lay.backDoor),
+      distantPatrolPos
+    };
+  }
+
   function generateLayout(kind) {
-    const CH = 19.5; // Soaring vaulted temple ceiling for multi-level combat & vertical aiming!
+    const CH = 38.0; // Soaring vaulted Zelda-temple ceiling for grand multi-level scale!
     if (kind === 'zig_east') {
-      return {
+      return scaleLayout({
         spawn: { x: 0, z: 54 },
         rooms: [
           { id: 'entry',   x1: -10, x2: 10, z1: 42,  z2: 60, yFloor: 0, ceilingH: CH, zone: 0 },
@@ -8648,11 +9116,11 @@ window.OOO.Dungeons = (function () {
         exitSwitch: { x: 35, z: -80 },
         exitPortal: { x: 35, z: -90 },
         backDoor:   { x: 0,  z: 57.5 }
-      };
+      }, 2.0);
     }
 
     if (kind === 'zig_west') {
-      return {
+      return scaleLayout({
         spawn: { x: 0, z: 54 },
         rooms: [
           { id: 'entry',   x1: -10, x2: 10,  z1: 42,  z2: 60, yFloor: 0, ceilingH: CH, zone: 0 },
@@ -8679,11 +9147,11 @@ window.OOO.Dungeons = (function () {
         exitSwitch: { x: -35, z: -80 },
         exitPortal: { x: -35, z: -90 },
         backDoor:   { x: 0,   z: 57.5 }
-      };
+      }, 2.0);
     }
 
     if (kind === 's_bend') {
-      return {
+      return scaleLayout({
         spawn: { x: 0, z: 56 },
         rooms: [
           { id: 'entry',   x1: -10, x2: 10, z1: 44,  z2: 62, yFloor: 0, ceilingH: CH, zone: 0 },
@@ -8710,12 +9178,12 @@ window.OOO.Dungeons = (function () {
         exitSwitch: { x: 1, z: -82 },
         exitPortal: { x: 1, z: -92 },
         backDoor:   { x: 0, z: 59.5 }
-      };
+      }, 2.0);
     }
 
     if (kind === 'maze_logic') {
       // Interlocking XOR/AND Logic Labyrinth: Entry -> Tun1 -> Central Hub -> West BLUE Wing & East AMBER Wing -> Master Gate 1!
-      return {
+      return scaleLayout({
         spawn: { x: 0, z: 54 },
         rooms: [
           { id: 'entry',   x1: -10, x2: 10,  z1: 42,  z2: 60, yFloor: 0, ceilingH: CH, zone: 0 },
@@ -8745,11 +9213,11 @@ window.OOO.Dungeons = (function () {
         exitSwitch: { x: 0, z: -80 },
         exitPortal: { x: 0, z: -90 },
         backDoor:   { x: 0, z: 57.5 }
-      };
+      }, 2.0);
     }
 
     // Default: 'long_straight' — Grand Catacomb Corridor with twin side chambers!
-    return {
+    return scaleLayout({
       spawn: { x: 0, z: 58 },
       rooms: [
         { id: 'entry',   x1: -10, x2: 10, z1: 46,  z2: 64, yFloor: 0, ceilingH: CH, zone: 0 },
@@ -8776,7 +9244,7 @@ window.OOO.Dungeons = (function () {
       exitSwitch: { x: 0, z: -78 },
       exitPortal: { x: 0, z: -88 },
       backDoor:   { x: 0, z: 61.5 }
-    };
+    }, 2.0);
   }
 
   // Subtract doorway intervals [a, b] from a wall span [min, max]
@@ -9217,29 +9685,45 @@ window.OOO.Dungeons = (function () {
       });
 
       // Local dungeon point light & vaulted stone ribs + crystal chandeliers for dramatic soaring height!
-      if (['entry', 'puzHall', 'boss', 'exit', 'tun1', 'tun2', 'tun2a'].includes(r.id)) {
-        const pt = new THREE.PointLight(t.accent, r.id === 'boss' ? 1.55 : 1.05, r.id === 'boss' ? 62 : 46);
-        pt.position.set(cx, r.yFloor + r.ceilingH - 3.5, cz);
+      if (['entry', 'puzHall', 'boss', 'exit', 'tun1', 'tun2', 'tun2a', 'tun1a', 'tun2b', 'wingW', 'wingE'].includes(r.id)) {
+        const pt = new THREE.PointLight(t.accent, r.id === 'boss' ? 1.85 : 1.25, r.id === 'boss' ? 165 : 120);
+        pt.position.set(cx, r.yFloor + r.ceilingH - 6.5, cz);
         group.add(pt);
       }
       if (r.id === 'puzHall' || r.id === 'boss') {
+        // Monumental fluted temple colonnade columns framing the vast cavern!
+        const colSpotsX = [r.x1 + 5.2, r.x2 - 5.2];
+        const colCountZ = r.id === 'boss' ? 4 : 3;
+        for (let ci = 0; ci < colCountZ; ci++) {
+          const czCol = r.z1 + ((ci + 0.5) / colCountZ) * d;
+          colSpotsX.forEach((cxCol) => {
+            const colMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.0, r.ceilingH, 10), wallMat);
+            colMesh.position.set(cxCol, r.yFloor + r.ceilingH / 2, czCol);
+            group.add(colMesh);
+            wallMeshes.push(colMesh);
+            const band = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.22, 6, 12), trimMat);
+            band.rotation.x = Math.PI / 2;
+            band.position.set(cxCol, r.yFloor + 7.2, czCol);
+            group.add(band);
+          });
+        }
         // Vaulted stone overhead arches
-        const archCount = r.id === 'boss' ? 3 : 2;
+        const archCount = r.id === 'boss' ? 4 : 3;
         for (let ai = 0; ai < archCount; ai++) {
           const az = r.z1 + ((ai + 1) / (archCount + 1)) * d;
-          const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 1.35, 1.4), wallMat);
-          beam.position.set(cx, r.yFloor + r.ceilingH - 1.2, az);
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 2.2, 2.2), wallMat);
+          beam.position.set(cx, r.yFloor + r.ceilingH - 2.0, az);
           group.add(beam);
           // Hanging iron chain + glowing crystal chandelier!
-          const chLen = r.id === 'boss' ? 6.8 : 4.6;
-          const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, chLen, 6), new THREE.MeshBasicMaterial({ color: 0x1a1e2e }));
-          chain.position.set(cx, r.yFloor + r.ceilingH - 1.2 - chLen / 2, az);
-          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.95), trimMat);
-          gem.position.set(cx, r.yFloor + r.ceilingH - 1.2 - chLen, az);
+          const chLen = r.id === 'boss' ? 14.0 : 10.5;
+          const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, chLen, 6), new THREE.MeshBasicMaterial({ color: 0x1a1e2e }));
+          chain.position.set(cx, r.yFloor + r.ceilingH - 2.0 - chLen / 2, az);
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(1.65), trimMat);
+          gem.position.set(cx, r.yFloor + r.ceilingH - 2.0 - chLen, az);
           group.add(chain, gem);
           if (G) {
-            const hl = G.makeGlowSprite(t.accent, 6.5, 0.52);
-            hl.position.set(cx, r.yFloor + r.ceilingH - 1.2 - chLen, az);
+            const hl = G.makeGlowSprite(t.accent, 11.5, 0.56);
+            hl.position.set(cx, r.yFloor + r.ceilingH - 2.0 - chLen, az);
             group.add(hl);
           }
         }
@@ -9637,26 +10121,26 @@ window.OOO.Dungeons = (function () {
       group.add(blueDoorObj.group, amberDoorObj.group);
       logicDoors.push(blueDoorObj, amberDoorObj);
 
-      // Flip Crystals in Hub AND inside BOTH wings (impossible to soft-lock!)
-      addFlipCrystal('fc_hub', pc.x, pc.z + 6.5, 'BLUE');
-      addFlipCrystal('fc_west', -19.5, 13.0, 'BLUE');
-      addFlipCrystal('fc_east', 19.5, 13.0, 'BLUE');
+      // Flip Crystals in Hub AND inside BOTH wings (impossible to soft-lock!) — scaled 2x with logic_maze!
+      addFlipCrystal('fc_hub', pc.x, pc.z + 12.0, 'BLUE');
+      addFlipCrystal('fc_west', -39.0, 24.0, 'BLUE');
+      addFlipCrystal('fc_east', 39.0, 24.0, 'BLUE');
 
       // West BLUE Wing: Push-Block + Lock Alpha Floor Socket!
       const wRoom = rooms.find(r => r.id === 'wingW');
-      const sockAlpha = addFloorSocket(-29, 2, 0x38bdf8, 'LOCK A');
-      const wBlk = addPushBlock('ALPHA', -24, 2, 0x38bdf8, wRoom, false);
+      const sockAlpha = addFloorSocket(-58, 4, 0x38bdf8, 'LOCK A');
+      const wBlk = addPushBlock('ALPHA', -48, 4, 0x38bdf8, wRoom, false);
       wBlk.targetSocket = sockAlpha;
       wBlk.logicLock = 'lockAlpha';
 
       // East AMBER Wing: 2-Target Ordered Brazier Mini-Sequence (1 Flame -> 2 Flames) for Lock Beta!
-      addEyeTarget('beta_eye_2', 26, 8.2, -3.5, 'lockBeta', null, { flameCount: 2, orderGroup: 'beta' });
-      addEyeTarget('beta_eye_1', 31, 5.4, -3.5, 'lockBeta', null, { flameCount: 1, orderGroup: 'beta' });
+      addEyeTarget('beta_eye_2', 52, 8.8, -7.0, 'lockBeta', null, { flameCount: 2, orderGroup: 'beta' });
+      addEyeTarget('beta_eye_1', 62, 5.6, -7.0, 'lockBeta', null, { flameCount: 1, orderGroup: 'beta' });
       betaEyeOrder = ['beta_eye_1', 'beta_eye_2'];
 
       // Glowing Floor Conduits connecting Lock A & Lock B -> Master Gate 1 (AND logic!)
-      logicConduits.alpha = addConduit([[-29, 2], [-14, 2], [-2, 2], [-2, -7.8]], 0x38bdf8);
-      logicConduits.beta  = addConduit([[30, -3.5], [14, -3.5], [2, -3.5], [2, -7.8]], 0xf59e0b);
+      logicConduits.alpha = addConduit([[-58, 4], [-28, 4], [-4, 4], [-4, -15.6]], 0x38bdf8);
+      logicConduits.beta  = addConduit([[60, -7.0], [28, -7.0], [4, -7.0], [4, -15.6]], 0xf59e0b);
     }
 
     // 4. Build Boss Sanctum Vulnerability Puzzle Pylons (3 glowing mechanisms — Core 3 elevated on 2nd-floor gallery!)
@@ -9862,6 +10346,18 @@ window.OOO.Dungeons = (function () {
       hiChestMesh.position.set(balX, 11.2, balZ);
       group.add(hiChestMesh);
       chests.push({ id: `d${num}_c3`, x: balX, z: balZ, y: 11.2, mesh: hiChestMesh, opened: false, inDungeon: num, bonusSky: true });
+
+      // 3rd-Floor Upper Overlook Gallery along East & West flanks (y = 13.0m) for grand Zelda-temple verticality!
+      const ovY = 13.0;
+      const ovD = (bossRoom.z2 - bossRoom.z1) - 18.0;
+      const ovZ = (bossRoom.z1 + bossRoom.z2) / 2;
+      [bossRoom.x1 + 3.8, bossRoom.x2 - 3.8].forEach((ovX) => {
+        const ovMesh = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.0, ovD), wallMat);
+        ovMesh.position.set(ovX, ovY - 0.5, ovZ);
+        ovMesh.receiveShadow = true;
+        group.add(ovMesh);
+        platforms.push({ x: ovX, y: ovY, z: ovZ, w: 5.8, d: ovD, baseX: ovX, baseY: ovY, baseZ: ovZ, mesh: { position: { set: () => {} } }, phase: 0 });
+      });
     }
 
     // (e) OoT Wallmaster Shadow Hand Stalker in spooky & late-game dungeons!
@@ -10029,7 +10525,7 @@ window.OOO.Dungeons = (function () {
 // ===== src/sm64.js =====
 // Super Mario 64 Phase 1 & 2 Module:
 // Mechanical Contraptions (Tilting Seesaws, Spinning Turntables/Gears, Crumbling Blocks, Timed "!" Switches, Aimable Cannons, Wall-Kick Chimneys)
-// + 6-Star World Missions (24 Power Stars across all 4 Worlds: 8 Red Coins, Footraces, Sky-Ring Cannon Flights, 100-Gem Stars!)
+// + Collectible Enchiridion Pages across all 4 Worlds (8 Red Coins, Footraces, Sky-Ring Cannon Flights, 100-Gem Pages, Summit Trails!)
 window.OOO = window.OOO || {};
 
 window.OOO.SM64 = (function () {
@@ -10040,29 +10536,31 @@ window.OOO.SM64 = (function () {
   const pbr = (color, opts = {}) =>
     window.OOO.Graphics ? window.OOO.Graphics.pbr(color, opts) : new THREE.MeshStandardMaterial({ color, ...opts });
 
-  // ===== 34 POWER STARS ACROSS ALL 4 WORLDS (PHASES 2, 3 & 4) =====
+  // ===== COLLECTIBLE PAGES FROM THE ENCHIRIDION ACROSS ALL 4 WORLDS =====
   const WORLD_STARS = {
     ooo: [
-      { id: 'ooo_red_coins', worldId: 'ooo', icon: '🔴', title: '8 Red Coins of Ooo', desc: 'Collect all 8 floating Red Coins scattered around the Central Grasslands & Tree Fort outskirts to spawn this Star!', hintPos: { x: 16, z: 30 } },
+      { id: 'ooo_red_coins', worldId: 'ooo', icon: '🔴', title: '8 Red Coins of Ooo', desc: 'Collect all 8 floating Red Coins scattered around the Central Grasslands & Tree Fort outskirts to summon this Enchiridion Page!', hintPos: { x: 16, z: 30 } },
       { id: 'ooo_race',      worldId: 'ooo', icon: '🏁', title: 'Grasslands-to-Ruins Footrace', desc: 'Challenge the Ooo Runner near the Tree Fort and sprint on foot to the Ancient Ruins flag before them!', hintPos: { x: -24, z: 24 } },
-      { id: 'ooo_cannon',    worldId: 'ooo', icon: '💣', title: '5 Sky-Rings Cannon Flight', desc: 'Climb into the Harbor/Grasslands Cannon and blast straight through all 5 golden Sky-Rings!', hintPos: { x: 38, z: 34 } },
+      { id: 'ooo_cannon',    worldId: 'ooo', icon: '💣', title: '5 Sky-Rings Cannon Flight', desc: 'Climb into the Grasslands Cannon and blast straight through all 5 golden Sky-Rings!', hintPos: { x: 38, z: 34 } },
       { id: 'ooo_wallkick',  worldId: 'ooo', icon: '🦵', title: 'Wall-Kick Chimney of Candy Rim', desc: 'Bounce back and forth up the twin Wall-Kick Chimney walls just outside the Candy Kingdom!', hintPos: { x: -72, z: -48 } },
       { id: 'ooo_switch',    worldId: 'ooo', icon: '❗', title: 'Timed "!" Switch Over Ooo River', desc: 'Ground-Pound (or press Y/F) the River "!" Switch and race up the temporary golden stairs before time runs out!', hintPos: { x: 64, z: 120 } },
-      { id: 'ooo_100gems',   worldId: 'ooo', icon: '💎', title: '100-Gem Master Star of Ooo', desc: 'Collect 100 Gems in your adventure to awaken this shimmering Master Star right outside the Tree Fort!', hintPos: { x: -16, z: 12 } },
-      { id: 'ooo_treefort',  worldId: 'ooo', icon: '🌳', title: 'Tree Fort Canopy Summit', desc: 'Climb the wrap-around wooden balconies spiraling up Finn & Jake\'s Tree Fort to claim this summit Star!', hintPos: { x: 0, z: 4 } },
+      { id: 'ooo_100gems',   worldId: 'ooo', icon: '💎', title: '100-Gem Enchiridion Page', desc: 'Collect 100 Gems in your adventure to awaken this shimmering Page of the Enchiridion right outside the Tree Fort!', hintPos: { x: -16, z: 12 } },
+      { id: 'ooo_treefort',  worldId: 'ooo', icon: '🌳', title: 'Tree Fort Canopy Summit', desc: 'Climb the wrap-around wooden balconies spiraling up Finn & Jake\'s Tree Fort to claim this summit Page!', hintPos: { x: 0, z: 4 } },
       { id: 'ooo_ice_slide', worldId: 'ooo', icon: '❄️', title: 'Ice Kingdom Downhill Slide', desc: 'Climb Ice Castle to the Frost Summit, ride the banked Ice Slide down, and beat 24.0s!', hintPos: { x: 78, z: -378 } },
       { id: 'ooo_phantom_cage', worldId: 'ooo', icon: '👻', title: 'Candy Castle Phantom Cage', desc: 'Grab the glowing Cyan Phantom Cap Box beside Candy Castle and phase straight through the iron cage bars!', hintPos: { x: -124, z: -84 } },
-      { id: 'ooo_underwater', worldId: 'ooo', icon: '🫧', title: 'Sunken Coastal Reef Dive', desc: 'Swim out into the Southern Coastal Lagoon and dive underwater through the sunken stone arch!', hintPos: { x: 34, z: 545 } }
+      { id: 'ooo_underwater', worldId: 'ooo', icon: '🫧', title: 'Sunken Coastal Reef Dive', desc: 'Swim out into the Southern Coastal Lagoon and dive underwater through the sunken stone arch!', hintPos: { x: 34, z: 545 } },
+      { id: 'ooo_skytrail_page', worldId: 'ooo', icon: '📜', title: 'Sky-Trail Summit Page', desc: 'Conquer all 24 floating platforms of the Southern Sky-Trail Gauntlet to reach the Golden Summit Island & its treasure!', hintPos: { x: 165, z: 262 } }
     ],
     cloud_kingdom: [
-      { id: 'ck_red_coins', worldId: 'cloud_kingdom', icon: '🔴', title: '8 Red Coins of Nimbus Isles', desc: 'Gather all 8 Red Coins around Nimbus Sanctuary and the North Cloud Bridge to summon the Star!', hintPos: { x: 0, z: -38 } },
-      { id: 'ck_race',      worldId: 'cloud_kingdom', icon: '🏁', title: 'Cloud-Hopper Footrace', desc: 'Beat the Cloud Runner south from Nimbus Sanctuary across the Rainbow Star-Gardens bridge!', hintPos: { x: -16, z: -6 } },
+      { id: 'ck_red_coins', worldId: 'cloud_kingdom', icon: '🔴', title: '8 Red Coins of Nimbus Isles', desc: 'Gather all 8 Red Coins around Nimbus Sanctuary and the North Cloud Bridge to summon this Enchiridion Page!', hintPos: { x: 0, z: -38 } },
+      { id: 'ck_race',      worldId: 'cloud_kingdom', icon: '🏁', title: 'Cloud-Hopper Footrace', desc: 'Beat the Cloud Runner south from Nimbus Sanctuary across the Rainbow Gardens bridge!', hintPos: { x: -16, z: -6 } },
       { id: 'ck_cannon',    worldId: 'cloud_kingdom', icon: '💣', title: 'Nimbus Cannon Sky-Rings', desc: 'Blast from the East Nimbus Cannon through 5 floating Sky-Rings toward the Hurricane Spire!', hintPos: { x: 24, z: -4 } },
-      { id: 'ck_gears',     worldId: 'cloud_kingdom', icon: '⚙️', title: 'Clockwork Gears & Seesaw Summit', desc: 'Ride the spinning sky-gears and tilting seesaw plank near the North Sky Approach to claim this Star!', hintPos: { x: -24, z: -138 } },
+      { id: 'ck_gears',     worldId: 'cloud_kingdom', icon: '⚙️', title: 'Clockwork Gears & Seesaw Summit', desc: 'Ride the spinning sky-gears and tilting seesaw plank near the North Sky Approach to claim this Page!', hintPos: { x: -24, z: -138 } },
       { id: 'ck_switch',    worldId: 'cloud_kingdom', icon: '❗', title: 'Timed Storm Bridge "!" Switch', desc: 'Stomp the purple "!" Switch on the Storm Bridge to materialize glowing stairs & Blue Coins before the timer hits 0!', hintPos: { x: -64, z: 0 } },
       { id: 'ck_citadel',   worldId: 'cloud_kingdom', icon: '👑', title: 'Crown of Golden Sun Citadel', desc: 'Conquer the soaring climb (or fly with The Morrow) to the summit of Golden Sun Citadel!', hintPos: { x: 0, z: -510 } },
       { id: 'ck_rainbow_ride', worldId: 'cloud_kingdom', icon: '🌈', title: 'Rainbow Track-Carpet Ride', desc: 'Board the hovering Rainicorn Magic Carpet along the 3D rainbow rail and dodge sky-barriers to reach the Shrine!', hintPos: { x: 68, z: -72 } },
-      { id: 'ck_metal_wind', worldId: 'cloud_kingdom', icon: '🛡️', title: 'Metal Armor Hurricane Vault', desc: 'Grab the Chrome Metal Cap Box on Hurricane Bridge to resist gale winds and smash the boulder blocking this Star!', hintPos: { x: 108, z: 0 } }
+      { id: 'ck_metal_wind', worldId: 'cloud_kingdom', icon: '🛡️', title: 'Metal Armor Hurricane Vault', desc: 'Grab the Chrome Metal Cap Box on Hurricane Bridge to resist gale winds and smash the boulder blocking this Page!', hintPos: { x: 108, z: 0 } },
+      { id: 'ck_skytrail_page', worldId: 'cloud_kingdom', icon: '📜', title: 'Cloud Gauntlet Summit Page', desc: 'Cross the 22-platform Cloud Kingdom Sky Gauntlet to unlock the Golden Summit chest & Enchiridion Page!', hintPos: { x: -290, z: -140 } }
     ],
     mountain_depths: [
       { id: 'md_red_coins', worldId: 'mountain_depths', icon: '🔴', title: '8 Red Coins of Crystal Abyss', desc: 'Collect all 8 Red Coins glowing across the South Entry Grotto and Magma Rim!', hintPos: { x: 0, z: 400 } },
@@ -10070,9 +10568,10 @@ window.OOO.SM64 = (function () {
       { id: 'md_wallkick',  worldId: 'mountain_depths', icon: '🦵', title: 'Amethyst Wall-Kick Shaft', desc: 'Alternate Wall Kicks up the glowing Amethyst twin walls near the West Grotto ridge!', hintPos: { x: -68, z: 365 } },
       { id: 'md_cannon',    worldId: 'mountain_depths', icon: '💣', title: 'Magma Chasm Cannon Launch', desc: 'Fire yourself from the Chasm Rim Cannon through 5 underground Sky-Rings!', hintPos: { x: 26, z: 98 } },
       { id: 'md_switch',    worldId: 'mountain_depths', icon: '❗', title: 'Timed East Viaduct "!" Switch', desc: 'Ground-Pound the "!" Switch near the East Viaduct to reveal temporary crystal bridge stairs!', hintPos: { x: 185, z: 120 } },
-      { id: 'md_titan',     worldId: 'mountain_depths', icon: '💎', title: 'Heart of the Mountain Star', desc: 'Brave the far North Boss Sanctum behind the magma chasm to claim the Mountain Heart Star!', hintPos: { x: 0, z: -492 } },
-      { id: 'md_wet_dry',   worldId: 'mountain_depths', icon: '💧', title: 'Wet-Dry Flood Alcove Star', desc: 'Hit the High Wet-Dry Flood Crystal to raise the cavern water level to +19.5m and swim up to the high balcony!', hintPos: { x: -120, z: 310 } },
-      { id: 'md_underwater', worldId: 'mountain_depths', icon: '🫧', title: 'Emerald Biolume Deep-Dive', desc: 'Dive deep beneath the glowing Emerald Biolume Lagoon to recover this submerged Power Star!', hintPos: { x: -410, z: 10 } }
+      { id: 'md_titan',     worldId: 'mountain_depths', icon: '💎', title: 'Heart of the Mountain Page', desc: 'Brave the far North Boss Sanctum behind the magma chasm to claim the Mountain Heart Page!', hintPos: { x: 0, z: -492 } },
+      { id: 'md_wet_dry',   worldId: 'mountain_depths', icon: '💧', title: 'Wet-Dry Flood Alcove Page', desc: 'Hit the High Wet-Dry Flood Crystal to raise the cavern water level to +19.5m and swim up to the high balcony!', hintPos: { x: -120, z: 310 } },
+      { id: 'md_underwater', worldId: 'mountain_depths', icon: '🫧', title: 'Emerald Biolume Deep-Dive', desc: 'Dive deep beneath the glowing Emerald Biolume Lagoon to recover this submerged Enchiridion Page!', hintPos: { x: -410, z: 10 } },
+      { id: 'md_skytrail_page', worldId: 'mountain_depths', icon: '📜', title: 'Abyssal Gauntlet Summit Page', desc: 'Leap across the 20-platform Crystal Caverns Abyssal Gauntlet to claim the Golden Summit chest & Page!', hintPos: { x: 60, z: 45 } }
     ],
     open_ocean: [
       { id: 'oc_red_coins', worldId: 'open_ocean', icon: '🔴', title: '8 Red Coins of Mutant Island', desc: 'Hunt down all 8 Red Coins around Mutant Island\'s shipwreck beach and jungle valley!', hintPos: { x: 0, z: 1400 } },
@@ -10080,9 +10579,9 @@ window.OOO.SM64 = (function () {
       { id: 'oc_seesaw',    worldId: 'open_ocean', icon: '⚖️', title: 'Sunken Atoll Seesaw & Crumble', desc: 'Balance across the tilting seesaw and crumbling drop-blocks on Sunken Ruin Atoll!', hintPos: { x: -340, z: 1140 } },
       { id: 'oc_race',      worldId: 'open_ocean', icon: '🏁', title: 'Founders\' Mainland Beach Sprint', desc: 'Race Minerva\'s Runner Bot along Founders\' Mainland coast to the northern pier flag!', hintPos: { x: -24, z: 2560 } },
       { id: 'oc_switch',    worldId: 'open_ocean', icon: '❗', title: 'VR Hub Timed "!" Switch', desc: 'Hit the Better Reality VR Hub "!" Switch and sprint up the neon stairs before time runs out!', hintPos: { x: 24, z: 2040 } },
-      { id: 'oc_100gems',   worldId: 'open_ocean', icon: '⚙️', title: 'Coral Spire Gear Summit Star', desc: 'Ascend the spinning sea-gears at Coral Spire Island to seize this ocean Power Star!', hintPos: { x: 360, z: 1500 } },
+      { id: 'oc_100gems',   worldId: 'open_ocean', icon: '⚙️', title: 'Coral Spire Gear Summit Page', desc: 'Ascend the spinning sea-gears at Coral Spire Island to seize this ocean Enchiridion Page!', hintPos: { x: 360, z: 1500 } },
       { id: 'oc_phantom_cage', worldId: 'open_ocean', icon: '👻', title: 'Mutant Island Phantom Vault', desc: 'Grab the Phantom Cap Box beside Dr. Gross\'s Bio-Dome and phase through the iron containment cage!', hintPos: { x: -96, z: 1496 } },
-      { id: 'oc_underwater', worldId: 'open_ocean', icon: '🫧', title: 'Coral Spire Reef Deep-Dive', desc: 'Dive beneath the waves beside Coral Spire Island and pass through the Bubble Rings for this sunken Star!', hintPos: { x: 332, z: 1500 } }
+      { id: 'oc_underwater', worldId: 'open_ocean', icon: '🫧', title: 'Coral Spire Reef Deep-Dive', desc: 'Dive beneath the waves beside Coral Spire Island and pass through the Bubble Rings for this sunken Page!', hintPos: { x: 332, z: 1500 } }
     ]
   };
 
@@ -10530,49 +11029,78 @@ window.OOO.SM64 = (function () {
     return { x: cfg.x, y: cfg.y + 1.5, z: cfg.z, mesh: g, collected: false };
   }
 
+  let _enchiridionPageTex = null;
+  function getEnchiridionPageTex() {
+    if (_enchiridionPageTex) return _enchiridionPageTex;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 340;
+    const ctx = c.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 256, 340);
+    bg.addColorStop(0, '#fff5cc');
+    bg.addColorStop(0.55, '#f2d98b');
+    bg.addColorStop(1, '#d4a64a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 256, 340);
+    ctx.strokeStyle = '#7a4b12';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(10, 10, 236, 320);
+    ctx.strokeStyle = '#ffd84d';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(22, 22, 212, 296);
+    // Ancient Enchiridion crest seal at center-top
+    ctx.fillStyle = '#8b4513';
+    ctx.beginPath(); ctx.arc(128, 92, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd84d';
+    ctx.beginPath(); ctx.arc(128, 92, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath(); ctx.arc(128, 92, 11, 0, Math.PI * 2); ctx.fill();
+    // Mystic script lines across the parchment page
+    ctx.strokeStyle = '#5c3a14';
+    ctx.lineWidth = 6;
+    for (let i = 0; i < 7; i++) {
+      const y = 160 + i * 21;
+      ctx.beginPath(); ctx.moveTo(46, y); ctx.lineTo(i === 6 ? 168 : 210, y); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    _enchiridionPageTex = tex;
+    return tex;
+  }
+
+  // Glowing Floating Page from the Enchiridion (replaces Mario Power Star!)
   function buildPowerStar(cfg) {
     const g = new THREE.Group();
+    const pageTex = getEnchiridionPageTex();
     const starMat = new THREE.MeshStandardMaterial({
-      color: 0xffd447,
-      emissive: 0xf59e0b,
-      emissiveIntensity: 0.72,
-      metalness: 0.55,
-      roughness: 0.18,
+      color: 0xffefb0,
+      map: pageTex,
+      emissive: 0xd99b1e,
+      emissiveIntensity: 0.45,
+      metalness: 0.18,
+      roughness: 0.35,
       transparent: true,
       opacity: 1
     });
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), starMat);
-    g.add(core);
-    // 5 iconic radiating golden star points!
-    const pointGeo = new THREE.ConeGeometry(0.55, 1.45, 5);
-    for (let i = 0; i < 5; i++) {
-      const ang = (i / 5) * Math.PI * 2 + Math.PI / 2;
-      const pt = new THREE.Mesh(pointGeo, starMat);
-      pt.position.set(Math.cos(ang) * 1.15, Math.sin(ang) * 1.15, 0);
-      pt.rotation.z = ang - Math.PI / 2;
-      g.add(pt);
-    }
-    // Two cute SM64 vertical black oval eyes
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
-    [-0.28, 0.28].forEach(ex => {
-      const e = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.08), eyeMat);
-      e.position.set(ex, 0.12, 0.68);
-      g.add(e);
-      const eb = e.clone(); eb.position.z = -0.68; g.add(eb);
-    });
+    const trimMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.92 });
+    const pageMesh = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.05, 0.08), starMat);
+    pageMesh.rotation.z = -0.10;
+    const border = new THREE.Mesh(new THREE.BoxGeometry(1.66, 2.16, 0.05), trimMat);
+    border.rotation.z = -0.10;
     const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(2.05, 0.1, 6, 22),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.6 })
+      new THREE.TorusGeometry(1.72, 0.08, 6, 26),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.65 })
     );
-    g.add(halo);
-    g.scale.setScalar(0.72);
-    g.position.set(cfg.x, cfg.y + 2.0, cfg.z);
+    const sparkle = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), trimMat);
+    sparkle.position.set(1.15, 0.95, 0.15);
+    g.add(border, pageMesh, halo, sparkle);
+    g.scale.setScalar(0.86);
+    g.position.set(cfg.x, cfg.y + 2.05, cfg.z);
     g.visible = cfg.initiallyVisible !== false;
     return {
       id: cfg.id,
       worldId: cfg.worldId,
-      title: cfg.title || 'Power Star',
-      x: cfg.x, y: cfg.y + 2.0, z: cfg.z, baseY: cfg.y + 2.0,
+      title: cfg.title || 'Page of the Enchiridion',
+      x: cfg.x, y: cfg.y + 2.05, z: cfg.z, baseY: cfg.y + 2.05,
       mesh: g, starMat, halo,
       collected: false,
       spawned: cfg.initiallyVisible !== false
@@ -11347,7 +11875,7 @@ window.OOO.SM64 = (function () {
       addStar({ id: 'ooo_switch', title: 'River "!" Switch Star', x: 64, y: swY + 10.6, z: 168 });
 
       // 7. 100-Gem Master Star of Ooo (hidden until state.gems >= 100; offset clear of spawn camera!)
-      addStar({ id: 'ooo_100gems', title: '100-Gem Master Star', x: -16, y: safeH(-16, 12) + 0.6, z: 12, initiallyVisible: false });
+      addStar({ id: 'ooo_100gems', title: '100-Gem Enchiridion Page', x: -16, y: safeH(-16, 12) + 0.6, z: 12, initiallyVisible: false });
 
       // ===== PHASE 3 & 4 IN LAND OF OOO =====
       buildClimbableLandmarkPlatforms(worldObj, safeH, sm, addStar);
@@ -11373,12 +11901,23 @@ window.OOO.SM64 = (function () {
       sm.capBoxes.push(pBox); sm.phantomCages.push(cage);
       addStar({ id: 'ooo_phantom_cage', title: 'Candy Phantom Cage Star', x: -124, y: safeH(-124, -84) + 0.4, z: -84 });
 
-      // Long 24-Platform Sky-Trail Gauntlet (sliding-out earth pushers + disappearing ground!)
-      buildPlatformGauntlet(worldObj, sm, {
+      // Long 24-Platform Sky-Trail Gauntlet leading to a Golden Summit Island + Treasure Chest + Enchiridion Page!
+      const oooEnd = buildPlatformGauntlet(worldObj, sm, {
         count: 24, startX: -72, startY: safeH(-72, 200) + 3.5, startZ: 200,
         dirX: 1, dirZ: 0.25, stepY: 1.15, pushCount: 4, vanishCount: 5,
         colorA: 0xd97706, colorB: 0x16a34a, vanishColor: 0x38bdf8, pushColor: 0x6b4226
       });
+      const oooSum = new THREE.Mesh(new THREE.BoxGeometry(14, 1.8, 14), pbr(0xf59e0b, { roughness: 0.45, metalness: 0.22 }));
+      oooSum.position.set(oooEnd.endX, oooEnd.endY - 0.9, oooEnd.endZ);
+      worldObj.group.add(oooSum);
+      if (worldObj.platforms) worldObj.platforms.push({ x: oooEnd.endX, y: oooEnd.endY, z: oooEnd.endZ, baseX: oooEnd.endX, baseY: oooEnd.endY, baseZ: oooEnd.endZ, w: 14, d: 14, mesh: oooSum, phase: 0, active: true });
+      if (window.OOO.Dungeons && worldObj.chests) {
+        const sChest = window.OOO.Dungeons.buildChestMesh(false);
+        sChest.position.set(oooEnd.endX - 3.5, oooEnd.endY, oooEnd.endZ);
+        worldObj.group.add(sChest);
+        worldObj.chests.push({ id: 'ooo_skytrail_chest', x: oooEnd.endX - 3.5, y: oooEnd.endY, z: oooEnd.endZ, hint: 'Sky-Trail Golden Summit Chest!', mesh: sChest, opened: false });
+      }
+      addStar({ id: 'ooo_skytrail_page', title: 'Sky-Trail Summit Page', x: oooEnd.endX + 2.8, y: oooEnd.endY + 0.4, z: oooEnd.endZ });
 
       const mDock = buildCapBox({ kind: 'metal', x: 12, y: 1.0, z: 500 });
       const mWind = buildCapBox({ kind: 'metal', x: -340, y: 7.2, z: -6 });
@@ -11386,7 +11925,8 @@ window.OOO.SM64 = (function () {
       worldObj.group.add(mDock.mesh, mWind.mesh, rBld.mesh);
       sm.capBoxes.push(mDock, mWind); sm.breakableBoulders.push(rBld);
 
-      sm.waterZones.push({ x1: -500, x2: 1120, z1: 502, z2: 760, surfaceY: -0.75, floorY: -10.5 });
+      // Entirely swimmable ocean & Baobab surf extending far out to the Guardian Colossus!
+      sm.waterZones.push({ x1: -620, x2: 1240, z1: 468, z2: 1380, surfaceY: -0.75, floorY: -12.5 });
       const sArch = new THREE.Mesh(new THREE.TorusGeometry(6.5, 1.35, 8, 18, Math.PI), pbr(0x64748b, { roughness: 0.9 }));
       sArch.position.set(34, -9.8, 545);
       worldObj.group.add(sArch);
@@ -11467,12 +12007,23 @@ window.OOO.SM64 = (function () {
       sm.capBoxes.push(ckM); sm.breakableBoulders.push(ckB);
       addStar({ id: 'ck_metal_wind', title: 'Metal Hurricane Vault Star', x: 158, y: 5.2, z: 0 });
 
-      // Cloud Kingdom 22-Platform Continuous Sky Gauntlet!
-      buildPlatformGauntlet(worldObj, sm, {
+      // Cloud Kingdom 22-Platform Continuous Sky Gauntlet -> Golden Summit Island + Chest + Enchiridion Page!
+      const ckEnd = buildPlatformGauntlet(worldObj, sm, {
         count: 22, startX: -88, startY: 9.0, startZ: -64,
         dirX: -0.95, dirZ: -0.35, stepY: 0.9, pushCount: 3, vanishCount: 4,
         colorA: 0x38bdf8, colorB: 0xfde047, vanishColor: 0xc084fc, pushColor: 0x475569
       });
+      const ckSum = new THREE.Mesh(new THREE.BoxGeometry(14, 1.8, 14), pbr(0x38bdf8, { roughness: 0.4, metalness: 0.25 }));
+      ckSum.position.set(ckEnd.endX, ckEnd.endY - 0.9, ckEnd.endZ);
+      worldObj.group.add(ckSum);
+      if (worldObj.platforms) worldObj.platforms.push({ x: ckEnd.endX, y: ckEnd.endY, z: ckEnd.endZ, baseX: ckEnd.endX, baseY: ckEnd.endY, baseZ: ckEnd.endZ, w: 14, d: 14, mesh: ckSum, phase: 0, active: true });
+      if (window.OOO.Dungeons && worldObj.chests) {
+        const cChest = window.OOO.Dungeons.buildChestMesh(false);
+        cChest.position.set(ckEnd.endX - 3.5, ckEnd.endY, ckEnd.endZ);
+        worldObj.group.add(cChest);
+        worldObj.chests.push({ id: 'ck_skytrail_chest', x: ckEnd.endX - 3.5, y: ckEnd.endY, z: ckEnd.endZ, hint: 'Cloud Gauntlet Summit Chest!', mesh: cChest, opened: false });
+      }
+      addStar({ id: 'ck_skytrail_page', title: 'Cloud Gauntlet Summit Page', x: ckEnd.endX + 2.8, y: ckEnd.endY + 0.4, z: ckEnd.endZ });
     }
 
     if (worldId === 'mountain_depths') {
@@ -11548,12 +12099,23 @@ window.OOO.SM64 = (function () {
         worldObj.group.add(ar.mesh);
         sm.airRings.push(ar);
       });
-      // Crystal Caverns 20-Platform Abyssal Gauntlet above the magma chasm!
-      buildPlatformGauntlet(worldObj, sm, {
+      // Crystal Caverns 20-Platform Abyssal Gauntlet -> Golden Summit Island + Chest + Enchiridion Page!
+      const mdEnd = buildPlatformGauntlet(worldObj, sm, {
         count: 20, startX: -145, startY: 5.5, startZ: 88,
         dirX: 0.98, dirZ: -0.2, stepY: 0.85, pushCount: 3, vanishCount: 4,
         colorA: 0x7c3aed, colorB: 0x0ea5e9, vanishColor: 0xf43f5e, pushColor: 0x3f3f46
       });
+      const mdSum = new THREE.Mesh(new THREE.BoxGeometry(14, 1.8, 14), pbr(0xa855f7, { roughness: 0.42, metalness: 0.25 }));
+      mdSum.position.set(mdEnd.endX, mdEnd.endY - 0.9, mdEnd.endZ);
+      worldObj.group.add(mdSum);
+      if (worldObj.platforms) worldObj.platforms.push({ x: mdEnd.endX, y: mdEnd.endY, z: mdEnd.endZ, baseX: mdEnd.endX, baseY: mdEnd.endY, baseZ: mdEnd.endZ, w: 14, d: 14, mesh: mdSum, phase: 0, active: true });
+      if (window.OOO.Dungeons && worldObj.chests) {
+        const mChest = window.OOO.Dungeons.buildChestMesh(false);
+        mChest.position.set(mdEnd.endX - 3.5, mdEnd.endY, mdEnd.endZ);
+        worldObj.group.add(mChest);
+        worldObj.chests.push({ id: 'md_skytrail_chest', x: mdEnd.endX - 3.5, y: mdEnd.endY, z: mdEnd.endZ, hint: 'Abyssal Gauntlet Summit Chest!', mesh: mChest, opened: false });
+      }
+      addStar({ id: 'md_skytrail_page', title: 'Abyssal Gauntlet Summit Page', x: mdEnd.endX + 2.8, y: mdEnd.endY + 0.4, z: mdEnd.endZ });
       addStar({ id: 'md_underwater', title: 'Emerald Biolume Deep-Dive', x: -434, y: -7.5, z: 12 });
     }
 
@@ -13486,14 +14048,14 @@ window.OOO.World = (function () {
 
   function getAnalyticalHeight(x, z) {
     if (z > SHORE_Z + 6) {
-      if (z <= SHORE_Z + 110 && x >= -440 && x <= 1080) {
-        // Swimmable Southern Coastal Lagoon seabed sloping down to -10m (extends along entire expanded beach)!
-        const t = Math.min(1, (z - (SHORE_Z + 6)) / 42);
-        return -1.4 - t * 8.6 + Math.sin(x * 0.06) * Math.cos(z * 0.06) * 0.65;
+      if (z <= SHORE_Z + 440 && x >= -620 && x <= 1220) {
+        // Entirely swimmable & seabed-walkable Southern Ocean sloping smoothly down to -12m!
+        const t = Math.min(1, (z - (SHORE_Z + 6)) / 52);
+        return -1.4 - t * 10.6 + Math.sin(x * 0.05) * Math.cos(z * 0.05) * 0.72;
       }
       const I = window.OOO.Islands;
       if (I && I.getIslandHeight) return I.getIslandHeight(x, z);
-      return -2.0;
+      return -11.5;
     }
     // Extended Eastern Beach Peninsula (x > 495, z in [BEACH_MIN_Z, SHORE_Z+6]) with Large Far-Edge Sand Pit!
     if (x > 495 && z >= BEACH_MIN_Z) {
@@ -13801,6 +14363,14 @@ window.OOO.World = (function () {
 
   function clampOverworldPosition(x, z, oceanUnlocked, sailing, subDriving, isFlying) {
     let blockedMsg = null;
+    // Flying creatures can soar freely over ALL of Ooo AND Expanded Baobab Beach (never blocked at x=560!)
+    if (isFlying) {
+      if (x < -570) x = -570;
+      if (x > BEACH_MAX_X + 60) x = BEACH_MAX_X + 60;
+      if (z < -560) z = -560;
+      if (z > 1280) z = 1280;
+      return { x, z, blockedMsg };
+    }
     if (z <= SHORE_Z + 8) {
       const onExtBeach = (z >= BEACH_MIN_Z + 4);
       if (x < -545) { x = -545; blockedMsg = 'Unclimbable Western Mountains block the way!'; }
@@ -13808,19 +14378,18 @@ window.OOO.World = (function () {
       if (onExtBeach && x > BEACH_MAX_X) { x = BEACH_MAX_X; blockedMsg = 'The far eastern sea-cliffs mark the end of Golden Baobab Beach!'; }
       if (x > 548 && z < BEACH_MIN_Z + 6) { z = BEACH_MIN_Z + 6; blockedMsg = 'Rocky coastal cliffs line the northern edge of the expanded beach!'; }
       if (z < -532) { z = -532; blockedMsg = 'Unclimbable Ice Kingdom Mountains tower ahead!'; }
+      return { x, z, blockedMsg };
     }
-    if (!oceanUnlocked) {
-      if (isFlying) {
-        if (x < -560) x = -560;
-        if (x > BEACH_MAX_X + 20) x = BEACH_MAX_X + 20;
-        if (z > 1220) z = 1220;
-      } else if (z > SHORE_Z + 96) {
-        z = SHORE_Z + 96;
-        blockedMsg = 'Deep Open Ocean! Conquer all 10 Dungeons so Susan Strong can draw the map to the Human Homeland!';
-      }
-    } else {
-      const I = window.OOO.Islands;
-      if (!sailing && !subDriving && z > SHORE_Z + 4) {
+    // Deep open ocean: ENTIRELY swimmable & seabed-walkable! Only the Guardian Colossus blocks reaching the Islands without S.S. Ooo!
+    if (!sailing && !subDriving && z <= 1200) {
+      if (x < -560) x = -560;
+      if (x > BEACH_MAX_X + 40) x = BEACH_MAX_X + 40;
+      if (z > SHORE_Z + 420) z = SHORE_Z + 420;
+      return { x, z, blockedMsg };
+    }
+    const I = window.OOO.Islands;
+    if (oceanUnlocked && I) {
+      if (!sailing && !subDriving && z > 1200) {
         const islands = [
           { cz: I.Z_MUTANT_ISL, r: I.MUTANT_RADIUS - 6 },
           { cz: I.Z_VR_HUB,     r: I.VR_RADIUS - 6 },
@@ -14033,15 +14602,10 @@ window.OOO.World = (function () {
     const chunks = [];
     const chunkGrid = [];
 
-    const tMaps = G ? G.getTerrainMaps(24) : null;
-    const terrainMat = G ? G.pbr(0xffffff, {
-      vertexColors: true,
-      map: tMaps.map,
-      normalMap: tMaps.normal,
-      normalScale: new THREE.Vector2(0.34, 0.34),
-      roughness: 0.90,
-      metalness: 0.02
-    }) : pbr(0xffffff, { vertexColors: true });
+    // Multi-texture splat + triplanar stratified cliff rock + wet shoreline sand + underwater caustics + horizon haze!
+    const terrainMat = (G && G.buildRealisticTerrainMaterial)
+      ? G.buildRealisticTerrainMaterial()
+      : pbr(0xffffff, { vertexColors: true });
 
     const cRockGranite = new THREE.Color(0x6e6a63);
     const cRockBasalt = new THREE.Color(0x452d28);
@@ -14157,12 +14721,14 @@ window.OOO.World = (function () {
       extraBeachChunks.push(chGroup);
     }
 
-    // 2. Reflective PBR Southern Ocean stretching far south & east along the ENTIRE expanded beach!
-    const oceanGeo = new THREE.PlaneGeometry(3100, 1650, 28, 18);
+    // 2. Realistic GLSL Gerstner Wave Ocean (shoreline foam, Fresnel sky, depth tint, caustics, horizon haze!)
+    const oceanGeo = new THREE.PlaneGeometry(3100, 1650, 128, 96);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMesh = new THREE.Mesh(
       oceanGeo,
-      G ? G.makeWaterMaterial(60, 34, 0x1a7cc4) : pbr(0x1a7cc4, { roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.92 })
+      (G && G.buildRealisticOceanMaterial)
+        ? G.buildRealisticOceanMaterial()
+        : pbr(0x1a7cc4, { roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.85 })
     );
     oceanMesh.position.set(360, -0.75, SHORE_Z + 720);
     group.add(oceanMesh);
@@ -14472,9 +15038,17 @@ window.OOO.World = (function () {
     addPlatform({ x: -120, y: 14.0, z: 405, w: 9.5, d: 9.5, color: 0x52ffc9 });
 
     if (window.OOO.Islands) {
+      const sidePageBorder = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+      const sidePageMat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xd99b1e, emissiveIntensity: 0.55, roughness: 0.35 });
       window.OOO.Islands.SIDE_MISSIONS.forEach(sm => {
         if (sm.kind !== 'star') return;
-        const starMesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.35), new THREE.MeshBasicMaterial({ color: 0xffdf38 }));
+        const starMesh = new THREE.Group();
+        const bdr = new THREE.Mesh(new THREE.BoxGeometry(1.58, 2.04, 0.06), sidePageBorder);
+        const pg = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.88, 0.09), sidePageMat);
+        const seal = new THREE.Mesh(new THREE.CircleGeometry(0.28, 12), new THREE.MeshBasicMaterial({ color: 0x2563eb, side: THREE.DoubleSide }));
+        seal.position.set(0, 0.35, 0.06);
+        starMesh.add(bdr, pg, seal);
+        starMesh.rotation.z = -0.10;
         starMesh.position.set(sm.x, sm.targetY + 1.9, sm.z);
         group.add(starMesh);
         sideStars.push({ ...sm, mesh: starMesh, collected: false });
@@ -14579,9 +15153,10 @@ window.OOO.World = (function () {
       return { ...spot, y: cy, mesh: m, opened: false };
     });
 
-    // 12. DEEP LAYERED GREAT OOO RIVER, Plunge Lake, End Lake, Waterfall & Bridges (ZERO floating water!)
-    const riverMat = G ? G.makeWaterMaterial(3, 18, 0x1b8cd6) : pbr(0x1b8cd6, { roughness: 0.16, transparent: true, opacity: 0.78 });
-    riverMat.opacity = 0.78;
+    // 12. DEEP LAYERED GREAT OOO RIVER (Flowing GLSL water shader!), Plunge Lake, End Lake, Waterfall & Bridges
+    const riverMat = (G && G.buildFlowingRiverMaterial)
+      ? G.buildFlowingRiverMaterial()
+      : pbr(0x1b8cd6, { roughness: 0.16, transparent: true, opacity: 0.72 });
     const midWaterMat = new THREE.MeshStandardMaterial({ color: 0x0e5e99, roughness: 0.25, transparent: true, opacity: 0.86, depthWrite: false });
     const deepWaterMat = new THREE.MeshBasicMaterial({ color: 0x072b4c });
 
@@ -14694,6 +15269,12 @@ window.OOO.World = (function () {
     addPlatform({ x: -340, y: 7.2, z: -12, w: 7.5, d: 10, color: 0xb878ff });
     addPlatform({ x: -340, y: 7.2, z: -36, w: 7.5, d: 18, color: 0xd48aff });
     addPlatform({ x: -340, y: 7.2, z: -60, w: 7.5, d: 10, color: 0xb878ff });
+
+    // Bonus reward chest on the far northern Wind Bridge platform so it leads to real treasure!
+    const wbChest = D.buildChestMesh(false);
+    wbChest.position.set(-340, 7.2, -60);
+    getChunkGroup(-340, -60).add(wbChest);
+    chests.push({ id: 'ow_wind_bridge_chest', x: -340, y: 7.2, z: -60, hint: 'Northern Wind Bridge Vault!', mesh: wbChest, opened: false });
 
     const skyDome = G ? G.buildSkyDome() : null;
     if (skyDome) {
@@ -15679,16 +16260,59 @@ window.OOO.World = (function () {
     [[22, -260, 28, 34], [-40, -310, 32, 26], [85, -290, 30, 30], [10, -390, 35, 38]].forEach(([ox, oz, oh, or]) => {
       spawnWildlife('wildlife_snowy_owl', 'owl', ox, oh, oz, 3.2, { radius: or, speed: 0.42 + Math.random() * 0.2 });
     });
-    // 5 Visible Great White Sharks patrolling underwater along Harbor & Expanded Beach (actively chase & bite swimmers!)
+    // 15 Great White Sharks patrolling shallow harbor, expanded beach & dense deep ocean guarding the Colossus!
     [
       [-32, SHORE_Z + 32, 6.8, 36, 0.32],
       [68,  SHORE_Z + 36, 7.2, 42, 0.28],
       [260, SHORE_Z + 42, 7.0, 68, 0.26],
       [540, SHORE_Z + 38, 7.5, 56, 0.25],
-      [810, SHORE_Z + 40, 7.4, 72, 0.24]
+      [810, SHORE_Z + 40, 7.4, 72, 0.24],
+      // Deep-ocean Guardian shark pack (makes swimming/diving out to the Guardian genuinely intense!)
+      [-160, SHORE_Z + 115, 7.6, 54, 0.36],
+      [0,    SHORE_Z + 128, 7.8, 48, 0.38],
+      [190,  SHORE_Z + 140, 7.6, 62, 0.35],
+      [420,  SHORE_Z + 145, 7.8, 60, 0.36],
+      [690,  SHORE_Z + 150, 7.4, 58, 0.35],
+      [-95,  SHORE_Z + 205, 8.2, 52, 0.40],
+      [95,   SHORE_Z + 215, 8.2, 52, 0.40],
+      [295,  SHORE_Z + 225, 8.0, 56, 0.38],
+      [-40,  SHORE_Z + 270, 8.5, 44, 0.42],
+      [115,  SHORE_Z + 278, 8.5, 44, 0.42]
     ].forEach(([sx, sz, ssc, srad, sspd]) => {
-      spawnWildlife('wildlife_shark', 'shark', sx, -1.85, sz, ssc, { radius: srad, speed: sspd });
+      spawnWildlife('wildlife_shark', 'shark', sx, -2.15, sz, ssc, { radius: srad, speed: sspd, isDeepShark: sz > SHORE_Z + 90 });
     });
+
+    // Towering Visible Overworld Guardian Colossus blocking swimmers & seabed divers from reaching the Islands!
+    let oceanGuardian = null;
+    if (window.OOO.Enemies && window.OOO.Enemies.buildEnemyMesh) {
+      const gWrap = window.OOO.Enemies.buildEnemyMesh('colossus');
+      gWrap.scale.setScalar(1.38);
+      gWrap.position.set(0, -6.5, SHORE_Z + 325);
+      gWrap.rotation.y = Math.PI;
+      group.add(gWrap);
+      oceanGuardian = { mesh: gWrap, x: 0, y: -6.5, z: SHORE_Z + 325, homeZ: SHORE_Z + 325 };
+    }
+
+    // Candy Kingdom Banana Guard Beach Rescue Squad (shown briefly after washing ashore!)
+    const bananaGuards = new THREE.Group();
+    const bgYellow = toon(0xfde047);
+    const bgDark = toon(0x78350f);
+    const bgBlue = toon(0x2563eb);
+    [-2.4, 2.4].forEach((gx) => {
+      const g1 = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.48, 2.1, 10), bgYellow); body.position.y = 1.25;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.65, 10), bgYellow); tip.position.y = 2.6;
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.35, 0.18), bgDark); stem.position.y = 2.95;
+      const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.6, 6), bgBlue); spear.position.set(0.65, 1.8, 0.15);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), new THREE.MeshBasicMaterial({ color: 0x111111 })); eyeL.position.set(-0.16, 1.85, 0.44);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.16;
+      g1.add(body, tip, stem, spear, eyeL, eyeR);
+      g1.position.set(gx, 0, 0);
+      bananaGuards.add(g1);
+    });
+    bananaGuards.position.set(18, getHeight(18, SHORE_Z - 14), SHORE_Z - 12);
+    bananaGuards.visible = false;
+    group.add(bananaGuards);
     // 28 Visible Koi & Tropical Fish swimming strictly UNDER the water surface!
     const fishModels = ['wildlife_koi', 'wildlife_red_fish', 'wildlife_fish_1', 'wildlife_fish_2'];
     for (let fi = 0; fi < 28; fi++) {
@@ -15732,6 +16356,8 @@ window.OOO.World = (function () {
       wildlife,
       candyMoatMesh,
       candyDrawbridge,
+      oceanGuardian,
+      bananaGuards,
       sandPit: { ...SAND_PIT, padX: SAND_PIT.x - 5, padZ: SAND_PIT.z, padY: pitEscapeY },
       cottagePos: { x: cotX, y: cotY, z: cotZ },
       specialTreePos: { x: specialTreeX, y: specialTreeY, z: specialTreeZ },
@@ -15903,16 +16529,16 @@ window.OOO.Islands = (function () {
 
   // 10 Dedicated Side Missions synced to the Expanded 2.2× Land of Ooo!
   const SIDE_MISSIONS = [
-    { id: 'sm_1',  icon: '⭐', title: 'Tree Fort Sky-Star Tower',      region: 'Central Grasslands',  x: 42,   z: -42,  reward: 65,  desc: 'Use Double Jump, Triple Jump & moving platforms to reach the Sky-Star perched high above the Tree Fort!', kind: 'star', targetY: 16.5 },
+    { id: 'sm_1',  icon: '📜', title: 'Tree Fort Enchiridion Page',      region: 'Central Grasslands',  x: 42,   z: -42,  reward: 65,  desc: 'Use Double Jump, Triple Jump & moving platforms to reach the Enchiridion Page perched high above the Tree Fort!', kind: 'star', targetY: 16.5 },
     { id: 'sm_2',  icon: '💣', title: 'Defuse the Candy Bombers',      region: 'Candy Kingdom',       x: -148, z: -136, reward: 75,  desc: 'Clear 3 Exploding Pop-Rock Bombers threatening the Candy Spire using Long Jumps & Ground Pounds!', kind: 'kill_bombers' },
-    { id: 'sm_3',  icon: '🐧', title: 'Ice King\'s Sky-Platform Run',   region: 'Ice Kingdom',         x: 36,   z: -362, reward: 80,  desc: 'Ride the moving Glacier Shuttle Platforms across the high Ice Peaks to claim Gunter\'s Frozen Star!', kind: 'star', targetY: 16.5 },
-    { id: 'sm_4',  icon: '🔥', title: 'Magma Boomer Gauntlet',         region: 'Fire Kingdom',        x: 348,  z: -80,  reward: 85,  desc: 'Leap across the Fire Kingdom moving lava platforms and grab the Obsidian Flame Star!', kind: 'star', targetY: 17.5 },
-    { id: 'sm_5',  icon: '🧬', title: 'Dr. Gross Escaped Mutants',     region: 'Beautopia Coast',     x: -120, z: 405,  reward: 90,  desc: 'Track down the escaped Dr. Gross genetic mutant near Beautopia Coast and collect its Bio-Star!', kind: 'star', targetY: 14.0 },
-    { id: 'sm_6',  icon: '🎸', title: 'Lumpy Forest Shadow Spire',     region: 'Lumpy Forest',        x: -360, z: -172, reward: 80,  desc: 'Backflip & triple-jump up the tall purple Lumpy Towers to recover the Lost Lumpy Star!', kind: 'star', targetY: 18.0 },
-    { id: 'sm_7',  icon: '🍋', title: 'Lemongrab\'s Unacceptable Peak', region: 'Earldom of Lemongrab',x: -368, z: 92,   reward: 75,  desc: 'Scale the moving Lemon Elevators above Castle Lemongrab to grab the Sour Crown Star!', kind: 'star', targetY: 17.0 },
-    { id: 'sm_8',  icon: '🍎', title: 'Tree Trunks\' Orchard Sky-Pie',  region: 'Apple Orchard',       x: -264, z: 210,  reward: 70,  desc: 'Triple-jump across the floating Orchard Cloud Platforms for the Golden Apple Star!', kind: 'star', targetY: 16.0 },
-    { id: 'sm_9',  icon: '🍄', title: 'Mushroom Crater Bomber Ring',   region: 'Eastern Wastes',      x: 334,  z: 238,  reward: 95,  desc: 'Long-jump across the Eastern Crater moving shuttles and grab the Catalyst Star!', kind: 'star', targetY: 17.0 },
-    { id: 'sm_10', icon: '🟣', title: 'LSP\'s Anti-Elemental Reset',    region: 'Elemental Ooo Finale',x: -212, z: -48,  reward: 200, desc: 'In Act III, clear at least 5 Elemental Dungeons (11-20) and activate LSP\'s Anti-Elemental Lump Star to restore peace to Ooo!', kind: 'lsp_reset' }
+    { id: 'sm_3',  icon: '🐧', title: 'Ice King\'s Sky-Platform Run',   region: 'Ice Kingdom',         x: 36,   z: -362, reward: 80,  desc: 'Ride the moving Glacier Shuttle Platforms across the high Ice Peaks to claim Gunter\'s Frozen Page!', kind: 'star', targetY: 16.5 },
+    { id: 'sm_4',  icon: '🔥', title: 'Magma Boomer Gauntlet',         region: 'Fire Kingdom',        x: 348,  z: -80,  reward: 85,  desc: 'Leap across the Fire Kingdom moving lava platforms and grab the Obsidian Flame Page!', kind: 'star', targetY: 17.5 },
+    { id: 'sm_5',  icon: '🧬', title: 'Dr. Gross Escaped Mutants',     region: 'Beautopia Coast',     x: -120, z: 405,  reward: 90,  desc: 'Track down the escaped Dr. Gross genetic mutant near Beautopia Coast and collect its Bio-Page!', kind: 'star', targetY: 14.0 },
+    { id: 'sm_6',  icon: '🎸', title: 'Lumpy Forest Shadow Spire',     region: 'Lumpy Forest',        x: -360, z: -172, reward: 80,  desc: 'Backflip & triple-jump up the tall purple Lumpy Towers to recover the Lost Lumpy Page!', kind: 'star', targetY: 18.0 },
+    { id: 'sm_7',  icon: '🍋', title: 'Lemongrab\'s Unacceptable Peak', region: 'Earldom of Lemongrab',x: -368, z: 92,   reward: 75,  desc: 'Scale the moving Lemon Elevators above Castle Lemongrab to grab the Sour Crown Page!', kind: 'star', targetY: 17.0 },
+    { id: 'sm_8',  icon: '🍎', title: 'Tree Trunks\' Orchard Sky-Pie',  region: 'Apple Orchard',       x: -264, z: 210,  reward: 70,  desc: 'Triple-jump across the floating Orchard Cloud Platforms for the Golden Apple Page!', kind: 'star', targetY: 16.0 },
+    { id: 'sm_9',  icon: '🍄', title: 'Mushroom Crater Bomber Ring',   region: 'Eastern Wastes',      x: 334,  z: 238,  reward: 95,  desc: 'Long-jump across the Eastern Crater moving shuttles and grab the Catalyst Page!', kind: 'star', targetY: 17.0 },
+    { id: 'sm_10', icon: '🟣', title: 'LSP\'s Anti-Elemental Reset',    region: 'Elemental Ooo Finale',x: -212, z: -48,  reward: 200, desc: 'In Act III, clear at least 5 Elemental Dungeons (11-20) and activate LSP\'s Anti-Elemental Enchiridion Page to restore peace to Ooo!', kind: 'lsp_reset' }
   ];
 
   // Build sculpted PBR island terrain mesh with automatic slope cliff rock coloring!
@@ -17085,7 +17711,7 @@ window.OOO.Shops = (function () {
     );
     kHead.position.y = 1.92;
     keeper.add(kBody, kHead);
-    keeper.position.set(shopDef.keeperPos.x, 0, shopDef.keeperPos.z);
+    keeper.position.set(shopDef.keeperPos.x, -0.15, shopDef.keeperPos.z);
     keeper.userData.isClerk = true;
     keeper.userData.clerkName = shopDef.keeper;
     if (window.OOO.GLBLoader) {
@@ -17107,7 +17733,7 @@ window.OOO.Shops = (function () {
       new THREE.MeshBasicMaterial({ color: shopDef.id === 'supermarket' ? 0x22c55e : 0xf59e0b, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
     );
     exitMat.rotation.x = -Math.PI / 2;
-    exitMat.position.set(shopDef.exitPos.x, 0.04, shopDef.exitPos.z - 0.15);
+    exitMat.position.set(shopDef.exitPos.x, -0.11, shopDef.exitPos.z - 0.15);
     group.add(exitMat);
 
     // Floating indicator above shopkeeper
@@ -20368,7 +20994,7 @@ window.OOO.UI = (function () {
         const stars = window.OOO.SM64.WORLD_STARS[wId] || [];
         const gotHere = stars.filter(s => collected.includes(s.id)).length;
         const sec = document.createElement('div');
-        sec.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.12);"><strong style="color:#ffd447;font-size:13.5px;">${window.OOO.SM64.WORLD_LABELS[wId] || wId}</strong><span style="font-size:12px;color:#7ef2ff;font-weight:800;">⭐ ${gotHere} / ${stars.length}</span></div>`;
+        sec.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.12);"><strong style="color:#ffd447;font-size:13.5px;">${window.OOO.SM64.WORLD_LABELS[wId] || wId}</strong><span style="font-size:12px;color:#7ef2ff;font-weight:800;">📜 ${gotHere} / ${stars.length}</span></div>`;
         const grid = document.createElement('div');
         grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;';
         stars.forEach(st => {
@@ -20841,7 +21467,7 @@ window.OOO.UI = (function () {
         <div>Hero: <b>${lastHeroRef ? lastHeroRef.name : state.heroId}</b> • Weapon <b>${tiers[Math.min(3, (state.weaponTier || 1) - 1)]}</b></div>
         <div>❤️ Health: <b>${Math.ceil(state.hp)} / ${state.maxHp}</b> &nbsp;|&nbsp; ✨ Magic: <b>${state.magicUnlocked ? Math.floor(state.mp) : 0} / ${state.maxMp}</b></div>
         <div>⚔️ Equipped RT/Q: <b>${eqLbl}</b></div>
-        <div>💎 Gems: <b>${state.gems || 0}</b> &nbsp;|&nbsp; ⭐ Stars: <b>${(state.powerStars || []).length}</b></div>
+        <div>💎 Gems: <b>${state.gems || 0}</b> &nbsp;|&nbsp; 📜 Pages: <b>${(state.powerStars || []).length}</b></div>
         <div>🏰 Dungeons: <b>${(state.dungeonsCleared || []).length}/${state.elementsActive ? 20 : 10}</b> &nbsp;|&nbsp; 📦 Boxes: <b>${(state.chestsOpened || []).length}/35</b> &nbsp;|&nbsp; 📜 Riddles: <b>${(state.riddlesSolved || []).length}</b></div>
       `;
     }
@@ -21373,6 +21999,8 @@ window.OOO = window.OOO || {};
   let shieldToastCd = 0;
   let uiInputLockout = 0;
   const colossusCutscene = { active: false, timer: 0, boatX: 0, boatZ: 0, slammed: false, splashed: false };
+  const guardianSwimIntercept = { active: false, timer: 0, mode: 'attack', startX: 0, startY: 0, startZ: 0 };
+  let bananaGuardTimer = 0;
   const colossusLaserCutscene = { active: false, timer: 0, beamMesh: null, splashed: false, startX: 0, startY: 0, startZ: 0 };
   let dragonChatterTimer = 0;
   let dragonChatterIdx = 0;
@@ -22356,7 +22984,9 @@ window.OOO = window.OOO || {};
     if (window.OOO.SM64) window.OOO.SM64.populateDungeonContraptions(dungeonArena, dungeonDef);
     scene.add(dungeonArena.group);
     scene.background = new THREE.Color(dungeonDef.theme.fog);
-    scene.fog = new THREE.Fog(dungeonDef.theme.fog, 22, 82);
+    scene.fog = new THREE.Fog(dungeonDef.theme.fog, 80, 310);
+    camera.far = 520;
+    camera.updateProjectionMatrix();
 
     // Sync chests inside dungeon
     dungeonArena.chests.forEach(c => {
@@ -22381,6 +23011,20 @@ window.OOO = window.OOO || {};
       e.dungeonZone = 1;
       activeEnemies.push(e);
     });
+
+    // Extra distant patrolling temple guards visible across the massive Zelda-scale chambers!
+    if (lay.distantPatrolPos && lay.distantPatrolPos.length > 0) {
+      const pool = [...(dungeonDef.vanguard || ['stalfos']), ...(dungeonDef.deepGuards || ['redead'])];
+      lay.distantPatrolPos.forEach((dp, i) => {
+        const t = pool[i % pool.length];
+        const baseY = dp.y || 0;
+        const e = window.OOO.Enemies.spawnEnemy(scene, t, dp.x, dp.z, () => baseY, scaleMult * 0.92);
+        e.dungeonZone = dp.zone !== undefined ? dp.zone : 0;
+        e.y = baseY;
+        if (e.mesh) e.mesh.position.y = baseY;
+        activeEnemies.push(e);
+      });
+    }
 
     // Spawn the Dungeon's Shielded Boss in the Boss Sanctum!
     const boss = window.OOO.Enemies.spawnEnemy(scene, dungeonDef.bossType, lay.bossCenter.x, lay.bossCenter.z, () => 0, scaleMult);
@@ -23055,7 +23699,7 @@ window.OOO = window.OOO || {};
         if (!bestInteract && !sm.activeRace) {
           for (const race of sm.races) {
             if (Math.hypot(player.x - race.start.x, player.z - race.start.z) < 4.8 && Math.abs(player.y - race.start.y) < 3.5) {
-              bestInteract = { type: 'sm64_race', race, label: `🏁 Race ${race.name} for a Power Star!` };
+              bestInteract = { type: 'sm64_race', race, label: `🏁 Race ${race.name} for an Enchiridion Page!` };
               break;
             }
           }
@@ -24005,9 +24649,9 @@ window.OOO = window.OOO || {};
         }
         continue;
       }
-      // In multi-chamber dungeons, enemies only aggro once their zone is unlocked & within tunnel sightline!
+      // In massive multi-level dungeons, distant enemies are clearly visible across the hall and only aggro when close!
       if (player.inDungeon && dungeonArena && e.dungeonZone > dungeonArena.unlockedZone) continue;
-      const aggroRange = player.inDungeon ? (e.isBoss ? 26 : 20) : (e.type === 'colossus' ? 140 : (e.type === 'lich' ? 52 : (e.type === 'kraken' ? 48 : 28)));
+      const aggroRange = player.inDungeon ? (e.isBoss ? 36 : 24) : (e.type === 'colossus' ? 140 : (e.type === 'lich' ? 52 : (e.type === 'kraken' ? 48 : 28)));
 
       if (dist < aggroRange && dist > 0.1) {
         if (e.explodes && !e.lit && dist < 9.5) {
@@ -24639,6 +25283,20 @@ window.OOO = window.OOO || {};
     if (overworld.terrainMat && overworld.terrainMat.color) {
       overworld.terrainMat.color.copy(new THREE.Color(0xffffff)).lerp(new THREE.Color(0x9cb6e6), nightFactor);
     }
+    if (window.OOO.Graphics && window.OOO.Graphics.updateEnvironmentShaderUniforms) {
+      const useSun = astro.sunAltDeg > 0;
+      const aAlt = Math.max(0.18, useSun ? astro.sunAlt : Math.max(0.18, astro.moonAlt));
+      const aAz = useSun ? astro.sunAz : astro.moonAz;
+      const sunDirV = new THREE.Vector3(
+        Math.cos(aAlt) * Math.sin(aAz),
+        Math.sin(aAlt),
+        -Math.cos(aAlt) * Math.cos(aAz)
+      ).normalize();
+      const sCol = new THREE.Color(0xfff4d6).lerp(new THREE.Color(0xff8c42), sunsetFactor * 0.72).lerp(new THREE.Color(0x88b2ff), nightFactor);
+      const topC = overworld.skyRig.skyDome ? overworld.skyRig.skyDome.uniforms.topColor.value : new THREE.Color(0x2884e8);
+      const horC = overworld.skyRig.skyDome ? overworld.skyRig.skyDome.uniforms.bottomColor.value : skyCol;
+      window.OOO.Graphics.updateEnvironmentShaderUniforms(0, sunDirV, sCol, topC, horC, nightFactor);
+    }
     // Warm up lantern/store glow sprites & move SINGLE POOLED night PointLight to the nearest emitter!
     let bestGlow = null, bestGlowD = 64;
     (overworld.nightGlows || []).forEach(g => {
@@ -24739,6 +25397,74 @@ window.OOO = window.OOO || {};
       overworld.skyRig.skyDome.mesh.position.copy(camera.position);
     }
     renderer.render(scene, camera);
+      return;
+    }
+
+    // Live 3D Cutscene: OVERWORLD GUARDIAN INTERCEPTS SWIMMERS / SEABED DIVERS & BANANA GUARDS RESCUE YOU!
+    if (guardianSwimIntercept.active && overworld && !player.inDungeon) {
+      guardianSwimIntercept.timer += dt;
+      const gt = guardianSwimIntercept.timer;
+      const gObj = overworld.oceanGuardian;
+      const shoreZ = window.OOO.World.SHORE_Z;
+      const arc = Math.sin(Math.min(1, gt / 2.4) * Math.PI);
+      if (guardianSwimIntercept.mode === 'pickup') {
+        player.y = guardianSwimIntercept.startY + arc * 32.0;
+        player.z = guardianSwimIntercept.startZ - (gt / 2.4) * 55;
+        if (gObj && gObj.mesh) {
+          gObj.mesh.position.y = -4.0 + Math.sin(Math.min(1, gt / 1.4) * Math.PI * 0.5) * 8.0;
+          if (gObj.mesh.userData.colossusArms) {
+            gObj.mesh.userData.colossusArms.forEach(a => { a.rotation.x = -1.25 * Math.min(1, gt / 0.8); });
+          }
+        }
+      } else {
+        player.y = guardianSwimIntercept.startY + arc * 22.0;
+        player.z = guardianSwimIntercept.startZ - (gt / 2.4) * 75;
+      }
+      if (player.mesh) {
+        player.mesh.position.set(player.x, player.y, player.z);
+        player.mesh.rotation.x = gt * 7.5;
+      }
+      camera.position.set(player.x + 28, Math.max(10, player.y + 12), player.z - 26);
+      camera.lookAt(player.x, Math.max(0, player.y), player.z + 18);
+      if (gt >= 2.55) {
+        guardianSwimIntercept.active = false;
+        if (gObj && gObj.mesh) {
+          gObj.x = 0; gObj.z = gObj.homeZ; gObj.y = -6.5;
+          gObj.mesh.position.set(0, -6.5, gObj.homeZ);
+          if (gObj.mesh.userData.colossusArms) gObj.mesh.userData.colossusArms.forEach(a => { a.rotation.x = 0; });
+        }
+        player.x = 18;
+        player.z = shoreZ - 14;
+        player.y = window.OOO.World.getHeight(18, shoreZ - 14);
+        player.vy = 0; player.onGround = true;
+        player.swimming = false; player.underwater = false; player.oxygen = 100;
+        state.hp = Math.max(state.hp, Math.round(state.maxHp * 0.55));
+        if (player.mesh) player.mesh.rotation.set(0, Math.PI, 0);
+        if (player.preSwimFogHex !== null && scene.fog) {
+          scene.fog.color.setHex(player.preSwimFogHex);
+          scene.fog.near = player.preSwimFogNear;
+          scene.fog.far = player.preSwimFogFar;
+          player.preSwimFogHex = null;
+        }
+        if (overworld.bananaGuards) {
+          overworld.bananaGuards.visible = true;
+          bananaGuardTimer = 28.0;
+        }
+        window.OOO.Audio.sfx.splash();
+        window.OOO.UI.openDialogue({
+          speaker: 'Candy Kingdom Banana Guards',
+          role: 'Beach Rescue Patrol',
+          color: '#fde047',
+          text: guardianSwimIntercept.mode === 'pickup'
+            ? '"WHOA, easy there hero!! We saw that towering Ocean Guardian plunge down, pluck you straight off the seabed in your metal suit, and hurl you back toward Ooo! We fished you out of the surf! No swimmer or diver can slip past that colossus—only sailing the S.S. Ooo with Susan Strong and the Ocean Map can get you through to the Islands!"'
+            : '"WHOA, easy there hero!! That giant Ocean Guardian slammed the waves and launched you all the way back to Ooo! Our Banana Guard beach patrol pulled you ashore! Only sailing the S.S. Ooo with Susan Strong and the Ocean Map can break through to the Islands!"',
+          choices: []
+        });
+      }
+      if (overworld && overworld.skyRig && overworld.skyRig.skyDome && overworld.group.visible) {
+        overworld.skyRig.skyDome.mesh.position.copy(camera.position);
+      }
+      renderer.render(scene, camera);
       return;
     }
 
@@ -24969,7 +25695,7 @@ window.OOO = window.OOO || {};
             }
           } else {
             window.OOO.Audio.sfx.riddleFail();
-            window.OOO.UI.toast(`❄️ Finished in ${finT.toFixed(1)}s — beat ${sl.targetTime.toFixed(0)}s to earn the Power Star!`, 'lich');
+            window.OOO.UI.toast(`❄️ Finished in ${finT.toFixed(1)}s — beat ${sl.targetTime.toFixed(0)}s to earn the Enchiridion Page!`, 'lich');
           }
         } else if (input.actions.duck || input.actions.interact) {
           player.slidingCourse = null;
@@ -25430,11 +26156,14 @@ window.OOO = window.OOO || {};
           player.x = nextX;
           player.z = nextZ;
           if (player.sailing && curWorldObj.boat) {
-            groundY = 0.55 + Math.sin(Date.now() * 0.004) * 0.16;
+            const waveH = (window.OOO.Graphics && window.OOO.Graphics.getOceanWaveHeight)
+              ? window.OOO.Graphics.getOceanWaveHeight(player.x, player.z)
+              : Math.sin(Date.now() * 0.004) * 0.18;
+            groundY = 0.55 + waveH;
             player.y = groundY;
             player.vy = 0;
             player.onGround = true;
-            curWorldObj.boat.position.set(player.x, -0.35 + Math.sin(Date.now() * 0.004) * 0.16, player.z);
+            curWorldObj.boat.position.set(player.x, -0.35 + waveH, player.z);
             curWorldObj.boat.rotation.y = player.yaw;
 
             // AUTO-LOAD DEDICATED OPEN OCEAN WORLD when sailing out past the harbor buoy arch!
@@ -25512,6 +26241,8 @@ window.OOO = window.OOO || {};
             player.onGround = true;
             curWorldObj.archipelago.subGroup.position.set(player.x, groundY - 0.5, player.z);
             curWorldObj.archipelago.subGroup.rotation.y = player.yaw;
+          } else if (player.inShop) {
+            groundY = -0.15;
           } else {
             groundY = activeExtraWorld && activeExtraWorld.getHeight
               ? activeExtraWorld.getHeight(player.x, player.z)
@@ -25582,12 +26313,15 @@ window.OOO = window.OOO || {};
             if (window.OOO.Audio) window.OOO.Audio.sfx.crumbleShake();
           }
 
-          // SM64 Ledge Grab Detection (catch platform lips within 0.95m when falling!)
+          // Forward-only Ledge Grab Detection (hands align right at top ground surface pl.y!)
+          const HERO_LEDGE_HANG_Y = { finn: 2.38, jake: 1.85, bmo: 1.48, pb: 2.48, fp: 2.18, lsp: 1.92 };
           if (!player.onGround && !player.groundPounding && !player.cannonFlight && player.vy < 4.5 && !player.ledgeHang) {
+            const fwdX = Math.sin(player.yaw), fwdZ = Math.cos(player.yaw);
+            const hangDrop = HERO_LEDGE_HANG_Y[state.heroId] || 2.30;
             for (const pl of activePlatforms) {
               if (pl.active === false) continue;
               const dyLip = pl.y - player.y;
-              if (dyLip >= 0.55 && dyLip <= 2.35) {
+              if (dyLip >= 0.75 && dyLip <= 2.95) {
                 const dx = player.x - pl.x, dz = player.z - pl.z;
                 const hx = pl.w / 2, hz = pl.d / 2;
                 const insideX = Math.abs(dx) < hx;
@@ -25596,18 +26330,26 @@ window.OOO = window.OOO || {};
                 const nearZ = Math.abs(Math.abs(dz) - hz) < 0.95 && insideX;
                 if (nearX && !insideX) {
                   const sgn = Math.sign(dx);
-                  player.ledgeHang = { pl, x: pl.x + sgn * (hx + 0.45), z: player.z, y: pl.y - 1.45, inX: -sgn, inZ: 0 };
-                  player.vy = 0; player.diving = false;
-                  window.OOO.Audio.sfx.ledgeGrab();
-                  window.OOO.UI.showJumpCombo('🧗 LEDGE GRAB!');
-                  break;
+                  const inX = -sgn, inZ = 0;
+                  if ((fwdX * inX + fwdZ * inZ) > 0.42) {
+                    player.ledgeHang = { pl, x: pl.x + sgn * (hx + 0.42), z: player.z, y: pl.y - hangDrop, inX, inZ };
+                    player.yaw = Math.atan2(inX, inZ);
+                    player.vy = 0; player.diving = false;
+                    window.OOO.Audio.sfx.ledgeGrab();
+                    window.OOO.UI.showJumpCombo('🧗 LEDGE GRAB!');
+                    break;
+                  }
                 } else if (nearZ && !insideZ) {
                   const sgn = Math.sign(dz);
-                  player.ledgeHang = { pl, x: player.x, z: pl.z + sgn * (hz + 0.45), y: pl.y - 1.45, inX: 0, inZ: -sgn };
-                  player.vy = 0; player.diving = false;
-                  window.OOO.Audio.sfx.ledgeGrab();
-                  window.OOO.UI.showJumpCombo('🧗 LEDGE GRAB!');
-                  break;
+                  const inX = 0, inZ = -sgn;
+                  if ((fwdX * inX + fwdZ * inZ) > 0.42) {
+                    player.ledgeHang = { pl, x: player.x, z: pl.z + sgn * (hz + 0.42), y: pl.y - hangDrop, inX, inZ };
+                    player.yaw = Math.atan2(inX, inZ);
+                    player.vy = 0; player.diving = false;
+                    window.OOO.Audio.sfx.ledgeGrab();
+                    window.OOO.UI.showJumpCombo('🧗 LEDGE GRAB!');
+                    break;
+                  }
                 }
               }
             }
@@ -25690,7 +26432,10 @@ window.OOO = window.OOO || {};
               player.underwater = false;
               window.OOO.Audio.sfx.jump();
             } else {
-              const targetFloatY = waterInfo.surfaceY - 0.82;
+              const oceanWave = (window.OOO.Graphics && window.OOO.Graphics.getOceanWaveHeight && player.z > window.OOO.World.SHORE_Z - 2)
+                ? window.OOO.Graphics.getOceanWaveHeight(player.x, player.z)
+                : 0;
+              const targetFloatY = (waterInfo.surfaceY + oceanWave) - 0.82;
               player.vy += ((targetFloatY - player.y) * 9.5 - player.vy) * Math.min(1, dt * 6.0);
               player.y += player.vy * dt;
               const minFloatY = Math.max(groundY, waterInfo.surfaceY - 1.15);
@@ -26019,6 +26764,7 @@ window.OOO = window.OOO || {};
             vy: player.vy,
             flying: isFlying,
             ducking: player.ducking,
+            ledgeHang: Boolean(player.ledgeHang),
             swinging: player.swingTimer > 0,
             walkPhase: player.walkPhase,
             moveX: input.moveX
@@ -26716,7 +27462,7 @@ window.OOO = window.OOO || {};
         const leftPad = sDef.id === 'teahouse' ? 1.55 : 0.75;
         player.x = Math.max(-sDef.halfW + leftPad, Math.min(sDef.halfW - 0.75, player.x));
         player.z = Math.max(sDef.counterZ + 1.0, Math.min(sDef.halfD - 0.65, player.z));
-        player.y = 0; player.vy = 0; player.onGround = true;
+        player.y = -0.15; player.vy = 0; player.onGround = true;
         if (activeShopInterior.orb) {
           activeShopInterior.orb.rotation.y += dt * 2.2;
           activeShopInterior.orb.position.y = 2.75 + Math.sin(Date.now() * 0.004) * 0.14;
@@ -26815,7 +27561,7 @@ window.OOO = window.OOO || {};
             const sDist = Math.hypot(player.x - w.mesh.position.x, player.z - w.mesh.position.z);
             if (wDist > 260 && sDist > 120) { w.mesh.visible = false; return; }
             w.mesh.visible = true;
-            if (playerInWaterNow && sDist < (w.state === 'chase' ? 62 : 52)) {
+            if (playerInWaterNow && sDist < (w.isDeepShark ? (w.state === 'chase' ? 88 : 74) : (w.state === 'chase' ? 62 : 52))) {
               w.state = 'chase';
               if (w.warnCd <= 0) {
                 w.warnCd = 7.0;
@@ -26826,7 +27572,7 @@ window.OOO = window.OOO || {};
               const dz = player.z - w.mesh.position.z;
               const d = Math.hypot(dx, dz) || 1;
               const targetY = Math.min(playerWaterInfo.surfaceY - 0.85, Math.max(playerWaterInfo.floorY + 0.7, player.y + 0.4));
-              const spd = 11.5;
+              const spd = w.isDeepShark ? 13.8 : 11.5;
               w.mesh.position.x += (dx / d) * spd * dt;
               w.mesh.position.z = Math.max(window.OOO.World.SHORE_Z + 5, w.mesh.position.z + (dz / d) * spd * dt);
               w.mesh.position.y += (targetY - w.mesh.position.y) * Math.min(1, dt * 4.5);
@@ -26891,6 +27637,35 @@ window.OOO = window.OOO || {};
             w.mesh.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a * 0.85) * 0.85);
           }
         });
+
+        // Overworld Guardian Colossus blocks swimmers & seabed divers from reaching the Islands!
+        if (overworld.oceanGuardian && !player.sailing && !player.subDriving && !isFlying && !guardianSwimIntercept.active) {
+          const g = overworld.oceanGuardian;
+          if (player.z > window.OOO.World.SHORE_Z + 120) {
+            g.x += (player.x - g.x) * Math.min(1, dt * 1.4);
+            g.mesh.position.set(g.x, -6.5 + Math.sin(wt * 1.5) * 0.65, g.z);
+          }
+          const gDist = Math.hypot(player.x - g.x, player.z - g.z);
+          if (player.z > window.OOO.World.SHORE_Z + 305 || gDist < 76) {
+            guardianSwimIntercept.active = true;
+            guardianSwimIntercept.timer = 0;
+            guardianSwimIntercept.mode = player.underwater ? 'pickup' : 'attack';
+            guardianSwimIntercept.startX = player.x;
+            guardianSwimIntercept.startY = player.y;
+            guardianSwimIntercept.startZ = player.z;
+            window.OOO.Audio.sfx.lich();
+            window.OOO.UI.toast(
+              player.underwater
+                ? '⚠️ THE OCEAN GUARDIAN GRABBED YOU OFF THE SEABED!!'
+                : '⚠️ THE OCEAN GUARDIAN SLAMMED THE WAVES!!',
+              'lich'
+            );
+          }
+        }
+        if (bananaGuardTimer > 0 && overworld.bananaGuards) {
+          bananaGuardTimer -= dt;
+          if (bananaGuardTimer <= 0) overworld.bananaGuards.visible = false;
+        }
 
         // Great Sand Pit Escape Bounce Pad!
         if (overworld.sandPit && Math.hypot(player.x - overworld.sandPit.padX, player.z - overworld.sandPit.padZ) < 2.8 && player.y < overworld.sandPit.padY + 2.0) {
@@ -27606,7 +28381,7 @@ window.OOO = window.OOO || {};
     activeShopInterior = window.OOO.Shops.buildShopInteriorScene(scene, shopDef);
     player.inShop = true;
     player.x = shopDef.spawnPos.x;
-    player.y = 0;
+    player.y = -0.15;
     player.z = shopDef.spawnPos.z;
     player.vy = 0; player.onGround = true;
     player.yaw = Math.PI;
@@ -27649,7 +28424,7 @@ window.OOO = window.OOO || {};
     const def = Inv && Inv.getItemDef(itemId);
     const gx = player.x + Math.sin(player.yaw) * 2.2;
     const gz = player.z + Math.cos(player.yaw) * 2.2;
-    const gy = player.inShop ? 0 : window.OOO.World.getHeight(gx, gz);
+    const gy = player.inShop ? -0.15 : window.OOO.World.getHeight(gx, gz);
     const dg = new THREE.Group();
     const orb = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.45),
