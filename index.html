@@ -4461,7 +4461,7 @@ window.OOO.GLBLoader = (function () {
       torsoHalfW: 0.12, shoulderX: 0.12, shoulderY: 0.78,
       armMinY: 0.68, armMaxY: 0.85,
       hipY: 0.46, hipX: 0.06, spineY: 0.56, neckY: 0.84,
-      restArmDrop: 1.28, twoHandCast: false
+      restArmDrop: 1.38, twoHandCast: false
     },
     prop_candy_drawbridge: { rotY: 0, rig: 'static' },
     mask_bird: { rotY: 0, rig: 'static' },
@@ -4711,7 +4711,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=10';
+    const url = MODEL_PATHS[modelId] + '?v=11';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -5948,11 +5948,24 @@ window.OOO.GLBLoader = (function () {
         sRotY = stride * 0.16;
         sRotX = running ? 0.14 : 0.06;
         hRotY = -stride * 0.10;
+      } else if (animState.clerkWave) {
+        // Friendly store attendant welcoming wave when player approaches!
+        const br = Math.sin(t * 2.4);
+        sScaleY = 1 + br * 0.025;
+        sRotX = 0.04 + br * 0.022;
+        sRotY = Math.sin(t * 1.1) * 0.08;
+        aLX = Math.sin(t * 1.9) * 0.05;
+        aLZ = -drop + br * 0.022;
+        aRX = -1.65 + Math.sin(t * 6.5) * 0.14;
+        aRZ = 0.42 + Math.sin(t * 6.5) * 0.24;
+        hRotY = Math.sin(t * 1.15) * 0.09;
+        hRotX = -0.05 + Math.sin(t * 2.3) * 0.04;
       } else {
         // Standing still (idle): arms flat at sides + human-like static motion (breathing, sway, glances)
         const br = Math.sin(t * 2.2);
         sScaleY = 1 + br * 0.022;
         sRotX = br * 0.024;
+        if (animState.clerkIdle) sRotY = Math.sin(t * 0.68) * 0.08;
         aLX = Math.sin(t * 1.75) * 0.038;
         aRX = -Math.sin(t * 1.82) * 0.038;
         aLZ = -drop + br * 0.02;
@@ -15359,7 +15372,7 @@ window.OOO.World = (function () {
           }
           obstacles.push({ x: sd.x - Math.sin(rY) * 0.5, z: sd.z - Math.cos(rY) * 0.5, r: 2.0 });
           getChunkGroup(sd.x, sd.z).add(sg);
-          shopInstances.push({ def: sd, group: sg, doorX: sd.x + Math.sin(rY) * 2.5, doorZ: sd.z + Math.cos(rY) * 2.5, doorHinge: null, openAmount: 0, sign });
+          shopInstances.push({ def: sd, group: sg, doorX: sd.x + Math.sin(rY) * 2.5, doorZ: sd.z + Math.cos(rY) * 2.5, doorHinge: null, openAmount: 0, sign, clerk: clerkG });
         } else {
           const isSuper = sd.id === 'supermarket';
           const placed = placeOnLandscape(sg, sd.x, sd.z, rY, {
@@ -21600,7 +21613,7 @@ window.OOO = window.OOO || {};
       ? mount.mesh.userData.seatZ
       : (mount && mount.id === 'lady_rainicorn' ? 0.14 : -0.08);
     const hipY = HERO_HIP_Y[heroId] || 0.92;
-    return new THREE.Vector3(0, backY - hipY, seatZ);
+    return new THREE.Vector3(0, (backY - hipY) + 0.48, seatZ);
   }
 
   function dismountPlayer() {
@@ -22777,7 +22790,7 @@ window.OOO = window.OOO || {};
       // Check Multi-World Portals (Cloud Door, Secret Mountain Door, Return Portals)
       if (player.inShop && activeShopInterior) {
         const sDef = activeShopInterior.shop;
-        if (Math.hypot(player.x - sDef.keeperPos.x, player.z - sDef.keeperPos.z) < 4.5) {
+        if (Math.hypot(player.x - sDef.keeperPos.x, player.z - sDef.keeperPos.z) < 6.8) {
           bestInteract = { type: 'open_shop', shop: sDef, label: `${sDef.icon} Talk to ${sDef.keeper} (Buy / Sell / Trade)` };
         } else if (Math.hypot(player.x - sDef.exitPos.x, player.z - sDef.exitPos.z) < 2.9) {
           bestInteract = { type: 'exit_shop', label: '🚪 Exit Store to Land of Ooo' };
@@ -25758,10 +25771,14 @@ window.OOO = window.OOO || {};
           mc.mesh.rotation.y = mc.yaw;
           mc.mesh.rotation.z = mc.isMotorcycle ? -steer * Math.min(0.42, Math.abs(mc.speed) * 0.015) : 0;
           (mc.wheels || []).forEach(w => { w.rotation.x += mc.speed * dt * 1.4; });
-          player.x = mc.x; player.y = mc.y + 0.85; player.z = mc.z; player.yaw = mc.yaw;
+          const isDucati = /ducati/i.test(`${mc.id || ''} ${mc.name || ''}`);
+          const isScooter = /scooter|moped/i.test(`${mc.id || ''} ${mc.name || ''}`);
+          const seatY = isDucati ? 1.32 : (isScooter ? 1.26 : 1.18);
+          const seatZ = isDucati ? -0.22 : (isScooter ? -0.24 : -0.05);
+          player.x = mc.x; player.y = mc.y + seatY; player.z = mc.z; player.yaw = mc.yaw;
           player.minecartSpeed = mc.speed;
           if (player.mesh) {
-            player.mesh.position.set(0, 0.85, -0.05);
+            player.mesh.position.set(0, seatY, seatZ);
             player.mesh.rotation.set(0, 0, 0);
             if (window.OOO.GLBLoader) {
               window.OOO.GLBLoader.updateGlbMotion(player.mesh, dt, { inMinecart: true, moving: Math.abs(mc.speed) > 0.5 });
@@ -26521,12 +26538,37 @@ window.OOO = window.OOO || {};
         if (activeShopInterior.animRefs && activeShopInterior.animRefs.shurikenDisplays) {
           activeShopInterior.animRefs.shurikenDisplays.forEach((sd, idx) => { sd.rotation.y += dt * (1.2 + idx * 0.25); });
         }
+        if (activeShopInterior.keeper && window.OOO.GLBLoader) {
+          const kp = sDef.keeperPos;
+          const dxK = player.x - kp.x, dzK = player.z - kp.z;
+          const distToKeeper = Math.hypot(dxK, dzK);
+          const targetYaw = Math.atan2(dxK, dzK);
+          let dyaw = targetYaw - activeShopInterior.keeper.rotation.y;
+          while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+          while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+          activeShopInterior.keeper.rotation.y += dyaw * Math.min(1, dt * 4.5);
+          window.OOO.GLBLoader.updateGlbMotion(activeShopInterior.keeper, dt, {
+            moving: false,
+            onGround: true,
+            clerkIdle: true,
+            clerkWave: distToKeeper < 6.8
+          });
+        }
       } else if (overworld && !player.inDungeon && !player.inVrWorld && !activeExtraWorld) {
         // Animate Hinged Store Doors smoothly open when player walks near!
         (overworld.shops || []).forEach(si => {
           if (si.sign) si.sign.rotation.y += dt * 1.8;
+          const distDoor = Math.hypot(player.x - si.doorX, player.z - si.doorZ);
+          if (si.clerk && window.OOO.GLBLoader) {
+            window.OOO.GLBLoader.updateGlbMotion(si.clerk, dt, {
+              moving: false,
+              onGround: true,
+              clerkIdle: true,
+              clerkWave: distDoor < 6.8
+            });
+          }
           if (!si.doorHinge) return;
-          const nearDoor = Math.hypot(player.x - si.doorX, player.z - si.doorZ) < 11.5;
+          const nearDoor = distDoor < 11.5;
           const targetOpen = nearDoor ? 1.0 : 0.0;
           si.openAmount += (targetOpen - si.openAmount) * Math.min(1, dt * 6.5);
           const baseRY = si.doorHinge.userData._baseRotY || 0;
