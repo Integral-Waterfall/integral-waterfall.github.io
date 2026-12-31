@@ -1865,6 +1865,53 @@ html, body {
   background: linear-gradient(90deg, #ef4444, #facc15, #4ade80);
   transition: width 0.08s linear;
 }
+/* v25 Single-Button Pop & Bounce Wrestling Prompt (PS / Xbox / Nintendo / Custom / Keyboard) */
+@keyframes wrestlePopBounce {
+  0%   { transform: scale(0.35) translateY(18px); opacity: 0.2; }
+  45%  { transform: scale(1.24) translateY(-10px); opacity: 1; }
+  70%  { transform: scale(0.94) translateY(3px); }
+  100% { transform: scale(1.0) translateY(0); }
+}
+.wrestle-single {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 82px;
+  height: 76px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #ffffff;
+  border: 3.5px solid #ffffff;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 26px rgba(56, 189, 248, 0.65);
+  animation: wrestlePopBounce 0.34s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+.wrestle-single.shake {
+  background: linear-gradient(145deg, #ef4444, #991b1b) !important;
+  border-color: #fecaca !important;
+  box-shadow: 0 0 26px rgba(239, 68, 68, 0.85) !important;
+}
+.wrestle-single.btn-kb {
+  border-radius: 16px;
+  background: linear-gradient(145deg, #334155, #0f172a);
+  border-color: #fde047;
+  color: #fef08a;
+  font-size: 26px;
+}
+.wrestle-single.btn-ps.ps-x { background: linear-gradient(145deg, #3b82f6, #1d4ed8); border-color: #bfdbfe; }
+.wrestle-single.btn-ps.ps-o { background: linear-gradient(145deg, #ef4444, #b91c1c); border-color: #fecaca; }
+.wrestle-single.btn-ps.ps-sq { background: linear-gradient(145deg, #ec4899, #be185d); border-color: #fbcfe8; }
+.wrestle-single.btn-ps.ps-tri { background: linear-gradient(145deg, #10b981, #047857); border-color: #a7f3d0; }
+.wrestle-single.btn-ps.ps-shoulder { border-radius: 18px; background: linear-gradient(145deg, #475569, #1e293b); border-color: #cbd5e1; }
+.wrestle-single.btn-xb.xb-a { background: linear-gradient(145deg, #22c55e, #15803d); border-color: #bbf7d0; }
+.wrestle-single.btn-xb.xb-b { background: linear-gradient(145deg, #ef4444, #b91c1c); border-color: #fecaca; }
+.wrestle-single.btn-xb.xb-x { background: linear-gradient(145deg, #3b82f6, #1d4ed8); border-color: #bfdbfe; }
+.wrestle-single.btn-xb.xb-y { background: linear-gradient(145deg, #eab308, #a16207); border-color: #fef08a; }
+.wrestle-single.btn-xb.xb-shoulder { border-radius: 18px; background: linear-gradient(145deg, #475569, #1e293b); border-color: #e2e8f0; }
+.wrestle-single.btn-nin { background: linear-gradient(145deg, #e11d48, #9f1239); border-color: #fecdd3; }
+.wrestle-single.btn-custom { border-radius: 18px; background: linear-gradient(145deg, #8b5cf6, #5b21b6); border-color: #ddd6fe; }
 
 </style>
 </head>
@@ -3094,6 +3141,44 @@ window.OOO.Controls = (function () {
   let activeGamepad = null;
   let gamepadName = '';
   let isLogitechDirectInput = false;
+  let lastInputMode = 'keyboard'; // 'keyboard' | 'gamepad'
+
+  function getControllerType(nameOverride) {
+    const n = String(nameOverride !== undefined ? nameOverride : gamepadName || '').toLowerCase();
+    if (!n) return 'custom';
+    if (/playstation|dualshock|dualsense|ps[345]|054c|sony|wireless controller/i.test(n)) return 'playstation';
+    if (/xbox|xinput|045e|microsoft|logitech|f310|f710|046d/i.test(n)) return 'xbox';
+    if (/nintendo|switch|pro controller|joy-con|057e/i.test(n)) return 'nintendo';
+    return 'custom';
+  }
+
+  function getButtonDisplay(padIdx, keyCode, mode, ctrlType) {
+    const m = mode || lastInputMode;
+    if (m === 'keyboard') {
+      const kLbl = keyCode === 'Space' ? 'SPACE'
+        : (keyCode === 'ShiftLeft' || keyCode === 'ShiftRight' ? 'SHIFT' : formatKeyCode(keyCode).toUpperCase());
+      return { label: kLbl, styleClass: 'btn-kb' };
+    }
+    const ct = ctrlType || getControllerType();
+    if (ct === 'playstation') {
+      const psMap = { 0: '✕', 1: '○', 2: '□', 3: '△', 4: 'L1', 5: 'R1', 6: 'L2', 7: 'R2', 10: 'L3', 11: 'R3' };
+      const clsMap = { 0: 'ps-x', 1: 'ps-o', 2: 'ps-sq', 3: 'ps-tri' };
+      return { label: psMap[padIdx] || `B${padIdx}`, styleClass: `btn-ps ${clsMap[padIdx] || 'ps-shoulder'}` };
+    }
+    if (ct === 'xbox') {
+      const xbMap = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 10: 'L3', 11: 'R3' };
+      const clsMap = { 0: 'xb-a', 1: 'xb-b', 2: 'xb-x', 3: 'xb-y' };
+      return { label: xbMap[padIdx] || `B${padIdx}`, styleClass: `btn-xb ${clsMap[padIdx] || 'xb-shoulder'}` };
+    }
+    if (ct === 'nintendo') {
+      const ninMap = { 0: 'B', 1: 'A', 2: 'Y', 3: 'X', 4: 'L', 5: 'R', 6: 'ZL', 7: 'ZR', 10: 'L3', 11: 'R3' };
+      return { label: ninMap[padIdx] || `B${padIdx}`, styleClass: 'btn-nin' };
+    }
+    const customMap = { 0: 'B0', 1: 'B1', 2: 'B2', 3: 'B3', 4: 'B4', 5: 'B5', 6: 'B6', 7: 'B7', 10: 'L3', 11: 'R3' };
+    return { label: customMap[padIdx] || `B${padIdx}`, styleClass: 'btn-custom' };
+  }
+
+  function getLastInputMode() { return lastInputMode; }
 
   // Unified pointer (mouse + trackpad + touch) camera drag state
   let pointerDragging = false;
@@ -3161,6 +3246,7 @@ window.OOO.Controls = (function () {
       if (!keysDown.has(e.code)) {
         keysJustPressed.add(e.code);
       }
+      lastInputMode = 'keyboard';
       keysDown.add(e.code);
     });
 
@@ -3190,6 +3276,7 @@ window.OOO.Controls = (function () {
       canvasEl.style.touchAction = 'none';
       canvasEl.addEventListener('pointerdown', (e) => {
         window.OOO.Audio.ensureCtx();
+        if (e.pointerType === 'mouse') lastInputMode = 'keyboard';
         if (e.button === 2) rightMouseDown = true;
         if (e.button === 0 || e.button === 2 || e.button === 1 || e.pointerType === 'touch') {
           pointerDragging = true;
@@ -3263,6 +3350,9 @@ window.OOO.Controls = (function () {
 
     for (let i = 0; i < 4; i++) {
       rawAxes[i] = gp.axes[i] !== undefined ? gp.axes[i] : 0;
+      if (Math.abs(rawAxes[i] - (config.centerOffset[i] || 0)) > 0.35) {
+        lastInputMode = 'gamepad';
+      }
     }
 
     for (let i = 0; i < gp.buttons.length; i++) {
@@ -3273,6 +3363,7 @@ window.OOO.Controls = (function () {
         padHeld.add(i);
         pressedButtonIndices.push(i);
         if (!wasPressed) {
+          lastInputMode = 'gamepad';
           padJustPressed.add(i);
           if (rebindTarget && rebindTarget.mode === 'pad') {
             config.pad[rebindTarget.actionId] = i;
@@ -3391,6 +3482,8 @@ window.OOO.Controls = (function () {
       gamepadConnected: !!activeGamepad,
       gamepadName,
       isLogitechDirectInput,
+      lastInputMode,
+      controllerType: getControllerType(),
       rawAxes: [...rawAxes],
       pressedButtonIndices: [...pressedButtonIndices]
     };
@@ -3443,7 +3536,10 @@ window.OOO.Controls = (function () {
     formatKeyCode,
     formatPadButton,
     shortPadButton,
-    getBindLabel
+    getBindLabel,
+    getControllerType,
+    getButtonDisplay,
+    getLastInputMode
   };
 })();
 
@@ -5044,7 +5140,24 @@ window.OOO.GLBLoader = (function () {
     item_donut: './models/item_donut.glb',
     item_cookie: './models/item_cookie.glb',
     item_gingerbread: './models/item_gingerbread.glb',
-    item_bacon_pancakes: './models/item_bacon_pancakes.glb'
+    item_bacon_pancakes: './models/item_bacon_pancakes.glb',
+    // v25 User Boat + 15 Free CC0 Mint Assets (Palms, Wild Animals, Dragon, VR City & Founders' Dome City!)
+    prop_ss_ooo: './models/prop_ss_ooo.glb',
+    mint_palm_tree: './models/mint_palm_tree.glb',
+    mint_wolf: './models/mint_wolf.glb',
+    mint_deer: './models/mint_deer.glb',
+    mint_bear: './models/mint_bear.glb',
+    mint_fox: './models/mint_fox.glb',
+    mint_dragon: './models/mint_dragon.glb',
+    mint_dome_building: './models/mint_dome_building.glb',
+    mint_futuristic_tower: './models/mint_futuristic_tower.glb',
+    mint_futuristic_bldg: './models/mint_futuristic_bldg.glb',
+    mint_city_block: './models/mint_city_block.glb',
+    mint_shop_building: './models/mint_shop_building.glb',
+    mint_arcade_claw: './models/mint_arcade_claw.glb',
+    mint_robot_helper: './models/mint_robot_helper.glb',
+    mint_citizen_1: './models/mint_citizen_1.glb',
+    mint_citizen_2: './models/mint_citizen_2.glb'
   };
 
   // Verified per-model facing rotation + normalized A-pose skeletal rig profiles
@@ -5256,7 +5369,42 @@ window.OOO.GLBLoader = (function () {
     mask_kitsune: { rotY: 0, rig: 'static' },
     mask_oni: { rotY: 0, rig: 'static' },
     mask_plague: { rotY: 0, rig: 'static' },
-    mask_african: { rotY: 0, rig: 'static' }
+    mask_african: { rotY: 0, rig: 'static' },
+    // v25 Boat, Palms, Wild Animals, Dragon, VR City & Founders' City Profiles
+    prop_ss_ooo: { rotY: -Math.PI / 2, rig: 'boat' },
+    mint_palm_tree: { rotY: 0, rig: 'static' },
+    mint_wolf: { rotY: 0, rig: 'quadruped' },
+    mint_deer: { rotY: 0, rig: 'quadruped' },
+    mint_bear: { rotY: 0, rig: 'quadruped' },
+    mint_fox:  { rotY: 0, rig: 'quadruped' },
+    mint_dragon: { rotY: 0, rig: 'wings' },
+    mint_dome_building: { rotY: 0, rig: 'static' },
+    mint_futuristic_tower: { rotY: 0, rig: 'static' },
+    mint_futuristic_bldg: { rotY: 0, rig: 'static' },
+    mint_city_block: { rotY: 0, rig: 'static' },
+    mint_shop_building: { rotY: 0, rig: 'static' },
+    mint_arcade_claw: { rotY: 0, rig: 'static' },
+    mint_robot_helper: {
+      rotY: 0, rig: 'biped', hasLegs: true,
+      torsoHalfW: 0.14, shoulderX: 0.14, shoulderY: 0.78,
+      armMinY: 0.48, armMaxY: 0.84,
+      hipY: 0.48, hipX: 0.08, spineY: 0.56, neckY: 0.85,
+      restArmDrop: 0.18, twoHandCast: true
+    },
+    mint_citizen_1: {
+      rotY: 0, rig: 'biped', hasLegs: true,
+      torsoHalfW: 0.14, shoulderX: 0.14, shoulderY: 0.78,
+      armMinY: 0.48, armMaxY: 0.84,
+      hipY: 0.48, hipX: 0.08, spineY: 0.56, neckY: 0.85,
+      restArmDrop: 0.18, twoHandCast: false
+    },
+    mint_citizen_2: {
+      rotY: 0, rig: 'biped', hasLegs: true,
+      torsoHalfW: 0.14, shoulderX: 0.14, shoulderY: 0.78,
+      armMinY: 0.48, armMaxY: 0.84,
+      hipY: 0.48, hipX: 0.08, spineY: 0.56, neckY: 0.85,
+      restArmDrop: 0.18, twoHandCast: false
+    }
   };
 
   // Shared GPU wind-sway, player-touch reaction, snow-cap, burning-tip & night/sunset shader uniforms for ALL textured Tripo trees
@@ -5816,6 +5964,80 @@ window.OOO.GLBLoader = (function () {
         }
         return list;
       };
+    } else if (profile.rig === 'boat') {
+      // 5-bone articulated S.S. Ooo ship rig: hull, mast, billowing sail, fluttering flag & steering rudder!
+      const hull = new THREE.Bone();
+      hull.name = 'hull';
+      hull.position.set(0, 0.16 * H, 0);
+
+      const mast = new THREE.Bone();
+      mast.name = 'mast';
+      mast.position.set(0, 0.20 * H, 0);
+      hull.add(mast);
+
+      const sail = new THREE.Bone();
+      sail.name = 'sail';
+      sail.position.set(0, 0.24 * H, 0.04 * H);
+      mast.add(sail);
+
+      const flag = new THREE.Bone();
+      flag.name = 'flag';
+      flag.position.set(0, 0.52 * H, 0);
+      mast.add(flag);
+
+      const rudder = new THREE.Bone();
+      rudder.name = 'rudder';
+      rudder.position.set(0, 0, minZ * 0.75);
+      hull.add(rudder);
+
+      bones = [hull, mast, sail, flag, rudder];
+      boneMap = { hull, mast, sail, flag, rudder };
+      weightFn = (vx, vy, vz) => {
+        const yn = (vy - overallBox.min.y) / H;
+        const zn = vz / spanZ;
+        if (yn > 0.86) return [[3, 1.0]]; // flag
+        if (yn < 0.34) {
+          if (zn < -0.35) return [[4, 0.85], [0, 0.15]]; // rudder
+          return [[0, 1.0]]; // hull
+        }
+        if (yn <= 0.86 && Math.abs(vx) > 0.03 * H) return [[2, 0.92], [1, 0.08]]; // billowing sail wings
+        return [[1, 0.65], [2, 0.35]]; // mast + center sail
+      };
+    } else if (profile.rig === 'quadruped') {
+      // 6-bone realistic wild animal rig (wolf, deer, bear, fox — head faces +Z!)
+      const body = new THREE.Bone();
+      body.name = 'body';
+      body.position.set(0, 0.52 * H, 0);
+
+      const head = new THREE.Bone();
+      head.name = 'head';
+      head.position.set(0, 0.12 * H, maxZ * 0.55);
+      body.add(head);
+
+      const legX = Math.max(0.08 * H, (overallBox.max.x - overallBox.min.x) * 0.28);
+      const legFZ = maxZ * 0.36;
+      const legBZ = minZ * 0.38;
+      const legFL = new THREE.Bone(); legFL.name = 'legFL'; legFL.position.set(legX, -0.06 * H, legFZ); body.add(legFL);
+      const legFR = new THREE.Bone(); legFR.name = 'legFR'; legFR.position.set(-legX, -0.06 * H, legFZ); body.add(legFR);
+      const legBL = new THREE.Bone(); legBL.name = 'legBL'; legBL.position.set(legX, -0.06 * H, legBZ); body.add(legBL);
+      const legBR = new THREE.Bone(); legBR.name = 'legBR'; legBR.position.set(-legX, -0.06 * H, legBZ); body.add(legBR);
+
+      bones = [body, head, legFL, legFR, legBL, legBR];
+      boneMap = { body, head, legFL, legFR, legBL, legBR };
+      weightFn = (vx, vy, vz) => {
+        const yn = (vy - overallBox.min.y) / H;
+        const zn = vz / Math.max(0.01, spanZ * 0.5);
+        if (yn < 0.44) {
+          const wLeg = smoothstep(0.46, 0.30, yn);
+          const idx = zn >= 0 ? (vx >= 0 ? 2 : 3) : (vx >= 0 ? 4 : 5);
+          return [[idx, wLeg], [0, Math.max(0, 1 - wLeg)]];
+        }
+        if (zn > 0.36) {
+          const wHead = smoothstep(0.32, 0.62, zn);
+          return [[1, wHead], [0, Math.max(0, 1 - wHead)]];
+        }
+        return [[0, 1.0]];
+      };
     } else if (profile.rig === 'static') {
       // Single-bone rigid guard so static props/wildlife never fall through into the biped rig
       const root = new THREE.Bone();
@@ -6324,6 +6546,22 @@ window.OOO.GLBLoader = (function () {
       });
 
       rootGroup.add(glbPivot);
+      if (opts.tintColor !== undefined) {
+        const tc = new THREE.Color(opts.tintColor);
+        const ts = opts.tintStrength !== undefined ? opts.tintStrength : 0.72;
+        glbPivot.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => {
+            if (m.color) m.color.lerp(tc, ts);
+            if (m.emissive && opts.tintEmissive) {
+              m.emissive.set(opts.tintEmissive);
+              m.emissiveIntensity = opts.tintEmissiveIntensity !== undefined ? opts.tintEmissiveIntensity : 0.22;
+            }
+            m.needsUpdate = true;
+          });
+        });
+      }
       if (!opts.noShadow) {
         ensureBlobShadow(rootGroup, opts.shadowRadius || Math.min(2.6, Math.max(0.65, targetHeight * 0.34)));
       }
@@ -6894,6 +7132,45 @@ window.OOO.GLBLoader = (function () {
 
     if (rig) {
       if (rig.rigType === 'static') return;
+      if (rig.rigType === 'boat') {
+        const steerX = animState.steerX || 0;
+        const speedMult = moving ? 1.55 : 0.9;
+        const { hull, mast, sail, flag, rudder } = rig.boneMap;
+        hull.rotation.x = damp(hull.rotation.x, Math.sin(t * 1.45 * speedMult) * (moving ? 0.045 : 0.025), 8, dt);
+        hull.rotation.z = damp(hull.rotation.z, Math.cos(t * 1.15 * speedMult) * (moving ? 0.055 : 0.030) - steerX * 0.09, 8, dt);
+        mast.rotation.x = damp(mast.rotation.x, (moving ? 0.06 : 0.02) + Math.sin(t * 2.1 * speedMult) * 0.018, 10, dt);
+        sail.scale.z = 1 + (moving ? 0.22 : 0.08) + Math.sin(t * 3.4 * speedMult) * (moving ? 0.12 : 0.05);
+        sail.rotation.y = Math.sin(t * 2.3 * speedMult) * (moving ? 0.09 : 0.04) - steerX * 0.12;
+        flag.rotation.y = Math.sin(t * 7.2 * speedMult) * (moving ? 0.36 : 0.20);
+        flag.rotation.z = Math.cos(t * 5.6 * speedMult) * 0.08;
+        rudder.rotation.y = damp(rudder.rotation.y, -steerX * 0.52, 12, dt);
+        return;
+      }
+      if (rig.rigType === 'quadruped') {
+        const { body, head, legFL, legFR, legBL, legBR } = rig.boneMap;
+        const phase = animState.walkPhase !== undefined ? animState.walkPhase : (t * (running ? 11.5 : 6.8));
+        if (moving) {
+          const amp = running ? 0.58 : 0.38;
+          const s = Math.sin(phase) * amp;
+          legFL.rotation.x = damp(legFL.rotation.x, s, rRate, dt);
+          legBR.rotation.x = damp(legBR.rotation.x, s, rRate, dt);
+          legFR.rotation.x = damp(legFR.rotation.x, -s, rRate, dt);
+          legBL.rotation.x = damp(legBL.rotation.x, -s, rRate, dt);
+          body.rotation.x = damp(body.rotation.x, Math.cos(phase * 2) * 0.035, 10, dt);
+          head.rotation.y = damp(head.rotation.y, Math.sin(t * 1.4) * 0.09, 8, dt);
+          pivot.position.y = baseY + Math.abs(Math.sin(phase)) * (running ? 0.18 : 0.08);
+        } else {
+          legFL.rotation.x = damp(legFL.rotation.x, 0, rRate, dt);
+          legFR.rotation.x = damp(legFR.rotation.x, 0, rRate, dt);
+          legBL.rotation.x = damp(legBL.rotation.x, 0, rRate, dt);
+          legBR.rotation.x = damp(legBR.rotation.x, 0, rRate, dt);
+          body.rotation.x = damp(body.rotation.x, Math.sin(t * 1.8) * 0.018, 8, dt);
+          head.rotation.y = damp(head.rotation.y, Math.sin(t * 0.85) * 0.22, 6, dt);
+          head.rotation.x = damp(head.rotation.x, Math.sin(t * 0.55) * 0.09, 6, dt);
+          pivot.position.y = baseY;
+        }
+        return;
+      }
       if (rig.rigType === 'wings') {
         // The Morrow: lively wing flapping (wider & faster while flying!)
         const freq = flying ? 13.5 : 3.2;
@@ -9258,6 +9535,10 @@ window.OOO.Enemies = (function () {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_rock_golem', 3.2, { fitMax: true });
       } else if (type === 'enemy_cupcake_fiend') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_cupcake_fiend', 2.4, { fitMax: true });
+      } else if (type === 'giant_bear') {
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'mint_bear', 6.2, { fitMax: true, shadowRadius: 2.2 });
+      } else if (type === 'giant_boar') {
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'mint_wolf', 5.2, { fitMax: true, shadowRadius: 1.9 });
       }
     }
     return g;
@@ -11542,13 +11823,13 @@ window.OOO.SM64 = (function () {
       { id: 'md_skytrail_page', worldId: 'mountain_depths', icon: '📜', title: 'Abyssal Gauntlet Summit Page', desc: 'Leap across the 20-platform Crystal Caverns Abyssal Gauntlet to claim the Golden Summit chest & Page!', hintPos: { x: 60, z: 45 } }
     ],
     open_ocean: [
-      { id: 'oc_red_coins', worldId: 'open_ocean', icon: '🔴', title: '8 Red Coins of Mutant Island', desc: 'Hunt down all 8 Red Coins around Mutant Island\'s shipwreck beach and jungle valley!', hintPos: { x: 0, z: 2780 } },
-      { id: 'oc_cannon',    worldId: 'open_ocean', icon: '💣', title: 'Mutant Beach Cannon Launch', desc: 'Use the Shipwreck Beach Cannon to soar through 5 Sky-Rings straight toward the upper cliff trail!', hintPos: { x: 22, z: 2764 } },
+      { id: 'oc_red_coins', worldId: 'open_ocean', icon: '🔴', title: '8 Red Coins of Mutant Island', desc: 'Hunt down all 8 Red Coins around Mutant Island\'s shipwreck beach and jungle valley!', hintPos: { x: 0, z: 3440 } },
+      { id: 'oc_cannon',    worldId: 'open_ocean', icon: '💣', title: 'Mutant Beach Cannon Launch', desc: 'Use the Shipwreck Beach Cannon to soar through 5 Sky-Rings straight toward the upper cliff trail!', hintPos: { x: 24, z: 3440 } },
       { id: 'oc_seesaw',    worldId: 'open_ocean', icon: '⚖️', title: 'Sunken Atoll Seesaw & Crumble', desc: 'Balance across the tilting seesaw and crumbling drop-blocks on Sunken Ruin Atoll!', hintPos: { x: -420, z: 1650 } },
-      { id: 'oc_race',      worldId: 'open_ocean', icon: '🏁', title: 'Founders\' Mainland Beach Sprint', desc: 'Race Minerva\'s Runner Bot along Founders\' Mainland coast to the northern pier flag!', hintPos: { x: -24, z: 4100 } },
-      { id: 'oc_switch',    worldId: 'open_ocean', icon: '❗', title: 'VR Hub Timed "!" Switch', desc: 'Hit the Better Reality VR Hub "!" Switch and sprint up the neon stairs before time runs out!', hintPos: { x: 24, z: 3480 } },
+      { id: 'oc_race',      worldId: 'open_ocean', icon: '🏁', title: 'Founders\' Mainland Beach Sprint', desc: 'Race Minerva\'s Runner Bot along Founders\' Mainland coast to the northern pier flag!', hintPos: { x: -24, z: 6500 } },
+      { id: 'oc_switch',    worldId: 'open_ocean', icon: '❗', title: 'VR Hub Timed "!" Switch', desc: 'Hit the Better Reality VR Hub "!" Switch and sprint up the neon stairs before time runs out!', hintPos: { x: 24, z: 5250 } },
       { id: 'oc_100gems',   worldId: 'open_ocean', icon: '⚙️', title: 'Coral Spire Gear Summit Page', desc: 'Ascend the spinning sea-gears at Coral Spire Island to seize this ocean Enchiridion Page!', hintPos: { x: 440, z: 2100 } },
-      { id: 'oc_phantom_cage', worldId: 'open_ocean', icon: '👻', title: 'Mutant Island Phantom Vault', desc: 'Grab the Phantom Cap Box beside Dr. Gross\'s Bio-Dome and phase through the iron containment cage!', hintPos: { x: -96, z: 2876 } },
+      { id: 'oc_phantom_cage', worldId: 'open_ocean', icon: '👻', title: 'Mutant Island Phantom Vault', desc: 'Grab the Phantom Cap Box beside Dr. Gross\'s Bio-Dome and phase through the iron containment cage!', hintPos: { x: -160, z: 3920 } },
       { id: 'oc_underwater', worldId: 'open_ocean', icon: '🫧', title: 'Coral Spire Reef Deep-Dive', desc: 'Dive beneath the waves beside Coral Spire Island and pass through the Bubble Rings for this sunken Page!', hintPos: { x: 412, z: 2100 } }
     ]
   };
@@ -12682,6 +12963,10 @@ window.OOO.SM64 = (function () {
         const ry = W.getRiverWaterY(z);
         return { surfaceY: ry, floorY: ry - 4.6 };
       }
+    }
+    if (sm.worldId === 'open_ocean' && worldObj.getHeight) {
+      const fh = worldObj.getHeight(x, z);
+      if (fh < -0.8) return { surfaceY: -0.75, floorY: fh };
     }
     return null;
   }
@@ -14548,14 +14833,28 @@ window.OOO.ExtraWorlds = (function () {
       group.add(skyDome.mesh);
     }
 
-    const oceanGeo = new THREE.PlaneGeometry(5400, 6200, 128, 128);
+    const oceanGeo = new THREE.PlaneGeometry(5600, 8800, 128, 128);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMat = G && G.buildRealisticOceanMaterial
       ? G.buildRealisticOceanMaterial()
       : (G ? G.makeWaterMaterial(96, 120, 0x1a7cc4) : new THREE.MeshStandardMaterial({ color: 0x1982cf, roughness: 0.16, metalness: 0.25, transparent: true, opacity: 0.92 }));
     const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
-    oceanMesh.position.set(0, -0.75, 2750);
+    oceanMesh.position.set(0, -0.75, 4800);
     group.add(oceanMesh);
+
+    // Continuous sandy seabed mesh stretching across the entire Open Ocean so divers always see & walk the seafloor!
+    const sbGeo = new THREE.PlaneGeometry(5400, 8600, 48, 64);
+    sbGeo.rotateX(-Math.PI / 2);
+    const sbPos = sbGeo.attributes.position;
+    for (let i = 0; i < sbPos.count; i++) {
+      const wx = sbPos.getX(i), wz = sbPos.getZ(i) + 4800;
+      sbPos.setY(i, -13.5 + Math.sin(wx * 0.03) * Math.cos(wz * 0.03) * 0.65);
+    }
+    sbGeo.computeVertexNormals();
+    const seabedMesh = new THREE.Mesh(sbGeo, new THREE.MeshStandardMaterial({ color: 0x989476, roughness: 0.95 }));
+    seabedMesh.position.set(0, 0, 4800);
+    seabedMesh.receiveShadow = true;
+    group.add(seabedMesh);
 
     // 3 Distant Explorable Outer Atolls / Sea Islands (wide lateral ocean exploration!)
     const D = window.OOO.Dungeons;
@@ -14592,16 +14891,27 @@ window.OOO.ExtraWorlds = (function () {
       group.add(stack);
     });
 
-    // Dedicated S.S. Ooo Boat with Full Crew inside the Ocean World!
+    // Dedicated S.S. Ooo Boat (Animated User GLB!) with Full Crew inside the Ocean World!
     const woodMaps = G ? G.getWoodMaps(2, 2) : null;
     const hullMat = G ? G.pbr(0x8f5b2d, woodMaps ? { map: woodMaps.map, bumpMap: woodMaps.bump, bumpScale: 0.2 } : {}) : toon(0xa6632e);
     const boat = new THREE.Group();
+    const boatFb = new THREE.Group();
     const hull = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.1, 10.8), hullMat); hull.position.y = 0.6;
     const bow = new THREE.Mesh(new THREE.ConeGeometry(3.1, 4.2, 4), hullMat); bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 0.6, 7.3);
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 9.8, 8), toon(0x6b3d1a)); mast.position.set(0, 5.3, 0.4);
     const sail = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 5.8), toon(0xfff7dc, { side: THREE.DoubleSide })); sail.position.set(0, 6.1, 0.7);
     const flag = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.78, 0.1), toon(0xff4d6d)); flag.position.set(1.0, 9.8, 0.4);
-    boat.add(hull, bow, mast, sail, flag);
+    boatFb.add(hull, bow, mast, sail, flag);
+    boat.add(boatFb);
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachGlbToRoot(boat, 'prop_ss_ooo', 16.5, {
+        fitMax: true,
+        noShadow: true,
+        priority: true,
+        offsetY: -0.6,
+        onLoaded: () => { boatFb.visible = false; }
+      });
+    }
     if (I) boat.add(I.buildBoatCrewMeshes(chosenHeroId));
     const oceanStartZ = 940;
     boat.position.set(0, -0.35, oceanStartZ);
@@ -14646,22 +14956,22 @@ window.OOO.ExtraWorlds = (function () {
 
     // Spread Giant Animals & Dr. Gross Hybrids across Mutant Island's beach, West gorge & South canyon trail!
     let seaDragonBoss = null, colossusBoss = null, lichBoss = null;
-    const mZ = I ? I.Z_MUTANT_ISL : 2900;
+    const mZ = I ? I.Z_MUTANT_ISL : 3950;
     const spots = [
-      ['sea_dragon', 0, I ? I.Z_DRAGON : 1180],
-      ['colossus', 0, I ? I.Z_COLOSSUS : 2300],
-      ['giant_bear',   -28, mZ - 118],
-      ['giant_boar',   -58, mZ - 82],
-      ['giant_spider', -84, mZ - 48],
-      ['emesius', -92, mZ + 22],
-      ['giant_bear',   -42, mZ + 96],
-      ['giant_boar',    46, mZ + 110],
-      ['enemy_cupcake_fiend',  92, mZ + 82],
-      ['giant_spider',  96, mZ + 54],
-      ['sea_mine', -24, I ? I.Z_SUB_START + 85 : 3705],
-      ['sea_mine',  26, I ? I.Z_SUB_START + 175 : 3795],
-      ['sea_mine', -12, I ? I.Z_SUB_START + 265 : 3885],
-      ['lich', 0, window.OOO.World.ISLAND_Z + 72]
+      ['sea_dragon', 0, I ? I.Z_DRAGON : 1450],
+      ['colossus', 0, I ? I.Z_COLOSSUS : 2900],
+      ['giant_bear',   -68, mZ - 320],
+      ['giant_boar',   -128, mZ - 210],
+      ['giant_spider', -185, mZ - 110],
+      ['emesius', -210, mZ + 45],
+      ['giant_bear',   -110, mZ + 260],
+      ['giant_boar',    115, mZ + 300],
+      ['enemy_cupcake_fiend',  235, mZ + 220],
+      ['giant_spider',  245, mZ + 145],
+      ['sea_mine', -30, I ? I.Z_SUB_START + 140 : 5880],
+      ['sea_mine',  32, I ? I.Z_SUB_START + 260 : 6000],
+      ['sea_mine', -16, I ? I.Z_SUB_START + 380 : 6120],
+      ['lich', 0, (I ? I.Z_MAINLAND : 6850) + 320]
     ];
     spots.forEach(([type, ex, ez]) => {
       const e = window.OOO.Enemies.spawnEnemy(scene, type, ex, ez, window.OOO.World.getHeight, 1.0);
@@ -14679,11 +14989,12 @@ window.OOO.ExtraWorlds = (function () {
       chunks: oceanChunks,
       wildlife: oceanWildlife,
       skyColor: 0x52c2ff,
-      fogNear: 240, fogFar: 1450,
+      fogNear: 380, fogFar: 2100,
       spawnPos: { x: 0, y: 0.6, z: oceanStartZ },
       oceanMesh,
       boat,
       archipelago,
+      obstacles: archipelago.obstacles || [],
       seaDragonBoss,
       colossusBoss,
       lichBoss,
@@ -15007,6 +15318,166 @@ window.OOO.ExtraWorlds = (function () {
     return worldObj;
   }
 
+  /* ==================== DEDICATED WORLD 5: CANDY CASTLE CATACOMBS (Dripping Pink Water & Neddy!) ==================== */
+  function buildCandyCatacombsWorld(scene) {
+    const group = new THREE.Group();
+    const obstacles = [];
+    const interactables = [];
+    const catacombDrips = [];
+
+    const stoneMat = toon(0x8e5674, { roughness: 0.85 });
+    const darkStoneMat = toon(0x522e45, { roughness: 0.92 });
+    const pinkWaterMat = new THREE.MeshStandardMaterial({
+      color: 0xff62b5, emissive: 0xdb2777, emissiveIntensity: 0.32,
+      roughness: 0.14, metalness: 0.18, transparent: true, opacity: 0.82
+    });
+    const rootMat = toon(0xffa6d8, { emissive: 0xdb2777, emissiveIntensity: 0.22 });
+
+    // Entrance corridor (z = +88 down to +40) + Grand Vaulted Mothergum Chamber (r = 46m, ceiling h = 26m)
+    const corrFloor = new THREE.Mesh(new THREE.BoxGeometry(20, 1.2, 54), stoneMat);
+    corrFloor.position.set(0, -0.6, 62);
+    const corrCeil = new THREE.Mesh(new THREE.BoxGeometry(20, 2.0, 54), darkStoneMat);
+    corrCeil.position.set(0, 16.5, 62);
+    [-10.5, 10.5].forEach(wx => {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(2.0, 18.0, 56), darkStoneMat);
+      wall.position.set(wx, 8.5, 62);
+      group.add(wall);
+    });
+    group.add(corrFloor, corrCeil);
+
+    const hallFloor = new THREE.Mesh(new THREE.CylinderGeometry(46, 48, 1.4, 40), stoneMat);
+    hallFloor.position.set(0, -0.7, 0);
+    const hallPool = new THREE.Mesh(new THREE.CircleGeometry(42, 40), pinkWaterMat);
+    hallPool.rotation.x = -Math.PI / 2;
+    hallPool.position.set(0, 0.08, 0);
+    const centerIsle = new THREE.Mesh(new THREE.CylinderGeometry(16.5, 18.5, 0.7, 32), stoneMat);
+    centerIsle.position.set(0, 0.25, -4);
+    const walkBridge = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.65, 34), stoneMat);
+    walkBridge.position.set(0, 0.22, 24);
+    const hallDome = new THREE.Mesh(
+      new THREE.SphereGeometry(48, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      toon(0x47233a, { side: THREE.BackSide })
+    );
+    hallDome.position.set(0, -1.0, 0);
+    group.add(hallFloor, hallPool, centerIsle, walkBridge, hallDome);
+
+    // Towering ribbed stone arches & Mothergum glowing candy roots around Neddy!
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.8, 22, 10), darkStoneMat);
+      pil.position.set(Math.cos(a) * 34, 10.5, Math.sin(a) * 34);
+      group.add(pil);
+      obstacles.push({ x: Math.cos(a) * 34, z: Math.sin(a) * 34, r: 2.6, maxY: 22 });
+
+      const root = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.8, 12, 8), rootMat);
+      root.position.set(Math.cos(a) * 11, 2.8, -4 + Math.sin(a) * 11);
+      root.rotation.z = Math.cos(a) * 0.45;
+      root.rotation.x = Math.sin(a) * 0.45;
+      group.add(root);
+    }
+
+    // Lighting
+    const hemi = new THREE.HemisphereLight(0xffb8e6, 0x3b1230, 0.85);
+    const centerLight = new THREE.PointLight(0xff62b5, 1.8, 110);
+    centerLight.position.set(0, 14, -4);
+    const entryLight = new THREE.PointLight(0xff99d6, 1.2, 55);
+    entryLight.position.set(0, 10, 62);
+    group.add(hemi, centerLight, entryLight);
+
+    // 45 Dripping Pink Water stalactites & animated droplets falling into the pools!
+    const dropGeo = new THREE.SphereGeometry(0.24, 6, 6);
+    const dropMat = new THREE.MeshBasicMaterial({ color: 0xff8ad4 });
+    const stalGeo = new THREE.ConeGeometry(0.85, 3.8, 6);
+    for (let i = 0; i < 45; i++) {
+      const inCorr = i < 10;
+      const dx = inCorr ? ((i % 2 === 0 ? -1 : 1) * (2.5 + (i % 4))) : (Math.cos(i * 2.399) * (12 + (i % 5) * 6));
+      const dz = inCorr ? (42 + i * 3.8) : (Math.sin(i * 2.399) * (12 + (i % 5) * 6));
+      const topY = inCorr ? 15.2 : 21.0;
+      const stal = new THREE.Mesh(stalGeo, darkStoneMat);
+      stal.rotation.x = Math.PI;
+      stal.position.set(dx, topY, dz);
+      const drop = new THREE.Mesh(dropGeo, dropMat);
+      const startY = topY - 1.8 - (i % 7) * 2.4;
+      drop.position.set(dx, startY, dz);
+      group.add(stal, drop);
+      catacombDrips.push({ mesh: drop, x: dx, z: dz, topY: topY - 1.6, floorY: 0.14, y: startY, speed: 9.5 + (i % 4) * 2.2 });
+    }
+
+    // Center Chamber: NEDDY (PB's gentle pink juice-making sibling!)
+    const neddyGroup = new THREE.Group();
+    const nFb = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 12), toon(0xff85c8));
+    nFb.position.y = 3.2;
+    neddyGroup.add(nFb);
+    neddyGroup.position.set(0, 0.55, -6);
+    group.add(neddyGroup);
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachGlbToRoot(neddyGroup, 'mint_dragon', 8.5, {
+        fitMax: true,
+        shadowRadius: 3.6,
+        tintColor: 0xff85c8,
+        tintStrength: 0.78,
+        tintEmissive: 0xdb2777,
+        tintEmissiveIntensity: 0.18,
+        onLoaded: () => { nFb.visible = false; }
+      });
+    }
+    interactables.push({
+      kind: 'talk_neddy',
+      x: 0, y: 0.55, z: -6,
+      label: 'Comfort Neddy (PB\'s Gentle Sibling!)'
+    });
+
+    // Return Portal Door at (0, 0, 76) back up to Candy Kingdom Moat!
+    const retDoor = new THREE.Group();
+    retDoor.add(
+      new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.55, 8, 20, Math.PI), rootMat),
+      new THREE.Mesh(new THREE.CircleGeometry(3.2, 20), new THREE.MeshBasicMaterial({ color: 0xff85c8, transparent: true, opacity: 0.85, side: THREE.DoubleSide }))
+    );
+    retDoor.position.set(0, 2.8, 76);
+    group.add(retDoor);
+
+    const cm = window.OOO.World && window.OOO.World.CANDY_MOAT ? window.OOO.World.CANDY_MOAT : { x: -158, z: -168, waterY: 1.65 };
+    const retAng = Math.PI * 0.18;
+    scene.add(group);
+    return {
+      id: 'candy_catacombs',
+      name: '🌸 Candy Castle Catacombs (Neddy\'s Sanctum)',
+      group,
+      obstacles,
+      interactables,
+      catacombDrips,
+      neddyMesh: neddyGroup,
+      skyColor: 0x2c1124,
+      fogNear: 28, fogFar: 110,
+      spawnPos: { x: 0, y: 0.5, z: 66 },
+      fallResetY: -12,
+      getHeight: (x, z) => (Math.hypot(x, z + 4) <= 16.5 ? 0.6 : (Math.abs(x) <= 5.5 && z >= 8 && z <= 42 ? 0.55 : 0.0)),
+      clampPos: (x, z) => {
+        if (z > 38) return { x: Math.max(-8.5, Math.min(8.5, x)), z: Math.min(78, z) };
+        const d = Math.hypot(x, z);
+        if (d > 42) return { x: x * (42 / d), z: z * (42 / d) };
+        return { x, z };
+      },
+      platforms: [],
+      traps: [],
+      hazards: [],
+      chests: [],
+      enemies: [],
+      mounts: [],
+      portals: [{
+        id: 'return_candy_moat',
+        targetWorld: 'ooo',
+        returnPos: {
+          x: cm.x + Math.cos(retAng) * 112,
+          y: cm.waterY - 1.2,
+          z: cm.z + Math.sin(retAng) * 112
+        },
+        x: 0, y: 0.5, z: 76, radius: 6.5,
+        label: '🌊 Swim Up to Candy Kingdom Moat'
+      }]
+    };
+  }
+
   return {
     disposeGroup,
     updateExtraWorldChunks,
@@ -15017,6 +15488,7 @@ window.OOO.ExtraWorlds = (function () {
     buildMountainDepthsWorld,
     buildOpenOceanWorld,
     buildLumpySpaceWorld,
+    buildCandyCatacombsWorld,
     animateOceanWaves
   };
 })();
@@ -15030,7 +15502,7 @@ window.OOO = window.OOO || {};
 window.OOO.World = (function () {
   const WORLD_HALF = 605;
   const SHORE_Z = 506;
-  const ISLAND_Z = 4160;
+  const ISLAND_Z = 6850;
   // Expanded Golden Beach stretches past the old Eastern rock cutoff (x=545 -> 1065) with a dramatic Sand Pit!
   const BEACH_MAX_X = 1065;
   const BEACH_MIN_Z = 322;
@@ -15079,19 +15551,19 @@ window.OOO.World = (function () {
     return 2.0 - t * 2.35;
   }
 
-  // 10x Expanded Pink Candy Kingdom Moat centered on PB's Fortress (-158, -168)
-  const CANDY_MOAT = { x: -158, z: -168, innerR: 106.0, outerR: 118.0, waterY: 1.98, bedY: -0.2 };
+  // 10x Expanded Deep Pink Candy Kingdom Moat centered on PB's Fortress (-158, -168) — recessed cleanly below 2.4m curb!
+  const CANDY_MOAT = { x: -158, z: -168, innerR: 106.0, outerR: 118.0, waterY: 1.65, bedY: -11.5 };
 
   function getAnalyticalHeight(x, z) {
     if (z > SHORE_Z + 6) {
-      if (z <= 1600 && x >= -620 && x <= 1220) {
+      if (z <= 2400 && x >= -620 && x <= 1220) {
         // Vast swimmable & seabed-walkable Southern Ocean sloping smoothly down to -13.5m!
         const t = Math.min(1, (z - (SHORE_Z + 6)) / 65);
         return -1.4 - t * 12.1 + Math.sin(x * 0.045) * Math.cos(z * 0.045) * 0.72;
       }
       const I = window.OOO.Islands;
-      if (I && I.getIslandHeight) return I.getIslandHeight(x, z);
-      return -13.0;
+      if (I && I.getIslandHeight && z > 2400) return I.getIslandHeight(x, z);
+      return -13.5 + Math.sin(x * 0.035) * Math.cos(z * 0.035) * 0.6;
     }
     // Extended Eastern Beach Peninsula (x > 495, z in [BEACH_MIN_Z, SHORE_Z+6]) with Large Far-Edge Sand Pit!
     if (x > 495 && z >= BEACH_MIN_Z) {
@@ -15251,23 +15723,25 @@ window.OOO.World = (function () {
         h = by * (1 - sm) + h * sm;
       }
     }
-    // 360° Sealed Pink Candy Kingdom Fortress Island & Continuous Circular Moat (NO dry causeway gap!)
+    // 360° Sealed Pink Candy Kingdom Fortress Island & Deep Recessed Circular Moat (zero floating water!)
     const cmDist = Math.hypot(x - CANDY_MOAT.x, z - CANDY_MOAT.z);
-    if (cmDist < CANDY_MOAT.outerR + 8) {
+    if (cmDist < CANDY_MOAT.outerR + 14.0) {
       if (cmDist <= CANDY_MOAT.innerR) {
-        h = 2.2;
+        h = 2.4;
       } else if (cmDist < CANDY_MOAT.outerR) {
         const edge = Math.min(cmDist - CANDY_MOAT.innerR, CANDY_MOAT.outerR - cmDist);
-        const t = Math.max(0, Math.min(1, edge / 2.8));
+        const t = Math.max(0, Math.min(1, edge / 1.4));
         const sm = t * t * (3 - 2 * t);
-        h = 2.2 * (1 - sm) + CANDY_MOAT.bedY * sm;
+        h = 2.4 * (1 - sm) + CANDY_MOAT.bedY * sm;
+      } else if (cmDist < CANDY_MOAT.outerR + 4.5) {
+        h = 2.4;
       } else {
-        const t = (cmDist - CANDY_MOAT.outerR) / 8.0;
+        const t = (cmDist - (CANDY_MOAT.outerR + 4.5)) / 9.5;
         const sm = t * t * (3 - 2 * t);
-        h = 2.2 * (1 - sm) + h * sm;
+        h = 2.4 * (1 - sm) + h * sm;
       }
     }
-    return Math.max(-7.5, h);
+    return Math.max(-15.0, h);
   }
 
   // Exact barycentric interpolation matching the rendered Three.js PlaneGeometry triangles!
@@ -15397,7 +15871,7 @@ window.OOO.World = (function () {
       if (x < -570) x = -570;
       if (x > BEACH_MAX_X + 60) x = BEACH_MAX_X + 60;
       if (z < -560) z = -560;
-      if (z > 1450) z = 1450;
+      if (z > 2250) z = 2250;
       return { x, z, blockedMsg };
     }
     if (z <= SHORE_Z + 8) {
@@ -15409,16 +15883,16 @@ window.OOO.World = (function () {
       if (z < -532) { z = -532; blockedMsg = 'Unclimbable Ice Kingdom Mountains tower ahead!'; }
       return { x, z, blockedMsg };
     }
-    // Deep open ocean: ENTIRELY swimmable & seabed-walkable! Only the distant Guardian Colossus blocks reaching the Islands without S.S. Ooo!
+    // Deep open ocean: ENTIRELY swimmable & seabed-walkable out to z=2200! Only the distant Guardian Colossus blocks reaching the Islands without S.S. Ooo!
     if (!oceanUnlocked && !sailing && !subDriving) {
       if (x < -590) x = -590;
       if (x > 1220) x = 1220;
-      if (z > 1450) z = 1450;
+      if (z > 2200) z = 2200;
       return { x, z, blockedMsg };
     }
     const I = window.OOO.Islands;
     if (oceanUnlocked && I) {
-      if (!sailing && !subDriving && z > 2700) {
+      if (!sailing && !subDriving && z > (I.Z_MUTANT_ISL - I.MUTANT_RADIUS - 40)) {
         const islands = [
           { cz: I.Z_MUTANT_ISL, r: I.MUTANT_RADIUS - 6 },
           { cz: I.Z_VR_HUB,     r: I.VR_RADIUS - 6 },
@@ -15752,7 +16226,7 @@ window.OOO.World = (function () {
     }
 
     // 2. Realistic GLSL Gerstner Wave Ocean (extends slightly north under sloping beach sand so shoreline has ZERO floating seam!)
-    const oceanGeo = new THREE.PlaneGeometry(3800, 2624, 140, 110);
+    const oceanGeo = new THREE.PlaneGeometry(3800, 2900, 140, 110);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMesh = new THREE.Mesh(
       oceanGeo,
@@ -15760,8 +16234,27 @@ window.OOO.World = (function () {
         ? G.buildRealisticOceanMaterial()
         : pbr(0x1680cc, { roughness: 0.14, metalness: 0.22, transparent: true, opacity: 0.84 })
     );
-    oceanMesh.position.set(260, -0.75, SHORE_Z + 1278);
+    oceanMesh.position.set(260, -0.75, SHORE_Z + 1416);
     group.add(oceanMesh);
+
+    // 2B. Continuous textured sandy seabed stretching past z=3260 so deep divers ALWAYS see & walk the ocean floor!
+    const sbGeo = new THREE.PlaneGeometry(3400, 2700, 48, 48);
+    sbGeo.rotateX(-Math.PI / 2);
+    const sbPos = sbGeo.attributes.position;
+    const sbCols = [];
+    for (let i = 0; i < sbPos.count; i++) {
+      const wx = sbPos.getX(i) + 260;
+      const wz = sbPos.getZ(i) + 1910;
+      const wy = Math.min(-1.2, getAnalyticalHeight(wx, wz));
+      sbPos.setXYZ(i, wx, wy, wz);
+      const depthT = Math.max(0, Math.min(1, (-wy - 1.5) / 12.0));
+      sbCols.push(0.76 - depthT * 0.28, 0.72 - depthT * 0.22, 0.56 + depthT * 0.10);
+    }
+    sbGeo.setAttribute('color', new THREE.Float32BufferAttribute(sbCols, 3));
+    sbGeo.computeVertexNormals();
+    const seabedMesh = new THREE.Mesh(sbGeo, terrainMat);
+    seabedMesh.receiveShadow = true;
+    group.add(seabedMesh);
 
     // 3. CRAGGY PBR MOUNTAIN RING (OPEN on East south of z=315 so players walk past old rocks onto Expanded Beach!)
     const addMtn = (x, z, r, h, col, snow) => {
@@ -16023,7 +16516,7 @@ window.OOO.World = (function () {
     // Attach directly to top-level group (236m fortress spans multiple terrain chunks!)
     group.add(candyCastle);
 
-    // Animated Glowing Pink Liquid Moat Ring (10x expanded innerR=106, outerR=118)!
+    // Animated Deep Pink Liquid Moat Ring (recessed inside solid 2.4m pink-frosted retaining walls, bedY = -11.5m!)
     const candyMoatMat = new THREE.MeshStandardMaterial({
       color: 0xff62b5,
       emissive: 0xdb2777,
@@ -16031,13 +16524,43 @@ window.OOO.World = (function () {
       roughness: 0.16,
       metalness: 0.15,
       transparent: true,
-      opacity: 0.80,
+      opacity: 0.78,
       side: THREE.DoubleSide
     });
-    const candyMoatMesh = new THREE.Mesh(new THREE.RingGeometry(CANDY_MOAT.innerR - 3.2, CANDY_MOAT.outerR + 3.2, 96), candyMoatMat);
+    const candyMoatMesh = new THREE.Mesh(new THREE.RingGeometry(CANDY_MOAT.innerR - 0.6, CANDY_MOAT.outerR + 0.6, 96), candyMoatMat);
     candyMoatMesh.rotation.x = -Math.PI / 2;
     candyMoatMesh.position.set(CANDY_MOAT.x, CANDY_MOAT.waterY, CANDY_MOAT.z);
     group.add(candyMoatMesh);
+
+    // Solid pink-frosted retaining wall cylinders sealing both inner & outer moat banks down to y=-12.5
+    const moatWallMat = pbr(0xd683b6, candyTex ? { map: candyTex, roughness: 0.78, side: THREE.DoubleSide } : { roughness: 0.78, side: THREE.DoubleSide });
+    const innerMoatWall = new THREE.Mesh(new THREE.CylinderGeometry(CANDY_MOAT.innerR, CANDY_MOAT.innerR, 15.0, 96, 1, true), moatWallMat);
+    innerMoatWall.position.set(CANDY_MOAT.x, -5.0, CANDY_MOAT.z);
+    const outerMoatWall = new THREE.Mesh(new THREE.CylinderGeometry(CANDY_MOAT.outerR, CANDY_MOAT.outerR, 15.0, 96, 1, true), moatWallMat);
+    outerMoatWall.position.set(CANDY_MOAT.x, -5.0, CANDY_MOAT.z);
+    group.add(innerMoatWall, outerMoatWall);
+
+    // Secret Underwater Glowing Pink Vault Door at bottom of inner moat wall -> Candy Castle Catacombs (Neddy!)
+    const catAng = Math.PI * 0.18;
+    const catDoorX = CANDY_MOAT.x + Math.cos(catAng) * (CANDY_MOAT.innerR + 0.4);
+    const catDoorZ = CANDY_MOAT.z + Math.sin(catAng) * (CANDY_MOAT.innerR + 0.4);
+    const catDoorGrp = new THREE.Group();
+    const catArch = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.58, 10, 20, Math.PI), pbr(0xf472b6, { emissive: 0x9d174d, emissiveIntensity: 0.35 }));
+    catArch.position.y = 1.6;
+    const catSwirl = new THREE.Mesh(
+      new THREE.CircleGeometry(2.9, 20),
+      new THREE.MeshBasicMaterial({ color: 0xff85c8, transparent: true, opacity: 0.86, side: THREE.DoubleSide })
+    );
+    catSwirl.position.y = 2.6;
+    catDoorGrp.add(catArch, catSwirl);
+    if (G) {
+      const cg = G.makeGlowSprite(0xff62b5, 11.5, 0.72);
+      cg.position.set(0, 3.0, 0.8);
+      catDoorGrp.add(cg);
+    }
+    catDoorGrp.position.set(catDoorX, -10.8, catDoorZ);
+    catDoorGrp.rotation.y = Math.atan2(Math.cos(catAng), Math.sin(catAng));
+    group.add(catDoorGrp);
 
     // Central spire collider only — huge 10x courtyard is WIDE OPEN to explore!
     obstacles.push({ x: CK_X, z: CK_Z, r: 12.2, maxY: 56.0 });
@@ -16172,12 +16695,23 @@ window.OOO.World = (function () {
     getChunkGroup(0, SHORE_Z - 4).add(dock);
 
     const boat = new THREE.Group();
+    const boatFallback = new THREE.Group();
     const hull = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.1, 10.8), woodMat); hull.position.y = 0.6;
     const bow = new THREE.Mesh(new THREE.ConeGeometry(3.1, 4.2, 4), woodMat); bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 0.6, 7.3);
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 9.8, 8), barkMat); mast.position.set(0, 5.3, 0.4);
     const sail = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 5.8), pbr(0xfff7dc, { side: THREE.DoubleSide, roughness: 0.9 })); sail.position.set(0, 6.1, 0.7);
     const flag = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.78, 0.1), pbr(0xff4d6d)); flag.position.set(1.0, 9.8, 0.4);
-    boat.add(hull, bow, mast, sail, flag);
+    boatFallback.add(hull, bow, mast, sail, flag);
+    boat.add(boatFallback);
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachGlbToRoot(boat, 'prop_ss_ooo', 16.5, {
+        fitMax: true,
+        noShadow: true,
+        priority: true,
+        offsetY: -0.6,
+        onLoaded: () => { boatFallback.visible = false; }
+      });
+    }
     if (window.OOO.Islands) {
       const crewMeshes = window.OOO.Islands.buildBoatCrewMeshes(chosenHeroId);
       boat.add(crewMeshes);
@@ -17190,6 +17724,34 @@ window.OOO.World = (function () {
       buildInstancedByChunk('mint_sandstone_rock', mintSandRocks, 2.6, {});
       buildInstancedByChunk('mint_granite_rock', mintGraniteRocks, 3.2, {});
       buildInstancedByChunk('mint_grass_clump', mintGrass, 1.4, {});
+
+      // Solid colliders (and walkable flat tops on large boulders) so players NEVER fall through rocks!
+      mintSandRocks.forEach((tf) => {
+        obstacles.push({ x: tf.x, z: tf.z, r: 1.45 * tf.scale, maxY: tf.y + 2.8 * tf.scale });
+        if (tf.scale >= 1.1) {
+          platforms.push({ x: tf.x, y: tf.y + 2.1 * tf.scale, z: tf.z, w: 2.2 * tf.scale, d: 2.2 * tf.scale, baseX: tf.x, baseY: tf.y + 2.1 * tf.scale, baseZ: tf.z, mesh: { position: { set: () => {} } }, phase: 0 });
+        }
+      });
+      mintGraniteRocks.forEach((tf) => {
+        obstacles.push({ x: tf.x, z: tf.z, r: 1.65 * tf.scale, maxY: tf.y + 3.2 * tf.scale });
+        if (tf.scale >= 1.1) {
+          platforms.push({ x: tf.x, y: tf.y + 2.5 * tf.scale, z: tf.z, w: 2.5 * tf.scale, d: 2.5 * tf.scale, baseX: tf.x, baseY: tf.y + 2.5 * tf.scale, baseZ: tf.z, mesh: { position: { set: () => {} } }, phase: 0 });
+        }
+      });
+
+      // Realistic Mint CC0 Palm Trees along Golden & Baobab Beach shoreline!
+      const beachPalms = [];
+      for (let pi = 0; pi < 36; pi++) {
+        const px = 48 + pi * 28 + ((pi * 19) % 14);
+        const pz = SHORE_Z - 34 + ((pi * 23) % 24);
+        if (px > 480 && px < 530 && pz > 425 && pz < 460) continue;
+        if (Math.hypot(px - SAND_PIT.x, pz - SAND_PIT.z) < SAND_PIT.outerR + 8) continue;
+        const py = getHeight(px, pz);
+        if (py > 0.35 && py < 8.0) {
+          beachPalms.push({ x: px, y: py - 0.35, z: pz, scale: 0.92 + (pi % 4) * 0.14, rotY: pi * 1.41 });
+        }
+      }
+      buildInstancedByChunk('mint_palm_tree', beachPalms, 12.6, { treeShader: { height: 12.6 } });
     }
 
     // ===== 5. STORES (3 ENTERABLE BUILDINGS + 3 TEA CARTS), LANDMARKS, MINT PROPS & SAND PIT ESCAPE! =====
@@ -17400,8 +17962,13 @@ window.OOO.World = (function () {
     const spawnWildlife = (modelId, kind, x, y, z, scale, opts = {}) => {
       const wg = new THREE.Group();
       wg.position.set(x, y, z);
-      getChunkGroup(x, z).add(wg);
       const isAquatic = (kind === 'shark' || kind === 'fish' || kind === 'octopus');
+      // Attach ocean sharks/octopuses far offshore directly to top-level group so land-chunk culling NEVER hides them!
+      if ((kind === 'shark' || kind === 'octopus') && z > SHORE_Z + 20) {
+        group.add(wg);
+      } else {
+        getChunkGroup(x, z).add(wg);
+      }
       if (window.OOO.GLBLoader) {
         if (isAquatic) {
           window.OOO.GLBLoader.attachGlbToRoot(wg, modelId, scale, {
@@ -17456,7 +18023,11 @@ window.OOO.World = (function () {
       [-65,  SHORE_Z + 660, 8.8, 52, 0.45],
       [110,  SHORE_Z + 690, 8.8, 52, 0.45],
       [-25,  SHORE_Z + 760, 9.0, 48, 0.46],
-      [60,   SHORE_Z + 795, 9.0, 48, 0.46]
+      [60,   SHORE_Z + 795, 9.0, 48, 0.46],
+      [-110, SHORE_Z + 1020, 9.0, 58, 0.45],
+      [85,   SHORE_Z + 1180, 9.0, 58, 0.45],
+      [-45,  SHORE_Z + 1340, 9.2, 60, 0.46],
+      [45,   SHORE_Z + 1480, 9.2, 60, 0.46]
     ].forEach(([sx, sz, ssc, srad, sspd]) => {
       spawnWildlife('wildlife_shark', 'shark', sx, -2.15, sz, ssc, { radius: srad, speed: sspd, isDeepShark: sz > SHORE_Z + 90, itemId: 'great_white_shark' });
     });
@@ -17529,7 +18100,7 @@ window.OOO.World = (function () {
         const fa = Math.PI * 0.55 + ((fi - 10) / 4) * (Math.PI * 1.65);
         const fx = CANDY_MOAT.x + Math.cos(fa) * 112;
         const fz = CANDY_MOAT.z + Math.sin(fa) * 112;
-        spawnWildlife('wildlife_koi', 'fish', fx, CANDY_MOAT.waterY - 0.85, fz, 0.95, { radius: 4.0, speed: 0.52 });
+        spawnWildlife('wildlife_koi', 'fish', fx, CANDY_MOAT.waterY - 2.2, fz, 0.95, { radius: 4.0, speed: 0.52 });
       } else if (fi < 18) {
         const la = ((fi - 14) / 4) * Math.PI * 2;
         spawnWildlife(fMod, 'fish', 40 + Math.cos(la) * 22, -2.35, 445 + Math.sin(la) * 22, 1.25, { radius: 8.0, speed: 0.55 });
@@ -17568,7 +18139,15 @@ window.OOO.World = (function () {
       lumpyFrog: window.OOO._lumpyFrogObj || null,
       foliage,
       mounts: skyAndDoors.mounts,
-      worldPortals: skyAndDoors.worldPortals,
+      worldPortals: skyAndDoors.worldPortals.concat([{
+        id: 'candy_catacombs_door',
+        targetWorld: 'candy_catacombs',
+        x: catDoorX,
+        y: -10.8,
+        z: catDoorZ,
+        radius: 7.5,
+        label: '🚪 Enter Secret Underwater Door → Candy Castle Catacombs!'
+      }]),
       dungeonPortals,
       chests,
       boat,
@@ -17602,118 +18181,118 @@ window.OOO.World = (function () {
 
 
 // ===== src/islands.js =====
-// Act II: Adventure Time "Islands" Storyline Arc + Massive Cliff-Walled Mutant Island,
-// Expanded VR Hub & Founders' Mainland + Act III "Elements" & 10 Side Missions!
+// Act II: Adventure Time "Islands" Storyline Arc — v25 MASSIVE 10× Realistic Archipelago!
+// Island 1: Mutant Island (~10× area, r=580m) — Palms, Solid Rocks, Giant Mint Animals, Fixed Mint Dragon, No Duplicate Hero
+// Island 2: Better Reality BMO VR City (~half area of Island 1, r=410m) — Neon City, Storefronts, Walkable BMO VR Store & Arcade!
+// Island 3: Founders' Island (LARGEST, r=720m) — Huge Futuristic Dome City, 2 Stores, 24+ Kind Citizens, 14+ Minerva Helper Bots!
 window.OOO = window.OOO || {};
 
 window.OOO.Islands = (function () {
   const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
   const pbr = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.pbr(color, opts) : new THREE.MeshStandardMaterial({ color, ...opts });
 
-  // Vastly expanded ocean spacing across the Southern Sea (long Annoying Sea Dragon chase & huge ocean before Colossus!)
-  const Z_DRAGON     = 1180;
-  const Z_COLOSSUS   = 2300;
-  const Z_MUTANT_ISL = 2900;
-  const Z_VR_HUB     = 3480;
-  const Z_SUB_START  = 3620;
-  const Z_MAINLAND   = 4160;
+  // Vast ocean spacing with Colossus far out & massive realistic islands!
+  const Z_DRAGON     = 1450;
+  const Z_COLOSSUS   = 2900;
+  const Z_MUTANT_ISL = 3950;
+  const Z_VR_HUB     = 5250;
+  const Z_SUB_START  = 5740;
+  const Z_MAINLAND   = 6850;
 
-  const MUTANT_RADIUS = 185;
-  const VR_RADIUS = 105;
-  const MAINLAND_RADIUS = 170;
+  const MUTANT_RADIUS   = 580; // ~10× area vs old r=185 (580/185)^2 ≈ 9.83×
+  const VR_RADIUS       = 410; // ~half area of 10× Mutant Island (410/580)^2 ≈ 0.50×
+  const MAINLAND_RADIUS = 720; // LARGEST futuristic dome city island!
 
-  // Deterministic height helper for the sculpted central cliff massif & beaches of Mutant Island!
   function getMutantIslandHeight(x, z) {
     const dz = z - Z_MUTANT_ISL;
     const d = Math.hypot(x, dz);
-    if (d > MUTANT_RADIUS + 8) return -2.0;
+    if (d > MUTANT_RADIUS + 24) return -13.5;
 
-    // Gentle beach rising to lush jungle valley (0..185m)
-    const rim = Math.max(0, Math.min(1, (MUTANT_RADIUS - d) / 42));
-    let h = rim * rim * (3.2 + Math.sin(x * 0.04) * Math.cos(dz * 0.04) * 1.4);
+    const rim = Math.max(0, Math.min(1, (MUTANT_RADIUS - d) / 86));
+    let h = -13.5 + rim * (16.5 + Math.sin(x * 0.015) * Math.cos(dz * 0.015) * 2.2);
+    if (d < MUTANT_RADIUS - 30) {
+      h = Math.max(2.0, 3.6 + Math.sin(x * 0.016) * Math.cos(dz * 0.016) * 2.4 + Math.cos(x * 0.032 + dz * 0.024) * 1.1);
+    }
 
-    // Massive towering 32m-tall CENTRAL CLIFF MASSIF (blocks ALL sightlines from North Shipwreck Beach to the far cliff edge!)
-    // Slightly offset rectangular plateau with rugged crags spanning x: [-46..+54], dz: [-60..+36]
-    const cx = x - 4;
-    const cz = dz + 12;
-    const qx = Math.max(0, Math.abs(cx) - 44);
-    const qz = Math.max(0, Math.abs(cz) - 40);
+    // Towering Central Cliff Massif scaled proportionally for the 10× island
+    const cx = x - 14;
+    const cz = dz + 36;
+    const qx = Math.max(0, Math.abs(cx) - 125);
+    const qz = Math.max(0, Math.abs(cz) - 110);
     const boxDist = Math.hypot(qx, qz);
-    if (boxDist < 22) {
-      const cliffEdge = Math.max(0, Math.min(1, (22 - boxDist) / 11));
-      const plateauNoise = Math.sin(x * 0.075) * 1.8 + Math.cos(dz * 0.068) * 1.5;
-      // Sheer stepped cliff wall rising abruptly to ~31-35m!
-      const cliffH = 31.5 * Math.pow(cliffEdge, 0.42) + plateauNoise * cliffEdge;
+    if (boxDist < 62) {
+      const cliffEdge = Math.max(0, Math.min(1, (62 - boxDist) / 28));
+      const plateauNoise = Math.sin(x * 0.03) * 2.4 + Math.cos(dz * 0.028) * 2.0;
+      const cliffH = 38.0 * Math.pow(cliffEdge, 0.45) + plateauNoise * cliffEdge;
       h = Math.max(h, cliffH);
     }
 
-    // Secondary dramatic WESTERN SEA BLUFF behind Dr. Gross's Lab (x ~ -118, dz ~ -42)
-    const dWestBluff = Math.hypot(x + 120, dz + 40);
-    if (dWestBluff < 46) {
-      const wf = Math.max(0, Math.min(1, (46 - dWestBluff) / 16));
-      h = Math.max(h, 21.0 * Math.pow(wf, 0.48) + Math.sin(x * 0.1) * 1.2 * wf);
+    // Secondary Western Sea Bluff behind Dr. Gross's Lab
+    const dWestBluff = Math.hypot(x + 310, dz + 115);
+    if (dWestBluff < 115) {
+      const wf = Math.max(0, Math.min(1, (115 - dWestBluff) / 42));
+      h = Math.max(h, 25.0 * Math.pow(wf, 0.48) + Math.sin(x * 0.04) * 1.5 * wf);
     }
 
-    // Far SOUTH-EASTERN RESCUE OVERLOOK CLIFF (Finn & Jake perch at x: +48, y: 26.5, dz: +44!)
-    const dOverlook = Math.hypot(x - 48, dz - 44);
-    if (dOverlook < 28) {
-      const of = Math.max(0, Math.min(1, (28 - dOverlook) / 9));
-      h = Math.max(h, 26.5 * Math.pow(of, 0.35));
+    // Far South-Eastern Rescue Overlook Cliff (friends perch at x: +155, dz: +138!)
+    const dOverlook = Math.hypot(x - 155, dz - 138);
+    if (dOverlook < 72) {
+      const of = Math.max(0, Math.min(1, (72 - dOverlook) / 24));
+      h = Math.max(h, 28.5 * Math.pow(of, 0.36));
     }
 
-    // Keep Dr. Gross's Bio-Dome Lab valley relatively flat & walkable
-    const dLab = Math.hypot(x + 88, dz + 14);
-    if (dLab < 32) {
-      h = h * (dLab / 32) + 2.8 * (1 - dLab / 32);
+    // Flat Dr. Gross Bio-Dome Lab valley
+    const dLab = Math.hypot(x + 210, dz + 40);
+    if (dLab < 78) {
+      h = h * (dLab / 78) + 3.2 * (1 - dLab / 78);
     }
 
-    // Keep North Shipwreck Beach flat & welcoming for wash-up
-    const dBeach = Math.hypot(x, dz + 148);
-    if (dBeach < 26) {
-      h = Math.min(h, 1.4);
+    // Flat dry North Shipwreck Beach wash-up plaza (z = Z_MUTANT_ISL - 510)
+    const dBeach = Math.hypot(x, dz + 510);
+    if (dBeach < 58) {
+      h = 2.6;
+    } else if (dBeach < 92) {
+      const t = (dBeach - 58) / 34;
+      h = 2.6 * (1 - t) + h * t;
     }
 
-    // Keep South Pier Underwater Tube clearing accessible
-    const dPier = Math.hypot(x + 12, dz - 148);
-    if (dPier < 22) {
-      h = Math.min(h, 1.8);
+    // Flat South Pier Underwater Tube clearing
+    const dPier = Math.hypot(x + 18, dz - 515);
+    if (dPier < 54) {
+      h = Math.max(2.2, Math.min(h, 2.8));
     }
 
-    return Math.max(-1.8, h);
+    return Math.max(-13.5, h);
   }
 
   function getIslandHeight(x, z) {
-    // 1. Deserted Mutant Island
-    if (Math.hypot(x, z - Z_MUTANT_ISL) <= MUTANT_RADIUS + 10) {
+    if (Math.hypot(x, z - Z_MUTANT_ISL) <= MUTANT_RADIUS + 28) {
       return getMutantIslandHeight(x, z);
     }
-    // 2. Better Reality VR Hub Island
     const dVr = Math.hypot(x, z - Z_VR_HUB);
-    if (dVr <= VR_RADIUS + 8) {
-      const rim = Math.max(0, Math.min(1, (VR_RADIUS - dVr) / 22));
-      return rim * rim * (2.6 + Math.sin(x * 0.04) * 0.5);
+    if (dVr <= VR_RADIUS + 24) {
+      if (dVr < VR_RADIUS - 28) return 2.8 + Math.sin(x * 0.015) * 0.35;
+      const rim = Math.max(0, Math.min(1, (VR_RADIUS + 24 - dVr) / 52));
+      return -13.5 + rim * 16.3;
     }
-    // 3. Founders' Mainland (Minerva Campbell's Human Homeland!)
     const dMain = Math.hypot(x, z - Z_MAINLAND);
-    if (dMain <= MAINLAND_RADIUS + 10) {
-      const rim = Math.max(0, Math.min(1, (MAINLAND_RADIUS - dMain) / 28));
-      let h = rim * rim * (3.0 + Math.sin(x * 0.03) * Math.cos((z - Z_MAINLAND) * 0.03) * 1.4);
-      // Elevated Lich Core Citadel ridge at South end
-      const dThrone = Math.hypot(x, z - (Z_MAINLAND + 72));
-      if (dThrone < 36) {
-        h = Math.max(h, 6.5 * Math.pow(Math.max(0, (36 - dThrone) / 14), 0.5));
+    if (dMain <= MAINLAND_RADIUS + 28) {
+      const dThrone = Math.hypot(x, z - (Z_MAINLAND + 320));
+      let h = 3.2 + Math.sin(x * 0.008) * Math.cos((z - Z_MAINLAND) * 0.008) * 0.9;
+      if (dThrone < 85) {
+        h = Math.max(h, 7.2 * Math.pow(Math.max(0, (85 - dThrone) / 35), 0.5));
       }
-      return h;
+      if (dMain < MAINLAND_RADIUS - 36) return h;
+      const rim = Math.max(0, Math.min(1, (MAINLAND_RADIUS + 28 - dMain) / 64));
+      return -13.5 + rim * (h + 13.5);
     }
-    return -2.0;
+    return -13.5 + Math.sin(x * 0.035) * Math.cos(z * 0.035) * 0.6;
   }
 
-  // Prevent walking straight up sheer cliff faces on Mutant Island so players must go AROUND the cliff massif!
   function clampMutantCliffs(nextX, nextZ, prevX, prevZ, playerY) {
     if (Math.hypot(nextX, nextZ - Z_MUTANT_ISL) > MUTANT_RADIUS) return { x: nextX, z: nextZ, blocked: false };
     const nextH = getMutantIslandHeight(nextX, nextZ);
     const prevH = getMutantIslandHeight(prevX, prevZ);
-    // If stepping onto a cliff wall significantly higher than feet height, block horizontal movement!
     if (nextH - Math.max(prevH, playerY) > 2.4 && nextH > playerY + 2.2) {
       return { x: prevX, z: prevZ, blocked: true };
     }
@@ -17723,14 +18302,13 @@ window.OOO.Islands = (function () {
   const CHAPTERS = [
     { stage: 1, title: '1. Set Sail with Finn, Jake, BMO & Susan Strong', desc: 'Board the S.S. Ooo at the Southern Harbor and sail far into the distant ocean.' },
     { stage: 2, title: '2. Survive the Annoying Sea Dragon & Guardian Colossus', desc: 'Battle past the Annoying Dragon, get blown into the Colossus\'s zone, and survive being dumped into the waves!' },
-    { stage: 3, title: '3. Deserted Dr. Gross Mutant Island', desc: 'Wash up alone on the North Shipwreck Beach! Wrap around the massive central cliffs past Dr. Gross\'s bio-dome lab, climb the Eastern cliff ledges, and find Finn & Jake on the far cliff overlook!' },
-    { stage: 4, title: '4. Underwater Tube → Better Reality VR World', desc: 'Ride the Underwater Glass Tube at the South Pier to the VR Dome and enter the neon VR Game to rescue BMO (or meet PB if you are BMO!).' },
+    { stage: 3, title: '3. Deserted Dr. Gross Mutant Island (10× Expanded!)', desc: 'Wash up alone on the North Shipwreck Beach! Explore past palm beaches, giant wild animals, Dr. Gross\'s bio-dome lab, and climb the Eastern cliffs to reunite with your friends!' },
+    { stage: 4, title: '4. Underwater Tube → Better Reality VR City', desc: 'Ride the Underwater Glass Tube at the South Pier to the neon VR City and enter BMO\'s VR Store & Arcade to rescue BMO (or meet PB if you are BMO!).' },
     { stage: 5, title: '5. Underwater Craft → Susan Pilots to Founders\' Mainland', desc: 'Meet Susan at the Submarine Dock (auto-skipped if playing as Susan!) and pilot the underwater craft through deep-sea mines.' },
-    { stage: 6, title: '6. Founders\' Mainland: Minerva Campbell & The Lich', desc: 'Meet Minerva Campbell\'s nurse helper clones, learn Finn\'s origin, and defeat The Lich on Founders\' Mainland!' },
+    { stage: 6, title: '6. Founders\' Island: Futuristic Dome City & Minerva', desc: 'Explore the largest island—huge domes, futuristic stores, kind citizens, and Minerva Bots (stay peaceful or they\'ll try to trap you!).' },
     { stage: 7, title: '7. Act III: Return to Elemental Ooo!', desc: 'Return to Ooo gone crazy with Elemental chaos! Conquer 10 MORE Elemental Dungeons (11-20) & 10 Side Missions!' }
   ];
 
-  // 10 Dedicated Side Missions synced to the Expanded 2.2× Land of Ooo!
   const SIDE_MISSIONS = [
     { id: 'sm_1',  icon: '📜', title: 'Tree Fort Enchiridion Page',      region: 'Central Grasslands',  x: 42,   z: -42,  reward: 65,  desc: 'Use Double Jump, Triple Jump & moving platforms to reach the Enchiridion Page perched high above the Tree Fort!', kind: 'star', targetY: 16.5 },
     { id: 'sm_2',  icon: '💣', title: 'Defuse the Candy Bombers',      region: 'Candy Kingdom',       x: -148, z: -136, reward: 75,  desc: 'Clear 3 Exploding Pop-Rock Bombers threatening the Candy Spire using Long Jumps & Ground Pounds!', kind: 'kill_bombers' },
@@ -17744,9 +18322,8 @@ window.OOO.Islands = (function () {
     { id: 'sm_10', icon: '🟣', title: 'LSP\'s Anti-Elemental Reset',    region: 'Elemental Ooo Finale',x: -212, z: -48,  reward: 200, desc: 'In Act III, clear at least 5 Elemental Dungeons (11-20) and activate LSP\'s Anti-Elemental Enchiridion Page to restore peace to Ooo!', kind: 'lsp_reset' }
   ];
 
-  // Build sculpted PBR island terrain mesh with automatic slope cliff rock coloring!
   function buildSculptedIslandMesh(centerZ, radius, segs, heightFn, biomePalette) {
-    const size = radius * 2.25;
+    const size = radius * 2.22;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
@@ -17768,10 +18345,12 @@ window.OOO.Islands = (function () {
     for (let i = 0; i < pos.count; i++) {
       const vy = pos.getY(i);
       const ny = nrm.getY(i);
-      if (ny < 0.78) {
+      if (vy < -0.5) {
+        tmp.setHex(0xcab686);
+      } else if (ny < 0.78) {
         tmp.copy(cRock);
         if (ny < 0.55) tmp.multiplyScalar(0.84);
-      } else if (vy < 2.2) {
+      } else if (vy < 2.8) {
         tmp.copy(cSand);
       } else if (vy > 20) {
         tmp.copy(cHigh).lerp(cRock, Math.min(0.45, (1 - ny) * 2.2));
@@ -17782,13 +18361,13 @@ window.OOO.Islands = (function () {
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
     const G = window.OOO.Graphics;
-    const tMaps = G ? G.getTerrainMaps(28) : null;
+    const tMaps = G ? G.getTerrainMaps(48) : null;
     const mesh = new THREE.Mesh(geo, G
       ? G.pbr(0xffffff, {
         vertexColors: true,
         map: tMaps.map,
         normalMap: tMaps.normal,
-        normalScale: new THREE.Vector2(0.9, 0.9),
+        normalScale: new THREE.Vector2(0.85, 0.85),
         roughness: 0.92,
         metalness: 0.02
       })
@@ -17799,25 +18378,23 @@ window.OOO.Islands = (function () {
 
   function buildMinervaCloneMesh() {
     const g = new THREE.Group();
+    const fb = new THREE.Group();
     const white = toon(0xf4f8ff);
     const teal = toon(0x42c2d6);
-    const blonde = toon(0xffe066);
-    const skin = toon(0xf9d8ba);
-    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 1.35, 14), white);
-    coat.position.y = 0.85;
-    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.08), toon(0xff3b5c));
-    crossV.position.set(0, 1.25, 0.36);
-    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.08), toon(0xff3b5c));
-    crossH.position.set(0, 1.25, 0.36);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), skin);
-    head.position.y = 1.88;
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.41, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), blonde);
-    hair.position.set(0, 1.94, -0.05);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.18), teal);
-    visor.position.set(0, 1.90, 0.32);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.24), white);
-    cap.position.set(0, 2.34, 0.05);
-    g.add(coat, crossV, crossH, head, hair, visor, cap);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), white);
+    head.position.y = 1.9;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 1.4, 12), white);
+    body.position.y = 0.85;
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.16), teal);
+    visor.position.set(0, 1.9, 0.34);
+    fb.add(body, head, visor);
+    g.add(fb);
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachGlbToRoot(g, 'mint_robot_helper', 2.8, {
+        noShadow: false,
+        onLoaded: () => { fb.visible = false; }
+      });
+    }
     return g;
   }
 
@@ -17825,16 +18402,17 @@ window.OOO.Islands = (function () {
     const crewGroup = new THREE.Group();
     const coreFour = ['finn', 'jake', 'bmo', 'susan'];
     const deckSpots = [
-      [-1.35, 0.9, -2.2],
-      [ 1.35, 0.9, -2.2],
-      [-1.35, 0.9,  2.2],
-      [ 1.35, 0.9,  2.2]
+      [-1.55, 1.25, -2.6],
+      [ 1.55, 1.25, -2.6],
+      [-1.55, 1.25,  2.6],
+      [ 1.55, 1.25,  2.6]
     ];
     let idx = 0;
     coreFour.forEach(hid => {
       if (hid === chosenHeroId) return;
       const m = window.OOO.Characters.buildHeroMesh(hid);
       m.scale.setScalar(0.72);
+      m.userData.heroId = hid;
       const sp = deckSpots[idx % deckSpots.length];
       m.position.set(sp[0], sp[1], sp[2]);
       crewGroup.add(m);
@@ -17843,90 +18421,167 @@ window.OOO.Islands = (function () {
     return crewGroup;
   }
 
-  // Build Massive Sculpted Islands Archipelago!
+  function scatterSolidRocks(group, obstacles, platforms, centerZ, radius, count, heightFn, excludeFn) {
+    const sandRocks = [], graniteRocks = [];
+    for (let i = 0; i < count; i++) {
+      const ang = i * 2.399963 + centerZ * 0.01;
+      const r = radius * (0.20 + ((i * 53) % 75) / 100);
+      const x = Math.cos(ang) * r;
+      const z = centerZ + Math.sin(ang) * r;
+      if (excludeFn && excludeFn(x, z)) continue;
+      const y = heightFn(x, z);
+      if (y < 0.8) continue;
+      const sc = 0.95 + (i % 5) * 0.35;
+      const tf = { x, y: y - 0.35 * sc, z, scale: sc, rotY: (i * 1.13) % (Math.PI * 2) };
+      const isSand = r > radius * 0.72;
+      if (isSand) sandRocks.push(tf);
+      else graniteRocks.push(tf);
+      const colR = (isSand ? 1.45 : 1.65) * sc;
+      const topY = tf.y + (isSand ? 2.1 : 2.5) * sc;
+      obstacles.push({ x, z, r: colR, maxY: topY + 0.6 });
+      platforms.push({ x, y: topY, z, w: colR * 1.6, d: colR * 1.6, baseX: x, baseY: topY, baseZ: z, mesh: { position: { set: () => {} } }, phase: 0 });
+    }
+    if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
+      window.OOO.GLBLoader.buildInstancedProps(group, 'mint_sandstone_rock', sandRocks, 2.8, {});
+      window.OOO.GLBLoader.buildInstancedProps(group, 'mint_granite_rock', graniteRocks, 3.4, {});
+    }
+  }
+
+  function scatterBeachPalms(group, centerZ, radius, count, heightFn, excludeFn) {
+    const palms = [];
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + (i % 3) * 0.04;
+      const r = radius - 34 - ((i * 17) % 38);
+      const x = Math.cos(ang) * r;
+      const z = centerZ + Math.sin(ang) * r;
+      if (excludeFn && excludeFn(x, z)) continue;
+      const y = heightFn(x, z);
+      if (y < 0.6) continue;
+      palms.push({ x, y: y - 0.4, z, scale: 1.0 + (i % 4) * 0.16, rotY: i * 1.7 });
+    }
+    if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
+      window.OOO.GLBLoader.buildInstancedProps(group, 'mint_palm_tree', palms, 13.8, { treeShader: { height: 13.8 } });
+    }
+  }
+
   function buildIslandsArchipelago(group, platforms, chosenHeroId) {
     const G = window.OOO.Graphics;
+    const GLB = window.OOO.GLBLoader;
     const interactables = [];
     const crewOnIslands = {};
+    const obstacles = [];
+    const islandWildlife = [];
+    const citizens = [];
+    const minervaBots = [];
 
-    // ===== 1. MASSIVE CLIFF-WALLED DESERTED MUTANT ISLAND (r = 185m, z = Z_MUTANT_ISL) =====
-    const mutantMesh = buildSculptedIslandMesh(Z_MUTANT_ISL, MUTANT_RADIUS, 110, getMutantIslandHeight, {
+    // ===== 1. MASSIVE 10× DESERTED MUTANT ISLAND (r = 580m, z = 3950) =====
+    const mutantMesh = buildSculptedIslandMesh(Z_MUTANT_ISL, MUTANT_RADIUS, 96, getMutantIslandHeight, {
       sand: 0xdec285,
-      grass: 0x2c6b2e,
-      high: 0x3d7d34,
+      grass: 0x2f7031,
+      high: 0x428438,
       rock: 0x73624d
     });
     group.add(mutantMesh);
 
-    // Extra towering craggy cliff buttresses framing the Central Massif so sightlines from the beach are truly dramatic & rugged!
     if (G) {
       [
-        [-28, Z_MUTANT_ISL - 54, 24, 38, 0x6f5f4a],
-        [  8, Z_MUTANT_ISL - 62, 26, 42, 0x7d6b54],
-        [ 38, Z_MUTANT_ISL - 48, 22, 36, 0x695944],
-        [-118, Z_MUTANT_ISL - 42, 30, 32, 0x645b52]
+        [-80, Z_MUTANT_ISL - 140, 52, 54, 0x6f5f4a],
+        [ 24, Z_MUTANT_ISL - 165, 58, 60, 0x7d6b54],
+        [105, Z_MUTANT_ISL - 125, 48, 52, 0x695944],
+        [-310, Z_MUTANT_ISL - 115, 62, 46, 0x645b52]
       ].forEach(([mx, mz, mr, mh, col]) => {
         const pk = G.buildCraggyMountain(mr, mh, col, false);
         pk.position.set(mx, mh * 0.42, mz);
         group.add(pk);
       });
-
-      // Textured wind-animated Tripo trees across Mutant Island (no low-poly procedural trees!)
-      if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
-        const mTrees = [];
-        for (let i = 0; i < 650 && mTrees.length < 75; i++) {
-          const ang = i * 2.399963;
-          const rad = 22 + ((i * 31) % 145);
-          const x = Math.cos(ang) * rad;
-          const z = Z_MUTANT_ISL + Math.sin(ang) * rad;
-          if (Math.hypot(x, z - Z_MUTANT_ISL) > MUTANT_RADIUS - 16) continue;
-          if (Math.hypot(x, z - (Z_MUTANT_ISL - 148)) < 24) continue;
-          if (Math.hypot(x + 88, z - (Z_MUTANT_ISL - 14)) < 34) continue;
-          if (Math.hypot(x + 12, z - (Z_MUTANT_ISL + 148)) < 22) continue;
-          if (Math.hypot(x - 48, z - (Z_MUTANT_ISL + 44)) < 22) continue;
-          const y = getMutantIslandHeight(x, z);
-          if (y < 0.8 || (y > 15 && y < 29)) continue;
-          mTrees.push({ x, y, z, scale: 0.85 + ((i * 17) % 8) * 0.08, rotY: (i * 1.37) % (Math.PI * 2) });
-        }
-        window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', mTrees, 12.2, {
-          treeShader: { height: 12.2 }
-        });
-      }
     }
 
-    // Shipwreck timbers scattered on North Shipwreck Beach where you wash up!
+    const exclMutant = (x, z) =>
+      Math.hypot(x, z - (Z_MUTANT_ISL - 510)) < 70 ||
+      Math.hypot(x + 210, z - (Z_MUTANT_ISL - 40)) < 88 ||
+      Math.hypot(x + 18, z - (Z_MUTANT_ISL + 515)) < 65 ||
+      Math.hypot(x - 155, z - (Z_MUTANT_ISL + 138)) < 60;
+
+    scatterBeachPalms(group, Z_MUTANT_ISL, MUTANT_RADIUS, 68, getMutantIslandHeight, exclMutant);
+    scatterSolidRocks(group, obstacles, platforms, Z_MUTANT_ISL, MUTANT_RADIUS, 64, getMutantIslandHeight, exclMutant);
+
+    if (GLB && GLB.buildInstancedProps) {
+      const mTrees = [];
+      for (let i = 0; i < 600 && mTrees.length < 110; i++) {
+        const ang = i * 2.399963;
+        const rad = 55 + ((i * 67) % 445);
+        const x = Math.cos(ang) * rad;
+        const z = Z_MUTANT_ISL + Math.sin(ang) * rad;
+        if (Math.hypot(x, z - Z_MUTANT_ISL) > MUTANT_RADIUS - 78) continue;
+        if (exclMutant(x, z)) continue;
+        const y = getMutantIslandHeight(x, z);
+        if (y < 1.2 || (y > 18 && y < 32)) continue;
+        mTrees.push({ x, y, z, scale: 1.0 + ((i * 17) % 8) * 0.12, rotY: (i * 1.37) % (Math.PI * 2) });
+      }
+      GLB.buildInstancedProps(group, 'prop_tree_1', mTrees, 15.0, { treeShader: { height: 15.0 } });
+    }
+
+    // Shipwreck timbers on North Shipwreck Beach where player washes up!
     const woodMat = pbr(0x6e4726, { roughness: 0.92 });
-    [[-9, -142, 0.4], [11, -144, -0.6], [-4, -152, 0.15]].forEach(([sx, sdz, ry]) => {
-      const plank = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.85, 1.3), woodMat);
-      plank.position.set(sx, getMutantIslandHeight(sx, Z_MUTANT_ISL + sdz) + 0.35, Z_MUTANT_ISL + sdz);
+    [[-16, -498, 0.4], [18, -502, -0.5], [-6, -518, 0.15], [12, -522, 0.8]].forEach(([sx, sdz, ry]) => {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.0, 1.6), woodMat);
+      plank.position.set(sx, getMutantIslandHeight(sx, Z_MUTANT_ISL + sdz) + 0.45, Z_MUTANT_ISL + sdz);
       plank.rotation.y = ry;
-      plank.rotation.z = ry * 0.25;
       group.add(plank);
     });
 
-    // Dr. Gross's Ruined Multi-Dome Bio-Lab Complex nestled in the WEST JUNGLE GORGE (x: -88, dz: -14)!
-    const labY = getMutantIslandHeight(-88, Z_MUTANT_ISL - 14);
+    // Giant Realistic Mint CC0 Wild Animals roaming Mutant Island (scaled 2.4×–3.2×!)
+    const animalDefs = [
+      ['mint_bear', 'Giant Grizzly Bear', 5.8, -55, -420, 46, 5.2],
+      ['mint_bear', 'Giant Kodiak Bear',  6.2,  95, -360, 58, 4.8],
+      ['mint_wolf', 'Giant Alpha Wolf',   4.8, -125, -290, 62, 6.4],
+      ['mint_wolf', 'Giant Ridge Wolf',   4.5,  140, -240, 55, 6.6],
+      ['mint_deer', 'Giant Island Stag',  5.4,  45, -390, 54, 5.8],
+      ['mint_deer', 'Giant Forest Buck',  5.6, -180, 180, 64, 5.6],
+      ['mint_fox',  'Giant Ember Fox',    4.2,  210, 260, 58, 6.8],
+      ['mint_fox',  'Giant Dune Fox',     4.0, -75,  360, 52, 6.4],
+      ['mint_bear', 'Giant Cavern Bear',  6.0,  260, -90, 60, 4.6],
+      ['mint_deer', 'Giant Meadow Stag',  5.2, -310, 260, 66, 5.4]
+    ];
+    animalDefs.forEach(([mid, label, sc, ax, adz, rad, spd], idx) => {
+      const az = Z_MUTANT_ISL + adz;
+      const ay = getMutantIslandHeight(ax, az);
+      const ag = new THREE.Group();
+      ag.position.set(ax, ay, az);
+      group.add(ag);
+      if (GLB) {
+        GLB.attachGlbToRoot(ag, mid, sc, { fitMax: true, shadowRadius: sc * 0.32 });
+      }
+      islandWildlife.push({
+        mesh: ag, name: label, modelId: mid,
+        homeX: ax, homeZ: az, x: ax, y: ay, z: az,
+        radius: rad, speed: spd, angle: idx * 0.72, yaw: 0
+      });
+    });
+
+    // Dr. Gross's Ruined Bio-Dome Lab Complex in the West Jungle Gorge
+    const labX = -210, labZ = Z_MUTANT_ISL - 40;
+    const labY = getMutantIslandHeight(labX, labZ);
     const labDome = new THREE.Mesh(
-      new THREE.SphereGeometry(16, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.SphereGeometry(28, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2),
       pbr(0x52d4f2, { transparent: true, opacity: 0.45, roughness: 0.18 })
     );
-    labDome.position.set(-88, labY, Z_MUTANT_ISL - 14);
-    const labBase = new THREE.Mesh(new THREE.CylinderGeometry(16.8, 17.5, 2.2, 22), pbr(0x3a4a5e, { roughness: 0.72 }));
-    labBase.position.set(-88, labY + 0.6, Z_MUTANT_ISL - 14);
-    // Side specimen containment pod + glowing green mutant tank
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 11, 14), pbr(0x6eff5c, { emissive: 0x1a5c14, emissiveIntensity: 0.4, transparent: true, opacity: 0.72 }));
-    pod.position.set(-69, labY + 5.5, Z_MUTANT_ISL - 24);
+    labDome.position.set(labX, labY, labZ);
+    const labBase = new THREE.Mesh(new THREE.CylinderGeometry(29, 30, 3.0, 22), pbr(0x3a4a5e, { roughness: 0.72 }));
+    labBase.position.set(labX, labY + 1.0, labZ);
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 16, 14), pbr(0x6eff5c, { emissive: 0x1a5c14, emissiveIntensity: 0.4, transparent: true, opacity: 0.72 }));
+    pod.position.set(labX + 34, labY + 8, labZ - 14);
     group.add(labDome, labBase, pod);
+    obstacles.push({ x: labX, z: labZ, r: 24, maxY: labY + 26 });
 
-    // Scenic Wrap-Around Eastern Cliff Switchback Platforms leading up to the Far Overlook Cliff Edge!
-    // (Player goes South -> around West Lab -> South Pier trail -> East flank -> climbs ledges back to x:48, y:26.5, dz:44!)
+    // Eastern Cliff Switchback Platforms leading up to Far Rescue Overlook!
     const rockMat = G ? G.getRockMaps(2, 2) : null;
     const mutPlats = [
-      { x: 106, y: 7.5,  z: Z_MUTANT_ISL + 42, w: 12, d: 12, color: 0x8f7a60 }, // Lower East Terrace (Clue #3)
-      { x: 102, y: 12.5, z: Z_MUTANT_ISL + 24, w: 10, d: 10, color: 0x9c8468 },
-      { x: 90,  y: 17.5, z: Z_MUTANT_ISL + 18, w: 9,  d: 9,  color: 0xb59c72, moveAxis: 'y', moveAmp: 3.0, moveSpeed: 1.15 },
-      { x: 74,  y: 22.5, z: Z_MUTANT_ISL + 30, w: 10, d: 10, color: 0x9c8468 },
-      { x: 60,  y: 25.5, z: Z_MUTANT_ISL + 38, w: 9,  d: 9,  color: 0x7acc6a }
+      { x: 265, y: 9.0,  z: Z_MUTANT_ISL + 142, w: 16, d: 16, color: 0x8f7a60 },
+      { x: 242, y: 14.5, z: Z_MUTANT_ISL + 112, w: 14, d: 14, color: 0x9c8468 },
+      { x: 215, y: 19.5, z: Z_MUTANT_ISL + 105, w: 12, d: 12, color: 0xb59c72, moveAxis: 'y', moveAmp: 3.4, moveSpeed: 1.15 },
+      { x: 188, y: 24.5, z: Z_MUTANT_ISL + 122, w: 14, d: 14, color: 0x9c8468 },
+      { x: 170, y: 27.5, z: Z_MUTANT_ISL + 132, w: 12, d: 12, color: 0x7acc6a }
     ];
     mutPlats.forEach(p => {
       const m = new THREE.Mesh(
@@ -17934,247 +18589,422 @@ window.OOO.Islands = (function () {
         pbr(p.color, rockMat ? { map: rockMat.map, normalMap: rockMat.normal, roughness: 0.92 } : {})
       );
       m.position.set(p.x, p.y - 0.9, p.z);
-      m.castShadow = true;
       m.receiveShadow = true;
       group.add(m);
       platforms.push({ ...p, baseX: p.x, baseY: p.y, baseZ: p.z, mesh: m, phase: Math.random() * 6 });
     });
 
-    // 3 Clue Terminals guiding the player around the massive cliffs!
+    // 3 Clue Terminals
     const clues = [
       {
-        id: 'clue1', x: -14, y: getMutantIslandHeight(-14, Z_MUTANT_ISL - 126), z: Z_MUTANT_ISL - 126,
+        id: 'clue1', x: -24, y: getMutantIslandHeight(-24, Z_MUTANT_ISL - 460), z: Z_MUTANT_ISL - 460,
         title: 'Clue #1: Stretched Tracks on the Beach',
-        text: 'Giant golden stretchy pawprints vanish into the WEST jungle gorge toward the abandoned Bio-Dome! The towering cliffs straight ahead are way too steep to climb—head WEST around the cliffs!'
+        text: 'Giant golden pawprints vanish WEST past the palms toward Dr. Gross\'s Bio-Dome! The towering central cliffs ahead are far too steep—go around the West gorge!'
       },
       {
-        id: 'clue2', x: -76, y: getMutantIslandHeight(-76, Z_MUTANT_ISL + 16), z: Z_MUTANT_ISL + 16,
+        id: 'clue2', x: -175, y: getMutantIslandHeight(-175, Z_MUTANT_ISL + 24), z: Z_MUTANT_ISL + 24,
         title: 'Clue #2: Dr. Gross Lab Log',
-        text: 'Terminal log: "Sheer central massif blocks direct north-south access. Trail wraps around the SOUTH cliffside toward the East Switchback Ledges! Underwater Glass Tube at South Pier links to Better Reality VR Hub."'
+        text: 'Terminal log: "Massive central massif blocks direct north-south access. Trail wraps SOUTH around the giant animals toward the East Switchback Ledges! Underwater Glass Tube at South Pier links to Better Reality VR City."'
       },
       {
-        id: 'clue3', x: 106, y: 7.5, z: Z_MUTANT_ISL + 42,
+        id: 'clue3', x: 265, y: 9.0, z: Z_MUTANT_ISL + 142,
         title: 'Clue #3: Radio Chatter on East Cliff!',
-        text: 'Crackling walkie-talkie from high above: "HEY BUDDY!! We\'re perched on the FAR cliff edge right above you! Follow the rocky switchback ledges & moving stone lift straight up!"'
+        text: 'Walkie-talkie from above: "HEY BUDDY!! We\'re on the FAR cliff overlook right above you! Follow the rocky switchback ledges straight up!"'
       }
     ];
     clues.forEach(cl => {
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(1.15), new THREE.MeshBasicMaterial({ color: 0xffd447 }));
-      m.position.set(cl.x, cl.y + 2.0, cl.z);
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(1.4), new THREE.MeshBasicMaterial({ color: 0xffd447 }));
+      m.position.set(cl.x, cl.y + 2.2, cl.z);
       group.add(m);
       interactables.push({ kind: 'island_clue', ...cl, mesh: m, inspected: false });
     });
 
-    // Finn & Jake waiting dramatically atop the FAR CLIFF OVERLOOK (x: +48, y: 26.5, dz: +44 — COMPLETELY hidden from North Beach!)
+    // Rescue Overlook Friends — STRICTLY exclude chosenHeroId so Jake never sees Jake & Finn never sees Finn!
     const rescueGroup = new THREE.Group();
-    const rescuedIds = chosenHeroId === 'finn' ? ['jake'] : (chosenHeroId === 'jake' ? ['finn'] : ['jake', 'finn']);
+    const rescuedIds = ['finn', 'jake'].filter(id => id !== chosenHeroId);
+    const rescueMeshesById = {};
     rescuedIds.forEach((rid, i) => {
       const rm = window.OOO.Characters.buildHeroMesh(rid);
-      rm.position.set(i * 2.5 - (rescuedIds.length > 1 ? 1.25 : 0), 0, 0);
+      rm.userData.heroId = rid;
+      rm.position.set(i * 2.8 - (rescuedIds.length > 1 ? 1.4 : 0), 0, 0);
       rescueGroup.add(rm);
+      rescueMeshesById[rid] = rm;
     });
-    const rescueY = getMutantIslandHeight(48, Z_MUTANT_ISL + 44);
-    rescueGroup.position.set(48, rescueY, Z_MUTANT_ISL + 44);
+    const rescueY = getMutantIslandHeight(155, Z_MUTANT_ISL + 138);
+    rescueGroup.position.set(155, rescueY, Z_MUTANT_ISL + 138);
     group.add(rescueGroup);
     crewOnIslands.mutantRescue = rescueGroup;
+    crewOnIslands.rescueMeshesById = rescueMeshesById;
     interactables.push({
       kind: 'rescue_mutant_friends',
-      x: 48, y: rescueY, z: Z_MUTANT_ISL + 44,
+      x: 155, y: rescueY, z: Z_MUTANT_ISL + 138,
       rescuedIds,
       label: `Reunite with ${rescuedIds.map(r => r === 'finn' ? 'Finn' : 'Jake').join(' & ')}!`
     });
 
-    // South Pier Underwater Glass Transit Tube Terminal (z = Z_MUTANT_ISL + 148)
-    const tubeY = getMutantIslandHeight(-12, Z_MUTANT_ISL + 148);
+    // South Pier Underwater Glass Transit Tube Terminal (z = Z_MUTANT_ISL + 515)
+    const tubeY = getMutantIslandHeight(-18, Z_MUTANT_ISL + 515);
     const tubeArch = new THREE.Mesh(
-      new THREE.TorusGeometry(4.2, 0.55, 10, 22, Math.PI),
+      new THREE.TorusGeometry(5.5, 0.72, 10, 22, Math.PI),
       toon(0x48e5ff, { emissive: 0x0e5c77 })
     );
-    tubeArch.position.set(-12, tubeY + 0.5, Z_MUTANT_ISL + 148);
+    tubeArch.position.set(-18, tubeY + 0.6, Z_MUTANT_ISL + 515);
+    const tubeLen = Math.max(40, (Z_VR_HUB - VR_RADIUS + 35) - (Z_MUTANT_ISL + 515));
     const tubePipe = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.0, 3.0, Z_VR_HUB - Z_MUTANT_ISL - 250, 16, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0x48e5ff, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+      new THREE.CylinderGeometry(3.6, 3.6, tubeLen, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x48e5ff, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
     );
     tubePipe.rotation.x = Math.PI / 2;
-    tubePipe.position.set(-6, -1.5, (Z_MUTANT_ISL + Z_VR_HUB) / 2);
+    tubePipe.position.set(-12, -2.5, Z_MUTANT_ISL + 515 + tubeLen * 0.5);
     group.add(tubeArch, tubePipe);
     interactables.push({
       kind: 'enter_tube',
-      x: -12, y: tubeY, z: Z_MUTANT_ISL + 148,
-      label: 'Ride Underwater Glass Tube to Better Reality VR Hub!'
+      x: -18, y: tubeY, z: Z_MUTANT_ISL + 515,
+      label: 'Ride Underwater Glass Tube to Better Reality VR City!'
     });
 
-    // ===== 2. EXPANDED BETTER REALITY VR HUB ISLAND (r = 105m, z = Z_VR_HUB) =====
-    const vrMesh = buildSculptedIslandMesh(Z_VR_HUB, VR_RADIUS, 64, getIslandHeight, {
-      sand: 0x4c587a,
-      grass: 0x2d3559,
-      high: 0x493d7d,
-      rock: 0x23263e
+    // Fixed Water-Fearing Mutant Island Dragon using Mint CC0 mint_dragon.glb (replaces broken mutant_dragon!)
+    const dragonGroup = new THREE.Group();
+    const dFbBody = new THREE.Mesh(new THREE.ConeGeometry(2.2, 6.2, 8), toon(0x9a2c2c));
+    dFbBody.rotation.x = Math.PI / 2;
+    dFbBody.position.y = 3.2;
+    dragonGroup.add(dFbBody);
+    const dStartX = -45, dStartZ = Z_MUTANT_ISL + 50;
+    const dStartY = getMutantIslandHeight(dStartX, dStartZ) + 14.0;
+    dragonGroup.position.set(dStartX, dStartY, dStartZ);
+    group.add(dragonGroup);
+    if (GLB) {
+      GLB.attachGlbToRoot(dragonGroup, 'mint_dragon', 10.5, {
+        fitMax: true,
+        shadowRadius: 3.4,
+        onLoaded: () => { dFbBody.visible = false; }
+      });
+    }
+    const mutantDragon = {
+      mesh: dragonGroup,
+      x: dStartX, y: dStartY, z: dStartZ,
+      angle: 0.4, warnCd: 0,
+      maxInlandRadius: 460
+    };
+    interactables.push({
+      kind: 'mutant_dragon_chat',
+      x: dStartX, y: dStartY - 12, z: dStartZ,
+      label: 'Talk to the Water-Fearing Dragon'
+    });
+
+    // ===== 2. BETTER REALITY — BMO'S VR CITY ISLAND (~HALF AREA OF 10× ISLAND 1, r = 410m, z = 5250) =====
+    const vrMesh = buildSculptedIslandMesh(Z_VR_HUB, VR_RADIUS, 72, getIslandHeight, {
+      sand: 0xdbc58d,
+      grass: 0x262f52,
+      high: 0x3b336b,
+      rock: 0x20253c
     });
     group.add(vrMesh);
 
+    const exclVr = (x, z) => Math.hypot(x, z - Z_VR_HUB) < 88 || (Math.abs(x) < 28 && z > Z_VR_HUB - 280);
+    scatterBeachPalms(group, Z_VR_HUB, VR_RADIUS, 44, getIslandHeight, exclVr);
+    scatterSolidRocks(group, obstacles, platforms, Z_VR_HUB, VR_RADIUS, 34, getIslandHeight, exclVr);
+
+    // Neon VR City Streets & Illuminated Plazas
+    const vrRoadMat = pbr(0x1f2544, { roughness: 0.65, metalness: 0.25 });
+    const vrNS = new THREE.Mesh(new THREE.BoxGeometry(24, 0.25, VR_RADIUS * 1.65), vrRoadMat);
+    vrNS.position.set(0, 2.86, Z_VR_HUB);
+    const vrEW = new THREE.Mesh(new THREE.BoxGeometry(VR_RADIUS * 1.55, 0.25, 24), vrRoadMat);
+    vrEW.position.set(0, 2.86, Z_VR_HUB);
+    const vrPlaza = new THREE.Mesh(new THREE.CircleGeometry(68, 48), pbr(0x283260, { roughness: 0.52, metalness: 0.3 }));
+    vrPlaza.rotation.x = -Math.PI / 2;
+    vrPlaza.position.set(0, 2.88, Z_VR_HUB);
+    group.add(vrNS, vrEW, vrPlaza);
+
+    // City Blocks & Storefronts lining the VR Boulevard!
+    if (GLB && GLB.buildInstancedProps) {
+      const vrBlocks = [], vrShops = [], vrClaws = [];
+      for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2;
+        const dist = 128 + (i % 2) * 95;
+        const bx = Math.cos(ang) * dist;
+        const bz = Z_VR_HUB + Math.sin(ang) * dist;
+        if (Math.abs(bx) < 28 || Math.abs(bz - Z_VR_HUB) < 28) continue;
+        const by = getIslandHeight(bx, bz);
+        if (by < 1.2) continue;
+        const rotY = Math.atan2(-bx, -(bz - Z_VR_HUB));
+        if (i % 2 === 0) {
+          vrBlocks.push({ x: bx, y: by - 0.3, z: bz, scale: 1.0, rotY });
+          obstacles.push({ x: bx, z: bz, r: 16, maxY: by + 34 });
+        } else {
+          vrShops.push({ x: bx, y: by - 0.3, z: bz, scale: 1.0, rotY });
+          obstacles.push({ x: bx, z: bz, r: 12, maxY: by + 18 });
+        }
+      }
+      // Arcade claw machines flanking BMO's VR Store interior!
+      [-18, -11, 11, 18].forEach(cx => {
+        vrClaws.push({ x: cx, y: 2.9, z: Z_VR_HUB - 22, scale: 1.0, rotY: 0 });
+      });
+      GLB.buildInstancedProps(group, 'mint_city_block', vrBlocks, 32, { noNormalMap: true, noReceiveShadow: true });
+      GLB.buildInstancedProps(group, 'mint_shop_building', vrShops, 18, { noNormalMap: true, noReceiveShadow: true });
+      GLB.buildInstancedProps(group, 'mint_arcade_claw', vrClaws, 4.4, { noNormalMap: true, noReceiveShadow: true });
+    }
+
+    // Walkable Open-Front BMO's VR Store & Arcade Hall right at the city center!
+    const storeFloor = new THREE.Mesh(new THREE.BoxGeometry(52, 0.35, 38), pbr(0x312e81, { emissive: 0x1e1b4b, emissiveIntensity: 0.45 }));
+    storeFloor.position.set(0, 2.98, Z_VR_HUB - 14);
+    const storeBack = new THREE.Mesh(new THREE.BoxGeometry(52, 16, 1.8), pbr(0x4c1d95, { emissive: 0x581c87, emissiveIntensity: 0.35 }));
+    storeBack.position.set(0, 11, Z_VR_HUB - 32);
+    const storeRoof = new THREE.Mesh(new THREE.BoxGeometry(54, 1.8, 40), pbr(0x0ea5e9, { emissive: 0x0369a1, emissiveIntensity: 0.35, transparent: true, opacity: 0.72 }));
+    storeRoof.position.set(0, 19.2, Z_VR_HUB - 14);
+    const storeCounter = new THREE.Mesh(new THREE.BoxGeometry(16, 2.0, 2.4), pbr(0xec4899, { emissive: 0x9d174d, emissiveIntensity: 0.4 }));
+    storeCounter.position.set(0, 4.0, Z_VR_HUB - 18);
+    group.add(storeFloor, storeBack, storeRoof, storeCounter);
+    obstacles.push({ x: 0, z: Z_VR_HUB - 32, r: 24, maxY: 20 });
+
+    // BMO inside the VR store (or PB if playing as BMO — ZERO self-duplicate!)
+    const vrFriendId = chosenHeroId === 'bmo' ? 'pb' : 'bmo';
+    const vrFriendMesh = window.OOO.Characters.buildHeroMesh(vrFriendId);
+    vrFriendMesh.userData.heroId = vrFriendId;
+    vrFriendMesh.position.set(0, 3.15, Z_VR_HUB - 12);
+    group.add(vrFriendMesh);
+    crewOnIslands.vrFriendMesh = vrFriendMesh;
+
     const vrDome = new THREE.Mesh(
-      new THREE.SphereGeometry(24, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xd48aff, wireframe: true, transparent: true, opacity: 0.5 })
+      new THREE.SphereGeometry(64, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xd48aff, wireframe: true, transparent: true, opacity: 0.25 })
     );
-    vrDome.position.set(0, 2.5, Z_VR_HUB);
-    const vrPod = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4.0, 2.8, 14), toon(0x48e5ff, { emissive: 0x165577 }));
-    vrPod.position.set(0, 3.6, Z_VR_HUB - 8);
+    vrDome.position.set(0, 2.8, Z_VR_HUB);
+    const vrPod = new THREE.Mesh(new THREE.CylinderGeometry(4.0, 4.6, 3.4, 14), toon(0x48e5ff, { emissive: 0x165577 }));
+    vrPod.position.set(16, 4.6, Z_VR_HUB + 10);
     group.add(vrDome, vrPod);
+
+    interactables.push({
+      kind: 'open_island_shop', shopId: 'vr_bmo_arcade',
+      x: 0, y: 3.15, z: Z_VR_HUB - 14,
+      label: 'Shop at Better Reality VR Store & Arcade'
+    });
     interactables.push({
       kind: 'enter_vr',
-      x: 0, y: 2.5, z: Z_VR_HUB - 8,
+      x: 16, y: 3.0, z: Z_VR_HUB + 10,
       label: chosenHeroId === 'bmo'
-        ? 'Enter Better Reality VR World (Find Princess Bubblegum!)'
-        : 'Enter Better Reality VR World (Rescue BMO!)'
+        ? 'Enter Better Reality VR Arena (Find Princess Bubblegum!)'
+        : 'Enter Better Reality VR Arena (Rescue BMO!)'
     });
 
-    // Underwater Submersible Craft parked at South Dock of VR Hub (z = Z_SUB_START)
+    // Underwater Submersible Craft parked at South Dock of VR City (z = Z_SUB_START)
     const subGroup = new THREE.Group();
-    const subHull = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 9.0, 16), toon(0xffd447, { emissive: 0x332200 }));
+    const subHull = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 9.6, 16), toon(0xffd447, { emissive: 0x332200 }));
     subHull.rotation.x = Math.PI / 2;
-    const subNose = new THREE.Mesh(new THREE.SphereGeometry(2.6, 14, 12), toon(0x48e5ff, { transparent: true, opacity: 0.72 }));
-    subNose.position.z = 4.3;
-    const subFin = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.8, 3.0), toon(0xff5268));
-    subFin.position.set(0, 2.6, -0.5);
+    const subNose = new THREE.Mesh(new THREE.SphereGeometry(2.8, 14, 12), toon(0x48e5ff, { transparent: true, opacity: 0.72 }));
+    subNose.position.z = 4.6;
+    const subFin = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.0, 3.2), toon(0xff5268));
+    subFin.position.set(0, 2.8, -0.5);
     subGroup.add(subHull, subNose, subFin);
     subGroup.position.set(0, 0.9, Z_SUB_START);
     group.add(subGroup);
 
-    // Boost Rings stretching across the deep ocean to Founders' Mainland!
-    for (let r = 0; r < 6; r++) {
+    const subDist = Math.max(200, (Z_MAINLAND - MAINLAND_RADIUS) - Z_SUB_START);
+    for (let r = 0; r < 7; r++) {
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(7.5, 0.5, 8, 22),
+        new THREE.TorusGeometry(8.5, 0.55, 8, 22),
         new THREE.MeshBasicMaterial({ color: 0x48e5ff })
       );
-      ring.position.set(Math.sin(r * 1.1) * 20, 2.6, Z_SUB_START + 45 + r * 48);
+      ring.position.set(Math.sin(r * 1.1) * 24, 2.8, Z_SUB_START + 60 + r * (subDist / 7));
       group.add(ring);
     }
 
     interactables.push({
       kind: 'board_sub',
-      x: 0, y: 1.5, z: Z_VR_HUB + 84,
-      label: 'Board Underwater Craft to Founders\' Mainland!'
+      x: 0, y: 1.5, z: Z_VR_HUB + VR_RADIUS - 32,
+      label: 'Board Underwater Craft to Founders\' Island!'
     });
 
-    // ===== 3. EXPANDED FOUNDERS' MAINLAND — MINERVA CAMPBELL'S HUMAN CITY (r = 170m, z = Z_MAINLAND) =====
-    const mainMesh = buildSculptedIslandMesh(Z_MAINLAND, MAINLAND_RADIUS, 80, getIslandHeight, {
-      sand: 0xdcc998,
-      grass: 0x3f7052,
-      high: 0x528263,
-      rock: 0x5e6770
+    // ===== 3. FOUNDERS' ISLAND — LARGEST FUTURISTIC DOME CITY (r = 720m, z = 6850) =====
+    const mainMesh = buildSculptedIslandMesh(Z_MAINLAND, MAINLAND_RADIUS, 92, getIslandHeight, {
+      sand: 0xe2cf9e,
+      grass: 0x3b7858,
+      high: 0x569672,
+      rock: 0x62707c
     });
     group.add(mainMesh);
 
-    if (window.OOO.GLBLoader && window.OOO.GLBLoader.buildInstancedProps) {
-      const fTrees = [];
-      for (let i = 0; i < 400 && fTrees.length < 48; i++) {
-        const ang = i * 2.399963;
-        const rad = 48 + ((i * 29) % 108);
-        const x = Math.cos(ang) * rad;
-        const z = Z_MAINLAND + Math.sin(ang) * rad;
-        if (Math.hypot(x, z - Z_MAINLAND) > MAINLAND_RADIUS - 18) continue;
-        if (Math.hypot(x, z - (Z_MAINLAND - 20)) < 68 || Math.hypot(x, z - (Z_MAINLAND + 72)) < 42) continue;
-        const y = getIslandHeight(x, z);
-        if (y < 0.8) continue;
-        fTrees.push({ x, y, z, scale: 0.82 + ((i * 13) % 7) * 0.08, rotY: (i * 1.19) % (Math.PI * 2) });
+    const exclMain = (x, z) =>
+      Math.hypot(x, z - (Z_MAINLAND - 70)) < 110 ||
+      Math.hypot(x, z - (Z_MAINLAND + 320)) < 95 ||
+      Math.hypot(x, z - (Z_MAINLAND - 420)) < 75;
+
+    scatterBeachPalms(group, Z_MAINLAND, MAINLAND_RADIUS, 88, getIslandHeight, exclMain);
+    scatterSolidRocks(group, obstacles, platforms, Z_MAINLAND, MAINLAND_RADIUS, 56, getIslandHeight, exclMain);
+
+    // Grand gleaming white-and-cyan futuristic boulevard ring & central civic plaza
+    const fPlazaMat = pbr(0xe2f1f8, { roughness: 0.35, metalness: 0.15 });
+    const fCenterPlaza = new THREE.Mesh(new THREE.CircleGeometry(135, 56), fPlazaMat);
+    fCenterPlaza.rotation.x = -Math.PI / 2;
+    fCenterPlaza.position.set(0, 3.35, Z_MAINLAND - 40);
+    const fRingRoad = new THREE.Mesh(new THREE.RingGeometry(245, 275, 64), fPlazaMat);
+    fRingRoad.rotation.x = -Math.PI / 2;
+    fRingRoad.position.set(0, 3.32, Z_MAINLAND);
+    group.add(fCenterPlaza, fRingRoad);
+
+    // HUGE Futuristic Dome-Shaped Buildings, Skyscrapers & Tech Towers!
+    if (GLB && GLB.buildInstancedProps) {
+      const fDomes = [], fTowers = [], fBldgs = [], fTrees = [];
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2;
+        const rad = i % 2 === 0 ? 195 : 355;
+        const dx = Math.cos(ang) * rad;
+        const dz = Z_MAINLAND + Math.sin(ang) * rad;
+        if (Math.hypot(dx, dz - (Z_MAINLAND + 320)) < 98) continue;
+        const dy = getIslandHeight(dx, dz);
+        const sc = i % 2 === 0 ? 1.0 : 1.15;
+        fDomes.push({ x: dx, y: dy - 0.5, z: dz, scale: sc, rotY: ang });
+        obstacles.push({ x: dx, z: dz, r: 22 * sc, maxY: dy + 42 * sc });
       }
-      window.OOO.GLBLoader.buildInstancedProps(group, 'prop_tree_1', fTrees, 11.8, {
-        treeShader: { height: 11.8 }
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2 + 0.18;
+        const rad = 435 + (i % 2) * 85;
+        const tx = Math.cos(ang) * rad;
+        const tz = Z_MAINLAND + Math.sin(ang) * rad;
+        const ty = getIslandHeight(tx, tz);
+        if (i % 2 === 0) fTowers.push({ x: tx, y: ty - 0.5, z: tz, scale: 1.0, rotY: ang });
+        else fBldgs.push({ x: tx, y: ty - 0.5, z: tz, scale: 1.0, rotY: ang });
+        obstacles.push({ x: tx, z: tz, r: 16, maxY: ty + 55 });
+      }
+      for (let i = 0; i < 80; i++) {
+        const ang = i * 2.399963;
+        const rad = 140 + ((i * 61) % 500);
+        const tx = Math.cos(ang) * rad;
+        const tz = Z_MAINLAND + Math.sin(ang) * rad;
+        if (exclMain(tx, tz)) continue;
+        const ty = getIslandHeight(tx, tz);
+        if (ty < 1.2) continue;
+        fTrees.push({ x: tx, y: ty, z: tz, scale: 0.95 + (i % 4) * 0.12, rotY: i * 1.1 });
+      }
+      GLB.buildInstancedProps(group, 'mint_dome_building', fDomes, 44, { noNormalMap: true, noReceiveShadow: true });
+      GLB.buildInstancedProps(group, 'mint_futuristic_tower', fTowers, 56, { noNormalMap: true, noReceiveShadow: true });
+      GLB.buildInstancedProps(group, 'mint_futuristic_bldg', fBldgs, 42, { noNormalMap: true, noReceiveShadow: true });
+      GLB.buildInstancedProps(group, 'prop_tree_1', fTrees, 13.5, { treeShader: { height: 13.5 } });
+    }
+
+    // 2 Futuristic Dome Stores wired cleanly into src/shops.js!
+    [
+      { shopId: 'founders_wellness', x: -58, z: Z_MAINLAND - 70, color: 0x22d3ee, label: "Shop at Minerva's Wellness & Tech Emporium" },
+      { shopId: 'founders_provisions', x: 58, z: Z_MAINLAND - 70, color: 0x34d399, label: "Shop at Founders' Provision Dome" }
+    ].forEach((st) => {
+      const sy = getIslandHeight(st.x, st.z);
+      const sd = new THREE.Mesh(
+        new THREE.SphereGeometry(14, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        pbr(st.color, { transparent: true, opacity: 0.42, roughness: 0.18 })
+      );
+      sd.position.set(st.x, sy, st.z);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 15, 1.4, 20), fPlazaMat);
+      base.position.set(st.x, sy + 0.5, st.z);
+      group.add(sd, base);
+      interactables.push({ kind: 'open_island_shop', shopId: st.shopId, x: st.x, y: sy, z: st.z, label: st.label });
+    });
+
+    // 24 Kind Human Citizens strolling peacefully around Founders' City!
+    const CITIZEN_NAMES = [
+      'Maya', 'Leo', 'Nora', 'Eli', 'Aria', 'Toby', 'Chloe', 'Sora',
+      'Hannah', 'Caleb', 'Mina', 'Owen', 'Iris', 'Sam', 'Keiko', 'Devon',
+      'Zoe', 'Noah', 'Amara', 'Felix', 'Lin', 'Jude', 'Ruby', 'Theo'
+    ];
+    for (let i = 0; i < 24; i++) {
+      const ang = (i / 24) * Math.PI * 2;
+      const rad = i < 10 ? (32 + (i % 3) * 18) : (120 + (i % 4) * 58);
+      const cx = Math.cos(ang) * rad;
+      const cz = Z_MAINLAND - 40 + Math.sin(ang) * rad;
+      const cy = getIslandHeight(cx, cz);
+      const cg = new THREE.Group();
+      cg.position.set(cx, cy, cz);
+      group.add(cg);
+      if (GLB) {
+        GLB.attachGlbToRoot(cg, i % 2 === 0 ? 'mint_citizen_1' : 'mint_citizen_2', 2.45, { noShadow: false });
+      }
+      citizens.push({
+        mesh: cg, name: CITIZEN_NAMES[i % CITIZEN_NAMES.length],
+        homeX: cx, homeZ: cz, x: cx, y: cy, z: cz,
+        radius: 16 + (i % 3) * 8, speed: 2.2 + (i % 3) * 0.4, angle: i * 0.9, yaw: 0
       });
     }
 
-    // Futuristic Glass Bio-Domes & Hospital Towers skyline!
-    [[-64, -52], [64, -52], [-78, 38], [78, 38], [-42, -98], [42, -98]].forEach(([dx, dz]) => {
-      const by = getIslandHeight(dx, Z_MAINLAND + dz);
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 9.2, 28, 16), pbr(0xdff4ff, { roughness: 0.25, metalness: 0.22 }));
-      tower.position.set(dx, by + 14, Z_MAINLAND + dz);
-      const topDome = new THREE.Mesh(new THREE.SphereGeometry(8.0, 16, 12), pbr(0x48e5ff, { emissive: 0x0c3d55, emissiveIntensity: 0.3, roughness: 0.16 }));
-      topDome.position.set(dx, by + 28, Z_MAINLAND + dz);
-      group.add(tower, topDome);
-    });
+    // 14 Minerva Helper Bots (friendly healing helpers — irritate & TRAP player if powers are used!)
+    for (let i = 0; i < 14; i++) {
+      const ang = (i / 14) * Math.PI * 2 + 0.2;
+      const rad = i < 6 ? 58 : (148 + (i % 3) * 62);
+      const bx = Math.cos(ang) * rad;
+      const bz = Z_MAINLAND - 40 + Math.sin(ang) * rad;
+      const by = getIslandHeight(bx, bz);
+      const bg = new THREE.Group();
+      bg.position.set(bx, by, bz);
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(1.1, 0.12, 6, 16),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      halo.rotation.x = Math.PI / 2;
+      halo.position.y = 3.2;
+      bg.add(halo);
+      group.add(bg);
+      if (GLB) {
+        GLB.attachGlbToRoot(bg, 'mint_robot_helper', 2.8, { noShadow: false });
+      }
+      minervaBots.push({
+        mesh: bg, halo, id: 'minerva_bot_' + i,
+        homeX: bx, homeZ: bz, x: bx, y: by, z: bz,
+        radius: 26 + (i % 3) * 12, speed: 3.4, angle: i * 0.85,
+        irritated: false, beamCd: 0.8
+      });
+    }
 
-    // Minerva Campbell Robotic Nurse-Helper Clones Plaza (z = Z_MAINLAND - 88)
-    const minY = getIslandHeight(0, Z_MAINLAND - 88);
-    [[-12, Z_MAINLAND - 94], [0, Z_MAINLAND - 88], [12, Z_MAINLAND - 94]].forEach(([mx, mz]) => {
+    // Minerva Campbell Plaza (z = Z_MAINLAND - 420)
+    const minY = getIslandHeight(0, Z_MAINLAND - 420);
+    [[-14, Z_MAINLAND - 426], [0, Z_MAINLAND - 420], [14, Z_MAINLAND - 426]].forEach(([mx, mz]) => {
       const clone = buildMinervaCloneMesh();
       clone.position.set(mx, getIslandHeight(mx, mz), mz);
       group.add(clone);
     });
     interactables.push({
       kind: 'talk_minerva',
-      x: 0, y: minY, z: Z_MAINLAND - 88,
+      x: 0, y: minY, z: Z_MAINLAND - 420,
       label: 'Speak to Minerva Campbell (Helper Clones)'
     });
 
-    // Return Sky-Ship back to Elemental Ooo (activates once The Lich is defeated on Founders' Mainland!)
-    const shipY = getIslandHeight(-48, Z_MAINLAND - 22);
+    // Return Sky-Ship back to Elemental Ooo
+    const shipY = getIslandHeight(-88, Z_MAINLAND - 40);
     const skyShip = new THREE.Mesh(
-      new THREE.OctahedronGeometry(4.2),
+      new THREE.OctahedronGeometry(5.5),
       new THREE.MeshBasicMaterial({ color: 0x5cf28c, wireframe: true })
     );
-    skyShip.position.set(-48, shipY + 5.0, Z_MAINLAND - 22);
+    skyShip.position.set(-88, shipY + 6.0, Z_MAINLAND - 40);
     skyShip.visible = false;
     group.add(skyShip);
     interactables.push({
       kind: 'return_to_elements_ooo',
-      x: -48, y: shipY, z: Z_MAINLAND - 22,
+      x: -88, y: shipY, z: Z_MAINLAND - 40,
       mesh: skyShip,
       label: 'Board Minerva\'s Sky-Ship Back to Land of Ooo (Act III: Elements!)'
     });
 
-    // Elevated Lich Core Citadel Throne on Founders' Mainland (z = Z_MAINLAND + 72)!
-    const throneY = getIslandHeight(0, Z_MAINLAND + 72);
-    const throneBase = new THREE.Mesh(new THREE.CylinderGeometry(14, 18, 3.0, 10), pbr(0x223322, { roughness: 0.82 }));
-    throneBase.position.set(0, throneY + 1.0, Z_MAINLAND + 72);
+    // Elevated Lich Core Citadel Throne at South end of Founders' Island (z = Z_MAINLAND + 320)
+    const throneY = getIslandHeight(0, Z_MAINLAND + 320);
+    const throneBase = new THREE.Mesh(new THREE.CylinderGeometry(18, 22, 3.6, 10), pbr(0x223322, { roughness: 0.82 }));
+    throneBase.position.set(0, throneY + 1.2, Z_MAINLAND + 320);
     const wellGlow = new THREE.Mesh(
-      new THREE.CylinderGeometry(8.5, 8.5, 0.5, 22),
+      new THREE.CylinderGeometry(10.5, 10.5, 0.55, 22),
       new THREE.MeshBasicMaterial({ color: 0x9aff3b })
     );
-    wellGlow.position.set(0, throneY + 2.6, Z_MAINLAND + 72);
+    wellGlow.position.set(0, throneY + 3.0, Z_MAINLAND + 320);
     group.add(throneBase, wellGlow);
 
-    // ===== WATER-FEARING TRIPO DRAGON ON MUTANT ISLAND (refuses to fly over water!) =====
-    const dragonGroup = new THREE.Group();
-    const dFbBody = new THREE.Mesh(new THREE.ConeGeometry(2.0, 5.2, 8), toon(0x9a2c2c));
-    dFbBody.rotation.x = Math.PI / 2;
-    dFbBody.position.y = 3.0;
-    const dFbWL = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.35, 2.2), toon(0xc44536));
-    dFbWL.position.set(3.2, 3.4, -0.4);
-    const dFbWR = dFbWL.clone();
-    dFbWR.position.x = -3.2;
-    dragonGroup.add(dFbBody, dFbWL, dFbWR);
-    const dStartX = -22, dStartZ = Z_MUTANT_ISL + 18;
-    const dStartY = getMutantIslandHeight(dStartX, dStartZ) + 9.5;
-    dragonGroup.position.set(dStartX, dStartY, dStartZ);
-    group.add(dragonGroup);
-    if (window.OOO.GLBLoader) {
-      window.OOO.GLBLoader.attachGlbToRoot(dragonGroup, 'mutant_dragon', 6.8, {
-        fitMax: true,
-        shadowRadius: 2.6
-      });
-    }
-    const mutantDragon = {
-      mesh: dragonGroup,
-      x: dStartX,
-      y: dStartY,
-      z: dStartZ,
-      angle: 0.4,
-      warnCd: 0,
-      maxInlandRadius: 128 // Strictly refuses to cross onto the ocean shoreline!
+    return {
+      interactables,
+      subGroup,
+      skyShip,
+      crewOnIslands,
+      mutantDragon,
+      obstacles,
+      islandWildlife,
+      citizens,
+      minervaBots
     };
-    interactables.push({
-      kind: 'mutant_dragon_chat',
-      x: dStartX,
-      y: dStartY - 8,
-      z: dStartZ,
-      label: 'Talk to the Water-Fearing Dragon'
-    });
-
-    return { interactables, subGroup, skyShip, crewOnIslands, mutantDragon };
   }
 
-  // Better Reality Neon VR World Arena
   function buildVrWorldArena(chosenHeroId) {
     const group = new THREE.Group();
     const platforms = [];
@@ -18971,6 +19801,85 @@ window.OOO.Shops = (function () {
       trades: [
         { giveId: 'antique_scroll', giveQty: 1, getId: 'flame_shuriken', getQty: 4, label: '1x Ninja Scroll → 4x Inferno Stars' },
         { giveId: 'golden_koi', giveQty: 1, getId: 'frost_shuriken', getQty: 5, label: '1x Golden Koi → 5x Frost Stars' }
+      ]
+    },
+    // ===== v25 ISLAND CITY STORES (VR City + Founders' Mainland Futuristic Domes!) =====
+    {
+      id: 'vr_bmo_arcade',
+      name: 'Better Reality VR Arcade & Shop',
+      type: 'island_counter',
+      icon: '🕹️',
+      keeper: 'VR Clerk Byte',
+      keeperRole: 'Better Reality Gear Merchant',
+      keeperColor: '#d946ef',
+      greeting: 'Welcome to Better Reality City! Grab VR snacks, high-tech bombs, or Aqua Gear before diving to Founders\' Island!',
+      x: 0, z: 5250, rotY: 0, scale: 1,
+      canSell: true,
+      buyItems: [
+        { id: 'ramen', price: 180 },
+        { id: 'snack_chips', price: 95 },
+        { id: 'donut', price: 115 },
+        { id: 'royal_matcha', price: 240 },
+        { id: 'ooo_bomb', price: 110, bundleQty: 3, label: '3x Ooo Bombs' },
+        { id: 'shuriken', price: 18 },
+        { id: 'fishing_pole', price: 150 },
+        { id: 'water_breather', price: 12000 },
+        { id: 'metal_armor', price: 350 }
+      ],
+      trades: [
+        { giveId: 'snack_chips', giveQty: 2, getId: 'ramen', getQty: 1, label: '2x Chips → 1x Hot Ramen' }
+      ]
+    },
+    {
+      id: 'founders_wellness',
+      name: "Minerva's Wellness & Tech Emporium",
+      type: 'island_counter',
+      icon: '🏥',
+      keeper: 'Nurse-Unit 07',
+      keeperRole: 'Founders\' Island Medical Supply',
+      keeperColor: '#22d3ee',
+      greeting: 'Greetings, honored visitor! Keep powers holstered inside city limits. Stock up on restorative meals & diving tech!',
+      x: -58, z: 6850 - 70, rotY: 0, scale: 1,
+      canSell: true,
+      buyItems: [
+        { id: 'feast_bowl', price: 420 },
+        { id: 'ocean_ramen', price: 320 },
+        { id: 'bacon_pancakes', price: 300 },
+        { id: 'royal_matcha', price: 220 },
+        { id: 'honey_jar', price: 45 },
+        { id: 'metal_armor', price: 320 },
+        { id: 'water_breather', price: 11500 },
+        { id: 'fishing_pole', price: 150 }
+      ],
+      trades: [
+        { giveId: 'ice_crystal', giveQty: 1, getId: 'feast_bowl', getQty: 1, label: '1x Frost Shard → 1x Feast Bowl' }
+      ]
+    },
+    {
+      id: 'founders_provisions',
+      name: "Founders' Provision Dome",
+      type: 'island_counter',
+      icon: '🌐',
+      keeper: 'Citizen Hannah',
+      keeperRole: 'Human Homeland Market',
+      keeperColor: '#34d399',
+      greeting: 'Welcome to our futuristic city! We grow fresh apples, citrus, and craft adventure tools for travelers!',
+      x: 58, z: 6850 - 70, rotY: 0, scale: 1,
+      canSell: true,
+      buyItems: [
+        { id: 'ramen', price: 170 },
+        { id: 'fruit_bento', price: 200 },
+        { id: 'grilled_fish_platter', price: 240 },
+        { id: 'fuji_apple', price: 15 },
+        { id: 'mikan_citrus', price: 15 },
+        { id: 'throwing_knife', price: 150, bundleQty: 20, label: 'Box of 20 Throwing Knives' },
+        { id: 'frost_shuriken', price: 50 },
+        { id: 'flame_shuriken', price: 60 },
+        { id: 'veh_scooter', price: 10000, isVehicle: true, vehicleName: 'Vintage Beach Moped' },
+        { id: 'veh_ducati', price: 50000, isVehicle: true, vehicleName: 'Red Ducati Superbike' }
+      ],
+      trades: [
+        { giveId: 'fuji_apple', giveQty: 2, getId: 'fruit_bento', getQty: 1, label: '2x Fuji Apple → 1x Fruit Bento' }
       ]
     }
   ];
@@ -23316,22 +24225,33 @@ window.OOO.UI = (function () {
   function updateWrestleHud(ws) {
     const hud = $('wrestle-hud');
     if (!hud) return;
-    if (!ws || !ws.active || !ws.creature) {
+    if (!ws || !ws.active || !ws.creature || !ws.current) {
       hud.classList.add('hidden');
       return;
     }
     hud.classList.remove('hidden');
     const isShark = ws.creature.kind === 'shark';
     const titleEl = $('wrestle-title');
-    if (titleEl) titleEl.textContent = isShark ? '🦈 WRESTLING GREAT WHITE SHARK!' : '🐙 WRESTLING GIANT PACIFIC OCTOPUS!';
+    const Ctrl = window.OOO.Controls;
+    const mode = ws.inputMode || (Ctrl && Ctrl.getLastInputMode ? Ctrl.getLastInputMode() : 'keyboard');
+    const ctrlType = ws.controllerType || (Ctrl && Ctrl.getControllerType ? Ctrl.getControllerType() : 'custom');
+    if (titleEl) {
+      titleEl.textContent = isShark ? '🦈 WRESTLING GREAT WHITE SHARK!' : '🐙 WRESTLING GIANT PACIFIC OCTOPUS!';
+    }
+    const disp = (Ctrl && Ctrl.getButtonDisplay)
+      ? Ctrl.getButtonDisplay(ws.current.pad, ws.current.key, mode, ctrlType)
+      : { label: mode === 'keyboard' ? String(ws.current.key || '').replace(/^Key/, '') : `B${ws.current.pad}`, styleClass: 'btn-custom' };
     const seqEl = $('wrestle-seq');
     if (seqEl) {
-      seqEl.innerHTML = (ws.seq || []).map((k, i) => {
-        const cls = i < ws.idx ? 'done' : (i === ws.idx ? 'current' : 'upcoming');
-        const kCls = k === 'Y' ? 'key-y' : 'key-x';
-        const sh = (i === ws.idx && (ws.shakeTimer || 0) > 0) ? ' shake' : '';
-        return `<span class="wrestle-key ${kCls} ${cls}${sh}">${i < ws.idx ? '✓' : k}</span>`;
-      }).join('');
+      const sh = (ws.shakeTimer || 0) > 0 ? ' shake' : '';
+      const popKey = String(ws.popId || 0) + '_' + mode + '_' + ctrlType;
+      if (seqEl.dataset.popKey !== popKey) {
+        seqEl.dataset.popKey = popKey;
+        seqEl.innerHTML = `<span class="wrestle-single ${disp.styleClass}${sh}" data-pop="${ws.popId || 0}">${disp.label}</span>`;
+      } else if (sh) {
+        const sp = seqEl.firstElementChild;
+        if (sp && !sp.classList.contains('shake')) sp.classList.add('shake');
+      }
     }
     const tf = $('wrestle-timer-fill');
     if (tf) {
@@ -23652,42 +24572,61 @@ window.OOO = window.OOO || {};
     jigCastToastCd: 0
   };
 
-  // ===== v23 SHARK & OCTOPUS UNDERWATER WRESTLING QTE (Y -> Y/X Combo, 50/50 Capture!) =====
+  // ===== v25 RANDOM 10-BUTTON POP-UP SHARK & OCTOPUS WRESTLING QTE (4–18 Steps, Excludes D-Pad!) =====
+  const WRESTLE_POOL = [
+    { pad: 0,  key: 'KeyC' },      // A / Cross / B
+    { pad: 1,  key: 'Space' },     // B / Circle / A
+    { pad: 2,  key: 'KeyY' },      // X / Square / Y
+    { pad: 3,  key: 'KeyF' },      // Y / Triangle / X
+    { pad: 4,  key: 'KeyT' },      // LB / L1 / L
+    { pad: 5,  key: 'KeyR' },      // RB / R1 / R
+    { pad: 6,  key: 'KeyE' },      // LT / L2 / ZL
+    { pad: 7,  key: 'KeyQ' },      // RT / R2 / ZR
+    { pad: 10, key: 'KeyZ' },      // L3
+    { pad: 11, key: 'ShiftLeft' }  // R3
+  ];
+
   const wrestle = {
     active: false,
     creature: null,
-    seq: [],
-    idx: 0,
+    current: null,
+    lastPad: -1,
+    doneCount: 0,
+    totalSteps: 0,
+    popId: 0,
+    inputMode: 'keyboard',
+    controllerType: 'custom',
     timeLeft: 0,
-    maxTime: 8.0,
+    maxTime: 6.5,
     shakeTimer: 0,
     cooldown: 0,
     splashCd: 0
   };
 
-  function generateWrestleSequence(len) {
-    const seq = [];
-    for (let i = 0; i < len; i++) {
-      if (i === 0) seq.push('Y');
-      else if (i === 1) seq.push('X');
-      else {
-        const prev = seq[i - 1], prev2 = seq[i - 2];
-        if (prev === prev2) seq.push(prev === 'Y' ? 'X' : 'Y');
-        else seq.push(Math.random() < 0.72 ? (prev === 'Y' ? 'X' : 'Y') : prev);
-      }
+  function pickNextWrestleButton() {
+    let pick = WRESTLE_POOL[Math.floor(Math.random() * WRESTLE_POOL.length)];
+    for (let k = 0; k < 5 && pick.pad === wrestle.lastPad; k++) {
+      pick = WRESTLE_POOL[Math.floor(Math.random() * WRESTLE_POOL.length)];
     }
-    return seq;
+    wrestle.lastPad = pick.pad;
+    return { pad: pick.pad, key: pick.key };
   }
 
   function startAquaticWrestle(creature) {
     if (!creature || !creature.alive || wrestle.active || wrestle.cooldown > 0) return false;
     if (creature.kind !== 'shark' && creature.kind !== 'octopus') return false;
     const isShark = creature.kind === 'shark';
+    const Ctrl = window.OOO.Controls;
     wrestle.active = true;
     wrestle.creature = creature;
-    wrestle.seq = generateWrestleSequence(isShark ? 8 : 6);
-    wrestle.idx = 0;
-    wrestle.maxTime = isShark ? 9.5 : 7.5;
+    wrestle.totalSteps = 4 + Math.floor(Math.random() * 15); // Completely random 4..18 buttons!
+    wrestle.doneCount = 0;
+    wrestle.lastPad = -1;
+    wrestle.current = pickNextWrestleButton();
+    wrestle.popId = (wrestle.popId || 0) + 1;
+    wrestle.inputMode = Ctrl && Ctrl.getLastInputMode ? Ctrl.getLastInputMode() : 'keyboard';
+    wrestle.controllerType = Ctrl && Ctrl.getControllerType ? Ctrl.getControllerType() : 'custom';
+    wrestle.maxTime = 6.5;
     wrestle.timeLeft = wrestle.maxTime;
     wrestle.shakeTimer = 0;
     wrestle.splashCd = 0;
@@ -23700,7 +24639,7 @@ window.OOO = window.OOO || {};
     }
     window.OOO.Audio.sfx.splash();
     window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.6, player.z), 0x38bdf8, 4.8, 0.35);
-    window.OOO.UI.toast(isShark ? '🦈 You grabbed the Great White Shark! Match the combo!' : '🐙 You grabbed the Giant Octopus! Match the combo!', 'magic');
+    window.OOO.UI.toast(isShark ? '🦈 You grabbed the Great White Shark!' : '🐙 You grabbed the Giant Octopus!', 'magic');
     if (window.OOO.UI.updateWrestleHud) window.OOO.UI.updateWrestleHud(wrestle);
     return true;
   }
@@ -23709,8 +24648,9 @@ window.OOO = window.OOO || {};
     const c = wrestle.creature;
     wrestle.active = false;
     wrestle.creature = null;
-    wrestle.seq = [];
-    wrestle.idx = 0;
+    wrestle.current = null;
+    wrestle.doneCount = 0;
+    wrestle.totalSteps = 0;
     wrestle.timeLeft = 0;
     wrestle.shakeTimer = 0;
     wrestle.cooldown = 2.2;
@@ -23791,26 +24731,36 @@ window.OOO = window.OOO || {};
       window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x + fx * 1.4, player.y + 0.35, player.z + fz * 1.4), 0x7ef2ff, 3.8, 0.26);
     }
 
-    const pressedY = Boolean(
-      input.actions.interact ||
-      (input.padJustPressed && input.padJustPressed.has(3)) ||
-      (input.keysJustPressed && (input.keysJustPressed.has('KeyY') || input.keysJustPressed.has('KeyF')))
-    );
-    const pressedX = Boolean(
-      (input.padJustPressed && (input.padJustPressed.has(2) || (input.isLogitechDirectInput && input.padJustPressed.has(0)))) ||
-      (input.keysJustPressed && input.keysJustPressed.has('KeyX'))
-    );
-    const expected = wrestle.seq[wrestle.idx];
-    if ((expected === 'Y' && pressedY) || (expected === 'X' && pressedX)) {
-      wrestle.idx += 1;
-      wrestle.timeLeft = Math.min(wrestle.maxTime, wrestle.timeLeft + 0.40);
+    if (input.lastInputMode) wrestle.inputMode = input.lastInputMode;
+    if (input.controllerType) wrestle.controllerType = input.controllerType;
+
+    // Check ONLY the 10-button non-D-Pad pool (D-Pad 12-15 & menu 8-9 strictly excluded!)
+    const cur = wrestle.current;
+    let matched = false;
+    let wrongPress = false;
+    for (const btn of WRESTLE_POOL) {
+      const padHit = Boolean(input.padJustPressed && input.padJustPressed.has(btn.pad));
+      const keyHit = Boolean(input.keysJustPressed && (
+        input.keysJustPressed.has(btn.key) ||
+        (btn.key === 'ShiftLeft' && input.keysJustPressed.has('ShiftRight'))
+      ));
+      if (padHit || keyHit) {
+        if (cur && btn.pad === cur.pad) matched = true;
+        else wrongPress = true;
+      }
+    }
+    if (matched) {
+      wrestle.doneCount += 1;
+      wrestle.timeLeft = Math.min(wrestle.maxTime, wrestle.timeLeft + 1.15);
       window.OOO.Audio.sfx.ui();
-      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x + fx * 1.6, player.y + 0.6, player.z + fz * 1.6), expected === 'Y' ? 0xfacc15 : 0x38bdf8, 8, 0.22);
-      if (wrestle.idx >= wrestle.seq.length) {
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x + fx * 1.6, player.y + 0.6, player.z + fz * 1.6), 0xfacc15, 10, 0.22);
+      if (wrestle.doneCount >= wrestle.totalSteps) {
         finishWrestle(true);
         return true;
       }
-    } else if (pressedY || pressedX) {
+      wrestle.current = pickNextWrestleButton();
+      wrestle.popId += 1;
+    } else if (wrongPress) {
       wrestle.timeLeft = Math.max(0.05, wrestle.timeLeft - 0.65);
       wrestle.shakeTimer = 0.25;
       window.OOO.Audio.sfx.hit();
@@ -24294,8 +25244,9 @@ window.OOO = window.OOO || {};
       reelInFishingLine(true);
       return;
     }
-    const distToBob = Math.hypot(player.x - fishing.bobberX, player.z - fishing.bobberZ);
-    if (distToBob > 28 || state.hp <= 0) {
+    const FOLLOW_LINE_LEN = 14.5;
+    let distToBob = Math.hypot(player.x - fishing.bobberX, player.z - fishing.bobberZ);
+    if (distToBob > 42 || state.hp <= 0) {
       reelInFishingLine(true);
       return;
     }
@@ -24307,6 +25258,35 @@ window.OOO = window.OOO || {};
     const tSec = Date.now() * 0.001;
     const curW = activeExtraWorld || overworld;
     const list = (curW && curW.wildlife) ? curW.wildlife : [];
+
+    // v25 Bobber follows player smoothly along the water when pulling back past FOLLOW_LINE_LEN!
+    if (distToBob > FOLLOW_LINE_LEN && fishing.state !== 'biting' && window.OOO.SM64) {
+      const dx = player.x - fishing.bobberX;
+      const dz = player.z - fishing.bobberZ;
+      const targetX = player.x - (dx / distToBob) * FOLLOW_LINE_LEN;
+      const targetZ = player.z - (dz / distToBob) * FOLLOW_LINE_LEN;
+      const pullLerp = Math.min(1, dt * 6.5);
+      const baseAng = Math.atan2(targetZ - fishing.bobberZ, targetX - fishing.bobberX);
+      const stepDist = Math.hypot(targetX - fishing.bobberX, targetZ - fishing.bobberZ) * pullLerp;
+      const tryAngles = [0, 0.78, -0.78, 1.31, -1.31];
+      for (const off of tryAngles) {
+        const candX = fishing.bobberX + Math.cos(baseAng + off) * stepDist;
+        const candZ = fishing.bobberZ + Math.sin(baseAng + off) * stepDist;
+        const wi = window.OOO.SM64.getWaterSurfaceAt(curW, candX, candZ);
+        if (wi && (wi.surfaceY - wi.floorY) > 0.35) {
+          fishing.bobberX = candX;
+          fishing.bobberZ = candZ;
+          fishing.waterY = wi.surfaceY;
+          fishing.rippleCd -= dt;
+          if (fishing.rippleCd <= 0) {
+            fishing.rippleCd = 0.45;
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(candX, wi.surfaceY + 0.05, candZ), 0x7ef2ff, 2.2, 0.28);
+          }
+          break;
+        }
+      }
+      distToBob = Math.hypot(player.x - fishing.bobberX, player.z - fishing.bobberZ);
+    }
 
     // Bobber vertical wave tracking & biting plunge animation
     const waveY = (window.OOO.Graphics && window.OOO.Graphics.getOceanWaveHeight && fishing.bobberZ > window.OOO.World.SHORE_Z - 2)
@@ -24957,6 +25937,9 @@ window.OOO = window.OOO || {};
     } else if (activeWorldId === 'lumpy_space') {
       activeExtraWorld = EW.buildLumpySpaceWorld(scene);
       window.OOO.Audio.setMode('overworld');
+    } else if (activeWorldId === 'candy_catacombs') {
+      activeExtraWorld = EW.buildCandyCatacombsWorld(scene);
+      window.OOO.Audio.setMode('dungeon');
     } else if (activeWorldId === 'open_ocean') {
       activeExtraWorld = EW.buildOpenOceanWorld(scene, state.heroId);
       seaDragonBoss = activeExtraWorld.seaDragonBoss || null;
@@ -24978,7 +25961,7 @@ window.OOO = window.OOO || {};
     state.currentWorldId = activeWorldId;
     scene.background = new THREE.Color(activeExtraWorld.skyColor);
     scene.fog = new THREE.Fog(activeExtraWorld.skyColor, activeExtraWorld.fogNear || 100, activeExtraWorld.fogFar || 380);
-    camera.far = activeWorldId === 'open_ocean' ? 1650 : 920;
+    camera.far = activeWorldId === 'open_ocean' ? 2400 : 1200;
     camera.updateProjectionMatrix();
 
     const sp = opts.spawnPos || activeExtraWorld.spawnPos || { x: 0, y: 1, z: 0 };
@@ -25127,7 +26110,7 @@ window.OOO = window.OOO || {};
       // --- Random across Ooo: Angry Caterpillar (throws household items, SEALS Magic for 10s!) ---
       ['amanda_caterpillar', 44, -6], ['amanda_caterpillar', 754, 428],
       // Distant Towering Guardian Colossus visible far out on the southern ocean horizon from Ooo!
-      ['colossus', 0, 1380],
+      ['colossus', 0, 2150],
       // Giant Animals & Dr. Gross Hybrids spread across Mutant Island!
       ['giant_bear',   -28, mZ - 118],
       ['giant_boar',   -58, mZ - 82],
@@ -26169,11 +27152,19 @@ window.OOO = window.OOO || {};
       }
 
       if (activeExtraWorld) {
-        // Dedicated Extra World interactables (Cloud Kingdom / Crystal Caverns / Open Ocean chests & archipelago!)
+        // Dedicated Extra World interactables (Cloud Kingdom / Crystal Caverns / Open Ocean / Candy Catacombs!)
+        if (!bestInteract && !player.sailing && !player.subDriving && activeExtraWorld.interactables) {
+          for (const it of activeExtraWorld.interactables) {
+            if (Math.hypot(player.x - it.x, player.z - it.z) < 6.8 && Math.abs(player.y - it.y) < 5.5) {
+              bestInteract = { type: 'archipelago_item', item: it, label: it.label || it.title };
+              break;
+            }
+          }
+        }
         if (!bestInteract && !player.sailing && !player.subDriving && activeExtraWorld.archipelago) {
           for (const it of activeExtraWorld.archipelago.interactables) {
             if (it.kind === 'return_to_elements_ooo' && !state.lichDefeated) continue;
-            if (Math.hypot(player.x - it.x, player.z - it.z) < 5.8 && Math.abs(player.y - it.y) < 4.5) {
+            if (Math.hypot(player.x - it.x, player.z - it.z) < 6.8 && Math.abs(player.y - it.y) < 5.5) {
               bestInteract = { type: 'archipelago_item', item: it, label: it.label || it.title };
               break;
             }
@@ -26557,6 +27548,36 @@ window.OOO = window.OOO || {};
           role: 'Finn\'s Mom — Uploaded Nurse Network',
           color: '#48e5ff',
           text: '"Hello sweetie—please hold still for your wellness scan! I am Minerva Campbell, Finn\'s mother. After Dr. Gross\'s plague devastated Hub Island, I uploaded my consciousness into thousands of nurse Helper clones to keep every human safe inside these domes forever..."\n\n"Wait... because we\'re cloned across the network, it\'s hard to understand why you\'d EVER want to leave safety and go back out there—unless... look how bravely you help your friends! Prove your heroic heart: THE LICH just hijacked our Mainland Power Core behind us! Stop him, and I\'ll send you home to Ooo!"',
+          choices: []
+        });
+        saveGame();
+      } else if (it.kind === 'open_island_shop') {
+        const shopDef = window.OOO.Shops ? window.OOO.Shops.getShopById(it.shopId) : null;
+        if (shopDef && window.OOO.UI && window.OOO.UI.openShop) {
+          window.OOO.UI.openShop(shopDef, state, {
+            onBuy: (s, entry) => handleShopBuy(s, entry),
+            onSell: (s, slotIdx) => handleShopSell(s, slotIdx),
+            onTrade: (s, tr) => handleShopTrade(s, tr)
+          });
+        }
+      } else if (it.kind === 'talk_neddy') {
+        state.hp = state.maxHp;
+        state.mp = state.maxMp;
+        const firstVisit = !state.neddyDiscovered;
+        if (firstVisit) {
+          state.neddyDiscovered = true;
+          state.gems = (state.gems || 0) + 250;
+          if (window.OOO.Inventory) window.OOO.Inventory.addItem(state, 'royal_matcha', 2);
+        }
+        window.OOO.Audio.sfx.victory();
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.5, player.z), 0xff85c8, 22, 0.35);
+        window.OOO.UI.openDialogue({
+          speaker: 'Neddy — PB\'s Gentle Sibling',
+          role: 'Heart of the Candy Castle Catacombs',
+          color: '#ff85c8',
+          text: firstVisit
+            ? '*Hummm…* Neddy nervously curls around the glowing Mothergum roots, then gently relaxes and presses sweet pink juice into your flask!\n\n"So you found Princess Bubblegum\'s secret catacombs beneath the moat! Don\'t worry, Neddy—you\'re safe down here."\n\nHP & MP fully restored! (+250 Gems & 2x Royal Matcha!)'
+            : '*Hummm…* Neddy hums softly against the warm Mothergum roots, restoring your HP & MP to 100%!',
           choices: []
         });
         saveGame();
@@ -28162,9 +29183,18 @@ window.OOO = window.OOO || {};
         }
         state.islandsStage = 3;
         player.sailing = false;
+        player.swimming = false;
+        player.underwater = false;
+        player.oxygen = 100;
         player.x = 0;
-        player.z = I.Z_MUTANT_ISL - 148;
-        player.y = window.OOO.World.getHeight(player.x, player.z);
+        player.z = I.Z_MUTANT_ISL - (I.MUTANT_RADIUS - 70);
+        const beachY = I.getMutantIslandHeight ? I.getMutantIslandHeight(player.x, player.z) : 2.6;
+        player.y = Math.max(2.0, beachY) + 0.15;
+        player.vy = 0;
+        player.onGround = true;
+        player.yaw = 0;
+        camera.position.set(player.x, player.y + 6.5, player.z - 14);
+        camera.lookAt(player.x, player.y + 1.8, player.z + 8);
         if (player.mesh) {
           player.mesh.rotation.x = 0;
           player.mesh.rotation.z = 0;
@@ -28781,27 +29811,30 @@ window.OOO = window.OOO || {};
             player.onGround = true;
             curWorldObj.boat.position.set(player.x, -0.35 + waveH, player.z);
             curWorldObj.boat.rotation.y = player.yaw;
+            if (window.OOO.GLBLoader) {
+              window.OOO.GLBLoader.updateGlbMotion(curWorldObj.boat, dt, { moving: true, steerX: input.moveX });
+            }
 
-            // SEAMLESS AUTO-TRANSITION TO OPEN OCEAN halfway out toward the distant Guardian Colossus!
-            if (activeWorldId === 'ooo' && player.z > 940) {
+            // SEAMLESS AUTO-TRANSITION TO OPEN OCEAN farther out toward the distant Guardian Colossus!
+            if (activeWorldId === 'ooo' && player.z > 1250) {
               window.OOO.UI.toast('⛵ Entering the Great Open Ocean! The distant Guardian looms ahead...', 'magic');
               enterWorld('open_ocean', { startSailing: true });
               return;
             }
 
             const I = window.OOO.Islands;
-            // 1. Extended Annoying Sea Dragon ocean chase (circles boat, won't stop talking, annoying music!)
-            if (activeWorldId === 'open_ocean' && I && player.z >= 590 && player.z < I.Z_COLOSSUS - 150) {
+            // 1. Calm submerged Sea Dragon ocean chase (doesn't bob wildly out of the water!)
+            if (activeWorldId === 'open_ocean' && I && player.z >= 750 && player.z < I.Z_COLOSSUS - 180) {
               window.OOO.Audio.setMode('annoying_dragon');
               if (seaDragonBoss && seaDragonBoss.mesh) {
                 const tt = Date.now() * 0.001;
                 seaDragonBoss.dead = false;
-                seaDragonBoss.x = player.x + Math.sin(tt * 1.55) * 19;
-                seaDragonBoss.z = player.z + 17 + Math.cos(tt * 1.2) * 8;
-                seaDragonBoss.y = 3.2 + Math.sin(tt * 2.8) * 1.4;
+                seaDragonBoss.x = player.x + Math.sin(tt * 0.85) * 26;
+                seaDragonBoss.z = player.z + 24 + Math.cos(tt * 0.7) * 10;
+                seaDragonBoss.y = -0.95 + Math.sin(tt * 1.1) * 0.22;
                 seaDragonBoss.mesh.visible = true;
                 seaDragonBoss.mesh.position.set(seaDragonBoss.x, seaDragonBoss.y, seaDragonBoss.z);
-                seaDragonBoss.mesh.lookAt(player.x, 1.5, player.z);
+                seaDragonBoss.mesh.lookAt(player.x, 0.2, player.z);
               }
               dragonChatterTimer -= dt;
               const line = DRAGON_CHATTER[dragonChatterIdx % DRAGON_CHATTER.length];
@@ -29174,7 +30207,7 @@ window.OOO = window.OOO || {};
           // ANTI-FLY COLOSSUS LASER SHOT-DOWN! (You must take the boat to wash up on Mutant Island!)
           const IRef = window.OOO.Islands;
           const tooCloseFly = !colossusLaserCutscene.active && (
-            (activeWorldId === 'ooo' && (player.z > 940 || (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 165))) ||
+            (activeWorldId === 'ooo' && (player.z > 1600 || (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 165))) ||
             (activeWorldId === 'open_ocean' && IRef && player.z > IRef.Z_COLOSSUS - 180)
           );
           if (tooCloseFly) {
@@ -29754,6 +30787,18 @@ window.OOO = window.OOO || {};
             cooldowns[slot] = slot === 4 ? currentHero.magic.cooldown : currentHero.powers[slot].cooldown;
             if (player.shieldOn) player.shieldSuppressTimer = 1.0;
             if (window.OOO.Multiplayer) window.OOO.Multiplayer.notifyAttack('slot_' + slot, manualAimActive ? currentAimDir : null);
+            // v25 Founders' Island: using powers irritates nearby Minerva Helper Bots!
+            if (activeExtraWorld && activeExtraWorld.archipelago && activeExtraWorld.archipelago.minervaBots) {
+              for (const mb of activeExtraWorld.archipelago.minervaBots) {
+                if (Math.hypot(mb.x - player.x, mb.z - player.z) < 62) {
+                  if (!mb.irritated) {
+                    window.OOO.UI.toast('🤖 Minerva Bot: "Unauthorized power usage detected! Initiating protective containment!"', 'lich');
+                  }
+                  mb.irritated = true;
+                  mb.calmTimer = 12.0;
+                }
+              }
+            }
           }
         }
       }
@@ -30754,12 +31799,115 @@ window.OOO = window.OOO || {};
 
       // Water-Fearing Mutant Island Dragon AI (refuses to fly over the ocean!)
       const activeArch = (activeExtraWorld && activeExtraWorld.archipelago) || (overworld && overworld.archipelago);
+      // v25 Hide any island/boat NPC matching current player heroId (Jake never sees Jake, Finn never sees Finn, BMO never sees BMO!)
+      if (activeArch && activeArch.crewOnIslands) {
+        const rmMap = activeArch.crewOnIslands.rescueMeshesById;
+        if (rmMap) {
+          Object.keys(rmMap).forEach((hid) => { if (rmMap[hid]) rmMap[hid].visible = (hid !== state.heroId); });
+        }
+        if (activeArch.crewOnIslands.vrFriendMesh && activeArch.crewOnIslands.vrFriendMesh.userData) {
+          activeArch.crewOnIslands.vrFriendMesh.visible = (activeArch.crewOnIslands.vrFriendMesh.userData.heroId !== state.heroId);
+        }
+      }
+      // v25 Candy Catacombs dripping pink water animation!
+      if (activeExtraWorld && activeExtraWorld.catacombDrips) {
+        for (const dr of activeExtraWorld.catacombDrips) {
+          dr.y -= dr.speed * dt;
+          if (dr.y <= dr.floorY) {
+            if (Math.hypot(dr.x - player.x, dr.z - player.z) < 42 && Math.random() < 0.35) {
+              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(dr.x, dr.floorY + 0.04, dr.z), 0xff8ad4, 1.8, 0.25);
+            }
+            dr.y = dr.topY;
+          }
+          dr.mesh.position.y = dr.y;
+        }
+      }
+      // v25 Mutant Island giant Mint animals + Founders' citizens + Minerva helper bots AI!
+      if (activeArch && activeArch.islandWildlife && window.OOO.Islands) {
+        for (const an of activeArch.islandWildlife) {
+          if (Math.hypot(an.x - player.x, an.z - player.z) > 360) continue;
+          an.angle += dt * (an.speed / Math.max(12, an.radius));
+          const tx = an.homeX + Math.cos(an.angle) * an.radius;
+          const tz = an.homeZ + Math.sin(an.angle) * an.radius;
+          const dx = tx - an.x, dz = tz - an.z;
+          an.x = tx; an.z = tz;
+          an.y = window.OOO.Islands.getMutantIslandHeight(an.x, an.z);
+          an.yaw = Math.atan2(dx, dz);
+          an.mesh.position.set(an.x, an.y, an.z);
+          an.mesh.rotation.y = an.yaw;
+          if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(an.mesh, dt, { moving: true });
+        }
+      }
+      if (activeArch && activeArch.citizens && window.OOO.Islands) {
+        for (const ct of activeArch.citizens) {
+          if (Math.hypot(ct.x - player.x, ct.z - player.z) > 260) continue;
+          ct.angle += dt * (ct.speed / Math.max(8, ct.radius));
+          const tx = ct.homeX + Math.cos(ct.angle) * ct.radius;
+          const tz = ct.homeZ + Math.sin(ct.angle) * ct.radius;
+          const dx = tx - ct.x, dz = tz - ct.z;
+          ct.x = tx; ct.z = tz;
+          ct.y = window.OOO.Islands.getIslandHeight(ct.x, ct.z);
+          ct.mesh.position.set(ct.x, ct.y, ct.z);
+          ct.mesh.rotation.y = Math.atan2(dx, dz);
+          if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(ct.mesh, dt, { moving: true });
+        }
+      }
+      if (activeArch && activeArch.minervaBots && window.OOO.Islands) {
+        for (const mb of activeArch.minervaBots) {
+          const dp = Math.hypot(player.x - mb.x, player.z - mb.z);
+          if (dp > 300) continue;
+          if (mb.irritated) {
+            mb.calmTimer = Math.max(0, (mb.calmTimer || 0) - dt);
+            if (mb.halo && mb.halo.material) mb.halo.material.color.setHex(0xff3b5c);
+            if (mb.calmTimer <= 0) {
+              mb.irritated = false;
+              if (mb.halo && mb.halo.material) mb.halo.material.color.setHex(0x38bdf8);
+            } else if (dp > 6) {
+              const step = Math.min(dp, 9.5 * dt);
+              mb.x += ((player.x - mb.x) / dp) * step;
+              mb.z += ((player.z - mb.z) / dp) * step;
+              mb.mesh.rotation.y = Math.atan2(player.x - mb.x, player.z - mb.z);
+            }
+            if (mb.irritated && dp < 28) {
+              mb.beamCd = (mb.beamCd || 0) - dt;
+              if (mb.beamCd <= 0) {
+                mb.beamCd = 2.6;
+                window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 1.2, player.z), 0xff3b5c, 4.2, 0.45);
+                if (!player.minervaTrapTimer || player.minervaTrapTimer <= 0) {
+                  player.minervaTrapTimer = 3.2;
+                  window.OOO.UI.toast('🫧 Trapped in a Minerva Containment Bubble! Mash Jump or Attack to break free!', 'lich');
+                }
+              }
+            }
+          } else {
+            mb.angle += dt * (mb.speed / Math.max(10, mb.radius));
+            mb.x = mb.homeX + Math.cos(mb.angle) * mb.radius;
+            mb.z = mb.homeZ + Math.sin(mb.angle) * mb.radius;
+            mb.mesh.rotation.y = mb.angle + Math.PI * 0.5;
+          }
+          mb.y = window.OOO.Islands.getIslandHeight(mb.x, mb.z);
+          mb.mesh.position.set(mb.x, mb.y, mb.z);
+          if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(mb.mesh, dt, { moving: true, running: mb.irritated });
+        }
+      }
+      if (player.minervaTrapTimer && player.minervaTrapTimer > 0) {
+        player.minervaTrapTimer = Math.max(0, player.minervaTrapTimer - dt);
+        if (input.actions.jump || input.actions.attackPrimary) {
+          player.minervaTrapTimer = Math.max(0, player.minervaTrapTimer - 0.85);
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.2, player.z), 0x38bdf8, 8, 0.25);
+        }
+        if (player.minervaTrapTimer <= 0) window.OOO.UI.toast('💥 Shattered the Minerva Containment Bubble!', 'good');
+      }
+      // Animate moored S.S. Ooo boat even while docked!
+      if (curWorldObj && curWorldObj.boat && !player.sailing && window.OOO.GLBLoader) {
+        window.OOO.GLBLoader.updateGlbMotion(curWorldObj.boat, dt, { moving: false, steerX: 0 });
+      }
       if (activeArch && activeArch.mutantDragon && window.OOO.Islands) {
         const dr = activeArch.mutantDragon;
         const mZ = window.OOO.Islands.Z_MUTANT_ISL;
         if (dr.warnCd > 0) dr.warnCd -= dt;
         const dPlayerIsl = Math.hypot(player.x, player.z - mZ);
-        const onMutantIsl = dPlayerIsl < 220;
+        const onMutantIsl = dPlayerIsl < 640;
         if (onMutantIsl || Math.hypot(dr.x - player.x, dr.z - player.z) < 220) {
           dr.mesh.visible = true;
           let tx, tz;
