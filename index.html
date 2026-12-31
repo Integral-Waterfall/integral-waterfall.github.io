@@ -1796,6 +1796,76 @@ html, body {
   .loadout-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ===== v23 SHARK & OCTOPUS UNDERWATER WRESTLING QTE OVERLAY ===== */
+.wrestle-hud {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 960;
+  min-width: 310px;
+  padding: 14px 22px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(11, 24, 48, 0.94), rgba(7, 15, 32, 0.96));
+  border: 2px solid #38bdf8;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 28px rgba(56, 189, 248, 0.35);
+  text-align: center;
+  pointer-events: none;
+}
+.wrestle-title {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #fde047;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+.wrestle-seq {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.wrestle-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 900;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  transition: transform 0.12s, background 0.12s, opacity 0.12s;
+}
+.wrestle-key.key-y { background: rgba(250, 204, 21, 0.22); color: #fef08a; border-color: rgba(250, 204, 21, 0.55); }
+.wrestle-key.key-x { background: rgba(56, 189, 248, 0.22); color: #bae6fd; border-color: rgba(56, 189, 248, 0.55); }
+.wrestle-key.upcoming { opacity: 0.58; }
+.wrestle-key.done { background: rgba(34, 197, 94, 0.45); border-color: #4ade80; color: #fff; opacity: 0.9; }
+.wrestle-key.current {
+  opacity: 1;
+  transform: scale(1.22);
+  box-shadow: 0 0 18px rgba(255, 212, 71, 0.85);
+  border-color: #ffffff;
+}
+.wrestle-key.current.shake {
+  background: rgba(239, 68, 68, 0.72);
+  border-color: #fecaca;
+}
+.wrestle-timer-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.wrestle-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ef4444, #facc15, #4ade80);
+  transition: width 0.08s linear;
+}
+
 </style>
 </head>
 <body>
@@ -1940,6 +2010,13 @@ html, body {
       <div class="boss-bar-bg">
         <div id="boss-hp-fill" class="boss-hp-fill" style="width:100%"></div>
       </div>
+    </div>
+
+    <!-- Shark & Octopus Underwater Wrestling QTE Overlay -->
+    <div id="wrestle-hud" class="wrestle-hud hidden">
+      <div id="wrestle-title" class="wrestle-title">🦈 WRESTLING!</div>
+      <div id="wrestle-seq" class="wrestle-seq"></div>
+      <div class="wrestle-timer-track"><div id="wrestle-timer-fill" class="wrestle-timer-fill"></div></div>
     </div>
 
     <!-- SM64 Jump Combo & Action Feedback Pill -->
@@ -4978,49 +5055,53 @@ window.OOO.GLBLoader = (function () {
       torsoHalfW: 0.19, shoulderX: 0.20, shoulderY: 0.67,
       armMinY: 0.36, armMaxY: 0.74, armMinZ: -0.10,
       hipY: 0.44, hipX: 0.09, spineY: 0.50, neckY: 0.74,
-      restArmDrop: 0.22, twoHandCast: false
+      restArmDrop: 0.22, twoHandCast: false,
+      idleArmX: 0.085, walkArmSwing: 0.38
     },
     jake: {
       rotY: 0, rig: 'biped', hasLegs: true,
       torsoHalfW: 0.25, shoulderX: 0.26, shoulderY: 0.58,
       armMinY: 0.22, armMaxY: 0.67,
       hipY: 0.29, hipX: 0.11, spineY: 0.38, neckY: 0.76,
-      restArmDrop: 0.20, twoHandCast: false
+      restArmDrop: 0.20, twoHandCast: false,
+      idleArmX: 0.115, walkArmSwing: 0.30
     },
     bmo: {
-      rotY: 0, rig: 'biped', hasLegs: true,
+      rotY: 0, rig: 'biped', hasLegs: true, rigidTorso: true,
       torsoHalfW: 0.30, shoulderX: 0.30, shoulderY: 0.52,
       armMinY: 0.25, armMaxY: 0.61,
       hipY: 0.25, hipX: 0.13, spineY: 0.36, neckY: 1.05,
-      restArmDrop: 0.18, twoHandCast: true
+      restArmDrop: 0.18, twoHandCast: true,
+      idleArmX: 0.10, walkArmSwing: 0.26
     },
     pb: {
-      rotY: 0, rig: 'biped', hasLegs: false, skirtSway: true,
+      rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true, legStrideScale: 0.72,
       torsoHalfW: 0.14, skirtFlare: 0.42, shoulderX: 0.13, shoulderY: 0.62,
       armMinY: 0.36, armMaxY: 0.66,
       hipY: 0.45, hipX: 0.08, spineY: 0.50, neckY: 0.70,
-      restArmDrop: 0.18, twoHandCast: true
+      restArmDrop: 0.22, twoHandCast: true,
+      idleArmX: 0.085, walkArmSwing: 0.34
     },
     fp: {
       rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true,
       torsoHalfW: 0.082, skirtFlare: 0.12, shoulderX: 0.082, shoulderY: 0.545,
       armMinY: 0.34, armMaxY: 0.585, armBlend: 0.045,
-      hipY: 0.20, hipX: 0.06, spineY: 0.44, neckY: 0.59,
-      restArmDrop: 0.16, twoHandCast: true, maxAirArmRaise: 0.95
+      hipY: 0.38, hipX: 0.06, spineY: 0.46, neckY: 0.59,
+      restArmDrop: 0.26, twoHandCast: true, maxAirArmRaise: 0.95
     },
     lsp: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true,
       torsoHalfW: 0.43, shoulderX: 0.38, shoulderY: 0.365,
       armMinY: 0.16, armMaxY: 0.45, armBlend: 0.085,
       hipY: 0.34, hipX: 0.15, spineY: 0.42, neckY: 1.05,
-      restArmDrop: 0.14, twoHandCast: true, maxAirArmRaise: 0.65
+      restArmDrop: 0.24, twoHandCast: true, maxAirArmRaise: 0.65
     },
     iceking: {
-      rotY: 0, rig: 'biped', hasLegs: false, skirtSway: true,
+      rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true, legStrideScale: 0.55,
       torsoHalfW: 0.26, skirtFlare: 0.30, shoulderX: 0.25, shoulderY: 0.62,
       armMinY: 0.28, armMaxY: 0.68,
-      hipY: 0.35, hipX: 0.12, spineY: 0.48, neckY: 0.74,
-      restArmDrop: 0.18, twoHandCast: true
+      hipY: 0.36, hipX: 0.12, spineY: 0.48, neckY: 0.74,
+      restArmDrop: 0.24, twoHandCast: true
     },
     lich: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
@@ -5667,34 +5748,38 @@ window.OOO.GLBLoader = (function () {
         return list;
       };
     } else if (profile.rig === 'swimmer') {
-      // 5-bone horizontal swimming spine (nose at +Z steady, tail at -Z wags smoothly left-right!)
-      const segs = [];
-      const zCenters = [];
-      for (let i = 0; i < 5; i++) {
-        const b = new THREE.Bone();
-        b.name = 'seg' + i;
-        const zWorld = maxZ - (i / 4) * spanZ;
-        zCenters.push(zWorld);
-        if (i === 0) {
-          b.position.set(0, 0.50 * H, zWorld);
-        } else {
-          b.position.set(0, 0, zWorld - zCenters[i - 1]);
-          segs[i - 1].add(b);
-        }
-        segs.push(b);
-      }
-      bones = segs;
-      boneMap = { segs };
-      const sigma = spanZ / 3.8;
-      const inv2s2 = 1 / (2 * sigma * sigma);
+      // 4-bone rear-tail rig: front 52% (head + pectoral fins) stays 100% rigid while rear tail sweeps horizontally!
+      const zMid = maxZ - 0.52 * spanZ;
+      const body = new THREE.Bone();
+      body.name = 'body';
+      body.position.set(0, 0.50 * H, maxZ - 0.25 * spanZ);
 
+      const tail1 = new THREE.Bone();
+      tail1.name = 'tail1';
+      tail1.position.set(0, 0, zMid - (maxZ - 0.25 * spanZ));
+      body.add(tail1);
+
+      const tail2 = new THREE.Bone();
+      tail2.name = 'tail2';
+      tail2.position.set(0, 0, -0.22 * spanZ);
+      tail1.add(tail2);
+
+      const tail3 = new THREE.Bone();
+      tail3.name = 'tail3';
+      tail3.position.set(0, 0, (minZ + 0.04 * spanZ) - (zMid - 0.22 * spanZ));
+      tail2.add(tail3);
+
+      bones = [body, tail1, tail2, tail3];
+      boneMap = { body, tails: [tail1, tail2, tail3] };
+
+      const hingeZ = zMid + 0.04 * spanZ;
+      const tailSpan = Math.max(0.01, hingeZ - minZ);
+      const centers = [0.0, 0.30, 0.65, 1.0];
+      const inv2s2 = 1 / (2 * 0.24 * 0.24);
       weightFn = (vx, vy, vz) => {
-        const list = [];
-        for (let i = 0; i < 5; i++) {
-          const dz = vz - zCenters[i];
-          list.push([i, Math.exp(-(dz * dz) * inv2s2)]);
-        }
-        return list;
+        if (vz >= hingeZ) return [[0, 1.0]];
+        const u = Math.max(0, Math.min(1, (hingeZ - vz) / tailSpan));
+        return centers.map((c, idx) => [idx, Math.exp(-((u - c) * (u - c)) * inv2s2)]);
       };
     } else if (profile.rig === 'octopus') {
       // 9-bone radial tentacle rig: 1 central mantle bone + 8 radial wriggling tentacle bones!
@@ -6165,11 +6250,18 @@ window.OOO.GLBLoader = (function () {
         rootGroup.userData.glbRig = rig;
       }
 
-      // Hide fallback procedural meshes while preserving functional overlays
-      rootGroup.children.forEach((child) => {
+      // Remove & dispose legacy fallback placeholder meshes cleanly so ZERO low-poly bodies linger underneath!
+      rootGroup.children.slice().forEach((child) => {
         if (child === glbPivot) return;
         if (!shouldKeepVisible(child, rootGroup)) {
-          child.visible = false;
+          rootGroup.remove(child);
+          child.traverse((o) => {
+            if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+            if (o.material) {
+              const mats = Array.isArray(o.material) ? o.material : [o.material];
+              mats.forEach((m) => { if (m && m.dispose) m.dispose(); });
+            }
+          });
         }
       });
 
@@ -6571,49 +6663,68 @@ window.OOO.GLBLoader = (function () {
         shinRDir = [-0.08, -0.70, -0.70];
         sy *= 0.78; sx *= 1.10; sz *= 1.10;
       } else if (moving) {
-        // WALK / RUN: Natural alternating arm swing opposite to leg stride!
+        // WALK / RUN: Relaxed natural arms + authentic leg stride (+ solid rigid torso for BMO!)
         const phase = animState.walkPhase !== undefined ? animState.walkPhase : (t * (running ? 14 : 9.5));
-        const amp = running ? 0.82 : 0.56;
         const s = Math.sin(phase);
-        const stride = s * amp;
-        const forwardFlexL = Math.max(0.16, (-s) * 0.55 + (running ? 0.48 : 0.22));
-        const forwardFlexR = Math.max(0.16, s * 0.55 + (running ? 0.48 : 0.22));
-        hipPitch = running ? 0.14 : 0.05;
-        hipYaw = stride * 0.12;
-        spYaw = stride * 0.16;
-        spPitch = running ? 0.08 : 0.03;
-        hYaw = -stride * 0.10;
-        const aLZ = -stride * 0.92;
-        const aRZ = stride * 0.92;
-        armLDir = [0.15, -Math.sqrt(Math.max(0.12, 1 - aLZ * aLZ)), aLZ];
-        foreLDir = [0.08, -Math.sqrt(Math.max(0.12, 1 - Math.pow(aLZ + forwardFlexL, 2))), Math.min(0.95, aLZ + forwardFlexL)];
-        armRDir = [-0.15, -Math.sqrt(Math.max(0.12, 1 - aRZ * aRZ)), aRZ];
-        foreRDir = [-0.08, -Math.sqrt(Math.max(0.12, 1 - Math.pow(aRZ + forwardFlexR, 2))), Math.min(0.95, aRZ + forwardFlexR)];
+        const ax = p.idleArmX || 0.09;
+        const armSwing = (p.walkArmSwing || 0.36) * (running ? 1.42 : 1.0);
+        const legScale = (p.legStrideScale || 1.0) * (running ? 0.88 : 0.72);
+        const stride = s * legScale;
+        const aLZ = -s * armSwing;
+        const aRZ = s * armSwing;
+        const elbowFlex = running ? 0.24 : 0.13;
+        const fLZ = Math.max(-0.58, Math.min(0.58, aLZ + elbowFlex));
+        const fRZ = Math.max(-0.58, Math.min(0.58, aRZ + elbowFlex));
+        armLDir = [ax, -Math.sqrt(Math.max(0.18, 1 - aLZ * aLZ)), aLZ];
+        foreLDir = [ax * 0.65, -Math.sqrt(Math.max(0.18, 1 - fLZ * fLZ)), fLZ];
+        armRDir = [-ax, -Math.sqrt(Math.max(0.18, 1 - aRZ * aRZ)), aRZ];
+        foreRDir = [-ax * 0.65, -Math.sqrt(Math.max(0.18, 1 - fRZ * fRZ)), fRZ];
         if (hasLegs) {
           const lLZ = stride * 0.88;
           const lRZ = -stride * 0.88;
-          const kneeBendL = Math.max(0.04, (-s) * 0.52);
-          const kneeBendR = Math.max(0.04, s * 0.52);
-          legLDir = [0.04, -Math.sqrt(Math.max(0.14, 1 - lLZ * lLZ)), lLZ];
-          shinLDir = [0.03, -Math.sqrt(Math.max(0.14, 1 - Math.pow(lLZ - kneeBendL, 2))), Math.max(-0.92, lLZ - kneeBendL)];
-          legRDir = [-0.04, -Math.sqrt(Math.max(0.14, 1 - lRZ * lRZ)), lRZ];
-          shinRDir = [-0.03, -Math.sqrt(Math.max(0.14, 1 - Math.pow(lRZ - kneeBendR, 2))), Math.max(-0.92, lRZ - kneeBendR)];
+          const kneeBendL = Math.max(0.05, (-s) * 0.48 * legScale);
+          const kneeBendR = Math.max(0.05, s * 0.48 * legScale);
+          const shLZ = Math.max(-0.88, lLZ - kneeBendL);
+          const shRZ = Math.max(-0.88, lRZ - kneeBendR);
+          legLDir = [0.035, -Math.sqrt(Math.max(0.16, 1 - lLZ * lLZ)), lLZ];
+          shinLDir = [0.025, -Math.sqrt(Math.max(0.16, 1 - shLZ * shLZ)), shLZ];
+          legRDir = [-0.035, -Math.sqrt(Math.max(0.16, 1 - lRZ * lRZ)), lRZ];
+          shinRDir = [-0.025, -Math.sqrt(Math.max(0.16, 1 - shRZ * shRZ)), shRZ];
         }
-        bodyBounceY = Math.abs(Math.sin(phase)) * (running ? 0.14 : 0.08);
+        if (p.rigidTorso) {
+          // Solidify BMO's console case: ZERO bending/twisting when walking — only legs & gentle arms move!
+          hipPitch = 0; hipYaw = 0; hipRoll = 0;
+          spPitch = 0; spYaw = 0;
+          hPitch = 0; hYaw = 0;
+          bodyBounceY = Math.abs(Math.sin(phase)) * (running ? 0.07 : 0.04);
+        } else {
+          hipPitch = running ? 0.10 : 0.04;
+          hipYaw = stride * 0.09;
+          spYaw = stride * 0.11;
+          spPitch = running ? 0.06 : 0.02;
+          hYaw = -stride * 0.08;
+          bodyBounceY = Math.abs(Math.sin(phase)) * (running ? 0.12 : 0.07);
+        }
       } else {
-        // STANDING STILL (IDLE): Shoulders relaxed inward/down, upper arms close along hips + asymmetric human sway!
-        const swayL = Math.sin(t * 1.15) * 0.018 + Math.sin(t * 2.35) * 0.008;
-        const swayR = Math.sin(t * 1.28 + 1.1) * 0.018 + Math.sin(t * 2.1 + 0.7) * 0.008;
-        hipRoll = shift * 1.2;
-        spPitch = breath * 0.028;
-        spYaw = Math.sin(t * 0.45) * 0.035;
-        hYaw = headYaw;
-        hPitch = headPitch;
-        armLDir = [0.16 + swayL, -0.985, 0.04 + Math.sin(t * 1.45) * 0.026];
-        foreLDir = [0.10, -0.98, 0.14 + Math.sin(t * 1.5 + 0.45) * 0.032];
-        armRDir = [-0.16 + swayR, -0.985, 0.04 + Math.sin(t * 1.62 + 1.3) * 0.026];
-        foreRDir = [-0.10, -0.98, 0.14 + Math.sin(t * 1.62 + 1.75) * 0.032];
-        bodyBounceY = breath * 0.012;
+        // STANDING STILL (IDLE): Relaxed arms close along hips + gentle human breathing sway!
+        const ax = p.idleArmX || 0.09;
+        const swayL = Math.sin(t * 1.15) * 0.015 + Math.sin(t * 2.35) * 0.006;
+        const swayR = Math.sin(t * 1.28 + 1.1) * 0.015 + Math.sin(t * 2.1 + 0.7) * 0.006;
+        if (p.rigidTorso) {
+          hipRoll = 0; spPitch = 0; spYaw = 0; hYaw = 0; hPitch = 0;
+          bodyBounceY = breath * 0.005;
+        } else {
+          hipRoll = shift * 1.0;
+          spPitch = breath * 0.024;
+          spYaw = Math.sin(t * 0.45) * 0.03;
+          hYaw = headYaw;
+          hPitch = headPitch;
+          bodyBounceY = breath * 0.010;
+        }
+        armLDir = [ax + swayL, -0.992, 0.03 + Math.sin(t * 1.45) * 0.020];
+        foreLDir = [ax * 0.65, -0.990, 0.09 + Math.sin(t * 1.5 + 0.45) * 0.024];
+        armRDir = [-ax + swayR, -0.992, 0.03 + Math.sin(t * 1.62 + 1.3) * 0.020];
+        foreRDir = [-ax * 0.65, -0.990, 0.09 + Math.sin(t * 1.62 + 1.75) * 0.024];
       }
 
       if (p.subtleSlime) {
@@ -6746,16 +6857,23 @@ window.OOO.GLBLoader = (function () {
       }
 
       if (rig.rigType === 'swimmer') {
-        // Real SkinnedMesh lateral S-wave tail wag (head steady, tail fin sweeps smoothly!)
+        // Authentic shark/fish swimming: front 52% & pectoral fins stay rock-steady while rear tail sweeps horizontally!
         const fast = Boolean(animState.running);
-        const freq = (rig.profile.swimFreq || 5.2) * (fast ? 1.75 : 1.0);
-        const amp = (rig.profile.tailAmp || 0.44) * (fast ? 1.32 : 1.0);
-        const segGain = [0.03, 0.16, 0.34, 0.62, 1.0];
-        rig.boneMap.segs.forEach((b, i) => {
-          const wave = Math.sin(t * freq - i * 0.85);
-          b.rotation.y = wave * amp * segGain[i];
+        const freq = (rig.profile.swimFreq || 5.0) * (fast ? 1.65 : 1.0);
+        const amp = (rig.profile.tailAmp || 0.44) * (fast ? 1.28 : 1.0);
+        if (rig.boneMap.body) {
+          rig.boneMap.body.rotation.y = -Math.sin(t * freq) * 0.025;
+          rig.boneMap.body.rotation.x = 0;
+          rig.boneMap.body.rotation.z = 0;
+        }
+        const gains = [0.28, 0.56, 0.88];
+        (rig.boneMap.tails || []).forEach((tb, i) => {
+          tb.rotation.y = Math.sin(t * freq - i * 0.95) * amp * gains[i];
+          tb.rotation.x = 0;
+          tb.rotation.z = 0;
         });
-        pivot.rotation.z = Math.sin(t * freq) * 0.04;
+        pivot.rotation.z = 0;
+        pivot.rotation.x = 0;
         return;
       }
 
@@ -6884,21 +7002,22 @@ window.OOO.GLBLoader = (function () {
         aLX = -0.55; aRX = -0.55;
         lLX = -0.45; lRX = -0.45;
       } else if (moving) {
-        // Opposite arm/leg walk & sprint stride! Arms hang close to sides and swing forward/back.
+        // Natural relaxed arm swing & smooth leg stride (no stiff board-game puppet motion!)
         const phase = animState.walkPhase !== undefined ? animState.walkPhase : (t * (running ? 14 : 9.5));
-        const amp = running ? 0.88 : 0.62;
+        const amp = running ? 0.78 : 0.56;
         const stride = Math.sin(phase) * amp;
+        const legScale = p.legStrideScale || 1.0;
         if (hasLegs) {
-          lLX = stride;
-          lRX = -stride;
+          lLX = stride * legScale;
+          lRX = -stride * legScale;
         }
-        aLX = -stride * 1.05;
-        aRX = stride * 1.05;
-        aLZ = -drop * 0.88 + Math.abs(Math.sin(phase)) * 0.05;
-        aRZ = drop * 0.88 - Math.abs(Math.sin(phase)) * 0.05;
-        sRotY = stride * 0.16;
-        sRotX = running ? 0.14 : 0.06;
-        hRotY = -stride * 0.10;
+        aLX = -stride * 0.55;
+        aRX = stride * 0.55;
+        aLZ = -drop * 0.88 + Math.abs(Math.sin(phase)) * 0.04;
+        aRZ = drop * 0.88 - Math.abs(Math.sin(phase)) * 0.04;
+        sRotY = stride * 0.12;
+        sRotX = running ? 0.10 : 0.04;
+        hRotY = -stride * 0.08;
       } else if (animState.clerkWave) {
         // Friendly store attendant welcoming wave when player approaches!
         const br = Math.sin(t * 2.4);
@@ -7319,13 +7438,27 @@ window.OOO.Characters = (function () {
     return HEROES.find(h => h.id === id) || HEROES[0];
   }
 
-  // Build expressive 3D cartoon mesh for any hero
+  // Build expressive 3D cartoon mesh for any hero (skips legacy low-poly bodies when HD GLB exists!)
   function buildHeroMesh(heroId) {
     const root = new THREE.Group();
     const parts = {};
     const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
+    const heroHeights = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65, lsp: 2.25 };
+    const useHdGlbOnly = Boolean(window.OOO.GLBLoader && heroHeights[heroId]);
 
-    if (heroId === 'finn') {
+    if (useHdGlbOnly) {
+      // Lightweight functional overlays only — ZERO low-poly fallback meshes underneath!
+      if (heroId === 'jake') {
+        parts.morphBall = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.15, 0),
+          toon(0xffb71c, { emissive: 0x552200 })
+        );
+        parts.morphBall.position.y = 1.15;
+        parts.morphBall.visible = false;
+        parts.morphBall.userData._noOutline = true;
+        root.add(parts.morphBall);
+      }
+    } else if (heroId === 'finn') {
       // Legs & black shoes
       const legMat = toon(0xf9d7b5);
       const shoeMat = toon(0x1b1d24);
@@ -7903,20 +8036,18 @@ window.OOO.Characters = (function () {
     parts.shieldGroup = shieldGroup;
     parts.shieldMat = shieldMat;
 
-    if (parts.flameTongues) parts.flameTongues.forEach(t => { t.userData._noOutline = true; });
-    if (parts.morphBall) parts.morphBall.userData._noOutline = true;
-    if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(root, { scale: 1.052, color: 0x11131d });
-
-    root.traverse(obj => {
-      if (obj.isMesh && !obj.userData._isOutline && obj !== shieldDisc && obj !== shieldRim) { obj.castShadow = true; obj.receiveShadow = true; }
-    });
+    if (!useHdGlbOnly) {
+      if (parts.flameTongues) parts.flameTongues.forEach(t => { t.userData._noOutline = true; });
+      if (parts.morphBall) parts.morphBall.userData._noOutline = true;
+      if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(root, { scale: 1.052, color: 0x11131d });
+      root.traverse(obj => {
+        if (obj.isMesh && !obj.userData._isOutline && obj !== shieldDisc && obj !== shieldRim) { obj.castShadow = true; obj.receiveShadow = true; }
+      });
+    }
     root.userData.parts = parts;
     root.userData.heroId = heroId;
-    if (window.OOO.GLBLoader) {
-      const heroHeights = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65, lsp: 2.25 };
-      if (heroHeights[heroId]) {
-        window.OOO.GLBLoader.attachGlbToRoot(root, heroId, heroHeights[heroId]);
-      }
+    if (useHdGlbOnly) {
+      window.OOO.GLBLoader.attachGlbToRoot(root, heroId, heroHeights[heroId], { priority: true });
     }
     return root;
   }
@@ -8396,11 +8527,21 @@ window.OOO = window.OOO || {};
 window.OOO.Enemies = (function () {
   const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
 
-  // Build expressive 3D enemy models including The Lich (matching uploaded reference art!)
+  const GLB_ENEMY_TYPES = new Set([
+    'lich', 'lich_phantom', 'amanda_caterpillar', 'tacks', 'emesius', 'owlex',
+    'grim_reaper', 'spine_cactus', 'sea_dragon', 'enemy_chomper', 'enemy_goober',
+    'enemy_gremlin', 'enemy_eyeball', 'enemy_goblin', 'enemy_goof_ghost',
+    'enemy_goop_slime', 'enemy_rock_golem', 'enemy_cupcake_fiend'
+  ]);
+
+  // Build expressive 3D enemy models including The Lich (skips legacy low-poly bodies for HD GLB enemies!)
   function buildEnemyMesh(type) {
     const g = new THREE.Group();
+    const useHdGlbOnly = Boolean(window.OOO.GLBLoader && GLB_ENEMY_TYPES.has(type));
 
-    if (type === 'lich' || type === 'lich_phantom') {
+    if (useHdGlbOnly) {
+      // Skip legacy low-poly body meshes & outlines — HD GLB mounts directly!
+    } else if (type === 'lich' || type === 'lich_phantom') {
       const isPhantom = type === 'lich_phantom';
       const scale = isPhantom ? 1.35 : 1.85;
       const robeMat = toon(isPhantom ? 0x2c4a2e : 0x5c5b33, { transparent: isPhantom, opacity: isPhantom ? 0.85 : 1 });
@@ -8979,8 +9120,10 @@ window.OOO.Enemies = (function () {
     hpBg.userData._noOutline = true;
     hpFill.userData._noOutline = true;
     shieldBubble.userData._noOutline = true;
-    if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.05, color: 0x0d0f18 });
-    g.traverse(obj => { if (obj.isMesh && !obj.userData._isOutline && obj !== hpBg && obj !== hpFill && obj !== shieldBubble) obj.castShadow = true; });
+    if (!useHdGlbOnly) {
+      if (window.OOO.Graphics) window.OOO.Graphics.addCartoonOutlines(g, { scale: 1.05, color: 0x0d0f18 });
+      g.traverse(obj => { if (obj.isMesh && !obj.userData._isOutline && obj !== hpBg && obj !== hpFill && obj !== shieldBubble) obj.castShadow = true; });
+    }
     if (window.OOO.GLBLoader) {
       if (type === 'lich' || type === 'lich_phantom') {
         window.OOO.GLBLoader.attachGlbToRoot(g, type, type === 'lich' ? 4.2 : 3.2);
@@ -21733,11 +21876,11 @@ window.OOO.UI = (function () {
     ctx.clearRect(0, 0, w, h);
 
     if (inDungeon && dungeonArena) {
-      // Multi-chamber tunnel dungeon blueprint minimap!
+      // Multi-chamber tunnel dungeon ROTATING player-up minimap!
+      const rot = (player.yaw || 0) - Math.PI;
       ctx.fillStyle = '#0d1220';
       ctx.fillRect(0, 0, w, h);
 
-      // Compute bounding box of all dungeon rooms
       let minX = 999, maxX = -999, minZ = 999, maxZ = -999;
       dungeonArena.rooms.forEach(r => {
         if (r.x1 < minX) minX = r.x1;
@@ -21745,45 +21888,40 @@ window.OOO.UI = (function () {
         if (r.z1 < minZ) minZ = r.z1;
         if (r.z2 > maxZ) maxZ = r.z2;
       });
-      const padM = 12;
       const span = Math.max(maxX - minX, maxZ - minZ) || 100;
-      const cxM = (minX + maxX) / 2;
-      const czM = (minZ + maxZ) / 2;
-      const scale = (w - padM * 2) / span;
-      const mx = (x) => w / 2 + (x - cxM) * scale;
-      const mz = (z) => h / 2 + (z - czM) * scale;
+      const scale = Math.max(0.45, (w - 28) / (span * 0.72));
+      const mx = (x) => x * scale;
+      const mz = (z) => z * scale;
 
-      // Draw each tunnel & chamber room
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.clip();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(rot);
+      ctx.translate(-player.x * scale, -player.z * scale);
+
       dungeonArena.rooms.forEach(r => {
         const unlocked = r.zone <= dungeonArena.unlockedZone;
         ctx.fillStyle = unlocked ? '#32405e' : '#1b2030';
         ctx.strokeStyle = unlocked ? '#7ca5d9' : '#3a4259';
         ctx.lineWidth = 1.2;
-        const rx = mx(r.x1), rz = mz(r.z1);
-        const rw = (r.x2 - r.x1) * scale, rh = (r.z2 - r.z1) * scale;
-        ctx.fillRect(rx, rz, rw, rh);
-        ctx.strokeRect(rx, rz, rw, rh);
+        ctx.fillRect(mx(r.x1), mz(r.z1), (r.x2 - r.x1) * scale, (r.z2 - r.z1) * scale);
+        ctx.strokeRect(mx(r.x1), mz(r.z1), (r.x2 - r.x1) * scale, (r.z2 - r.z1) * scale);
       });
 
-      // Draw Gates (red if locked, green if open)
       [dungeonArena.gate1, dungeonArena.gate2].forEach(gt => {
         ctx.fillStyle = gt.open ? '#4ef27c' : '#ff4d6d';
         ctx.fillRect(mx(gt.cx) - 4, mz(gt.cz) - 4, 8, 8);
       });
-
-      // Draw XOR Logic Doors (cyan/amber when closed, faint outline when open)
       (dungeonArena.logicDoors || []).forEach(ld => {
         ctx.fillStyle = ld.open ? 'rgba(255,255,255,0.2)' : (ld.color === 'BLUE' ? '#38bdf8' : '#f59e0b');
         ctx.fillRect(mx(ld.cx) - 4, mz(ld.cz) - 4, 8, 8);
       });
-
-      // Draw Push Blocks (square stone blocks)
       (dungeonArena.pushBlocks || []).forEach(b => {
         ctx.fillStyle = b.locked ? '#ff4d6d' : '#facc15';
         ctx.fillRect(mx(b.x) - 3, mz(b.z) - 3, 6, 6);
       });
-
-      // Draw Eye Targets (red unhit, green hit) & Flip Crystals
       (dungeonArena.eyeTargets || []).forEach(et => {
         ctx.fillStyle = et.hit ? '#4ef27c' : '#ff2b47';
         ctx.beginPath(); ctx.arc(mx(et.x), mz(et.z), 3, 0, Math.PI * 2); ctx.fill();
@@ -21792,14 +21930,10 @@ window.OOO.UI = (function () {
         ctx.fillStyle = dungeonArena.logicState && dungeonArena.logicState.toggleColor === 'BLUE' ? '#38bdf8' : '#f59e0b';
         ctx.beginPath(); ctx.arc(mx(fc.x), mz(fc.z), 3.2, 0, Math.PI * 2); ctx.fill();
       });
-
-      // Draw Gate 1 puzzle nodes
       dungeonArena.puzzleNodes.forEach(n => {
         ctx.fillStyle = n.activated ? '#4ef27c' : '#d48aff';
         ctx.fillRect(mx(n.x) - 3, mz(n.z) - 3, 6, 6);
       });
-
-      // Draw Boss Shield Pylons
       if (dungeonArena.unlockedZone >= 1) {
         dungeonArena.bossPylons.forEach(py => {
           if (!py.disabled) {
@@ -21808,42 +21942,53 @@ window.OOO.UI = (function () {
           }
         });
       }
-
-      // Draw Exit Ascent Shaft
       ctx.fillStyle = dungeonArena.exitSwitch.activated ? '#fff066' : '#48e5ff';
       ctx.beginPath(); ctx.arc(mx(dungeonArena.exitPos.x), mz(dungeonArena.exitPos.z), 4.5, 0, Math.PI * 2); ctx.fill();
-
-      // Dungeon chests
       dungeonArena.chests.forEach(c => {
         if (!c.opened) {
           ctx.fillStyle = '#ffd447';
           ctx.fillRect(mx(c.x) - 2.5, mz(c.z) - 2.5, 5, 5);
         }
       });
-
-      // Alive enemies & Boss
       (enemies || []).forEach(e => {
         if (!e.dead) {
           ctx.fillStyle = e.isBoss ? '#9aff3b' : '#ff4d6d';
           ctx.beginPath(); ctx.arc(mx(e.x), mz(e.z), e.isBoss ? 4.2 : 2.5, 0, Math.PI * 2); ctx.fill();
         }
       });
+      ctx.restore();
 
-      // Player dot
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(mx(player.x), mz(player.z), 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Forward-pointing player arrowhead + orbiting North indicator!
+      const pxC = w / 2, pyC = h / 2;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(pxC, pyC - 6.5); ctx.lineTo(pxC + 4.8, pyC + 4.8); ctx.lineTo(pxC, pyC + 2.2); ctx.lineTo(pxC - 4.8, pyC + 4.8);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      const nr = w / 2 - 11;
+      const nx = pxC + Math.sin(rot) * nr, ny = pyC - Math.cos(rot) * nr;
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(nx, ny, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('N', nx, ny + 0.5);
       return;
     }
 
-    // Overworld Land of Ooo Map (Massive 1,120x1,120 continent + Distant Islands!)
+    // Overworld Land of Ooo ROTATING player-up minimap!
+    const rot = (player.yaw || 0) - Math.PI;
     ctx.fillStyle = '#14629c';
     ctx.fillRect(0, 0, w, h);
 
     const inOceanView = state.oceanUnlocked && player.z > 520;
-    const toX = (x) => ((x + 580) / (inOceanView ? 1160 : 1720)) * w;
-    const toY = (z) => ((z + 580) / (inOceanView ? 3420 : 1180)) * h;
+    const mapScale = inOceanView ? 0.085 : 0.24;
+    const toX = (x) => x * mapScale;
+    const toY = (z) => z * mapScale;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(rot);
+    ctx.translate(-player.x * mapScale, -player.z * mapScale);
 
     // Main continent of Ooo + Expanded Golden Beach Peninsula!
     ctx.fillStyle = state.elementsActive ? '#7059a8' : '#3d8f3c';
@@ -21851,19 +21996,17 @@ window.OOO.UI = (function () {
     ctx.fillStyle = '#e2c98c'; // Golden Beach + Extended East Beach
     ctx.fillRect(toX(-545), toY(465), toX(1065) - toX(-545), toY(508) - toY(465));
     ctx.fillRect(toX(525), toY(322), toX(1065) - toX(525), toY(508) - toY(322));
-    // Sand Pit marker!
     ctx.fillStyle = '#9b7941';
     ctx.beginPath(); ctx.arc(toX(965), toY(418), 4.5, 0, Math.PI * 2); ctx.fill();
 
     // Biome regions
-    ctx.fillStyle = '#c8f0ff'; // Ice Kingdom
+    ctx.fillStyle = '#c8f0ff';
     ctx.fillRect(toX(-205), toY(-530), toX(245) - toX(-205), toY(-230) - toY(-530));
-    ctx.fillStyle = '#ff9ee0'; // Candy Kingdom
+    ctx.fillStyle = '#ff9ee0';
     ctx.fillRect(toX(-215), toY(-235), toX(-30) - toX(-215), toY(-30) - toY(-235));
-    ctx.fillStyle = '#733829'; // Fire Kingdom
+    ctx.fillStyle = '#733829';
     ctx.fillRect(toX(205), toY(-235), toX(540) - toX(205), toY(105) - toY(-235));
 
-    // Store & Tea Cart markers on minimap!
     if (window.OOO.Shops && !inOceanView) {
       window.OOO.Shops.SHOPS.forEach(s => {
         ctx.fillStyle = s.type === 'cart' ? '#fb923c' : '#fde047';
@@ -21871,7 +22014,6 @@ window.OOO.UI = (function () {
       });
     }
 
-    // Mountain rim indicator
     ctx.strokeStyle = '#6c7a89';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -21881,7 +22023,6 @@ window.OOO.UI = (function () {
     ctx.lineTo(toX(545), toY(506));
     ctx.stroke();
 
-    // Distant Islands Archipelago (visible when sailing across the distant ocean!)
     if (inOceanView && window.OOO.Islands) {
       const I = window.OOO.Islands;
       [[I.Z_MUTANT_ISL, '#387d38', 11], [I.Z_VR_HUB, '#9b5cff', 8], [I.Z_MAINLAND, '#5cf28c', 10]].forEach(([iz, col, rad]) => {
@@ -21892,15 +22033,11 @@ window.OOO.UI = (function () {
       });
     }
 
-    // Unopened hidden boxes (tiny gold dots)
     ctx.fillStyle = '#ffe55c';
     chests.forEach(c => {
-      if (!c.opened) {
-        ctx.fillRect(toX(c.x) - 1.5, toY(c.z) - 1.5, 3, 3);
-      }
+      if (!c.opened) ctx.fillRect(toX(c.x) - 1.5, toY(c.z) - 1.5, 3, 3);
     });
 
-    // 20 Dungeon markers (1-10 Act I, 11-20 Act III Elemental)
     window.OOO.Dungeons.DUNGEON_LIST.forEach(d => {
       if (d.act3 && !state.elementsActive) return;
       const cleared = state.dungeonsCleared.includes(d.num);
@@ -21910,22 +22047,24 @@ window.OOO.UI = (function () {
       ctx.fill();
     });
 
-    // Susan Strong's Harbor (cyan star dot)
     ctx.fillStyle = '#48e5ff';
     ctx.beginPath();
     ctx.arc(toX(12), toY(496), 4.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Player arrow
-    const px = toX(player.x);
-    const py = toY(player.z);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1.5;
+    ctx.restore();
+
+    // Forward-pointing player arrowhead + orbiting North indicator!
+    const px = w / 2, py = h / 2;
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(px, py, 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    ctx.moveTo(px, py - 6.5); ctx.lineTo(px + 4.8, py + 4.8); ctx.lineTo(px, py + 2.2); ctx.lineTo(px - 4.8, py + 4.8);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    const nr = w / 2 - 11;
+    const nx = px + Math.sin(rot) * nr, ny = py - Math.cos(rot) * nr;
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(nx, ny, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('N', nx, ny + 0.5);
   }
 
   // Toast messages
@@ -23075,6 +23214,33 @@ window.OOO.UI = (function () {
     }
   }
 
+  function updateWrestleHud(ws) {
+    const hud = $('wrestle-hud');
+    if (!hud) return;
+    if (!ws || !ws.active || !ws.creature) {
+      hud.classList.add('hidden');
+      return;
+    }
+    hud.classList.remove('hidden');
+    const isShark = ws.creature.kind === 'shark';
+    const titleEl = $('wrestle-title');
+    if (titleEl) titleEl.textContent = isShark ? '🦈 WRESTLING GREAT WHITE SHARK!' : '🐙 WRESTLING GIANT PACIFIC OCTOPUS!';
+    const seqEl = $('wrestle-seq');
+    if (seqEl) {
+      seqEl.innerHTML = (ws.seq || []).map((k, i) => {
+        const cls = i < ws.idx ? 'done' : (i === ws.idx ? 'current' : 'upcoming');
+        const kCls = k === 'Y' ? 'key-y' : 'key-x';
+        const sh = (i === ws.idx && (ws.shakeTimer || 0) > 0) ? ' shake' : '';
+        return `<span class="wrestle-key ${kCls} ${cls}${sh}">${i < ws.idx ? '✓' : k}</span>`;
+      }).join('');
+    }
+    const tf = $('wrestle-timer-fill');
+    if (tf) {
+      const pct = Math.max(0, Math.min(100, (ws.timeLeft / Math.max(0.1, ws.maxTime)) * 100));
+      tf.style.width = pct + '%';
+    }
+  }
+
   return {
     init,
     selectHeroCard,
@@ -23124,6 +23290,7 @@ window.OOO.UI = (function () {
     updateLiveRoomPill,
     updateAimAndChargeHud,
     setSm64ActivityBanner,
+    updateWrestleHud,
     showKickWarning,
     showSiteBanScreen,
     updateGamepadUI
@@ -23386,6 +23553,178 @@ window.OOO = window.OOO || {};
     jigCastToastCd: 0
   };
 
+  // ===== v23 SHARK & OCTOPUS UNDERWATER WRESTLING QTE (Y -> Y/X Combo, 50/50 Capture!) =====
+  const wrestle = {
+    active: false,
+    creature: null,
+    seq: [],
+    idx: 0,
+    timeLeft: 0,
+    maxTime: 8.0,
+    shakeTimer: 0,
+    cooldown: 0,
+    splashCd: 0
+  };
+
+  function generateWrestleSequence(len) {
+    const seq = [];
+    for (let i = 0; i < len; i++) {
+      if (i === 0) seq.push('Y');
+      else if (i === 1) seq.push('X');
+      else {
+        const prev = seq[i - 1], prev2 = seq[i - 2];
+        if (prev === prev2) seq.push(prev === 'Y' ? 'X' : 'Y');
+        else seq.push(Math.random() < 0.72 ? (prev === 'Y' ? 'X' : 'Y') : prev);
+      }
+    }
+    return seq;
+  }
+
+  function startAquaticWrestle(creature) {
+    if (!creature || !creature.alive || wrestle.active || wrestle.cooldown > 0) return false;
+    if (creature.kind !== 'shark' && creature.kind !== 'octopus') return false;
+    const isShark = creature.kind === 'shark';
+    wrestle.active = true;
+    wrestle.creature = creature;
+    wrestle.seq = generateWrestleSequence(isShark ? 8 : 6);
+    wrestle.idx = 0;
+    wrestle.maxTime = isShark ? 9.5 : 7.5;
+    wrestle.timeLeft = wrestle.maxTime;
+    wrestle.shakeTimer = 0;
+    wrestle.splashCd = 0;
+    creature.wrestleLocked = true;
+    creature.baitState = null;
+    if (fishing.target === creature) {
+      fishing.target = null;
+      fishing.fishBrain = null;
+      fishing.state = 'cast';
+    }
+    window.OOO.Audio.sfx.splash();
+    window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.6, player.z), 0x38bdf8, 4.8, 0.35);
+    window.OOO.UI.toast(isShark ? '🦈 You grabbed the Great White Shark! Match the combo!' : '🐙 You grabbed the Giant Octopus! Match the combo!', 'magic');
+    if (window.OOO.UI.updateWrestleHud) window.OOO.UI.updateWrestleHud(wrestle);
+    return true;
+  }
+
+  function finishWrestle(won) {
+    const c = wrestle.creature;
+    wrestle.active = false;
+    wrestle.creature = null;
+    wrestle.seq = [];
+    wrestle.idx = 0;
+    wrestle.timeLeft = 0;
+    wrestle.shakeTimer = 0;
+    wrestle.cooldown = 2.2;
+    if (window.OOO.UI.updateWrestleHud) window.OOO.UI.updateWrestleHud(wrestle);
+    if (!c) return { won, captured: false };
+    c.wrestleLocked = false;
+    const isShark = c.kind === 'shark';
+    const cLabel = isShark ? 'Great White Shark' : 'Giant Pacific Octopus';
+    const cEmoji = isShark ? '🦈' : '🐙';
+    if (won) {
+      // 50/50 random chance for BOTH sharks & octopuses: capture OR slip free & swim off!
+      const captured = Math.random() < 0.5;
+      if (captured) {
+        const Inv = window.OOO.Inventory;
+        const itemId = c.itemId || (isShark ? 'great_white_shark' : 'giant_octopus');
+        const res = Inv ? Inv.addItem(state, itemId, 1) : { ok: false };
+        if (!res.ok) {
+          window.OOO.UI.toast(`🎒 Bag full! The ${cLabel} slipped away!`, 'lich');
+          c.scaredTimer = 20.0; c.fleeing = true;
+          return { won: true, captured: false };
+        }
+        c.alive = false;
+        c.respawnTimer = 48;
+        if (c.mesh) c.mesh.visible = false;
+        state.gems = (state.gems || 0) + (isShark ? 60 : 35);
+        window.OOO.Audio.sfx.victory();
+        window.OOO.Audio.sfx.splash();
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.8, player.z), 0xffd447, 16, 0.3);
+        window.OOO.UI.toast(`${cEmoji} You won the wrestle and CAPTURED the ${cLabel}!`, 'good');
+        saveGame();
+        return { won: true, captured: true };
+      } else {
+        c.scaredTimer = 20.0;
+        c.fleeing = true;
+        if (c.mesh) {
+          const awayX = Math.sin(player.yaw), awayZ = Math.cos(player.yaw);
+          c.mesh.position.x += awayX * 14;
+          c.mesh.position.z += awayZ * 14;
+          c.x = c.mesh.position.x; c.z = c.mesh.position.z;
+        }
+        window.OOO.Audio.sfx.splash();
+        window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.6, player.z), 0x7ef2ff, 5.2, 0.35);
+        window.OOO.UI.toast(`🌊 You won the wrestle, but the ${cLabel} slipped free and swam off!`, 'magic');
+        return { won: true, captured: false };
+      }
+    } else {
+      c.attackCd = 1.6;
+      const dmg = player.capPower === 'metal' ? 6 : 12;
+      onDamagePlayer(dmg, { ignoreShield: false });
+      window.OOO.Audio.sfx.hit();
+      window.OOO.UI.toast(`💥 The ${cLabel} overpowered you and broke free!`, 'lich');
+      return { won: false, captured: false };
+    }
+  }
+
+  function updateWrestle(dt, input) {
+    if (wrestle.cooldown > 0) wrestle.cooldown = Math.max(0, wrestle.cooldown - dt);
+    if (!wrestle.active) return false;
+    const c = wrestle.creature;
+    if (!c || !c.alive || state.hp <= 0 || player.inDungeon || player.inShop || player.inVrWorld) {
+      finishWrestle(false);
+      return false;
+    }
+    if (wrestle.shakeTimer > 0) wrestle.shakeTimer = Math.max(0, wrestle.shakeTimer - dt);
+    wrestle.timeLeft -= dt;
+    wrestle.splashCd -= dt;
+
+    // Keep creature thrashing right in front of the player!
+    const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+    const thrash = Math.sin(Date.now() * 0.025) * 0.45;
+    if (c.mesh) {
+      c.mesh.position.set(player.x + fx * 2.1 + Math.cos(player.yaw) * thrash, player.y + 0.15 + Math.sin(Date.now() * 0.018) * 0.25, player.z + fz * 2.1 - Math.sin(player.yaw) * thrash);
+      c.mesh.rotation.y = player.yaw + Math.PI + thrash * 0.5;
+      c.x = c.mesh.position.x; c.y = c.mesh.position.y; c.z = c.mesh.position.z;
+    }
+    if (wrestle.splashCd <= 0) {
+      wrestle.splashCd = 0.28;
+      window.OOO.Combat.spawnRing(scene, new THREE.Vector3(player.x + fx * 1.4, player.y + 0.35, player.z + fz * 1.4), 0x7ef2ff, 3.8, 0.26);
+    }
+
+    const pressedY = Boolean(
+      input.actions.interact ||
+      (input.padJustPressed && input.padJustPressed.has(3)) ||
+      (input.keysJustPressed && (input.keysJustPressed.has('KeyY') || input.keysJustPressed.has('KeyF')))
+    );
+    const pressedX = Boolean(
+      (input.padJustPressed && (input.padJustPressed.has(2) || (input.isLogitechDirectInput && input.padJustPressed.has(0)))) ||
+      (input.keysJustPressed && input.keysJustPressed.has('KeyX'))
+    );
+    const expected = wrestle.seq[wrestle.idx];
+    if ((expected === 'Y' && pressedY) || (expected === 'X' && pressedX)) {
+      wrestle.idx += 1;
+      wrestle.timeLeft = Math.min(wrestle.maxTime, wrestle.timeLeft + 0.40);
+      window.OOO.Audio.sfx.ui();
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x + fx * 1.6, player.y + 0.6, player.z + fz * 1.6), expected === 'Y' ? 0xfacc15 : 0x38bdf8, 8, 0.22);
+      if (wrestle.idx >= wrestle.seq.length) {
+        finishWrestle(true);
+        return true;
+      }
+    } else if (pressedY || pressedX) {
+      wrestle.timeLeft = Math.max(0.05, wrestle.timeLeft - 0.65);
+      wrestle.shakeTimer = 0.25;
+      window.OOO.Audio.sfx.hit();
+    }
+
+    if (wrestle.timeLeft <= 0) {
+      finishWrestle(false);
+      return true;
+    }
+    if (window.OOO.UI.updateWrestleHud) window.OOO.UI.updateWrestleHud(wrestle);
+    return true;
+  }
+
   function ensureFishingRig() {
     if (fishing.rodGroup && fishing.lineMesh && fishing.bobberGroup) return;
     const rodG = new THREE.Group();
@@ -23573,7 +23912,7 @@ window.OOO = window.OOO || {};
       return false;
     }
     if (player.underwater) {
-      window.OOO.UI.toast('🐟 While swimming underwater, swim close to fish & press X to grab them!', 'magic');
+      window.OOO.UI.toast('🐟 Swim close to sea creatures underwater!', 'magic');
       return false;
     }
     const curW = activeExtraWorld || overworld;
@@ -23620,9 +23959,9 @@ window.OOO = window.OOO || {};
     fishing.bobberGroup.position.set(castX, castWaterY + 0.05, castZ);
     window.OOO.Audio.sfx.splash();
     window.OOO.Combat.spawnRing(scene, new THREE.Vector3(castX, castWaterY + 0.05, castZ), 0x7ef2ff, 3.6, 0.34);
-    window.OOO.UI.toast('🎣 Line cast! Tap Y gently every 10–15s to entice sea creatures!', 'good');
+    window.OOO.UI.toast('🎣 Line cast into the water.', 'good');
     if (window.OOO.UI.setSm64ActivityBanner) {
-      window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Tap Y / F to wiggle bait • Fishing Slot to reel in', 'cannon');
+      window.OOO.UI.setSm64ActivityBanner('');
     }
     return true;
   }
@@ -23646,6 +23985,9 @@ window.OOO = window.OOO || {};
 
   function tryGrabNearbyAquatic(creature) {
     if (!creature || !creature.alive) return false;
+    if (creature.kind === 'shark' || creature.kind === 'octopus') {
+      return startAquaticWrestle(creature);
+    }
     const Inv = window.OOO.Inventory;
     const itemId = creature.itemId || (creature.kind === 'shark' ? 'great_white_shark' : (creature.kind === 'octopus' ? 'giant_octopus' : 'river_trout'));
     const def = Inv ? Inv.getItemDef(itemId) : null;
@@ -23693,9 +24035,9 @@ window.OOO = window.OOO || {};
     else difficulty = r < 0.35 ? 'easy' : (r < 0.75 ? 'medium' : 'difficult');
 
     const presets = {
-      easy:      { biteChanceBase: 0.34, jigGain: 0.22, interest: 0.26, maxSpook: 1.00, biteScale: 0.62, decisionScale: 0.065, immediateMult: 1.15 },
-      medium:    { biteChanceBase: 0.16, jigGain: 0.12, interest: 0.12, maxSpook: 0.90, biteScale: 0.38, decisionScale: 0.032, immediateMult: 0.60 },
-      difficult: { biteChanceBase: 0.045, jigGain: 0.045, interest: 0.04, maxSpook: 0.78, biteScale: 0.14, decisionScale: 0.008, immediateMult: 0.22 }
+      easy:      { biteChanceBase: 0.42, jigGain: 0.30, interest: 0.32, maxSpook: 1.00, biteScale: 0.65, decisionScale: 0.095, immediateMult: 1.25 },
+      medium:    { biteChanceBase: 0.24, jigGain: 0.22, interest: 0.18, maxSpook: 0.90, biteScale: 0.48, decisionScale: 0.060, immediateMult: 0.85 },
+      difficult: { biteChanceBase: 0.12, jigGain: 0.16, interest: 0.08, maxSpook: 0.82, biteScale: 0.36, decisionScale: 0.038, immediateMult: 0.52 }
     };
     const p = presets[difficulty];
     const fb = {
@@ -23712,9 +24054,10 @@ window.OOO = window.OOO || {};
       lastJigTime: -999,
       recentRapidCount: 0,
       totalJigsWithoutBite: 0,
+      goodJigCount: 0,
       decisionTimer: 3.5,
       isPitySpawn: Boolean(isPitySpawn),
-      maxCircleTime: isPitySpawn ? 60.0 : 300.0,
+      maxCircleTime: isPitySpawn ? 60.0 : 90.0,
       curiosityNudge: 0,
       biteOdds: p.biteChanceBase
     };
@@ -23731,9 +24074,9 @@ window.OOO = window.OOO || {};
     window.OOO.Audio.sfx.chargeReady();
     window.OOO.Audio.sfx.splash();
     window.OOO.Combat.spawnRing(scene, new THREE.Vector3(fishing.bobberX, (surfY !== undefined ? surfY : fishing.waterY) + 0.08, fishing.bobberZ), 0xffffff, 4.8, 0.36);
-    window.OOO.UI.toast('🎣 BITE!! Press Fishing Slot / A / X / Y / F RIGHT NOW to REEL IN!', 'good');
+    window.OOO.UI.toast('🎣 BITE!!', 'good');
     if (window.OOO.UI.setSm64ActivityBanner) {
-      window.OOO.UI.setSm64ActivityBanner('🎣 BITE!! REEL IN NOW! (Fishing Slot / A / X / Y / F)', 'urgent');
+      window.OOO.UI.setSm64ActivityBanner('');
     }
     return true;
   }
@@ -23760,9 +24103,9 @@ window.OOO = window.OOO || {};
     fishing.circleElapsed = 0;
     window.OOO.Audio.sfx.splash();
     window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(fishing.bobberX, fishing.waterY + 0.25, fishing.bobberZ), 0xe2e8f0, 12, 0.26);
-    window.OOO.UI.toast(reasonToast || '💦 You tugged way too fast and scared it away! Wait ~10–15s between Y pulls!', 'lich');
+    window.OOO.UI.toast(reasonToast || '💦 Too much commotion! It darted away!', 'lich');
     if (window.OOO.UI.setSm64ActivityBanner) {
-      window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Tap Y / F to wiggle bait • Fishing Slot to reel in', 'cannon');
+      window.OOO.UI.setSm64ActivityBanner('');
     }
   }
 
@@ -23777,7 +24120,7 @@ window.OOO = window.OOO || {};
       fishing.lastCastJigTime = fishing.castElapsed;
       if ((fishing.jigCastToastCd || 0) <= 0) {
         fishing.jigCastToastCd = 2.5;
-        window.OOO.UI.toast('🎣 Wiggled the bait! Nearby sea creatures may come check it out...', 'magic');
+        window.OOO.UI.toast('🎣 The bait ripples gently across the surface...', 'magic');
       }
       return { ok: true, state: 'cast' };
     }
@@ -23802,19 +24145,21 @@ window.OOO = window.OOO || {};
       fb.recentRapidCount = 0;
       fb.interest = Math.max(0, fb.interest - 0.08);
       fb.spook += 0.15;
-      window.OOO.UI.toast('🌊 Pulled a little too soon — wait ~10–15 seconds between Y tugs!', 'magic');
+      window.OOO.UI.toast('🌊 The shadow hesitates at the sudden movement...', 'magic');
     } else if (gap <= 20.0) {
       fb.recentRapidCount = 0;
+      fb.goodJigCount = (fb.goodJigCount || 0) + 1;
       fb.interest = Math.min(1.0, fb.interest + fb.jigGain);
       fb.spook = Math.max(0, fb.spook - 0.12);
       fb.curiosityNudge = 1.0;
-      window.OOO.UI.toast('🎣 Nice gentle tug! The creature swims closer to inspect the bait...', 'good');
+      window.OOO.UI.toast('🎣 Gentle ripple — the shadow glides closer...', 'good');
     } else {
       fb.recentRapidCount = 0;
+      fb.goodJigCount = (fb.goodJigCount || 0) + 1;
       fb.interest = Math.min(1.0, fb.interest + fb.jigGain * 0.85);
       fb.spook = Math.max(0, fb.spook - 0.15);
       fb.curiosityNudge = 0.85;
-      window.OOO.UI.toast('🎣 Gentle wiggle! Something darts in to check the bait...', 'good');
+      window.OOO.UI.toast('🎣 Gentle ripple — the shadow glides closer...', 'good');
     }
 
     // Repeated unrewarded pulls inside 15s slightly lower odds & raise spook
@@ -23826,15 +24171,16 @@ window.OOO = window.OOO || {};
 
     // Rapid pressing or maxed spook scares the creature away completely!
     if (fb.spook >= fb.maxSpook || fb.recentRapidCount >= 3) {
-      scareOffFishingCreature('💦 You pressed Y too rapidly and scared it off! Try 1 gentle tug every 10–15s!');
+      scareOffFishingCreature('💦 Too much commotion! It darted away!');
       return { ok: true, scaredOff: true };
     }
     if (gap < 3.5) {
-      window.OOO.UI.toast('⚠️ Too fast! Rapidly pressing Y aggravates & scares sea creatures!', 'lich');
+      window.OOO.UI.toast('⚠️ The water churned too violently — it looks spooked!', 'lich');
     }
-    // Enticement bite roll only on patient well-paced tugs (>= 8s)
+    // Faster enticement bite roll on well-paced pulls (<= 90s even on difficult fish!)
     if (gap >= 8.0) {
-      const biteRoll = fb.biteOdds * fb.immediateMult * (fb.difficulty === 'easy' ? 0.85 : (fb.difficulty === 'medium' ? 0.48 : 0.20));
+      const strongBoost = (fb.goodJigCount >= 5 && fb.spook < 0.35) ? 0.72 : 0;
+      const biteRoll = Math.max(strongBoost, fb.biteOdds * fb.immediateMult * (fb.difficulty === 'easy' ? 0.90 : (fb.difficulty === 'medium' ? 0.62 : 0.42)));
       if (Math.random() < biteRoll) {
         triggerFishingBite(fishing.waterY);
         return { ok: true, bit: true, biteOdds: fb.biteOdds, spook: fb.spook };
@@ -23907,7 +24253,7 @@ window.OOO = window.OOO || {};
         closest.baitState = 'circling';
         closest.baitAngle = Math.atan2(closest.mesh.position.z - fishing.bobberZ, closest.mesh.position.x - fishing.bobberX);
         if (window.OOO.UI.setSm64ActivityBanner) {
-          window.OOO.UI.setSm64ActivityBanner('🎣 Something is circling! Gently tap Y / F (wait 10–15s) to entice it • Fishing Slot to cancel', 'cannon');
+          window.OOO.UI.setSm64ActivityBanner('');
         }
       } else {
         fishing.noNoticeElapsed += dt;
@@ -23921,9 +24267,9 @@ window.OOO = window.OOO || {};
             fishing.circleElapsed = 0;
             fishing.fishBrain = createFishBrain(sp, true);
             sp.baitState = 'circling';
-            window.OOO.UI.toast('🌊 After 8 minutes, a mysterious shadow rises toward your bait!', 'magic');
+            window.OOO.UI.toast('🌊 A mysterious shadow rises toward your bait!', 'magic');
             if (window.OOO.UI.setSm64ActivityBanner) {
-              window.OOO.UI.setSm64ActivityBanner('🌊 Something finally noticed your bait! Wait ~10–15s between Y pulls!', 'cannon');
+              window.OOO.UI.setSm64ActivityBanner('');
             }
           }
         }
@@ -23970,9 +24316,9 @@ window.OOO = window.OOO || {};
         if (fishing.state === 'circling' && fb.isPitySpawn && fishing.circleElapsed >= 60.0) {
           triggerFishingBite(surfY);
         }
-        // 5-minute (300s) cap for regular circling sea creatures
-        if (fishing.state === 'circling' && !fb.isPitySpawn && fishing.circleElapsed >= 300.0) {
-          if (Math.random() < fb.biteOdds) {
+        // 90-second cap for regular circling sea creatures (guaranteed bite with patient rhythm!)
+        if (fishing.state === 'circling' && !fb.isPitySpawn && fishing.circleElapsed >= 90.0) {
+          if ((fb.goodJigCount >= 3 && fb.spook < 0.4) || Math.random() < fb.biteOdds) {
             triggerFishingBite(surfY);
           } else {
             w.baitState = null;
@@ -23981,9 +24327,9 @@ window.OOO = window.OOO || {};
             fishing.fishBrain = null;
             fishing.state = 'cast';
             fishing.circleElapsed = 0;
-            window.OOO.UI.toast('🐟 It lost interest and swam away—try recasting or gently jigging with Y!', 'magic');
+            window.OOO.UI.toast('🐟 It lost interest and drifted away.', 'magic');
             if (window.OOO.UI.setSm64ActivityBanner) {
-              window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Tap Y / F to wiggle bait • Fishing Slot to reel in', 'cannon');
+              window.OOO.UI.setSm64ActivityBanner('');
             }
           }
         }
@@ -24009,9 +24355,9 @@ window.OOO = window.OOO || {};
         fishing.fishBrain = null;
         fishing.state = 'cast';
         fishing.circleElapsed = 0;
-        window.OOO.UI.toast('🎣 It slipped off the hook! Keep your line in the water...', 'magic');
+        window.OOO.UI.toast('🎣 It slipped off the hook.', 'magic');
         if (window.OOO.UI.setSm64ActivityBanner) {
-          window.OOO.UI.setSm64ActivityBanner('🎣 Fishing... Tap Y / F to wiggle bait • Fishing Slot to reel in', 'cannon');
+          window.OOO.UI.setSm64ActivityBanner('');
         }
       }
     }
@@ -29218,10 +29564,13 @@ window.OOO = window.OOO || {};
       }
       wasPrimaryHeld = primaryHeld;
 
+      // Active Underwater Wrestle QTE (Shark / Octopus!) takes priority over normal buttons!
+      const inWrestle = updateWrestle(dt, input);
+
       // Quick reel-in when a fish/shark/octopus is BITING, or Y-button bait-jigging while fishing!
-      let consumedInteractForJig = false;
-      let consumedYForJig = false;
-      if (fishing.active && fishing.state === 'biting') {
+      let consumedInteractForJig = inWrestle;
+      let consumedYForJig = inWrestle;
+      if (!inWrestle && fishing.active && fishing.state === 'biting') {
         const reelPressed = Boolean(
           input.actions.interact || input.actions.magic ||
           (input.padJustPressed && (input.padJustPressed.has(0) || input.padJustPressed.has(2) || input.padJustPressed.has(3))) ||
@@ -29233,7 +29582,7 @@ window.OOO = window.OOO || {};
           consumedInteractForJig = true;
           consumedYForJig = true;
         }
-      } else if (fishing.active && (fishing.state === 'cast' || fishing.state === 'circling')) {
+      } else if (!inWrestle && fishing.active && (fishing.state === 'cast' || fishing.state === 'circling')) {
         const jigPressed = Boolean(
           input.actions.interact ||
           (input.padJustPressed && input.padJustPressed.has(3)) ||
@@ -29246,28 +29595,32 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // Compute closest grabbable aquatic creature right BEFORE input handling (zero stale-frame miss!)
-      nearbyGrabCreature = findNearbyGrabCreature();
+      // Compute closest grabbable / wrestlable aquatic creature right BEFORE input handling!
+      nearbyGrabCreature = inWrestle ? null : findNearbyGrabCreature();
 
-      // Swimming X / Y / F Grab for nearby Fish, Octopuses & Sharks!
+      // Fish = instant grab (X/Y/F) | Shark & Octopus = press Y to start Underwater Wrestle QTE!
+      const isWrestleTarget = Boolean(nearbyGrabCreature && (nearbyGrabCreature.kind === 'shark' || nearbyGrabCreature.kind === 'octopus'));
       const grabPressed = Boolean(
         !consumedInteractForJig && nearbyGrabCreature && (
-          input.actions.magic ||
-          input.actions.interact ||
-          (input.padJustPressed && (
-            input.padJustPressed.has(2) ||
-            input.padJustPressed.has(3) ||
-            (input.isLogitechDirectInput && input.padJustPressed.has(0))
-          )) ||
-          (input.keysJustPressed && (
-            input.keysJustPressed.has('KeyX') ||
-            input.keysJustPressed.has('KeyY') ||
-            input.keysJustPressed.has('KeyF')
-          ))
+          isWrestleTarget
+            ? (input.actions.interact ||
+               (input.padJustPressed && input.padJustPressed.has(3)) ||
+               (input.keysJustPressed && (input.keysJustPressed.has('KeyY') || input.keysJustPressed.has('KeyF'))))
+            : (input.actions.magic || input.actions.interact ||
+               (input.padJustPressed && (
+                 input.padJustPressed.has(2) ||
+                 input.padJustPressed.has(3) ||
+                 (input.isLogitechDirectInput && input.padJustPressed.has(0))
+               )) ||
+               (input.keysJustPressed && (
+                 input.keysJustPressed.has('KeyX') ||
+                 input.keysJustPressed.has('KeyY') ||
+                 input.keysJustPressed.has('KeyF')
+               )))
         )
       );
-      let consumedXForGrab = false;
-      let consumedInteractForGrab = false;
+      let consumedXForGrab = inWrestle;
+      let consumedInteractForGrab = inWrestle;
       if (grabPressed && tryGrabNearbyAquatic(nearbyGrabCreature)) {
         consumedXForGrab = true;
         consumedInteractForGrab = true;
@@ -29410,16 +29763,18 @@ window.OOO = window.OOO || {};
       const activeBoss = updateEnemies(dt);
       window.OOO.Combat.update(dt, scene, player, state, activeEnemies, onDamageEnemy, onDamagePlayer, dungeonArena, disableBossPylon, onHitDungeonTarget);
 
-      // Build context prompt pill (unified Y / F for items & NPCs, X / Y while swimming to grab fish!)
+      // Context prompt pill (NO fishing button prompts — user puts fishing controls in a guide!)
       let promptInfo = null;
       const interactKey = window.OOO.Controls.getBindLabel('interact');
-      if (fishing.active && fishing.state === 'biting') {
-        promptInfo = { key: 'A / X / Y / F', label: '🎣 REEL IN!! Something is BITING!' };
-      } else if (fishing.active && fishing.state === 'circling') {
-        promptInfo = { key: 'Y / F', label: '🎣 Gently Tug Bait (Wait 10–15s!)' };
+      if (wrestle.active) {
+        promptInfo = null;
       } else if (nearbyGrabCreature && nearbyGrabCreature.alive) {
         const gDef = window.OOO.Inventory ? window.OOO.Inventory.getItemDef(nearbyGrabCreature.itemId) : null;
-        promptInfo = { key: 'X / Y / F', label: `${gDef ? gDef.icon : '🐟'} Grab ${gDef ? gDef.name : 'Aquatic Creature'}!` };
+        if (nearbyGrabCreature.kind === 'shark' || nearbyGrabCreature.kind === 'octopus') {
+          promptInfo = { key: 'Y / F', label: `${gDef ? gDef.icon : '🦈'} Wrestle ${gDef ? gDef.name : 'Sea Predator'}!` };
+        } else {
+          promptInfo = { key: 'X / Y / F', label: `${gDef ? gDef.icon : '🐟'} Grab ${gDef ? gDef.name : 'Fish'}!` };
+        }
       } else if (bestInteract) {
         promptInfo = { key: interactKey, label: bestInteract.label };
       } else if (bestNpc) {
@@ -29969,7 +30324,7 @@ window.OOO = window.OOO || {};
               return;
             }
             const sDist = Math.hypot(player.x - w.mesh.position.x, player.z - w.mesh.position.z);
-            if (w.baitState === 'circling' || w.baitState === 'biting') { driveAquaticAnim(w, sDist); return; }
+            if (w.wrestleLocked || w.baitState === 'circling' || w.baitState === 'biting') { driveAquaticAnim(w, sDist); return; }
             if (w.attackCd > 0) w.attackCd = Math.max(0, w.attackCd - dt);
             if (w.warnCd > 0) w.warnCd = Math.max(0, w.warnCd - dt);
             if (w.hurtFlash > 0) w.hurtFlash = Math.max(0, w.hurtFlash - dt);
@@ -30043,7 +30398,7 @@ window.OOO = window.OOO || {};
               return;
             }
             const oDist = Math.hypot(player.x - w.mesh.position.x, player.z - w.mesh.position.z);
-            if (w.baitState === 'circling' || w.baitState === 'biting') { driveAquaticAnim(w, oDist); return; }
+            if (w.wrestleLocked || w.baitState === 'circling' || w.baitState === 'biting') { driveAquaticAnim(w, oDist); return; }
             if (w.attackCd > 0) w.attackCd = Math.max(0, w.attackCd - dt);
             if (w.warnCd > 0) w.warnCd = Math.max(0, w.warnCd - dt);
             if (w.hurtFlash > 0) w.hurtFlash = Math.max(0, w.hurtFlash - dt);
@@ -30238,7 +30593,7 @@ window.OOO = window.OOO || {};
               });
             }
           }
-          if (w.baitState === 'circling' || w.baitState === 'biting') return;
+          if (w.wrestleLocked || w.baitState === 'circling' || w.baitState === 'biting') return;
           if (w.kind === 'fish') return;
           if (w.attackCd > 0) w.attackCd = Math.max(0, w.attackCd - dt);
           if (w.warnCd > 0) w.warnCd = Math.max(0, w.warnCd - dt);
@@ -30533,8 +30888,20 @@ window.OOO = window.OOO || {};
           spook: fishing.fishBrain.spook,
           biteOdds: fishing.fishBrain.biteOdds,
           recentRapidCount: fishing.fishBrain.recentRapidCount,
-          totalJigsWithoutBite: fishing.fishBrain.totalJigsWithoutBite
+          totalJigsWithoutBite: fishing.fishBrain.totalJigsWithoutBite,
+          goodJigCount: fishing.fishBrain.goodJigCount || 0,
+          maxCircleTime: fishing.fishBrain.maxCircleTime
         } : null
+      };
+    },
+    getWrestleState() {
+      return {
+        active: wrestle.active,
+        seq: [...wrestle.seq],
+        idx: wrestle.idx,
+        timeLeft: wrestle.timeLeft,
+        maxTime: wrestle.maxTime,
+        creatureKind: wrestle.creature ? wrestle.creature.kind : null
       };
     },
     setFlight(enabled, opts = {}) {
