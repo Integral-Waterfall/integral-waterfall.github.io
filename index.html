@@ -5219,11 +5219,6 @@ window.OOO.GLBLoader = (function () {
     weapon_shuriken_3: { rotY: 0, rig: 'static' },
     wildlife_pigeon: { rotY: 0, rig: 'static' },
     wildlife_snowy_owl: { rotY: 0, rig: 'static' },
-    wildlife_shark: { rotY: 0, rig: 'static' },
-    wildlife_koi: { rotY: 0, rig: 'static' },
-    wildlife_red_fish: { rotY: 0, rig: 'static' },
-    wildlife_fish_1: { rotY: 0, rig: 'static' },
-    wildlife_fish_2: { rotY: 0, rig: 'static' },
     interior_teahouse: { rotY: 0, rig: 'static' },
     interior_supermarket: { rotY: 0, rig: 'static' },
     interior_curio_shop: { rotY: 0, rig: 'static' },
@@ -5821,14 +5816,77 @@ window.OOO.GLBLoader = (function () {
         }
         return list;
       };
+    } else if (profile.rig === 'static') {
+      // Single-bone rigid guard so static props/wildlife never fall through into the biped rig
+      const root = new THREE.Bone();
+      root.name = 'root';
+      root.position.set(0, 0, 0);
+      bones = [root];
+      boneMap = { root };
+      weightFn = () => [[0, 1.0]];
     } else {
-      // 7-bone articulated biped / gown / floating cloud rig
+      // 9-bone articulated biped / gown / floating cloud rig (with true elbow foreArmL / foreArmR bones!)
       const hipY = profile.hipY !== undefined ? profile.hipY : 0.42;
       const spineY = profile.spineY !== undefined ? profile.spineY : 0.50;
       const neckY = profile.neckY !== undefined ? profile.neckY : 0.72;
       const shoulderX = profile.shoulderX !== undefined ? profile.shoulderX : 0.20;
       const shoulderY = profile.shoulderY !== undefined ? profile.shoulderY : 0.64;
       const hipX = profile.hipX !== undefined ? profile.hipX : 0.09;
+
+      const torsoHalfW = profile.torsoHalfW !== undefined ? profile.torsoHalfW : 0.19;
+      const skirtFlare = profile.skirtFlare || 0;
+      const armMinY = profile.armMinY !== undefined ? profile.armMinY : 0.30;
+      const armMaxY = profile.armMaxY !== undefined ? profile.armMaxY : 0.72;
+      const armMinZ = profile.armMinZ !== undefined ? profile.armMinZ : -99;
+      const hasLegs = Boolean(profile.hasLegs);
+      const noArmRig = Boolean(profile.noArmRig);
+
+      // Compute helper arm weight (reused for elbow placement measurement & skin weighting)
+      const calcArmWeight = (xn, yn, zn) => {
+        if (noArmRig) return 0;
+        const ax = Math.abs(xn);
+        const effTorsoW = torsoHalfW + Math.max(0, 0.48 - yn) * skirtFlare;
+        const blendHalf = profile.armBlend || 0.04;
+        const outMask = smoothstep(effTorsoW - blendHalf * 0.6, effTorsoW + blendHalf * 1.4, ax);
+        const yBand = smoothstep(armMinY - 0.03, armMinY + 0.03, yn) *
+                      smoothstep(armMaxY + 0.03, armMaxY - 0.03, yn);
+        const zGuard = armMinZ > -10 ? smoothstep(armMinZ - 0.03, armMinZ + 0.03, zn) : 1.0;
+        return outMask * yBand * zGuard;
+      };
+
+      const shXWorld = shoulderX * H;
+      const shYWorld = shoulderY * H;
+      let armSumX = 0, armSumY = 0, armCount = 0, maxArmDist = 0;
+      if (!noArmRig) {
+        for (let bi = 0; bi < baked.length; bi++) {
+          const posAttr = baked[bi].geo.attributes.position;
+          for (let vi = 0; vi < posAttr.count; vi++) {
+            const vx = posAttr.getX(vi);
+            const vy = posAttr.getY(vi);
+            const vz = posAttr.getZ(vi);
+            const wA = calcArmWeight(vx / H, vy / H, vz / H);
+            if (wA > 0.35) {
+              const axW = Math.abs(vx);
+              armSumX += axW;
+              armSumY += vy;
+              armCount++;
+              const d = Math.hypot(axW - shXWorld, vy - shYWorld);
+              if (d > maxArmDist) maxArmDist = d;
+            }
+          }
+        }
+      }
+
+      let elbowX, elbowY, armLen;
+      if (armCount >= 8 && maxArmDist > 0.03 * H) {
+        elbowX = armSumX / armCount;
+        elbowY = armSumY / armCount;
+        armLen = Math.max(0.10 * H, maxArmDist);
+      } else {
+        elbowX = (shoulderX + 0.08) * H;
+        elbowY = (shoulderY + armMinY) * 0.5 * H;
+        armLen = Math.max(0.14 * H, (shoulderY - armMinY) * H);
+      }
 
       const root = new THREE.Bone();
       root.name = 'root';
@@ -5846,13 +5904,23 @@ window.OOO.GLBLoader = (function () {
 
       const armL = new THREE.Bone();
       armL.name = 'armL';
-      armL.position.set(shoulderX * H, (shoulderY - spineY) * H, 0);
+      armL.position.set(shXWorld, (shoulderY - spineY) * H, 0);
       spine.add(armL);
+
+      const foreArmL = new THREE.Bone();
+      foreArmL.name = 'foreArmL';
+      foreArmL.position.set(elbowX - shXWorld, elbowY - shYWorld, 0);
+      armL.add(foreArmL);
 
       const armR = new THREE.Bone();
       armR.name = 'armR';
-      armR.position.set(-shoulderX * H, (shoulderY - spineY) * H, 0);
+      armR.position.set(-shXWorld, (shoulderY - spineY) * H, 0);
       spine.add(armR);
+
+      const foreArmR = new THREE.Bone();
+      foreArmR.name = 'foreArmR';
+      foreArmR.position.set(-(elbowX - shXWorld), elbowY - shYWorld, 0);
+      armR.add(foreArmR);
 
       const legL = new THREE.Bone();
       legL.name = 'legL';
@@ -5864,33 +5932,21 @@ window.OOO.GLBLoader = (function () {
       legR.position.set(-hipX * H, 0, 0);
       root.add(legR);
 
-      bones = [root, spine, head, armL, armR, legL, legR];
-      boneMap = { root, spine, head, armL, armR, legL, legR };
-
-      const torsoHalfW = profile.torsoHalfW !== undefined ? profile.torsoHalfW : 0.19;
-      const skirtFlare = profile.skirtFlare || 0;
-      const armMinY = profile.armMinY !== undefined ? profile.armMinY : 0.30;
-      const armMaxY = profile.armMaxY !== undefined ? profile.armMaxY : 0.72;
-      const armMinZ = profile.armMinZ !== undefined ? profile.armMinZ : -99;
-      const hasLegs = Boolean(profile.hasLegs);
-      const noArmRig = Boolean(profile.noArmRig);
+      bones = [root, spine, head, armL, armR, legL, legR, foreArmL, foreArmR];
+      boneMap = { root, spine, head, armL, armR, legL, legR, foreArmL, foreArmR };
 
       weightFn = (vx, vy, vz) => {
         const xn = vx / H;
         const yn = vy / H;
         const zn = vz / H;
-        const ax = Math.abs(xn);
 
-        // 1. Arm weight (with skirt flare protection + optional backpack Z guard)
-        let wArm = 0;
-        if (!noArmRig) {
-          const effTorsoW = torsoHalfW + Math.max(0, 0.48 - yn) * skirtFlare;
-          const blendHalf = profile.armBlend || 0.04;
-          const outMask = smoothstep(effTorsoW - blendHalf * 0.6, effTorsoW + blendHalf * 1.4, ax);
-          const yBand = smoothstep(armMinY - 0.03, armMinY + 0.03, yn) *
-                        smoothstep(armMaxY + 0.03, armMaxY - 0.03, yn);
-          const zGuard = armMinZ > -10 ? smoothstep(armMinZ - 0.03, armMinZ + 0.03, zn) : 1.0;
-          wArm = outMask * yBand * zGuard;
+        // 1. Arm weight split cleanly into upper arm (3/4) + forearm (7/8)
+        const wArm = calcArmWeight(xn, yn, zn);
+        let wFore = 0;
+        if (wArm > 0.0001) {
+          const distFromShoulder = Math.hypot(Math.abs(vx) - shXWorld, vy - shYWorld);
+          const u = Math.max(0, Math.min(1, distFromShoulder / armLen));
+          wFore = smoothstep(0.42, 0.62, u);
         }
         const remAfterArm = Math.max(0, 1 - wArm);
 
@@ -5918,10 +5974,12 @@ window.OOO.GLBLoader = (function () {
           [0, wRoot],
           [1, wSpine],
           [2, wHead],
-          [3, xn >= 0 ? wArm : 0],
-          [4, xn < 0 ? wArm : 0],
+          [3, xn >= 0 ? wArm * (1 - wFore) : 0],
+          [4, xn < 0 ? wArm * (1 - wFore) : 0],
           [5, wLegL],
-          [6, wLegR]
+          [6, wLegR],
+          [7, xn >= 0 ? wArm * wFore : 0],
+          [8, xn < 0 ? wArm * wFore : 0]
         ];
       };
     }
@@ -6497,11 +6555,11 @@ window.OOO.GLBLoader = (function () {
       let hipPitch = 0, hipYaw = 0, hipRoll = 0;
       let spPitch = 0, spYaw = 0;
       let hPitch = 0, hYaw = 0;
-      // Default: relaxed native bind pose shoulders + arms hanging naturally alongside hips (zero chest/clavicle warping!)
-      let armLDir = [0.16, -0.985, 0.04];
-      let foreLDir = [0.10, -0.98, 0.14];
-      let armRDir = [-0.16, -0.985, 0.04];
-      let foreRDir = [-0.10, -0.98, 0.14];
+      // Default: relaxed native bind pose shoulders + arms hanging naturally alongside hips w/ ~18-22 deg elbow crook!
+      let armLDir = [0.16, -0.985, -0.02];
+      let foreLDir = [0.072, -0.94, 0.32];
+      let armRDir = [-0.16, -0.985, -0.02];
+      let foreRDir = [-0.072, -0.94, 0.32];
       let legLDir = [0.03, -0.99, 0.0];
       let shinLDir = [0.02, -0.99, -0.05];
       let legRDir = [-0.03, -0.99, 0.0];
@@ -6513,7 +6571,8 @@ window.OOO.GLBLoader = (function () {
       let sz = 1 + sq * 0.36;
 
       if (preview) {
-        // Alive idle showcase on Character Select pedestal — arms relaxed closely alongside hips with organic sway!
+        // Alive idle showcase on Character Select pedestal — arms relaxed closely alongside hips with organic elbow crook!
+        const ax = p.idleArmX || 0.16;
         const swayL = Math.sin(t * 1.15) * 0.018 + Math.sin(t * 2.35) * 0.008;
         const swayR = Math.sin(t * 1.28 + 1.1) * 0.018 + Math.sin(t * 2.1 + 0.7) * 0.008;
         hipRoll = shift * 1.4;
@@ -6521,10 +6580,10 @@ window.OOO.GLBLoader = (function () {
         spYaw = Math.sin(t * 0.85) * 0.06;
         hYaw = headYaw * 1.15;
         hPitch = headPitch;
-        armLDir = [0.16 + swayL, -0.985, 0.04 + Math.sin(t * 1.45) * 0.026];
-        foreLDir = [0.10, -0.98, 0.14 + Math.sin(t * 1.5 + 0.4) * 0.032];
-        armRDir = [-0.16 + swayR, -0.985, 0.04 + Math.sin(t * 1.62 + 1.3) * 0.026];
-        foreRDir = [-0.10, -0.98, 0.14 + Math.sin(t * 1.62 + 1.7) * 0.032];
+        armLDir = [ax + swayL, -0.985, -0.02 + Math.sin(t * 1.45) * 0.026];
+        foreLDir = [ax * 0.45 + swayL * 0.6, -0.94, 0.32 + Math.sin(t * 1.5 + 0.4) * 0.055];
+        armRDir = [-ax + swayR, -0.985, -0.02 + Math.sin(t * 1.62 + 1.3) * 0.026];
+        foreRDir = [-ax * 0.45 + swayR * 0.6, -0.94, 0.32 + Math.sin(t * 1.62 + 1.7) * 0.055];
         bodyBounceY = breath * 0.015;
       } else if (riding) {
         // LOCKED MERGED HORSE-STRADDLING MOUNT POSE: zero double-bounce, wide flank hug, flight bank lean!
@@ -6589,9 +6648,9 @@ window.OOO.GLBLoader = (function () {
           const sR = -sL, cR = -cL;
           // In prone character space (+Y = forward overhead, +Z = belly/down into water, -Z = skyward recovery):
           armLDir = [0.22 + Math.max(0, -sL) * 0.28, cL, sL * 0.92];
-          foreLDir = [0.16 + Math.max(0, -sL) * 0.24, cL * 0.88 + 0.12, sL * 0.92 + Math.max(0, sL) * 0.25];
+          foreLDir = [0.06 + Math.max(0, -sL) * 0.16, cL * 0.72 + 0.35, sL * 0.85 + Math.max(0, sL) * 0.45];
           armRDir = [-0.22 - Math.max(0, -sR) * 0.28, cR, sR * 0.92];
-          foreRDir = [-0.16 - Math.max(0, -sR) * 0.24, cR * 0.88 + 0.12, sR * 0.92 + Math.max(0, sR) * 0.25];
+          foreRDir = [-0.06 - Math.max(0, -sR) * 0.16, cR * 0.72 + 0.35, sR * 0.85 + Math.max(0, sR) * 0.45];
           if (hasLegs) {
             const kick = Math.sin(ph * 2.0) * 0.42;
             legLDir = [0.06, -0.92, kick];
@@ -6623,28 +6682,28 @@ window.OOO.GLBLoader = (function () {
           bodyBounceY = Math.sin(tr * 0.8) * 0.06;
         }
       } else if (falling) {
-        // FALLING: Arms shoot HIGH UP straight overhead with lively wind-flail!
+        // FALLING: Arms shoot HIGH UP with lively bent-elbow wind-flail!
         const flail = Math.sin(t * 14.0) * 0.07;
         const flail2 = Math.cos(t * 12.2) * 0.06;
         hipPitch = -0.08;
         spPitch = -0.05;
         hPitch = -0.16;
-        armLDir = [0.14 + flail, 0.985, 0.09 + flail2];
-        foreLDir = [0.09 + flail * 0.7, 0.99, 0.09 + flail2];
-        armRDir = [-0.14 - flail, 0.985, 0.09 - flail2];
-        foreRDir = [-0.09 - flail * 0.7, 0.99, 0.09 - flail2];
+        armLDir = [0.38 + flail, 0.84, 0.16];
+        foreLDir = [0.10 + flail * 1.4, 0.94, 0.32 + flail2];
+        armRDir = [-0.38 - flail, 0.84, 0.16];
+        foreRDir = [-0.10 - flail * 1.4, 0.94, 0.32 - flail2];
         legLDir = [0.12, -0.93, 0.24 + Math.sin(t * 11) * 0.16];
         shinLDir = [0.09, -0.94, -0.22];
         legRDir = [-0.12, -0.93, -0.18 - Math.sin(t * 11) * 0.16];
         shinRDir = [-0.09, -0.92, -0.30];
       } else if (!onGround) {
-        // RISING JUMP: Energetic upward overhead reach!
+        // RISING JUMP: Energetic upward overhead reach with natural elbow bend!
         hipPitch = 0.06;
         hPitch = -0.12;
-        armLDir = [0.24, 0.94, 0.20];
-        foreLDir = [0.15, 0.96, 0.22];
-        armRDir = [-0.24, 0.94, 0.20];
-        foreRDir = [-0.15, 0.96, 0.22];
+        armLDir = [0.34, 0.72, 0.30];
+        foreLDir = [0.14, 0.92, 0.36];
+        armRDir = [-0.34, 0.72, 0.30];
+        foreRDir = [-0.14, 0.92, 0.36];
         legLDir = [0.06, -0.68, 0.72];
         shinLDir = [0.04, -0.82, -0.56];
         legRDir = [-0.06, -0.86, -0.48];
@@ -6672,13 +6731,18 @@ window.OOO.GLBLoader = (function () {
         const stride = s * legScale;
         const aLZ = -s * armSwing;
         const aRZ = s * armSwing;
-        const elbowFlex = running ? 0.24 : 0.13;
-        const fLZ = Math.max(-0.58, Math.min(0.58, aLZ + elbowFlex));
-        const fRZ = Math.max(-0.58, Math.min(0.58, aRZ + elbowFlex));
+        // True human gait elbow flexion: 20-50 deg walk, 35-65 deg run (deepens on forward swing!)
+        const baseBend = running ? 0.58 : 0.34;
+        const dynBendL = Math.max(0, aLZ) * (running ? 0.72 : 0.58);
+        const dynBendR = Math.max(0, aRZ) * (running ? 0.72 : 0.58);
+        const fLZ = Math.max(-0.25, Math.min(0.96, aLZ + baseBend + dynBendL));
+        const fRZ = Math.max(-0.25, Math.min(0.96, aRZ + baseBend + dynBendR));
+        const fLY = -Math.sqrt(Math.max(0.04, 1 - fLZ * fLZ)) * (running && fLZ > 0.65 ? 0.55 : 0.92) + (running ? Math.max(0, aLZ) * 0.42 : Math.max(0, aLZ) * 0.14);
+        const fRY = -Math.sqrt(Math.max(0.04, 1 - fRZ * fRZ)) * (running && fRZ > 0.65 ? 0.55 : 0.92) + (running ? Math.max(0, aRZ) * 0.42 : Math.max(0, aRZ) * 0.14);
         armLDir = [ax, -Math.sqrt(Math.max(0.18, 1 - aLZ * aLZ)), aLZ];
-        foreLDir = [ax * 0.65, -Math.sqrt(Math.max(0.18, 1 - fLZ * fLZ)), fLZ];
+        foreLDir = [ax * 0.25, fLY, fLZ];
         armRDir = [-ax, -Math.sqrt(Math.max(0.18, 1 - aRZ * aRZ)), aRZ];
-        foreRDir = [-ax * 0.65, -Math.sqrt(Math.max(0.18, 1 - fRZ * fRZ)), fRZ];
+        foreRDir = [-ax * 0.25, fRY, fRZ];
         if (hasLegs) {
           const lLZ = stride * 0.88;
           const lRZ = -stride * 0.88;
@@ -6721,10 +6785,10 @@ window.OOO.GLBLoader = (function () {
           hPitch = headPitch;
           bodyBounceY = breath * 0.010;
         }
-        armLDir = [ax + swayL, -0.992, 0.03 + Math.sin(t * 1.45) * 0.020];
-        foreLDir = [ax * 0.65, -0.990, 0.09 + Math.sin(t * 1.5 + 0.45) * 0.024];
-        armRDir = [-ax + swayR, -0.992, 0.03 + Math.sin(t * 1.62 + 1.3) * 0.020];
-        foreRDir = [-ax * 0.65, -0.990, 0.09 + Math.sin(t * 1.62 + 1.75) * 0.024];
+        armLDir = [ax + swayL, -0.985, -0.02 + Math.sin(t * 1.45) * 0.020];
+        foreLDir = [ax * 0.45 + swayL * 0.6, -0.94, 0.32 + Math.sin(t * 1.5 + 0.45) * 0.055];
+        armRDir = [-ax + swayR, -0.985, -0.02 + Math.sin(t * 1.62 + 1.3) * 0.020];
+        foreRDir = [-ax * 0.45 + swayR * 0.6, -0.94, 0.32 + Math.sin(t * 1.62 + 1.75) * 0.055];
       }
 
       if (p.subtleSlime) {
@@ -6760,16 +6824,17 @@ window.OOO.GLBLoader = (function () {
           sRotX += 0.08;
         } else if (p.twoHandCast) {
           const pulse = Math.sin(t * 24) * 0.14;
-          armLDir = [0.22, -0.10 + pulse, 0.96];
-          foreLDir = [0.12, 0.12 + pulse, 0.98];
-          armRDir = [-0.22, -0.10 - pulse, 0.96];
-          foreRDir = [-0.12, 0.12 - pulse, 0.98];
+          armLDir = [0.34, -0.24, 0.88];
+          foreLDir = [0.10, 0.36 + pulse, 0.92];
+          armRDir = [-0.34, -0.24, 0.88];
+          foreRDir = [-0.10, 0.36 - pulse, 0.92];
           spPitch += 0.10;
         } else {
           const slash = Math.sin(t * 28) * 0.45;
-          armRDir = [-0.26 - slash * 0.3, 0.12 + slash * 0.4, 0.94];
-          foreRDir = [-0.14, 0.20 + slash * 0.4, 0.96];
-          armLDir = [0.30, -0.78, 0.46];
+          armRDir = [-0.36 - slash * 0.25, -0.10 + slash * 0.35, 0.88];
+          foreRDir = [-0.08 + slash * 0.22, 0.42 + slash * 0.48, 0.86];
+          armLDir = [0.34, -0.78, 0.22];
+          foreLDir = [0.12, -0.35, 0.92];
           spYaw += 0.28;
         }
       }
@@ -6828,6 +6893,7 @@ window.OOO.GLBLoader = (function () {
     const rRate = 14;
 
     if (rig) {
+      if (rig.rigType === 'static') return;
       if (rig.rigType === 'wings') {
         // The Morrow: lively wing flapping (wider & faster while flying!)
         const freq = flying ? 13.5 : 3.2;
@@ -6898,7 +6964,7 @@ window.OOO.GLBLoader = (function () {
       }
 
       // Articulated biped / skirted / floating cloud rig
-      const { spine, head, armL, armR, legL, legR } = rig.boneMap;
+      const { spine, head, armL, armR, legL, legR, foreArmL, foreArmR } = rig.boneMap;
       const p = rig.profile || {};
       const drop = p.restArmDrop || 0.14;
       const hasLegs = Boolean(p.hasLegs);
@@ -6908,6 +6974,8 @@ window.OOO.GLBLoader = (function () {
       let hRotY = 0, hRotX = 0;
       let aLX = 0, aLZ = -drop;
       let aRX = 0, aRZ = drop;
+      let fLX = -0.34 + Math.sin(t * 1.55) * 0.06;
+      let fRX = -0.34 + Math.sin(t * 1.68 + 1.2) * 0.06;
       let lLX = 0, lRX = 0;
 
       if (preview) {
@@ -6920,6 +6988,8 @@ window.OOO.GLBLoader = (function () {
         aRX = -Math.sin(t * 1.86) * 0.04;
         aLZ = -drop + br * 0.022;
         aRZ = drop - br * 0.022;
+        fLX = -0.34 + Math.sin(t * 1.55) * 0.06;
+        fRX = -0.34 + Math.sin(t * 1.68 + 1.2) * 0.06;
         hRotY = Math.sin(t * 0.72) * 0.14 + Math.sin(t * 1.67) * 0.05;
         hRotX = Math.sin(t * 0.58) * 0.04;
       } else if (riding) {
@@ -6927,24 +6997,28 @@ window.OOO.GLBLoader = (function () {
         sRotX = moving ? 0.22 : 0.10;
         aLX = -1.05; aRX = -1.05;
         aLZ = 0.14; aRZ = -0.14;
+        fLX = -0.52; fRX = -0.52;
         lLX = -0.78; lRX = -0.78;
         legL.rotation.z = damp(legL.rotation.z, 0.68, rRate, dt);
         legR.rotation.z = damp(legR.rotation.z, -0.68, rRate, dt);
       } else if (inMinecart) {
         sRotX = moving ? 0.12 : 0.06;
         aLX = -1.0; aRX = -1.0;
+        fLX = -0.52; fRX = -0.52;
         lLX = -1.15; lRX = -1.15;
         legL.rotation.z = damp(legL.rotation.z, 0.12, rRate, dt);
         legR.rotation.z = damp(legR.rotation.z, -0.12, rRate, dt);
       } else if (flying) {
         aLX = -0.85; aRX = -0.85;
         aLZ = 0.25; aRZ = -0.25;
+        fLX = -0.36; fRX = -0.36;
         lLX = 0.35; lRX = 0.18;
         sRotX = moving ? 0.26 : 0.08;
       } else if (animState.ledgeHang) {
         // LEDGE GRAB HANG (auto-rigged heroes): arms straight up gripping top rim, relaxed dangling legs!
         aLX = -0.45; aRX = -0.45;
         aLZ = 1.38; aRZ = -1.38;
+        fLX = -0.32; fRX = -0.32;
         lLX = 0.12 + Math.sin(t * 2.2) * 0.05;
         lRX = 0.08 - Math.sin(t * 2.2) * 0.05;
         hRotX = -0.25;
@@ -6958,6 +7032,8 @@ window.OOO.GLBLoader = (function () {
           aRX = -1.55 - cL * 1.45;
           aLZ = -0.16 - Math.max(0, -sL) * 0.32;
           aRZ = 0.16 + Math.max(0, -sL) * 0.32;
+          fLX = -0.55 - Math.max(0, Math.sin(ph)) * 0.55;
+          fRX = -0.55 - Math.max(0, -Math.sin(ph)) * 0.55;
           if (hasLegs) {
             lLX = Math.sin(ph * 2.0) * 0.45;
             lRX = -Math.sin(ph * 2.0) * 0.45;
@@ -6970,6 +7046,7 @@ window.OOO.GLBLoader = (function () {
           aRX = -0.45 - Math.sin(tr) * 0.28;
           aLZ = -0.34 - Math.cos(tr) * 0.16;
           aRZ = 0.34 + Math.cos(tr) * 0.16;
+          fLX = -0.52; fRX = -0.52;
           if (hasLegs) {
             lLX = Math.sin(tr * 1.15) * 0.28;
             lRX = -Math.sin(tr * 1.15) * 0.28;
@@ -6985,6 +7062,7 @@ window.OOO.GLBLoader = (function () {
         aRX = -0.32;
         aLZ = airRaise + flutter;
         aRZ = -airRaise - flutter;
+        fLX = -0.72; fRX = -0.72;
         lLX = -0.22 + Math.sin(t * 10.0) * 0.12;
         lRX = 0.22 - Math.sin(t * 10.0) * 0.12;
         hRotX = -0.12;
@@ -6995,14 +7073,16 @@ window.OOO.GLBLoader = (function () {
         aRX = -0.28;
         aLZ = airRaise;
         aRZ = -airRaise;
+        fLX = -0.58; fRX = -0.58;
         lLX = -0.30; lRX = 0.24;
         hRotX = -0.10;
       } else if (ducking) {
         sRotX = 0.28;
         aLX = -0.55; aRX = -0.55;
+        fLX = -0.65; fRX = -0.65;
         lLX = -0.45; lRX = -0.45;
       } else if (moving) {
-        // Natural relaxed arm swing & smooth leg stride (no stiff board-game puppet motion!)
+        // Natural relaxed arm swing, true elbow flexion & smooth leg stride (no stiff board-game puppet motion!)
         const phase = animState.walkPhase !== undefined ? animState.walkPhase : (t * (running ? 14 : 9.5));
         const amp = running ? 0.78 : 0.56;
         const stride = Math.sin(phase) * amp;
@@ -7013,6 +7093,9 @@ window.OOO.GLBLoader = (function () {
         }
         aLX = -stride * 0.55;
         aRX = stride * 0.55;
+        const eBase = running ? 0.68 : 0.42;
+        fLX = -(eBase + Math.max(0, -aLX) * 0.62);
+        fRX = -(eBase + Math.max(0, -aRX) * 0.62);
         aLZ = -drop * 0.88 + Math.abs(Math.sin(phase)) * 0.04;
         aRZ = drop * 0.88 - Math.abs(Math.sin(phase)) * 0.04;
         sRotY = stride * 0.12;
@@ -7028,10 +7111,12 @@ window.OOO.GLBLoader = (function () {
         aLZ = -drop + br * 0.022;
         aRX = -1.65 + Math.sin(t * 6.5) * 0.14;
         aRZ = 0.42 + Math.sin(t * 6.5) * 0.24;
+        fLX = -0.30;
+        fRX = -0.82 + Math.sin(t * 6.5) * 0.25;
         hRotY = Math.sin(t * 1.15) * 0.09;
         hRotX = -0.05 + Math.sin(t * 2.3) * 0.04;
       } else {
-        // Standing still (idle): arms flat at sides + human-like static motion (breathing, sway, glances)
+        // Standing still (idle): arms flat at sides w/ natural elbow crook + human-like breathing sway!
         const br = Math.sin(t * 2.2);
         sScaleY = 1 + br * 0.022;
         sRotX = br * 0.024;
@@ -7040,6 +7125,8 @@ window.OOO.GLBLoader = (function () {
         aRX = -Math.sin(t * 1.82) * 0.038;
         aLZ = -drop + br * 0.02;
         aRZ = drop - br * 0.02;
+        fLX = -0.34 + Math.sin(t * 1.55) * 0.06;
+        fRX = -0.34 + Math.sin(t * 1.68 + 1.2) * 0.06;
         hRotY = Math.sin(t * 0.72) * 0.12 + Math.sin(t * 1.67) * 0.045;
         hRotX = Math.sin(t * 0.58) * 0.035;
       }
@@ -7057,6 +7144,8 @@ window.OOO.GLBLoader = (function () {
           aRX = -0.52;
           aLZ = -0.14;
           aRZ = 0.10;
+          fLX = -0.10;
+          fRX = -0.40;
           sRotX = 0.04;
           sRotY = 0.08;
         } else {
@@ -7064,6 +7153,8 @@ window.OOO.GLBLoader = (function () {
           aRX = 0.04;
           aLZ = -0.14;
           aRZ = 0.14;
+          fLX = -0.10;
+          fRX = -0.10;
         }
         lLX = 0; lRX = 0;
       }
@@ -7074,16 +7165,22 @@ window.OOO.GLBLoader = (function () {
           aRX = -0.82;
           aLZ = -0.05;
           aRZ = 0.05;
+          fLX = -0.45;
+          fRX = -0.45;
           sRotX += 0.08;
         } else if (p.twoHandCast) {
           aLX = -1.25 + Math.sin(t * 26) * 0.18;
           aRX = -1.25 - Math.sin(t * 26) * 0.18;
           aLZ = -0.10;
           aRZ = 0.10;
+          fLX = -0.65;
+          fRX = -0.65;
           sRotX += 0.10;
         } else {
           aRX = -1.45 + Math.sin(t * 28) * 0.45;
           aLX = -0.55;
+          fRX = -0.78 + Math.sin(t * 28) * 0.28;
+          fLX = -0.58;
           sRotY = 0.28;
         }
       }
@@ -7100,6 +7197,8 @@ window.OOO.GLBLoader = (function () {
       armL.rotation.z = damp(armL.rotation.z, aLZ, rRate, dt);
       armR.rotation.x = damp(armR.rotation.x, aRX, swinging ? 24 : rRate, dt);
       armR.rotation.z = damp(armR.rotation.z, aRZ, rRate, dt);
+      if (foreArmL) foreArmL.rotation.x = damp(foreArmL.rotation.x, fLX, swinging ? 24 : rRate, dt);
+      if (foreArmR) foreArmR.rotation.x = damp(foreArmR.rotation.x, fRX, swinging ? 24 : rRate, dt);
 
       legL.rotation.x = damp(legL.rotation.x, lLX, rRate, dt);
       legR.rotation.x = damp(legR.rotation.x, lRX, rRate, dt);
