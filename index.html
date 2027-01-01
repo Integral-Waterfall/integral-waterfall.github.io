@@ -5840,8 +5840,8 @@ window.OOO.GLBLoader = (function () {
     return prom;
   }
 
-  // Force 100% OPAQUE DoubleSide matte-bright PBR materials (zero normal-map speckles, zero backface holes!)
-  function tuneTripoMaterial(mc) {
+  // Force 100% OPAQUE matte-bright PBR materials (zero normal/bump/ao speckles, zero see-through holes!)
+  function tuneTripoMaterial(mc, opts = {}) {
     if (mc.map && THREE.sRGBEncoding) mc.map.encoding = THREE.sRGBEncoding;
     mc.transparent = false;
     mc.opacity = 1.0;
@@ -5850,7 +5850,13 @@ window.OOO.GLBLoader = (function () {
     mc.alphaTest = 0;
     mc.alphaMap = null;
     mc.normalMap = null;
-    mc.side = THREE.DoubleSide;
+    mc.bumpMap = null;
+    mc.displacementMap = null;
+    mc.aoMap = null;
+    mc.lightMap = null;
+    mc.emissiveMap = null;
+    mc.vertexColors = false;
+    mc.side = opts.frontSide ? THREE.FrontSide : THREE.DoubleSide;
     if (mc.isMeshStandardMaterial || mc.isMeshPhysicalMaterial) {
       mc.metalnessMap = null;
       mc.roughnessMap = null;
@@ -6831,6 +6837,13 @@ window.OOO.GLBLoader = (function () {
           });
         });
       }
+      if (opts.frontSide) {
+        glbPivot.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => tuneTripoMaterial(m, { frontSide: true }));
+        });
+      }
       if (!opts.noShadow) {
         ensureBlobShadow(rootGroup, opts.shadowRadius || Math.min(2.6, Math.max(0.65, targetHeight * 0.34)));
       }
@@ -6888,14 +6901,15 @@ window.OOO.GLBLoader = (function () {
           });
         });
       }
-      // Force DoubleSide on static buildings/props so thin eaves, roofs & walls never vanish!
-      if (opts.doubleSide !== false) {
-        clone.traverse((o) => {
-          if (!o.isMesh || !o.material) return;
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          mats.forEach((m) => { m.side = THREE.DoubleSide; m.needsUpdate = true; });
+      // Force DoubleSide on static buildings/props, OR FrontSide on solid organic models (fixes speckled pigeon!)
+      clone.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => {
+          if (opts.doubleSide === false) tuneTripoMaterial(m, { frontSide: true });
+          else { m.side = THREE.DoubleSide; m.needsUpdate = true; }
         });
-      }
+      });
       if (opts.noNormalMap || opts.noReceiveShadow) {
         clone.traverse((o) => {
           if (!o.isMesh) return;
@@ -9836,7 +9850,7 @@ window.OOO.Enemies = (function () {
       } else if (type === 'enemy_eyeball') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_eyeball', 2.1, { fitMax: true });
       } else if (type === 'enemy_goblin') {
-        window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_goblin', 2.25, { fitMax: true });
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_goblin', 2.25, { fitMax: true, frontSide: true });
       } else if (type === 'enemy_goof_ghost') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_goof_ghost', 2.45, { fitMax: true });
       } else if (type === 'enemy_goop_slime') {
@@ -18495,7 +18509,7 @@ window.OOO.World = (function () {
             offsetY: isSeaCreature ? (kind === 'crab' ? 0 : -scale * 0.16) : -scale * (kind === 'shark' ? 0.22 : 0.25)
           });
         } else {
-          window.OOO.GLBLoader.attachStaticPropGlb(wg, modelId, scale, { fitMax: true, shareMaterials: true, centerY: false });
+          window.OOO.GLBLoader.attachStaticPropGlb(wg, modelId, scale, { fitMax: true, shareMaterials: false, centerY: false, doubleSide: false, noNormalMap: true, noReceiveShadow: true });
         }
       }
       const itemId = opts.itemId || WILDLIFE_ITEM_MAP[modelId] || null;
@@ -23599,6 +23613,41 @@ window.OOO.UI = (function () {
       gpListenerBound = true;
       window.addEventListener('mousemove', () => { if (gpCursorVisible) hideGamepadCursor(); }, { passive: true });
     }
+    // Full Gamepad D-Pad + A/B navigation for Party Huddle modal!
+    if (huddleOpen) {
+      const m = document.getElementById('ooo-huddle-modal');
+      if (m) {
+        const padJP = (input && input.padJustPressed) || new Set();
+        const keysJP = (input && input.keysJustPressed) || new Set();
+        huddleNavGuard = Math.max(0, huddleNavGuard - (dt || 0.016));
+        const btns = Array.from(m.querySelectorAll('button'));
+        if (padJP.has(1) || keysJP.has('Escape')) {
+          if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui();
+          closeHuddleModal();
+          return { handled: true, closedModal: true };
+        }
+        if (btns.length > 0) {
+          hideGamepadCursor();
+          huddleFocusIdx = ((huddleFocusIdx % btns.length) + btns.length) % btns.length;
+          if (padJP.has(14) || keysJP.has('ArrowLeft')) { huddleFocusIdx = (huddleFocusIdx - 1 + btns.length) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
+          else if (padJP.has(15) || keysJP.has('ArrowRight')) { huddleFocusIdx = (huddleFocusIdx + 1) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
+          else if (padJP.has(12) || keysJP.has('ArrowUp')) { huddleFocusIdx = (huddleFocusIdx - 4 + btns.length * 4) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
+          else if (padJP.has(13) || keysJP.has('ArrowDown')) { huddleFocusIdx = (huddleFocusIdx + 4) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
+          btns.forEach((b, i) => {
+            b.style.outline = i === huddleFocusIdx ? '3px solid #ffd447' : 'none';
+            b.style.outlineOffset = '2px';
+          });
+          if (btns[huddleFocusIdx] && btns[huddleFocusIdx].scrollIntoView) {
+            btns[huddleFocusIdx].scrollIntoView({ block: 'nearest' });
+          }
+          if (huddleNavGuard <= 0 && (padJP.has(0) || keysJP.has('Enter'))) {
+            huddleNavGuard = 0.22;
+            btns[huddleFocusIdx].click();
+          }
+        }
+        return { handled: true, closedModal: false };
+      }
+    }
     const root = getActiveUiRoot();
     if (!root || (window.OOO.Controls && window.OOO.Controls.isRebinding && window.OOO.Controls.isRebinding())) {
       hideGamepadCursor();
@@ -26148,6 +26197,8 @@ window.OOO.UI = (function () {
   }
 
   let huddleOpen = false;
+  let huddleFocusIdx = 0;
+  let huddleNavGuard = 0.25;
   let huddleOnSetTactic = null;
   let huddleOnDismissOne = null;
   let huddleOnClose = null;
@@ -26158,11 +26209,12 @@ window.OOO.UI = (function () {
     if (m) m.style.display = 'none';
     if (huddleOnClose) { const cb = huddleOnClose; huddleOnClose = null; cb(); }
   }
-  function openHuddleModal(partyList, onSetTactic, onDismissOne, onClose) {
+  function openHuddleModal(partyList, onSetTactic, onDismissOne, onClose, keepFocus) {
     huddleOnSetTactic = onSetTactic;
     huddleOnDismissOne = onDismissOne;
     huddleOnClose = onClose;
     huddleOpen = true;
+    if (!keepFocus) { huddleFocusIdx = 0; huddleNavGuard = 0.28; }
     let m = document.getElementById('ooo-huddle-modal');
     if (!m) {
       m = document.createElement('div');
@@ -26206,19 +26258,25 @@ window.OOO.UI = (function () {
       <div style="display:flex;flex-direction:column;gap:10px;">${rows || '<div style="color:#94a3b8;padding:16px;text-align:center;">No companions in your party yet.</div>'}</div>
     </div>`;
     m.style.display = 'flex';
+    const allHuddleBtns = Array.from(m.querySelectorAll('button'));
+    huddleFocusIdx = Math.max(0, Math.min(allHuddleBtns.length - 1, huddleFocusIdx));
+    allHuddleBtns.forEach((b, i) => {
+      b.style.outline = i === huddleFocusIdx ? '3px solid #ffd447' : 'none';
+      b.style.outlineOffset = '2px';
+    });
     const closeBtn = document.getElementById('ooo-huddle-close');
     if (closeBtn) closeBtn.addEventListener('click', closeHuddleModal);
     m.querySelectorAll('[data-ht]').forEach(btn => btn.addEventListener('click', () => {
       if (huddleOnSetTactic) huddleOnSetTactic(btn.dataset.hid, btn.dataset.ht);
       const updated = (partyList || []).map(p => p.id === btn.dataset.hid ? { ...p, tactic: btn.dataset.ht } : p);
-      openHuddleModal(updated, huddleOnSetTactic, huddleOnDismissOne, huddleOnClose);
+      openHuddleModal(updated, huddleOnSetTactic, huddleOnDismissOne, huddleOnClose, true);
     }));
     m.querySelectorAll('[data-hdismiss]').forEach(btn => btn.addEventListener('click', () => {
       const hid = btn.dataset.hdismiss;
       if (huddleOnDismissOne) huddleOnDismissOne(hid);
       const rem = (partyList || []).filter(p => p.id !== hid);
       if (rem.length === 0) closeHuddleModal();
-      else openHuddleModal(rem, huddleOnSetTactic, huddleOnDismissOne, huddleOnClose);
+      else openHuddleModal(rem, huddleOnSetTactic, huddleOnDismissOne, huddleOnClose, true);
     }));
   }
 
@@ -29241,11 +29299,12 @@ window.OOO = window.OOO || {};
       window.OOO.UI.closeDialogue();
       if (window._oooParty && window._oooParty[choice.heroId]) {
         const rec = window._oooParty[choice.heroId];
-        if (rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
-        delete window._oooParty[choice.heroId];
-        const npcObj = npcObjects.find(n => n.heroId === choice.heroId || n.id === choice.heroId || n.id === 'ally_' + choice.heroId);
-        if (npcObj && npcObj.mesh) npcObj.mesh.visible = true;
-        window.OOO.UI.toast(`👋 ${rec.name} returned to their home spot.`, 'magic');
+        rec.waiting = true;
+        rec.waitX = rec.x;
+        rec.waitY = rec.y;
+        rec.waitZ = rec.z;
+        if (window._activeHealerId === choice.heroId) window._activeHealerId = null;
+        window.OOO.UI.toast(`✋ ${rec.name} will wait right here until you ask them to rejoin (or you respawn).`, 'magic');
       }
       return;
     }
@@ -29454,9 +29513,19 @@ window.OOO = window.OOO || {};
       // Dropped inventory pickups on the ground!
       if (!bestInteract && !player.inShop && droppedPickups.length) {
         for (const dp of droppedPickups) {
-          if (Math.hypot(player.x - dp.x, player.z - dp.z) < 3.6 && Math.abs(player.y - dp.y) < 3.5) {
-            const def = window.OOO.Inventory && window.OOO.Inventory.getItemDef(dp.id);
-            bestInteract = { type: 'dropped_pickup', pickup: dp, label: `Pick up ${def ? def.icon + ' ' + def.name : dp.id}` };
+          if (dp.id === 'gem_pickup') continue;
+          if (Math.hypot(player.x - dp.x, player.z - dp.z) < 3.6 && Math.abs(player.y - dp.y) < 3.4) {
+            const pDef = window.OOO.Inventory ? window.OOO.Inventory.getItemDef(dp.id) : null;
+            bestInteract = { type: 'dropped_pickup', pickup: dp, label: `Pick up ${pDef ? pDef.icon + ' ' + pDef.name : dp.id} (Y / F)` };
+            break;
+          }
+        }
+      }
+      if (!bestInteract && !player.inShop && window._oooLootContainers && window._oooLootContainers.length) {
+        for (const lc of window._oooLootContainers) {
+          if (lc.opened || lc.kind !== 'chest') continue;
+          if (Math.hypot(player.x - lc.x, player.z - lc.z) < 3.6 && Math.abs(player.y - lc.y) < 3.4) {
+            bestInteract = { type: 'open_loot_container', container: lc, label: 'Open Supply Chest (Y / F)' };
             break;
           }
         }
@@ -29696,12 +29765,15 @@ window.OOO = window.OOO || {};
         }
       }
       if (!bestInteract && !bestNpc && !player.inShop && !player.sailing && !player.subDriving && window._oooParty && Object.keys(window._oooParty).length > 0) {
-        const hasNearbyAlly = Object.keys(window._oooParty).some(cid => {
-          const r = window._oooParty[cid];
-          return r && r.alive && Math.hypot(r.x - player.x, r.z - player.z) < 16;
-        });
-        if (hasNearbyAlly) {
-          bestInteract = { type: 'party_huddle', label: 'Party Huddle — Group Plan (Y / F / H)' };
+        const waitingAlly = Object.keys(window._oooParty).map(cid => window._oooParty[cid]).find(r => r && r.alive && r.waiting && Math.hypot(r.x - player.x, r.z - player.z) < 5.5);
+        if (waitingAlly) {
+          bestInteract = { type: 'rejoin_waiting', heroId: waitingAlly.id, label: `Ask ${waitingAlly.name} to rejoin party (Y / F)` };
+        } else {
+          const activeAllies = Object.keys(window._oooParty).map(cid => window._oooParty[cid]).filter(r => r && r.alive && !r.waiting);
+          const allClose = activeAllies.length > 0 && activeAllies.every(r => Math.hypot(r.x - player.x, r.z - player.z) <= 14);
+          if (allClose) {
+            bestInteract = { type: 'party_huddle', label: 'Party Huddle — Group Plan (Y / F / H)' };
+          }
         }
       }
     }
@@ -29711,9 +29783,15 @@ window.OOO = window.OOO || {};
 
   function openPartyHuddle() {
     if (!window._oooParty || !window.OOO.UI || !window.OOO.UI.openHuddleModal) return;
-    const list = Object.keys(window._oooParty).map(cid => window._oooParty[cid]).filter(r => r && r.alive);
+    const list = Object.keys(window._oooParty).map(cid => window._oooParty[cid]).filter(r => r && r.alive && !r.waiting);
     if (!list.length) {
-      window.OOO.UI.toast('No companions in your party yet! Talk to friends across Ooo to recruit them.', 'magic');
+      window.OOO.UI.toast('No active companions following you right now!', 'magic');
+      return;
+    }
+    const farAlly = list.find(r => Math.hypot(r.x - player.x, r.z - player.z) > 14);
+    if (farAlly) {
+      const distM = Math.round(Math.hypot(farAlly.x - player.x, farAlly.z - player.z));
+      window.OOO.UI.toast(`⏳ Wait for your whole group to get close before huddling! (${farAlly.name} is ${distM}m away)`, 'magic');
       return;
     }
     window.OOO.Audio.sfx.ui();
@@ -29729,12 +29807,12 @@ window.OOO = window.OOO || {};
       (hid) => {
         if (window._oooParty && window._oooParty[hid]) {
           const rec = window._oooParty[hid];
-          if (rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
-          delete window._oooParty[hid];
+          rec.waiting = true;
+          rec.waitX = rec.x;
+          rec.waitY = rec.y;
+          rec.waitZ = rec.z;
           if (window._activeHealerId === hid) window._activeHealerId = null;
-          const nObj = npcObjects.find(n => n.heroId === hid || n.id === hid || n.id === 'ally_' + hid);
-          if (nObj && nObj.mesh) nObj.mesh.visible = true;
-          window.OOO.UI.toast(`👋 ${rec.name} left the party and headed home.`, 'magic');
+          window.OOO.UI.toast(`✋ ${rec.name} is waiting right here until you ask them to rejoin (or you respawn).`, 'magic');
         }
       },
       () => {}
@@ -29751,8 +29829,25 @@ window.OOO = window.OOO || {};
 
   function handleInteract(item) {
     if (!item) return;
+    if (item.type === 'open_loot_container' && item.container && !item.container.opened) {
+      const lc = item.container;
+      lc.opened = true;
+      if (lc.lid) lc.lid.rotation.x = -1.1;
+      window.OOO.Audio.sfx.chest();
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.9, lc.z), 0xfde047, 10, 0.25);
+      dropItemToWorld(lc.itemId, 1, lc.x + (Math.random() - 0.5) * 0.8, lc.z + 1.0, { ttl: 900.0 });
+      window.OOO.UI.toast('📦 Opened Supply Chest! Press Y / F to pick up the food!', 'good');
+      return;
+    }
     if (item.type === 'party_huddle') {
       openPartyHuddle();
+      return;
+    }
+    if (item.type === 'rejoin_waiting' && item.heroId && window._oooParty && window._oooParty[item.heroId]) {
+      const rec = window._oooParty[item.heroId];
+      rec.waiting = false;
+      window.OOO.Audio.sfx.victory();
+      window.OOO.UI.toast(`${rec.icon || '⭐'} ${rec.name} rejoined your party!`, 'good');
       return;
     }
     if (item.type === 'exit_minecart') {
@@ -30910,7 +31005,7 @@ window.OOO = window.OOO || {};
             let blockedByBldg = false;
             for (const o of obbs) {
               const rdx = nx - o.x, rdz = nz - o.z;
-              const ca = Math.cos(-(o.rotY || 0)), sa = Math.sin(-(o.rotY || 0));
+              const ca = Math.cos(o.rotY || 0), sa = Math.sin(o.rotY || 0);
               const lx = rdx * ca - rdz * sa, lz = rdx * sa + rdz * ca;
               if (Math.abs(lx) < o.halfW + 1.0 && Math.abs(lz) < o.halfD + 1.0) { blockedByBldg = true; break; }
             }
@@ -31100,7 +31195,7 @@ window.OOO = window.OOO || {};
               if (!blocked && !activeExtraWorld && overworld && overworld.buildingObbs) {
                 for (const o of overworld.buildingObbs) {
                   const odx = nx - o.x, odz = nz - o.z;
-                  const ca = Math.cos(-(o.rotY || 0)), sa = Math.sin(-(o.rotY || 0));
+                  const ca = Math.cos(o.rotY || 0), sa = Math.sin(o.rotY || 0);
                   const lx = odx * ca - odz * sa, lz = odx * sa + odz * ca;
                   if (Math.abs(lx) < o.halfW + 1.1 && Math.abs(lz) < o.halfD + 1.1) { blocked = true; break; }
                 }
@@ -34535,10 +34630,10 @@ window.OOO = window.OOO || {};
           if (wDist > 220) { w.mesh.visible = false; return; }
           w.mesh.visible = true;
           if (w.kind === 'pigeon') {
-            const a = wt * 0.5 + w.phase;
-            w.mesh.position.x = w.homeX + Math.cos(a) * (w.radius || 3.5);
-            w.mesh.position.z = w.homeZ + Math.sin(a * 0.7) * (w.radius || 3.5);
-            w.mesh.position.y = window.OOO.World.getHeight(w.mesh.position.x, w.mesh.position.z) + Math.abs(Math.sin(wt * 4.5 + w.phase)) * 0.14;
+            const a = wt * 0.42 + w.phase;
+            const px = w.homeX + Math.cos(a) * (w.radius || 3.5);
+            const pz = w.homeZ + Math.sin(a * 0.7) * (w.radius || 3.5);
+            w.mesh.position.set(px, window.OOO.World.getHeight(px, pz) + Math.abs(Math.sin(wt * 4.0 + w.phase)) * 0.05, pz);
             w.mesh.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a * 0.7) * 0.7);
           } else if (w.kind === 'owl') {
             const a = wt * (w.speed || 0.42) + w.phase;
@@ -34743,7 +34838,21 @@ window.OOO = window.OOO || {};
           }
         });
       }
-      // Spin, auto-collect, and expire dropped ground loot pickups (15-min TTL for enemy drops!)
+      // Smashable crates & barrels pop out hidden food items when player attacks nearby!
+      if (window._oooLootContainers && window._oooLootContainers.length && player.swingTimer > 0) {
+        for (const lc of window._oooLootContainers) {
+          if (lc.opened || lc.kind === 'chest') continue;
+          if (Math.hypot(player.x - lc.x, player.z - lc.z) < 3.4 && Math.abs(player.y - lc.y) < 3.2) {
+            lc.opened = true;
+            scene.remove(lc.mesh);
+            window.OOO.Audio.sfx.explosion();
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.8, lc.z), 0xa16207, 14, 0.28);
+            dropItemToWorld(lc.itemId, 1, lc.x, lc.z, { ttl: 900.0 });
+            window.OOO.UI.toast(`💥 Broke open ${lc.kind === 'barrel' ? 'Barrel' : 'Crate'}! Press Y / F to pick up food!`, 'good');
+          }
+        }
+      }
+      // Spin & expire dropped ground loot pickups — Gems auto-collect; FOOD requires Y / F!
       const _nowMs = Date.now();
       for (let i = droppedPickups.length - 1; i >= 0; i--) {
         const dp = droppedPickups[i];
@@ -34763,26 +34872,13 @@ window.OOO = window.OOO || {};
         } else {
           dp.mesh.visible = false;
         }
-        if (!player.sailing && !player.subDriving && dpDist < 2.6 && Math.abs(player.y - dp.y) < 3.4) {
-          if (dp.id === 'gem_pickup') {
-            state.gems = (state.gems || 0) + (dp.qty || 10);
-            window.OOO.Audio.sfx.chest();
-            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(dp.x, dp.y + 0.7, dp.z), 0x38bdf8, 8, 0.22);
-            window.OOO.UI.toast(`💎 Collected +${dp.qty || 10} Gems!`, 'good');
-            scene.remove(dp.mesh);
-            droppedPickups.splice(i, 1);
-          } else if (window.OOO.Inventory) {
-            const res = window.OOO.Inventory.addItem(state, dp.id, dp.qty || 1);
-            if (res.ok) {
-              const def = window.OOO.Inventory.getItemDef(dp.id);
-              window.OOO.Audio.sfx.chest();
-              window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(dp.x, dp.y + 0.7, dp.z), 0xfde047, 8, 0.22);
-              window.OOO.UI.toast(`Picked up ${def ? def.icon + ' ' + def.name : dp.id}!`, 'good');
-              scene.remove(dp.mesh);
-              droppedPickups.splice(i, 1);
-              saveGame();
-            }
-          }
+        if (dp.id === 'gem_pickup' && !player.sailing && !player.subDriving && dpDist < 2.6 && Math.abs(player.y - dp.y) < 3.4) {
+          state.gems = (state.gems || 0) + (dp.qty || 10);
+          window.OOO.Audio.sfx.chest();
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(dp.x, dp.y + 0.7, dp.z), 0x38bdf8, 8, 0.22);
+          window.OOO.UI.toast(`💎 Collected +${dp.qty || 10} Gems!`, 'good');
+          scene.remove(dp.mesh);
+          droppedPickups.splice(i, 1);
         }
       }
 
@@ -34855,8 +34951,23 @@ window.OOO = window.OOO || {};
         if (rec.hurtCd > 0) rec.hurtCd -= dt;
         if (rec.hopTimer > 0) rec.hopTimer = Math.max(0, rec.hopTimer - dt);
         _partyHudList.push(rec);
-        rec.mesh.visible = !_compHide;
+        const _allyDistP = Math.hypot(rec.x - player.x, rec.z - player.z);
+        rec.mesh.visible = !_compHide && _allyDistP < 260;
         if (_compHide || _huddlePaused) return;
+        // True "Wait Here": stay standing right at (waitX, waitY, waitZ) until told to rejoin OR player dies & respawns!
+        if (rec.waiting) {
+          rec.x = rec.waitX !== undefined ? rec.waitX : rec.x;
+          rec.z = rec.waitZ !== undefined ? rec.waitZ : rec.z;
+          const wGY = (window.OOO.Islands && activeExtraWorld && activeExtraWorld.id === 'open_ocean')
+            ? window.OOO.Islands.getIslandHeight(rec.x, rec.z)
+            : (window.OOO.World ? window.OOO.World.getHeight(rec.x, rec.z) : rec.y);
+          rec.y = Math.max(-0.5, wGY);
+          rec.mesh.position.set(rec.x, rec.y, rec.z);
+          if (window.OOO.GLBLoader && _allyDistP < 110) {
+            window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving: false, running: false });
+          }
+          return;
+        }
         // ---- HEAL ME TACTIC (one healer at a time, feeds food from player's own bag, 5–14s cooldown!) ----
         if (rec.tactic === 'heal') {
           const needsHeal = state.hp < state.maxHp * 0.78 && state.hp > 0;
@@ -34867,7 +34978,7 @@ window.OOO = window.OOO || {};
             window._activeHealerId = cid;
             const pd = Math.hypot(player.x - rec.x, player.z - rec.z);
             if (pd > 2.8) {
-              const step = Math.min(pd, Math.max(8.5, pd * 2.5) * dt);
+              const step = Math.min(pd, (pd > 7.5 ? 12.8 : 6.8) * dt);
               rec.x += ((player.x - rec.x) / pd) * step;
               rec.z += ((player.z - rec.z) / pd) * step;
               rec.yaw = Math.atan2(player.x - rec.x, player.z - rec.z);
@@ -34921,31 +35032,52 @@ window.OOO = window.OOO || {};
             return;
           }
         }
+        if (rec._modeLock > 0) rec._modeLock = Math.max(0, rec._modeLock - dt);
         let goalX, goalZ, moving = false;
-        if (rec.tactic === 'distance' && targetE && bestEDist < 14) {
+        if (rec.tactic === 'distance' && targetE && bestEDist < 18) {
           const awayX = rec.x - targetE.x, awayZ = rec.z - targetE.z;
           const aLen = Math.hypot(awayX, awayZ) || 1;
-          goalX = targetE.x + (awayX / aLen) * 16;
-          goalZ = targetE.z + (awayZ / aLen) * 16;
-        } else if (rec.tactic === 'balanced' && targetE && bestEDist > 5.0) {
-          goalX = targetE.x; goalZ = targetE.z;
+          goalX = targetE.x + (awayX / aLen) * 20;
+          goalZ = targetE.z + (awayZ / aLen) * 20;
+          rec._chaseMode = false;
+        } else if (rec.tactic === 'balanced' && targetE) {
+          // Hysteresis deadband prevents rapid flip-flopping right at 5m!
+          if ((rec._modeLock || 0) <= 0) {
+            if (!rec._chaseMode && bestEDist > 6.6) { rec._chaseMode = true; rec._modeLock = 0.85; }
+            else if (rec._chaseMode && bestEDist < 4.4) { rec._chaseMode = false; rec._modeLock = 0.85; }
+          }
+          if (rec._chaseMode) {
+            goalX = targetE.x; goalZ = targetE.z;
+          } else {
+            goalX = rec.x; goalZ = rec.z;
+          }
         } else {
+          rec._chaseMode = false;
           const sideAng = player.yaw + Math.PI + (slotIdx - (_partyHudList.length - 1) * 0.5) * 0.65;
-          const followDist = 3.8 + slotIdx * 1.1;
+          // Distance tactic stays ~3x farther away from the player than normal!
+          const normalDist = 3.8 + slotIdx * 1.1;
+          const followDist = rec.tactic === 'distance' ? (normalDist * 3.0) : normalDist;
           goalX = player.x + Math.sin(sideAng) * followDist;
           goalZ = player.z + Math.cos(sideAng) * followDist;
         }
         const d = Math.hypot(goalX - rec.x, goalZ - rec.z);
-        if (d > 44) { rec.x = player.x - 3; rec.z = player.z - 3; }
-        moving = d > 0.7;
+        moving = d > 0.9;
+        let desiredYaw = rec.yaw;
         if (moving) {
-          const step = Math.min(d, Math.max(8.0, d * 2.4) * dt);
+          // Realistic ground running cap (MAX 12.8 m/s — NEVER snaps/teleports! Falls behind motorcycles & flying mounts naturally!)
+          const maxAllySpd = d > 7.5 ? 12.8 : 6.8;
+          const step = Math.min(d, maxAllySpd * dt);
           rec.x += ((goalX - rec.x) / d) * step;
           rec.z += ((goalZ - rec.z) / d) * step;
-          rec.yaw = Math.atan2(goalX - rec.x, goalZ - rec.z);
+          desiredYaw = Math.atan2(goalX - rec.x, goalZ - rec.z);
         } else {
-          rec.yaw = targetE ? Math.atan2(targetE.x - rec.x, targetE.z - rec.z) : player.yaw;
+          desiredYaw = targetE ? Math.atan2(targetE.x - rec.x, targetE.z - rec.z) : player.yaw;
         }
+        // Shortest-angle smooth yaw interpolation so companions NEVER twitch/spin 180° instantly!
+        let dYaw = desiredYaw - (rec.yaw || 0);
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        rec.yaw = (rec.yaw || 0) + dYaw * Math.min(1, dt * 6.5);
         const rawGY = (window.OOO.Islands && activeExtraWorld && activeExtraWorld.id === 'open_ocean')
           ? window.OOO.Islands.getIslandHeight(rec.x, rec.z)
           : (window.OOO.World ? window.OOO.World.getHeight(rec.x, rec.z) : player.y);
@@ -35967,6 +36099,13 @@ window.OOO = window.OOO || {};
   }
 
   function scatterWorldFood() {
+    if (!window._oooLootContainers) window._oooLootContainers = [];
+    // Clear previous containers cleanly on restart
+    for (const old of window._oooLootContainers) { if (old.mesh && old.mesh.parent) old.mesh.parent.remove(old.mesh); }
+    window._oooLootContainers = [];
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.65 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.7 });
     const spots = [
       // Tree Fort & Central Grasslands
       ['sweet_banana', 16, 18], ['croissant', -14, 24], ['pepperoni_pizza', 28, -12], ['fuji_apple', -26, 4],
@@ -35988,8 +36127,38 @@ window.OOO = window.OOO || {};
       ['sweet_banana', 22, 466], ['mikan_citrus', -34, 462], ['pepperoni_pizza', 12, 444], ['club_sandwich', 142, 456],
       ['sweet_banana', 310, 446], ['cheddar_wheel', 515, 428]
     ];
-    spots.forEach(([fid, sx, sz]) => {
-      dropItemToWorld(fid, 1, sx, sz, { persistent: true });
+    const kinds = ['crate', 'barrel', 'chest'];
+    spots.forEach(([fid, sx, sz], idx) => {
+      const kind = kinds[idx % 3];
+      const sy = window.OOO.World.getHeight(sx, sz);
+      const cg = new THREE.Group();
+      let lid = null;
+      if (kind === 'crate') {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.5), woodMat);
+        box.position.y = 0.7;
+        const s1 = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.16, 1.56), bandMat);
+        s1.position.y = 0.35;
+        const s2 = s1.clone(); s2.position.y = 1.05;
+        cg.add(box, s1, s2);
+      } else if (kind === 'barrel') {
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.62, 1.55, 12), woodMat);
+        cyl.position.y = 0.775;
+        const b1 = new THREE.Mesh(new THREE.TorusGeometry(0.67, 0.05, 6, 14), bandMat);
+        b1.rotation.x = Math.PI / 2; b1.position.y = 0.38;
+        const b2 = b1.clone(); b2.position.y = 1.15;
+        cg.add(cyl, b1, b2);
+      } else {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.9, 1.05), woodMat);
+        base.position.y = 0.45;
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.14, 1.12), goldMat);
+        trim.position.y = 0.85;
+        lid = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.42, 1.05), woodMat);
+        lid.position.set(0, 1.1, 0);
+        cg.add(base, trim, lid);
+      }
+      cg.position.set(sx, sy, sz);
+      scene.add(cg);
+      window._oooLootContainers.push({ kind, itemId: fid, x: sx, y: sy, z: sz, mesh: cg, lid, opened: false });
     });
   }
 
