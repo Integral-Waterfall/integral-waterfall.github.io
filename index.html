@@ -36248,7 +36248,25 @@ window.OOO = window.OOO || {};
     gRing.position.y = -0.36;
     dg.add(gRing);
     if (def && def.glb && window.OOO.GLBLoader) {
-      window.OOO.GLBLoader.attachStaticPropGlb(dg, def.glb, itemId === 'ramen' ? 0.95 : 1.08, {
+      // Realistic max-dimension scaling with fitMax: true so flat foods (pizza, tea cup, sushi, cake) NEVER turn giant!
+      const FOOD_WORLD_SIZE = {
+        green_tea: 0.44, royal_matcha: 0.44, iced_matcha: 0.44,
+        fuji_apple: 0.38, mikan_citrus: 0.38, sweet_banana: 0.46, honey_jar: 0.42,
+        fire_pepper: 0.40, ice_crystal: 0.46, glow_mushroom: 0.46,
+        donut: 0.44, cartoon_cookie: 0.44, gingerbread_cookie: 0.48, croissant: 0.46,
+        snack_chips: 0.50, yakitori: 0.54, club_sandwich: 0.56, cheddar_wheel: 0.58,
+        ramen: 0.62, spicy_ramen: 0.62, ocean_ramen: 0.62, feast_bowl: 0.66,
+        grilled_fish_platter: 0.62, fruit_bento: 0.58, hero_lunchbox: 0.58, bacon_pancakes: 0.62,
+        pepperoni_pizza: 0.78, heart_cake: 0.68, choco_cake: 0.68,
+        boss_royal_feast: 0.76, boss_mana_elixir: 0.50, giant_tonic: 0.50,
+        river_trout: 0.64, tropical_perch: 0.64, crimson_snapper: 0.68, golden_koi: 0.70,
+        great_white_shark: 1.05, giant_octopus: 0.90,
+        throwing_knife: 0.62, shuriken: 0.55, frost_shuriken: 0.55, flame_shuriken: 0.55,
+        ooo_bomb: 0.52, water_breather: 0.56, metal_armor: 0.85, deep_sea_suit: 0.85
+      };
+      const targetSz = FOOD_WORLD_SIZE[itemId] || 0.58;
+      window.OOO.GLBLoader.attachStaticPropGlb(dg, def.glb, targetSz, {
+        fitMax: true,
         hideFallback: false,
         doubleSide: false,
         noNormalMap: true,
@@ -36303,24 +36321,93 @@ window.OOO = window.OOO || {};
     );
   }
 
-  function spawnSmashDebris(x, y, z, baseCol) {
+  // Slices a smashed crate/barrel's OWN textured GLB geometry into 8 real flying chunk meshes (matching its exact texture & material!)
+  function spawnSmashDebris(x, y, z, baseCol, sourceMesh = null, maxPieces = 8) {
     if (!window._oooSmashDebris) window._oooSmashDebris = [];
-    const colors = [baseCol || 0x92400e, 0x78350f, 0x334155, 0xb45309];
-    for (let i = 0; i < 10; i++) {
-      const isBand = i % 4 === 2;
-      const geo = isBand ? new THREE.BoxGeometry(0.45, 0.08, 0.12) : new THREE.BoxGeometry(0.55, 0.14, 0.24);
-      const mat = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], transparent: true, opacity: 1.0, roughness: 0.8 });
-      const m = new THREE.Mesh(geo, mat);
-      const ang = (i / 10) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-      const spd = 4.2 + Math.random() * 5.2;
-      m.position.set(x + (Math.random() - 0.5) * 0.5, y + 0.65 + Math.random() * 0.5, z + (Math.random() - 0.5) * 0.5);
-      scene.add(m);
-      window._oooSmashDebris.push({
-        mesh: m, floorY: y,
-        vx: Math.cos(ang) * spd, vy: 5.5 + Math.random() * 5.5, vz: Math.sin(ang) * spd,
-        rx: (Math.random() - 0.5) * 12, ry: (Math.random() - 0.5) * 12, rz: (Math.random() - 0.5) * 12,
-        life: 1.35 + Math.random() * 0.4
+    let spawned = 0;
+    if (sourceMesh) {
+      sourceMesh.updateMatrixWorld(true);
+      const srcMeshes = [];
+      sourceMesh.traverse((o) => {
+        if (o.isMesh && o.visible && o.geometry && o.geometry.attributes && o.geometry.attributes.position && o.material) {
+          srcMeshes.push(o);
+        }
       });
+      if (srcMeshes.length > 0) {
+        const tgt = srcMeshes[0];
+        const geo = tgt.geometry;
+        const pos = geo.attributes.position;
+        const norm = geo.attributes.normal;
+        const uv = geo.attributes.uv;
+        const idx = geo.index;
+        const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
+        if (triCount >= 8) {
+          // Compute world center of the container
+          const bb = new THREE.Box3().setFromObject(tgt);
+          const center = new THREE.Vector3();
+          bb.getCenter(center);
+          // Bucket triangles spatially into 8 octants around container center
+          const buckets = Array.from({ length: 8 }, () => ({ p: [], n: [], u: [] }));
+          const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+          const nA = new THREE.Vector3(), nB = new THREE.Vector3(), nC = new THREE.Vector3();
+          const wm = tgt.matrixWorld;
+          const nm = new THREE.Matrix3().getNormalMatrix(wm);
+          const stride = Math.max(1, Math.floor(triCount / 220)); // Keep debris fast & crisp even on dense Poly Haven GLBs!
+          for (let t = 0; t < triCount; t += stride) {
+            const i0 = idx ? idx.getX(t * 3) : t * 3;
+            const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+            const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+            vA.fromBufferAttribute(pos, i0).applyMatrix4(wm);
+            vB.fromBufferAttribute(pos, i1).applyMatrix4(wm);
+            vC.fromBufferAttribute(pos, i2).applyMatrix4(wm);
+            const cx = (vA.x + vB.x + vC.x) / 3 - center.x;
+            const cy = (vA.y + vB.y + vC.y) / 3 - center.y;
+            const cz = (vA.z + vB.z + vC.z) / 3 - center.z;
+            const oct = (cx >= 0 ? 1 : 0) | (cy >= 0 ? 2 : 0) | (cz >= 0 ? 4 : 0);
+            const bk = buckets[oct];
+            bk.p.push(vA.x - center.x, vA.y - center.y, vA.z - center.z, vB.x - center.x, vB.y - center.y, vB.z - center.z, vC.x - center.x, vC.y - center.y, vC.z - center.z);
+            if (norm) {
+              nA.fromBufferAttribute(norm, i0).applyMatrix3(nm).normalize();
+              nB.fromBufferAttribute(norm, i1).applyMatrix3(nm).normalize();
+              nC.fromBufferAttribute(norm, i2).applyMatrix3(nm).normalize();
+              bk.n.push(nA.x, nA.y, nA.z, nB.x, nB.y, nB.z, nC.x, nC.y, nC.z);
+            }
+            if (uv) {
+              bk.u.push(uv.getX(i0), uv.getY(i0), uv.getX(i1), uv.getY(i1), uv.getX(i2), uv.getY(i2));
+            }
+          }
+          const baseMat = Array.isArray(tgt.material) ? tgt.material[0] : tgt.material;
+          for (let k = 0; k < 8 && spawned < maxPieces; k++) {
+            const bk = buckets[k];
+            if (bk.p.length < 9) continue;
+            const cg = new THREE.BufferGeometry();
+            cg.setAttribute('position', new THREE.Float32BufferAttribute(bk.p, 3));
+            if (bk.n.length === bk.p.length) cg.setAttribute('normal', new THREE.Float32BufferAttribute(bk.n, 3));
+            else cg.computeVertexNormals();
+            if (bk.u.length === (bk.p.length / 3) * 2) cg.setAttribute('uv', new THREE.Float32BufferAttribute(bk.u, 2));
+            const cm = baseMat.clone();
+            cm.transparent = true; cm.opacity = 1.0; cm.side = THREE.DoubleSide;
+            const piece = new THREE.Mesh(cg, cm);
+            const ox = (k & 1 ? 1 : -1), oy = (k & 2 ? 1 : -1), oz = (k & 4 ? 1 : -1);
+            const spd = 4.0 + Math.random() * 4.5;
+            piece.position.set(center.x, center.y, center.z);
+            scene.add(piece);
+            window._oooSmashDebris.push({
+              mesh: piece, floorY: y,
+              vx: ox * spd * 0.72 + (Math.random() - 0.5) * 2.0,
+              vy: (oy > 0 ? 7.5 : 4.2) + Math.random() * 3.8,
+              vz: oz * spd * 0.72 + (Math.random() - 0.5) * 2.0,
+              rx: (Math.random() - 0.5) * 10, ry: (Math.random() - 0.5) * 10, rz: (Math.random() - 0.5) * 10,
+              life: 1.45 + Math.random() * 0.45
+            });
+            spawned++;
+          }
+        }
+      }
+    }
+    if (spawned === 0) {
+      // Tiny fallback only if GLB hasn't finished streaming yet
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(x, y + 0.7, z), baseCol || 0x92400e, Math.min(8, maxPieces), 0.24);
     }
   }
 
@@ -36333,14 +36420,14 @@ window.OOO = window.OOO || {};
         setTimeout(() => { if (lc.mesh && !lc.opened) lc.mesh.scale.setScalar(1); }, 90);
       }
       window.OOO.Audio.sfx.hit();
-      spawnSmashDebris(lc.x, lc.y, lc.z, 0x92400e);
+      spawnSmashDebris(lc.x, lc.y, lc.z, 0x92400e, lc.mesh, 3);
       return;
     }
     lc.opened = true;
+    spawnSmashDebris(lc.x, lc.y, lc.z, 0x92400e, lc.mesh, 8);
     if (lc.mesh && lc.mesh.parent) lc.mesh.parent.remove(lc.mesh);
     window.OOO.Audio.sfx.explosion();
-    spawnSmashDebris(lc.x, lc.y, lc.z, 0x92400e);
-    window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.8, lc.z), 0xa16207, 10, 0.25);
+    window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.8, lc.z), 0xa16207, 8, 0.22);
     dropItemToWorld(lc.itemId, 1, lc.x, lc.z, { ttl: 900.0 });
     window.OOO.UI.toast(`💥 Smashed ${lc.kind === 'barrel' ? 'Barrel' : 'Crate'}! Press Y / F to pick up food!`, 'good');
   };
