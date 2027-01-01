@@ -22244,7 +22244,7 @@ window.OOO.Backend = (function () {
   let lastCloudProgress = null;
   let lastGlobalEgg = null;
   let lastPlayerMods = [];
-  let lastGlobalFlags = { equipAnyKeyGlobal: false, dpadEquipEnabled: true };
+  let lastGlobalFlags = { equipAnyKeyGlobal: false, dpadEquipEnabled: true, mapTeleportEnabled: false };
   let onGlobalFlagsCb = null;
   let pollTimer = null;
   let syncDebounceTimer = null;
@@ -22564,10 +22564,11 @@ window.OOO.Backend = (function () {
         const initPMods = Array.isArray(res.playerMods) ? res.playerMods : (res.playerMod ? [res.playerMod] : []);
         checkAndApplyMods(res.activeEgg || null, initPMods, onLiveModReceived);
         if (onExtPanelReceived) onExtPanelReceived(res.extPanel || null, initPMods);
-        if (onGlobalFlagsCb && (res.equipAnyKeyGlobal !== undefined || res.dpadEquipEnabled !== undefined)) {
+        if (onGlobalFlagsCb && (res.equipAnyKeyGlobal !== undefined || res.dpadEquipEnabled !== undefined || res.mapTeleportEnabled !== undefined)) {
           lastGlobalFlags = {
             equipAnyKeyGlobal: Boolean(res.equipAnyKeyGlobal),
-            dpadEquipEnabled: res.dpadEquipEnabled === undefined ? true : Boolean(res.dpadEquipEnabled)
+            dpadEquipEnabled: res.dpadEquipEnabled === undefined ? true : Boolean(res.dpadEquipEnabled),
+            mapTeleportEnabled: Boolean(res.mapTeleportEnabled)
           };
           onGlobalFlagsCb(lastGlobalFlags);
         }
@@ -22618,12 +22619,13 @@ window.OOO.Backend = (function () {
           const pollPMods = Array.isArray(res.playerMods) ? res.playerMods : (res.playerMod ? [res.playerMod] : []);
           checkAndApplyMods(res.activeEgg || null, pollPMods, onLiveModReceived);
           if (onExtPanelReceived) onExtPanelReceived(res.extPanel || null, pollPMods);
-          if (onGlobalFlagsCb && (res.equipAnyKeyGlobal !== undefined || res.dpadEquipEnabled !== undefined)) {
+          if (onGlobalFlagsCb && (res.equipAnyKeyGlobal !== undefined || res.dpadEquipEnabled !== undefined || res.mapTeleportEnabled !== undefined)) {
             const nextFlags = {
               equipAnyKeyGlobal: Boolean(res.equipAnyKeyGlobal),
-              dpadEquipEnabled: res.dpadEquipEnabled === undefined ? true : Boolean(res.dpadEquipEnabled)
+              dpadEquipEnabled: res.dpadEquipEnabled === undefined ? true : Boolean(res.dpadEquipEnabled),
+              mapTeleportEnabled: Boolean(res.mapTeleportEnabled)
             };
-            if (nextFlags.equipAnyKeyGlobal !== lastGlobalFlags.equipAnyKeyGlobal || nextFlags.dpadEquipEnabled !== lastGlobalFlags.dpadEquipEnabled) {
+            if (nextFlags.equipAnyKeyGlobal !== lastGlobalFlags.equipAnyKeyGlobal || nextFlags.dpadEquipEnabled !== lastGlobalFlags.dpadEquipEnabled || nextFlags.mapTeleportEnabled !== lastGlobalFlags.mapTeleportEnabled) {
               lastGlobalFlags = nextFlags;
               onGlobalFlagsCb(lastGlobalFlags);
             }
@@ -23160,6 +23162,22 @@ window.OOO.Multiplayer = (function () {
   function getActiveRoom() { return activeRoom; }
   function getPeerCount() { return peers.size + (activeRoom ? 1 : 0); }
   function getRoster() { return latestRoster.slice(); }
+  function getRemotePlayersList() {
+    const out = [];
+    peers.forEach((p, key) => {
+      out.push({
+        number: Number((p.data && p.data.number) || key) || 0,
+        heroId: (p.data && p.data.heroId) || 'finn',
+        name: (p.data && (p.data.label || p.data.name)) || ('Player #' + key),
+        color: (p.data && p.data.color) || '#38bdf8',
+        x: Number((p.data && p.data.x) || p.x || 0),
+        y: Number((p.data && p.data.y) || p.y || 0),
+        z: Number((p.data && p.data.z) || p.z || 0),
+        worldId: (p.data && p.data.worldId) || 'ooo'
+      });
+    });
+    return out;
+  }
 
   return {
     init,
@@ -23170,7 +23188,8 @@ window.OOO.Multiplayer = (function () {
     update,
     getActiveRoom,
     getPeerCount,
-    getRoster
+    getRoster,
+    getRemotePlayersList
   };
 })();
 
@@ -23730,6 +23749,15 @@ window.OOO.UI = (function () {
         try { localStorage.setItem('ooo_show_minimap', e.target.checked ? 'true' : 'false'); } catch (_) {}
         applyMinimapVisibility();
       });
+      if (!$('btn-open-world-map') && mmChk.parentElement) {
+        const wBtn = document.createElement('button');
+        wBtn.id = 'btn-open-world-map';
+        wBtn.type = 'button';
+        wBtn.textContent = '🗺️ World Map';
+        wBtn.style.cssText = 'margin-left:10px;padding:4px 10px;border-radius:8px;background:#0284c7;color:#fff;font-weight:700;font-size:12px;border:1px solid #38bdf8;cursor:pointer;';
+        wBtn.addEventListener('click', () => openWorldMapModal());
+        mmChk.parentElement.appendChild(wBtn);
+      }
     }
     const dpadChk = $('chk-dpad-movement');
     if (dpadChk) {
@@ -25636,6 +25664,196 @@ window.OOO.UI = (function () {
     }
   }
 
+  // ===== UNIVERSAL IN-GAME SCROLLABLE WORLD & ISLANDS MAP (Live Teammates + Admin-Gated Self-Teleport!) =====
+  let mapSelfTpGlobal = false;
+  let mapSelfTpRoom = false;
+  function setMapTeleportFlags(opts = {}) {
+    if (opts.global !== undefined) mapSelfTpGlobal = Boolean(opts.global);
+    if (opts.room !== undefined) mapSelfTpRoom = Boolean(opts.room);
+    const badge = document.getElementById('ooo-wm-badge');
+    if (badge) {
+      const on = mapSelfTpGlobal || mapSelfTpRoom;
+      badge.textContent = on ? 'Self-Teleport: ON (Click map or Dungeon!)' : 'View-Only (Admin can enable teleport)';
+      badge.style.background = on ? '#059669' : '#334155';
+    }
+  }
+  const WM_DUNGEONS = [
+    { num: 1, name: 'The Whispering Crypt', x: 68, z: -42 },
+    { num: 2, name: 'Candy Vault Catacombs', x: -148, z: -148 },
+    { num: 3, name: 'Iceberg Cavern of Gunter', x: 42, z: -260 },
+    { num: 4, name: 'Castle Lemongrab Dungeon', x: -226, z: 48 },
+    { num: 5, name: 'The Enchiridion Sanctum', x: -42, z: -195 },
+    { num: 6, name: 'Fire Kingdom Caldera', x: 248, z: -58 },
+    { num: 7, name: 'The Nightosphere Rift', x: -194, z: -190 },
+    { num: 8, name: 'Beautopia Depths', x: -98, z: 240 },
+    { num: 9, name: 'Mushroom Crater Ruins', x: 214, z: 138 },
+    { num: 10, name: 'The Well of Power Spire', x: 150, z: -214 },
+    { num: 11, name: 'Frost-Hook Citadel', x: 92, z: -348, act3: true },
+    { num: 12, name: 'Sugar-Spire Hive', x: -216, z: -216, act3: true },
+    { num: 13, name: 'Slime-Rave Catacombs', x: -312, z: 158, act3: true },
+    { num: 14, name: 'Feral Dragon Caldera', x: 370, z: -140, act3: true },
+    { num: 15, name: 'Skyhook Relay Vault', x: -96, z: -370, act3: true },
+    { num: 16, name: "Betty's Mirror Maze", x: -378, z: -80, act3: true },
+    { num: 17, name: 'Mutant Bio-Vault', x: 185, z: 370, act3: true },
+    { num: 18, name: 'Cloud-Tower Sky Sanctum', x: 366, z: 92, act3: true },
+    { num: 19, name: 'Candy-Slime Nexus', x: -360, z: 26, act3: true },
+    { num: 20, name: 'Four-Elemental Nexus Spire', x: 238, z: -304, act3: true },
+    { num: 21, name: 'Temple of Baobab Sands', x: 835, z: 358, bonus: true }
+  ];
+  const WM_LANDMARKS = [
+    { label: 'Tree Fort', x: 0, z: 0, color: '#22c55e' },
+    { label: 'Candy Castle', x: -158, z: -168, color: '#f472b6' },
+    { label: 'Kokoro Market', x: -68, z: -62, color: '#10b981' },
+    { label: 'Ice Kingdom', x: 40, z: -290, color: '#38bdf8' },
+    { label: 'Fire Kingdom', x: 255, z: -55, color: '#f97316' },
+    { label: 'Baobab Beach', x: 540, z: 430, color: '#fbbf24' },
+    { label: 'Harbor', x: 0, z: 515, color: '#94a3b8' },
+    { label: 'Mutant Island', x: 0, z: 3950, color: '#84cc16' },
+    { label: 'VR City', x: 0, z: 5250, color: '#e879f9' },
+    { label: "Founders' City", x: 0, z: 6850, color: '#22d3ee' }
+  ];
+  const wmView = { cx: 120, cz: 30, scale: 0.50, dragging: false, moved: false, lx: 0, ly: 0 };
+  let wmGetSelfCb = null;
+
+  function renderWorldMapCanvas() {
+    const cv = document.getElementById('ooo-wm-canvas');
+    if (!cv) return;
+    const rect = cv.parentElement.getBoundingClientRect();
+    if (rect.width > 10 && cv.width !== Math.floor(rect.width)) cv.width = Math.floor(rect.width);
+    if (rect.height > 10 && cv.height !== Math.floor(rect.height)) cv.height = Math.floor(rect.height);
+    const ctx = cv.getContext('2d');
+    const w2s = (wx, wz) => ({ x: cv.width * 0.5 + (wx - wmView.cx) * wmView.scale, y: cv.height * 0.5 + (wz - wmView.cz) * wmView.scale });
+    ctx.fillStyle = '#0c2340'; ctx.fillRect(0, 0, cv.width, cv.height);
+    const oTL = w2s(-450, -430), oBR = w2s(460, 515);
+    ctx.fillStyle = '#2d6a3e'; ctx.fillRect(oTL.x, oTL.y, oBR.x - oTL.x, oBR.y - oTL.y);
+    const bTL = w2s(440, 320), bBR = w2s(920, 515);
+    ctx.fillStyle = '#d4b46a'; ctx.fillRect(bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y);
+    const ck = w2s(-158, -168);
+    ctx.strokeStyle = '#ff62b5'; ctx.lineWidth = Math.max(2, 12 * wmView.scale);
+    ctx.beginPath(); ctx.arc(ck.x, ck.y, Math.max(3, 112 * wmView.scale), 0, Math.PI * 2); ctx.stroke();
+    [{ x: 0, z: 3950, r: 580, c: '#3a7d44', rim: '#dec285' }, { x: 0, z: 5250, r: 410, c: '#6d28d9', rim: '#e879f9' }, { x: 0, z: 6850, r: 720, c: '#0e7490', rim: '#67e8f9' }].forEach(isl => {
+      const p = w2s(isl.x, isl.z);
+      ctx.fillStyle = isl.c; ctx.strokeStyle = isl.rim; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(6, isl.r * wmView.scale), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    WM_LANDMARKS.forEach(lm => {
+      const p = w2s(lm.x, lm.z);
+      ctx.fillStyle = lm.color; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.fillText(lm.label, p.x, p.y - 7);
+    });
+    WM_DUNGEONS.forEach(d => {
+      const p = w2s(d.x, d.z);
+      ctx.fillStyle = d.bonus ? '#f59e0b' : (d.act3 ? '#a855f7' : '#6366f1');
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(p.x, p.y, wmView.scale > 0.25 ? 7 : 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (wmView.scale > 0.25) { ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(String(d.num), p.x, p.y + 3); }
+    });
+    // Live teammates in active room!
+    if (window.OOO.Multiplayer && window.OOO.Multiplayer.getActiveRoom && window.OOO.Multiplayer.getActiveRoom() && window.OOO.Multiplayer.getRemotePlayersList) {
+      window.OOO.Multiplayer.getRemotePlayersList().forEach(pl => {
+        const p = w2s(pl.x, pl.z);
+        ctx.fillStyle = pl.color || '#38bdf8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(pl.name || ('#' + pl.number), p.x, p.y - 10);
+      });
+    }
+    // Local player dot
+    if (wmGetSelfCb) {
+      const me = wmGetSelfCb();
+      if (me) {
+        const mp = w2s(me.x, me.z);
+        ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(mp.x, mp.y, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('YOU', mp.x, mp.y - 11);
+      }
+    }
+  }
+
+  function ensureWorldMapModal() {
+    let m = document.getElementById('ooo-wm-modal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'ooo-wm-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.86);padding:12px;';
+    m.innerHTML = `
+      <div style="width:min(1100px,96vw);height:min(680px,92vh);background:#0f172a;border:1px solid #334155;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;color:#f8fafc;font-family:sans-serif;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:#020617;border-bottom:1px solid #1e293b;">
+          <strong style="font-size:14px;">🗺️ Land of Ooo &amp; Islands World Map</strong>
+          <span id="ooo-wm-badge" style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#334155;">View-Only</span>
+          <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+            <button data-ov="full" style="padding:4px 9px;border-radius:8px;background:#1e293b;color:#e2e8f0;border:1px solid #475569;font-size:11px;cursor:pointer;">Full</button>
+            <button data-ov="ooo" style="padding:4px 9px;border-radius:8px;background:#065f46;color:#fff;border:0;font-size:11px;cursor:pointer;">Ooo</button>
+            <button data-ov="mutant" style="padding:4px 9px;border-radius:8px;background:#92400e;color:#fff;border:0;font-size:11px;cursor:pointer;">Mutant</button>
+            <button data-ov="vr" style="padding:4px 9px;border-radius:8px;background:#86198f;color:#fff;border:0;font-size:11px;cursor:pointer;">VR</button>
+            <button data-ov="founders" style="padding:4px 9px;border-radius:8px;background:#155e75;color:#fff;border:0;font-size:11px;cursor:pointer;">Founders</button>
+            <button id="ooo-wm-close" style="padding:4px 10px;border-radius:8px;background:#e11d48;color:#fff;border:0;font-weight:700;font-size:11px;cursor:pointer;">Close</button>
+          </div>
+        </div>
+        <div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 230px;">
+          <div style="position:relative;overflow:hidden;background:#0c2340;"><canvas id="ooo-wm-canvas" style="width:100%;height:100%;display:block;cursor:crosshair;"></canvas></div>
+          <div style="background:#020617;border-left:1px solid #1e293b;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px;" id="ooo-wm-dlist"></div>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+    const dList = document.getElementById('ooo-wm-dlist');
+    dList.innerHTML = WM_DUNGEONS.map(d => `<button data-od="${d.num}" style="text-align:left;padding:6px 8px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;font-size:11px;cursor:pointer;"><b>#${d.num}</b> ${d.name}</button>`).join('');
+    dList.querySelectorAll('[data-od]').forEach(btn => btn.addEventListener('click', () => {
+      if (!(mapSelfTpGlobal || mapSelfTpRoom)) { toast('Map self-teleport is currently disabled by the Admin.', 'magic'); return; }
+      const d = WM_DUNGEONS.find(x => x.num === Number(btn.dataset.od));
+      if (d && onFastTravelCb) { onFastTravelCb(d.x, d.z + 9, `Teleported to Dungeon #${d.num}: ${d.name}!`, 'ooo'); closeWorldMapModal(); }
+    }));
+    m.querySelectorAll('[data-ov]').forEach(btn => btn.addEventListener('click', () => {
+      const v = btn.dataset.ov;
+      if (v === 'full') { wmView.cx = 80; wmView.cz = 3200; wmView.scale = 0.068; }
+      else if (v === 'ooo') { wmView.cx = 120; wmView.cz = 30; wmView.scale = 0.50; }
+      else if (v === 'mutant') { wmView.cx = 0; wmView.cz = 3950; wmView.scale = 0.34; }
+      else if (v === 'vr') { wmView.cx = 0; wmView.cz = 5250; wmView.scale = 0.42; }
+      else if (v === 'founders') { wmView.cx = 0; wmView.cz = 6850; wmView.scale = 0.30; }
+      renderWorldMapCanvas();
+    }));
+    document.getElementById('ooo-wm-close').addEventListener('click', closeWorldMapModal);
+    const cv = document.getElementById('ooo-wm-canvas');
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); wmView.scale = Math.max(0.04, Math.min(2.2, wmView.scale * (e.deltaY < 0 ? 1.18 : 0.85))); renderWorldMapCanvas(); }, { passive: false });
+    cv.addEventListener('mousedown', (e) => { wmView.dragging = true; wmView.moved = false; wmView.lx = e.clientX; wmView.ly = e.clientY; });
+    window.addEventListener('mousemove', (e) => {
+      if (!wmView.dragging) return;
+      const dx = e.clientX - wmView.lx, dy = e.clientY - wmView.ly;
+      if (Math.hypot(dx, dy) > 4) wmView.moved = true;
+      wmView.cx -= dx / wmView.scale; wmView.cz -= dy / wmView.scale;
+      wmView.lx = e.clientX; wmView.ly = e.clientY;
+      renderWorldMapCanvas();
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (wmView.dragging && !wmView.moved && e.target === cv) {
+        if (mapSelfTpGlobal || mapSelfTpRoom) {
+          const rect = cv.getBoundingClientRect();
+          const wx = wmView.cx + (e.clientX - rect.left - cv.width * 0.5) / wmView.scale;
+          const wz = wmView.cz + (e.clientY - rect.top - cv.height * 0.5) / wmView.scale;
+          const wid = wz > 780 ? 'open_ocean' : 'ooo';
+          if (onFastTravelCb) { onFastTravelCb(Math.round(wx), Math.round(wz), `Teleported to (${Math.round(wx)}, ${Math.round(wz)})!`, wid); closeWorldMapModal(); }
+        } else {
+          toast('Map self-teleport is currently disabled by the Admin.', 'magic');
+        }
+      }
+      wmView.dragging = false;
+    });
+    return m;
+  }
+
+  function openWorldMapModal(getSelfFn) {
+    if (getSelfFn) wmGetSelfCb = getSelfFn;
+    const m = ensureWorldMapModal();
+    setMapTeleportFlags({});
+    m.style.display = 'flex';
+    renderWorldMapCanvas();
+  }
+  function closeWorldMapModal() {
+    const m = document.getElementById('ooo-wm-modal');
+    if (m) m.style.display = 'none';
+  }
+  function setWorldMapSelfProvider(fn) { wmGetSelfCb = fn; }
+
   return {
     init,
     selectHeroCard,
@@ -25688,7 +25906,11 @@ window.OOO.UI = (function () {
     updateWrestleHud,
     showKickWarning,
     showSiteBanScreen,
-    updateGamepadUI
+    updateGamepadUI,
+    openWorldMapModal,
+    closeWorldMapModal,
+    setMapTeleportFlags,
+    setWorldMapSelfProvider
   };
 })();
 
@@ -27157,6 +27379,25 @@ window.OOO = window.OOO || {};
     state.heroId = window.OOO.Characters.getHeroById(state.heroId).id;
     saveGame(true); // persist under Visitor #Number locally without looping back to cloud!
 
+    // Check if Admin queued a non-live personal teleport!
+    const tp = cloudProg.pendingTeleport;
+    if (tp && tp.nonce && gameMode === 'playing') {
+      const tpKey = 'ooo_tp_' + (getActiveSaveKey());
+      if (Number(tp.nonce) > Number(localStorage.getItem(tpKey) || 0)) {
+        localStorage.setItem(tpKey, String(tp.nonce));
+        const wid = tp.worldId || 'ooo';
+        if (wid !== activeWorldId) {
+          enterWorld(wid, { spawnPos: { x: Number(tp.x || 0), y: tp.y != null ? Number(tp.y) : 12, z: Number(tp.z || 0) } });
+        } else {
+          player.x = Number(tp.x || 0); player.z = Number(tp.z || 0);
+          player.y = tp.y != null ? Number(tp.y) : (window.OOO.World ? window.OOO.World.getHeight(player.x, player.z) : 0);
+          player.vy = 0; player.onGround = true;
+        }
+        window.OOO.Audio.sfx.magic();
+        window.OOO.UI.toast(`🗺️ Admin teleported you to ${tp.label || 'new location'}!`, 'magic');
+      }
+    }
+
     // Check if Admin triggered a per-player non-boss enemy reset!
     const enNonce = Number(cloudProg.enemyResetNonce || 0);
     if (enNonce && gameMode === 'playing') {
@@ -27290,6 +27531,31 @@ window.OOO = window.OOO || {};
     }
     if (rc.equipAnyKey !== undefined && window.OOO.Controls && window.OOO.Controls.setRoomEquipAnyKey) {
       window.OOO.Controls.setRoomEquipAnyKey(Boolean(rc.equipAnyKey));
+    }
+    if (rc.mapTeleportEnabled !== undefined && window.OOO.UI && window.OOO.UI.setMapTeleportFlags) {
+      window.OOO.UI.setMapTeleportFlags({ room: Boolean(rc.mapTeleportEnabled) });
+    }
+    if (rc.teleportCmd && rc.teleportCmd.nonce) {
+      const tKey = `ooo_rc_tp_${rId}`;
+      if (Number(rc.teleportCmd.nonce) > Number(localStorage.getItem(tKey) || 0)) {
+        const myProf = window.OOO.Backend && window.OOO.Backend.getProfile ? window.OOO.Backend.getProfile() : null;
+        const myNum = myProf ? Number(myProf.number || 0) : 0;
+        const tgtNum = Number(rc.teleportCmd.targetNumber || 0);
+        if (tgtNum === 0 || tgtNum === myNum) {
+          localStorage.setItem(tKey, String(rc.teleportCmd.nonce));
+          const tc = rc.teleportCmd;
+          const wid = tc.worldId || 'ooo';
+          if (wid !== activeWorldId) {
+            enterWorld(wid, { spawnPos: { x: Number(tc.x || 0), y: tc.y != null ? Number(tc.y) : 12, z: Number(tc.z || 0) } });
+          } else {
+            player.x = Number(tc.x || 0); player.z = Number(tc.z || 0);
+            player.y = tc.y != null ? Number(tc.y) : (window.OOO.World ? window.OOO.World.getHeight(player.x, player.z) : 0);
+            player.vy = 0; player.onGround = true;
+          }
+          window.OOO.Audio.sfx.magic();
+          window.OOO.UI.toast(`🗺️ Host teleported you to ${tc.label || 'new location'}!`, 'magic');
+        }
+      }
     }
   }
 
@@ -35506,8 +35772,14 @@ window.OOO = window.OOO || {};
         if (window.OOO.Controls && window.OOO.Controls.setAdminFlags && globalFlags) {
           window.OOO.Controls.setAdminFlags(globalFlags);
         }
+        if (window.OOO.UI && window.OOO.UI.setMapTeleportFlags && globalFlags && globalFlags.mapTeleportEnabled !== undefined) {
+          window.OOO.UI.setMapTeleportFlags({ global: Boolean(globalFlags.mapTeleportEnabled) });
+        }
       }
     );
+  }
+  if (window.OOO.UI && window.OOO.UI.setWorldMapSelfProvider) {
+    window.OOO.UI.setWorldMapSelfProvider(() => ({ x: player.x, y: player.y, z: player.z, worldId: activeWorldId }));
   }
   animate();
 })();
