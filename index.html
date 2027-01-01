@@ -4864,6 +4864,8 @@ window.OOO.Graphics = (function () {
         'varying float vWaveCrest;',
         'varying float vShoreDist;',
         'void main() {',
+        '  // Hard-clip ocean pixels north of the real shoreline so water NEVER floats above inland terrain!',
+        '  if (vShoreDist < -6.0) discard;',
         '  vec2 uv = vWorldPos.xz;',
         '  // Dual fine scrolling ripple normal detail',
         '  float r1 = sin(uv.x * 0.32 + uv.y * 0.24 + uTime * 2.1) * cos(uv.y * 0.38 - uv.x * 0.19 - uTime * 1.7);',
@@ -5824,7 +5826,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=49';
+    const url = MODEL_PATHS[modelId] + '?v=50';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -13560,8 +13562,8 @@ window.OOO.SM64 = (function () {
       worldObj.group.add(mDock.mesh, mWind.mesh, rBld.mesh);
       sm.capBoxes.push(mDock, mWind); sm.breakableBoulders.push(rBld);
 
-      // Entirely swimmable ocean & Baobab surf extending far out to the distant Guardian Colossus!
-      sm.waterZones.push({ x1: -620, x2: 1240, z1: 468, z2: 1520, surfaceY: -0.75, floorY: -13.5 });
+      // Entirely swimmable ocean & Baobab surf starting right at the true waterline (never dry beach sand!)
+      sm.waterZones.push({ x1: -620, x2: 1240, z1: 500, z2: 1520, surfaceY: -0.75, floorY: -13.5 });
       const sArch = new THREE.Mesh(new THREE.TorusGeometry(6.5, 1.35, 8, 18, Math.PI), pbr(0x64748b, { roughness: 0.9 }));
       sArch.position.set(34, -9.8, 545);
       worldObj.group.add(sArch);
@@ -16102,6 +16104,10 @@ window.OOO.World = (function () {
       }
     }
 
+    // Floor ALL dry inland terrain strictly above sea level (>= +0.85m) so dry valleys NEVER sit below the ocean or float water!
+    // (Only carved hazard pools, riverbeds, lakes, Candy Moat, and the shoreline ocean slope below may dip under water.)
+    h = Math.max(0.85, h);
+
     // Gentle depressions beneath hazard pools so they sit snugly inside the earth!
     const hazardPools = [[-80, -320, 30, 1.8], [355, 14, 30, 1.8], [295, 162, 28, 1.8]];
     for (const [hx, hz, hr, dep] of hazardPools) {
@@ -16708,7 +16714,7 @@ window.OOO.World = (function () {
       extraBeachChunks.push(chGroup);
     }
 
-    // 2. Realistic GLSL Gerstner Wave Ocean (extends slightly north under sloping beach sand so shoreline has ZERO floating seam!)
+    // 2. Realistic GLSL Gerstner Wave Ocean (starts right at the true waterline so water NEVER floats over inland ground!)
     const oceanGeo = new THREE.PlaneGeometry(3800, 2900, 140, 110);
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMesh = new THREE.Mesh(
@@ -16717,7 +16723,7 @@ window.OOO.World = (function () {
         ? G.buildRealisticOceanMaterial()
         : pbr(0x1680cc, { roughness: 0.14, metalness: 0.22, transparent: true, opacity: 0.84 })
     );
-    oceanMesh.position.set(260, -0.75, SHORE_Z + 1416);
+    oceanMesh.position.set(260, -0.75, SHORE_Z + 1442);
     group.add(oceanMesh);
 
     // 2B. Continuous textured sandy seabed stretching past z=3260 so deep divers ALWAYS see & walk the ocean floor!
@@ -33854,8 +33860,8 @@ window.OOO = window.OOO || {};
         const surfY = waterInfo ? (waterInfo.surfaceY + oceanWaveNow) : -999;
         const waterDepth = waterInfo ? (waterInfo.surfaceY - groundY) : 0;
         const inDeepWater = Boolean(
-          waterInfo && waterDepth > 0.45 && (
-            wasInWater ? (player.y < surfY + 1.15) : (player.y < surfY - 0.15)
+          waterInfo && waterDepth > 0.65 && (
+            wasInWater ? (player.y < surfY + 1.05) : (player.y < surfY - 0.15)
           )
         );
         let didShoreHop = false;
@@ -36002,7 +36008,7 @@ window.OOO = window.OOO || {};
           const wGY = (window.OOO.Islands && activeExtraWorld && activeExtraWorld.id === 'open_ocean')
             ? window.OOO.Islands.getIslandHeight(rec.x, rec.z)
             : (window.OOO.World ? window.OOO.World.getHeight(rec.x, rec.z) : rec.y);
-          rec.y = Math.max(-0.5, wGY);
+          rec.y = Math.max(-13.5, wGY);
           rec.mesh.position.set(rec.x, rec.y, rec.z);
           if (window.OOO.GLBLoader && _allyDistP < 110) {
             window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving: false, running: false });
@@ -36026,7 +36032,7 @@ window.OOO = window.OOO || {};
               rec.z += ((player.z - rec.z) / pd) * step;
               rec.yaw = Math.atan2(player.x - rec.x, player.z - rec.z);
               const rawGYH = (window.OOO.Islands && activeExtraWorld && activeExtraWorld.id === 'open_ocean') ? window.OOO.Islands.getIslandHeight(rec.x, rec.z) : window.OOO.World.getHeight(rec.x, rec.z);
-              rec.y = Math.max(-0.5, rawGYH);
+              rec.y = Math.max(-13.5, rawGYH);
               rec.mesh.position.set(rec.x, rec.y, rec.z);
               rec.mesh.rotation.y = rec.yaw;
               if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving: true, running: pd > 8 });
@@ -36153,7 +36159,7 @@ window.OOO = window.OOO || {};
           ? window.OOO.Islands.getIslandHeight(rec.x, rec.z)
           : (window.OOO.World ? window.OOO.World.getHeight(rec.x, rec.z) : player.y);
         const hopY = rec.hopTimer > 0 ? Math.sin((rec.hopTimer / 0.55) * Math.PI) * 3.4 : 0;
-        rec.y = Math.max(-0.5, rawGY);
+        rec.y = Math.max(-13.5, rawGY);
         rec.mesh.position.set(rec.x, rec.y + hopY, rec.z);
         rec.mesh.rotation.y = rec.yaw;
         if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving, running: d > 8 });
