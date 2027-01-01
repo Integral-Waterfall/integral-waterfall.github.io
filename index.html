@@ -5205,6 +5205,7 @@ window.OOO.GLBLoader = (function () {
     mint_bookshelf: './models/mint_bookshelf.glb',
     mint_barrel: './models/mint_barrel.glb',
     mint_crate: './models/mint_crate.glb',
+    mint_chest: './models/mint_chest.glb',
     mint_bench: './models/mint_bench.glb',
     mint_brass_pan: './models/mint_brass_pan.glb',
     mint_mug: './models/mint_mug.glb',
@@ -5498,6 +5499,7 @@ window.OOO.GLBLoader = (function () {
     mint_bookshelf: { rotY: 0, rig: 'static' },
     mint_barrel: { rotY: 0, rig: 'static' },
     mint_crate: { rotY: 0, rig: 'static' },
+    mint_chest: { rotY: 0, rig: 'static' },
     mint_bench: { rotY: 0, rig: 'static' },
     mint_brass_pan: { rotY: 0, rig: 'static' },
     mint_mug: { rotY: 0, rig: 'static' },
@@ -10764,10 +10766,16 @@ window.OOO.Dungeons = (function () {
     if (opened) lid.rotation.x = -0.9;
     const glow = new THREE.Mesh(
       new THREE.SphereGeometry(0.32, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xffe66b, transparent: true, opacity: opened ? 0 : 0.75 })
+      new THREE.MeshBasicMaterial({ color: 0xffe66b, transparent: true, opacity: opened ? 0 : 0.72 })
     );
-    glow.position.y = 1.6;
+    glow.position.y = 1.65;
     g.add(base, lid, glow);
+    if (window.OOO.GLBLoader) {
+      window.OOO.GLBLoader.attachStaticPropGlb(g, 'mint_chest', 1.65, {
+        fitMax: true, doubleSide: false, noNormalMap: true, noReceiveShadow: true, hideFallback: false,
+        onLoaded: () => { base.visible = false; lid.visible = false; }
+      });
+    }
     g.userData.lid = lid;
     g.userData.glow = glow;
     return g;
@@ -22316,6 +22324,17 @@ window.OOO.Combat = (function () {
         }
       }
 
+      if (!hit && p.fromPlayer && window._oooLootContainers && window._oooDamageContainer) {
+        for (const lc of window._oooLootContainers) {
+          if (lc.opened || lc.kind === 'chest') continue;
+          if (Math.hypot(lc.x - p.mesh.position.x, lc.z - p.mesh.position.z) < 1.25 + p.radius && Math.abs((lc.y + 0.85) - p.mesh.position.y) < 1.6 + p.radius) {
+            hit = true;
+            window._oooDamageContainer(lc, p.isBomb ? 999 : Math.max(8, p.dmg || 10));
+            spawnBurst(scene, p.mesh.position, 0xa16207, 6, 0.2);
+            break;
+          }
+        }
+      }
       if (!hit && p.fromPlayer) {
         for (const e of enemies) {
           if (e.dead || e.hiddenByTime) continue;
@@ -23604,6 +23623,51 @@ window.OOO.UI = (function () {
     if (!gpListenerBound && typeof window !== 'undefined') {
       gpListenerBound = true;
       window.addEventListener('mousemove', () => { if (gpCursorVisible) hideGamepadCursor(); }, { passive: true });
+    }
+    // Full Gamepad D-Pad + A/B/X navigation for Treasure Chest Loot Modal!
+    if (chestLootOpen) {
+      const cm = document.getElementById('ooo-chest-modal');
+      if (cm) {
+        const padJP = (input && input.padJustPressed) || new Set();
+        const keysJP = (input && input.keysJustPressed) || new Set();
+        chestNavGuard = Math.max(0, chestNavGuard - (dt || 0.016));
+        const btns = Array.from(cm.querySelectorAll('button'));
+        if (padJP.has(1) || keysJP.has('Escape')) {
+          if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui();
+          closeChestLootModal();
+          return { handled: true, closedModal: true };
+        }
+        // X button (pad 2) or KeyX = TAKE EVERYTHING immediately!
+        if (chestNavGuard <= 0 && (padJP.has(2) || keysJP.has('KeyX'))) {
+          chestNavGuard = 0.24;
+          const takeAllBtn = document.getElementById('ooo-chest-takeall');
+          if (takeAllBtn) takeAllBtn.click();
+          return { handled: true, closedModal: false };
+        }
+        if (btns.length > 0) {
+          hideGamepadCursor();
+          chestFocusIdx = ((chestFocusIdx % btns.length) + btns.length) % btns.length;
+          if (padJP.has(12) || padJP.has(14) || keysJP.has('ArrowUp') || keysJP.has('ArrowLeft')) {
+            chestFocusIdx = (chestFocusIdx - 1 + btns.length) % btns.length;
+            if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui();
+          } else if (padJP.has(13) || padJP.has(15) || keysJP.has('ArrowDown') || keysJP.has('ArrowRight')) {
+            chestFocusIdx = (chestFocusIdx + 1) % btns.length;
+            if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui();
+          }
+          btns.forEach((b, i) => {
+            b.style.outline = i === chestFocusIdx ? '3px solid #ffd447' : 'none';
+            b.style.outlineOffset = '2px';
+          });
+          if (btns[chestFocusIdx] && btns[chestFocusIdx].scrollIntoView) {
+            btns[chestFocusIdx].scrollIntoView({ block: 'nearest' });
+          }
+          if (chestNavGuard <= 0 && (padJP.has(0) || keysJP.has('Enter'))) {
+            chestNavGuard = 0.22;
+            btns[chestFocusIdx].click();
+          }
+        }
+        return { handled: true, closedModal: false };
+      }
     }
     // Full Gamepad D-Pad + A/B navigation for Party Huddle modal!
     if (huddleOpen) {
@@ -26272,6 +26336,74 @@ window.OOO.UI = (function () {
     }));
   }
 
+  let chestLootOpen = false;
+  let chestFocusIdx = 0;
+  let chestNavGuard = 0.25;
+  let chestOnClose = null;
+  function isChestLootOpen() { return chestLootOpen; }
+  function closeChestLootModal() {
+    chestLootOpen = false;
+    const cm = document.getElementById('ooo-chest-modal');
+    if (cm) cm.style.display = 'none';
+    if (chestOnClose) { const cb = chestOnClose; chestOnClose = null; cb(); }
+  }
+  function openChestLootModal(title, items, onTakeOne, onTakeAll, onClose, keepFocus) {
+    chestOnClose = onClose;
+    chestLootOpen = true;
+    if (!keepFocus) { chestFocusIdx = 0; chestNavGuard = 0.28; }
+    let cm = document.getElementById('ooo-chest-modal');
+    if (!cm) {
+      cm = document.createElement('div');
+      cm.id = 'ooo-chest-modal';
+      cm.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.82);padding:14px;';
+      document.body.appendChild(cm);
+    }
+    const rows = (items || []).map((it, idx) => `
+      <button data-cidx="${idx}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:10px;background:#0b1224;border:1.5px solid #334155;color:#f8fafc;font-size:13.5px;font-weight:700;cursor:pointer;text-align:left;">
+        <span>${it.icon || '🎁'} ${it.label || it.id}</span>
+        <span style="color:#ffd447;font-size:12px;">×${it.qty || 1} — Take (A)</span>
+      </button>
+    `).join('');
+    cm.innerHTML = `<div style="width:min(460px,95vw);max-height:84vh;overflow-y:auto;background:#0f172a;border:2px solid #f59e0b;border-radius:16px;padding:16px;color:#f8fafc;font-family:sans-serif;box-shadow:0 18px 55px rgba(0,0,0,0.72);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+        <div>
+          <strong style="font-size:16px;">${title || '🧰 Treasure Chest'}</strong>
+          <div style="font-size:11px;color:#cbd5e1;">D-Pad + A: Take Item • X: Take Everything • B: Close</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">${rows || '<div style="color:#94a3b8;text-align:center;padding:14px;">Chest is empty!</div>'}</div>
+      <div style="display:flex;gap:8px;">
+        <button id="ooo-chest-takeall" style="flex:1;padding:10px 12px;border-radius:10px;background:#22c55e;color:#052e16;border:0;font-weight:900;font-size:13px;cursor:pointer;">Take Everything (X)</button>
+        <button id="ooo-chest-close" style="padding:10px 14px;border-radius:10px;background:#334155;color:#f8fafc;border:0;font-weight:800;font-size:12.5px;cursor:pointer;">Close (B)</button>
+      </div>
+    </div>`;
+    cm.style.display = 'flex';
+    const btns = Array.from(cm.querySelectorAll('button'));
+    chestFocusIdx = Math.max(0, Math.min(btns.length - 1, chestFocusIdx));
+    btns.forEach((b, i) => {
+      b.style.outline = i === chestFocusIdx ? '3px solid #ffd447' : 'none';
+      b.style.outlineOffset = '2px';
+    });
+    cm.querySelectorAll('[data-cidx]').forEach(btn => btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.cidx);
+      if (onTakeOne) {
+        const res = onTakeOne(idx);
+        if (res && res.empty) closeChestLootModal();
+        else if (res && Array.isArray(res.remaining)) openChestLootModal(title, res.remaining, onTakeOne, onTakeAll, onClose, true);
+      }
+    }));
+    const taBtn = document.getElementById('ooo-chest-takeall');
+    if (taBtn) taBtn.addEventListener('click', () => {
+      if (onTakeAll) {
+        const res = onTakeAll();
+        if (!res || res.empty || !res.remaining || res.remaining.length === 0) closeChestLootModal();
+        else openChestLootModal(title, res.remaining, onTakeOne, onTakeAll, onClose, true);
+      }
+    });
+    const clBtn = document.getElementById('ooo-chest-close');
+    if (clBtn) clBtn.addEventListener('click', closeChestLootModal);
+  }
+
   return {
     init,
     selectHeroCard,
@@ -26332,7 +26464,10 @@ window.OOO.UI = (function () {
     setPartyBars,
     openHuddleModal,
     closeHuddleModal,
-    isHuddleOpen
+    isHuddleOpen,
+    openChestLootModal,
+    closeChestLootModal,
+    isChestLootOpen
   };
 })();
 
@@ -29821,14 +29956,21 @@ window.OOO = window.OOO || {};
 
   function handleInteract(item) {
     if (!item) return;
-    if (item.type === 'open_loot_container' && item.container && !item.container.opened) {
+    if (item.type === 'open_loot_container' && item.container) {
       const lc = item.container;
-      lc.opened = true;
-      if (lc.lid) lc.lid.rotation.x = -1.1;
-      window.OOO.Audio.sfx.chest();
-      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.9, lc.z), 0xfde047, 10, 0.25);
-      dropItemToWorld(lc.itemId, 1, lc.x + (Math.random() - 0.5) * 0.8, lc.z + 1.0, { ttl: 900.0 });
-      window.OOO.UI.toast('📦 Opened Supply Chest! Press Y / F to pick up the food!', 'good');
+      if (!lc.items) {
+        const def = window.OOO.Inventory ? window.OOO.Inventory.getItemDef(lc.itemId) : null;
+        lc.items = [{ id: lc.itemId, label: def ? def.name : lc.itemId, icon: def ? def.icon : '🍽️', qty: 1 }];
+        if (Math.random() < 0.65) {
+          lc.items.push({ id: 'gem_pickup', label: 'Gems', icon: '💎', qty: 15 + Math.floor(Math.random() * 25) });
+        }
+      }
+      if (!lc.opened) {
+        lc.opened = true;
+        if (lc.lid) lc.lid.rotation.x = -1.1;
+        window.OOO.Audio.sfx.chest();
+      }
+      openSingleChestWindow('🧰 Supply Chest', lc.items);
       return;
     }
     if (item.type === 'party_huddle') {
@@ -29928,53 +30070,42 @@ window.OOO = window.OOO || {};
     }
     if (item.type === 'chest') {
       const c = item.chest;
-      markChestOpenedVisual(c);
-      if (!state.chestsOpened.includes(c.id)) state.chestsOpened.push(c.id);
-      const gemGain = (c.bonusSky ? 55 : 25) + Math.floor(Math.random() * 20);
-      state.gems += gemGain;
-      state.hp = Math.min(state.maxHp, state.hp + 35);
-      state.mp = Math.min(state.maxMp, state.mp + 35);
-      window.OOO.Audio.sfx.chest();
-      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(c.x, c.mesh.position.y + 1.2, c.z), 0xffd447, 16, 0.26);
-      if (c.ambush && player.inDungeon && dungeonArena) {
-        const ambType = Math.random() < 0.5 ? 'stalfos' : 'redead';
-        const amb = window.OOO.Enemies.spawnEnemy(scene, ambType, c.x + (c.x > 0 ? -3.2 : 3.2), c.z, () => 0, 1.0);
-        amb.dungeonZone = dungeonArena.unlockedZone;
-        activeEnemies.push(amb);
-        window.OOO.Audio.sfx.lich();
-        window.OOO.UI.toast(`⚠️ AMBUSH CHEST! +${gemGain} Gems — a ${amb.name} sprang from the shadows!`, 'lich');
-      } else {
-        // Guaranteed rare Aqua Water Breather in deep underwater trench chests, or rare drop in harder dungeons!
-        let bonusTxt = '';
-        let foundBreather = false;
+      if (!c.items) {
+        const gemGain = (c.bonusSky ? 55 : 25) + Math.floor(Math.random() * 20);
+        c.items = [{ id: 'gem_pickup', label: 'Gems', icon: '💎', qty: gemGain }];
         if (window.OOO.Inventory) {
           const alreadyHasBreather = window.OOO.Inventory.countItem(state, 'water_breather') > 0;
           const isHardDungeon = Boolean(player.inDungeon && currentDungeonDef && [8, 10, 14, 15, 18, 20].includes(currentDungeonDef.num));
           const breatherChance = c.bonusSky ? 0.45 : 0.18;
           if (c.guaranteedItem === 'water_breather' || (!alreadyHasBreather && isHardDungeon && Math.random() < breatherChance)) {
-            window.OOO.Inventory.addItem(state, 'water_breather', 1);
-            state.waterBreatherEquipped = true;
-            foundBreather = true;
-            bonusTxt = ' + 🤿 RARE AQUA WATER BREATHER! (Auto-Equipped!)';
+            c.items.push({ id: 'water_breather', label: 'Aqua Water Breather', icon: '🤿', qty: 1 });
           } else {
             const dropRoll = Math.random();
-            if (dropRoll < 0.34 && window.OOO.Inventory.canAddItem(state, 'throwing_knife', 20)) {
-              window.OOO.Inventory.addItem(state, 'throwing_knife', 20);
-              bonusTxt = ' + 🗡️ Box of 20 Throwing Knives!';
-            } else if (dropRoll < 0.62 && window.OOO.Inventory.canAddItem(state, 'ooo_bomb', 3)) {
-              window.OOO.Inventory.addItem(state, 'ooo_bomb', 3);
-              bonusTxt = ' + 💣 3x Ooo Bombs!';
-            }
+            if (dropRoll < 0.34) c.items.push({ id: 'throwing_knife', label: 'Throwing Knives', icon: '🗡️', qty: 20 });
+            else if (dropRoll < 0.62) c.items.push({ id: 'ooo_bomb', label: 'Ooo Bombs', icon: '💣', qty: 3 });
           }
+          // Include a delicious bonus Mint food inside every chest!
+          const bonusFoods = ['ramen', 'pepperoni_pizza', 'club_sandwich', 'choco_cake', 'heart_cake', 'croissant', 'cheddar_wheel', 'sweet_banana'];
+          const bf = bonusFoods[Math.floor(Math.random() * bonusFoods.length)];
+          const bDef = window.OOO.Inventory.getItemDef(bf);
+          if (bDef) c.items.push({ id: bf, label: bDef.name, icon: bDef.icon, qty: 1 });
         }
-        window.OOO.UI.toast(
-          foundBreather
-            ? `🫧 RARE TREASURE! Found the Aqua Water Breather! +${gemGain} Gems${bonusTxt}`
-            : `📦 ${c.bonusSky ? 'Secret Balcony Treasure' : 'Hidden Box'} Opened! +${gemGain} Gems & +35 HP${bonusTxt} (${state.chestsOpened.length} found)`,
-          'good'
-        );
       }
-      saveGame();
+      if (!c.opened) {
+        markChestOpenedVisual(c);
+        if (!state.chestsOpened.includes(c.id)) state.chestsOpened.push(c.id);
+        window.OOO.Audio.sfx.chest();
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(c.x, c.mesh.position.y + 1.2, c.z), 0xffd447, 16, 0.26);
+        if (c.ambush && player.inDungeon && dungeonArena) {
+          const ambType = Math.random() < 0.5 ? 'stalfos' : 'redead';
+          const amb = window.OOO.Enemies.spawnEnemy(scene, ambType, c.x + (c.x > 0 ? -3.2 : 3.2), c.z, () => 0, 1.0);
+          amb.dungeonZone = dungeonArena.unlockedZone;
+          activeEnemies.push(amb);
+          window.OOO.Audio.sfx.lich();
+        }
+      }
+      openSingleChestWindow(c.bonusSky ? '✨ Secret Treasure Chest' : '🧰 Treasure Chest', c.items, () => saveGame());
+      return;
     } else if (item.type === 'enter_dungeon') {
       enterDungeon(item.dungeon);
     } else if (item.type === 'exit_dungeon') {
@@ -30677,6 +30808,28 @@ window.OOO = window.OOO || {};
         e.mesh.position.y = e.y + (e.type === 'ghost' || e.type === 'lich' ? Math.sin(Date.now() * 0.004 + e.x) * 0.35 : 0);
       }
 
+      // Translucent glossy 3D Ice Block (runs BEFORE stunTimer continue so it appears IMMEDIATELY while frozen!)
+      if (e.frozenTimer && e.frozenTimer > 0) {
+        e.frozenTimer = Math.max(0, e.frozenTimer - dt);
+        if (!e.iceBlockMesh && e.mesh && window.OOO.Combat && window.OOO.Combat.buildIceBlockMesh) {
+          e.iceBlockMesh = window.OOO.Combat.buildIceBlockMesh();
+          e.mesh.add(e.iceBlockMesh);
+        }
+        if (e.iceBlockMesh && e.iceBlockMesh.userData.iceMat) {
+          const fade = Math.min(1, e.frozenTimer / 0.6);
+          e.iceBlockMesh.userData.iceMat.opacity = 0.54 * fade;
+          if (e.iceBlockMesh.userData.iceEdges) e.iceBlockMesh.userData.iceEdges.material.opacity = 0.88 * fade;
+        }
+        if (e.frozenTimer <= 0 && e.iceBlockMesh) {
+          if (e.mesh) e.mesh.remove(e.iceBlockMesh);
+          e.iceBlockMesh = null;
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0xe0f2fe, 12, 0.25);
+        }
+      } else if (e.iceBlockMesh) {
+        if (e.mesh) e.mesh.remove(e.iceBlockMesh);
+        e.iceBlockMesh = null;
+      }
+
       if (e.stunTimer > 0) {
         e.stunTimer -= dt;
         continue;
@@ -30901,27 +31054,6 @@ window.OOO = window.OOO || {};
           window.OOO.GLBLoader.updateGlbMotion(e.mesh, dt, { moving: Boolean(e.cutieEnraged), onGround: true });
         }
         continue;
-      }
-      // Translucent glossy 3D Ice Block (from Ice King's Blizzard Flash-Freeze — 5s freeze!)
-      if (e.frozenTimer && e.frozenTimer > 0) {
-        e.frozenTimer = Math.max(0, e.frozenTimer - dt);
-        if (!e.iceBlockMesh && e.mesh && window.OOO.Combat && window.OOO.Combat.buildIceBlockMesh) {
-          e.iceBlockMesh = window.OOO.Combat.buildIceBlockMesh();
-          e.mesh.add(e.iceBlockMesh);
-        }
-        if (e.iceBlockMesh && e.iceBlockMesh.userData.iceMat) {
-          const fade = Math.min(1, e.frozenTimer / 0.6);
-          e.iceBlockMesh.userData.iceMat.opacity = 0.54 * fade;
-          if (e.iceBlockMesh.userData.iceEdges) e.iceBlockMesh.userData.iceEdges.material.opacity = 0.88 * fade;
-        }
-        if (e.frozenTimer <= 0 && e.iceBlockMesh) {
-          if (e.mesh) e.mesh.remove(e.iceBlockMesh);
-          e.iceBlockMesh = null;
-          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0xe0f2fe, 12, 0.25);
-        }
-      } else if (e.iceBlockMesh) {
-        if (e.mesh) e.mesh.remove(e.iceBlockMesh);
-        e.iceBlockMesh = null;
       }
       // Realistic layered flickering 3D flames + flame-dance DoT (from Flame Princess's ignition magic!)
       if (e.burningTimer && e.burningTimer > 0) {
@@ -33221,6 +33353,14 @@ window.OOO = window.OOO || {};
                     onDamageEnemy(e, 42, 0xffae24, 1.2);
                   }
                 });
+                // Ground Pound smashes nearby crates & barrels instantly!
+                if (window._oooLootContainers && window._oooDamageContainer) {
+                  for (const lc of window._oooLootContainers) {
+                    if (!lc.opened && lc.kind !== 'chest' && Math.hypot(lc.x - player.x, lc.z - player.z) < 7.5) {
+                      window._oooDamageContainer(lc, 40);
+                    }
+                  }
+                }
               }
             }
           } else {
@@ -34830,17 +34970,49 @@ window.OOO = window.OOO || {};
           }
         });
       }
-      // Smashable crates & barrels pop out hidden food items when player attacks nearby!
-      if (window._oooLootContainers && window._oooLootContainers.length && player.swingTimer > 0) {
+      // Smashable crates & barrels (solid until broken!): melee swing deals 12 dmg (20 HP threshold!)
+      if (window._oooLootContainers && window._oooLootContainers.length && !player.inDungeon && !player.inShop) {
         for (const lc of window._oooLootContainers) {
           if (lc.opened || lc.kind === 'chest') continue;
-          if (Math.hypot(player.x - lc.x, player.z - lc.z) < 3.4 && Math.abs(player.y - lc.y) < 3.2) {
-            lc.opened = true;
-            scene.remove(lc.mesh);
-            window.OOO.Audio.sfx.explosion();
-            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.8, lc.z), 0xa16207, 14, 0.28);
-            dropItemToWorld(lc.itemId, 1, lc.x, lc.z, { ttl: 900.0 });
-            window.OOO.UI.toast(`💥 Broke open ${lc.kind === 'barrel' ? 'Barrel' : 'Crate'}! Press Y / F to pick up food!`, 'good');
+          if (lc.hitCd > 0) lc.hitCd = Math.max(0, lc.hitCd - dt);
+          const dxC = player.x - lc.x, dzC = player.z - lc.z;
+          const distC = Math.hypot(dxC, dzC);
+          // Solid collision against unbroken crates/barrels!
+          const minR = (lc.solidRadius || 1.05) + 0.55;
+          if (distC < minR && distC > 0.001 && Math.abs(player.y - lc.y) < 1.8 && !liveMods.noClip && !player.sailing) {
+            player.x = lc.x + (dxC / distC) * minR;
+            player.z = lc.z + (dzC / distC) * minR;
+          }
+          if (player.swingTimer > 0 && lc.hitCd <= 0 && distC < 3.4 && Math.abs(player.y - lc.y) < 3.2) {
+            lc.hitCd = 0.28;
+            if (window._oooDamageContainer) window._oooDamageContainer(lc, 12);
+          }
+        }
+      }
+      // Animate flying 3D crate/barrel smash debris planks!
+      if (window._oooSmashDebris && window._oooSmashDebris.length) {
+        for (let i = window._oooSmashDebris.length - 1; i >= 0; i--) {
+          const sh = window._oooSmashDebris[i];
+          sh.life -= dt;
+          sh.vy -= 26 * dt;
+          sh.mesh.position.x += sh.vx * dt;
+          sh.mesh.position.y += sh.vy * dt;
+          sh.mesh.position.z += sh.vz * dt;
+          sh.mesh.rotation.x += sh.rx * dt;
+          sh.mesh.rotation.y += sh.ry * dt;
+          sh.mesh.rotation.z += sh.rz * dt;
+          const fy = sh.floorY || 0;
+          if (sh.mesh.position.y < fy + 0.1) {
+            sh.mesh.position.y = fy + 0.1;
+            sh.vy = Math.abs(sh.vy) * 0.35;
+            sh.vx *= 0.68; sh.vz *= 0.68;
+          }
+          if (sh.mesh.material && sh.mesh.material.transparent) {
+            sh.mesh.material.opacity = Math.max(0, Math.min(1, sh.life / 0.45));
+          }
+          if (sh.life <= 0) {
+            scene.remove(sh.mesh);
+            window._oooSmashDebris.splice(i, 1);
           }
         }
       }
@@ -36093,6 +36265,86 @@ window.OOO = window.OOO || {};
     });
   }
 
+  function openSingleChestWindow(title, itemsArr, onAfterTake) {
+    if (!window.OOO.UI || !window.OOO.UI.openChestLootModal) return;
+    const takeEntry = (idx) => {
+      const it = itemsArr[idx];
+      if (!it) return false;
+      if (it.id === 'gem_pickup') {
+        state.gems = (state.gems || 0) + (it.qty || 1);
+        itemsArr.splice(idx, 1);
+        window.OOO.Audio.sfx.chest();
+        return true;
+      }
+      if (window.OOO.Inventory) {
+        const res = window.OOO.Inventory.addItem(state, it.id, it.qty || 1);
+        if (!res.ok) { window.OOO.UI.toast(res.reason || 'Inventory full!', 'lich'); return false; }
+        if (it.id === 'water_breather') state.waterBreatherEquipped = true;
+        itemsArr.splice(idx, 1);
+        window.OOO.Audio.sfx.chest();
+        return true;
+      }
+      return false;
+    };
+    window.OOO.UI.openChestLootModal(
+      title,
+      itemsArr,
+      (idx) => {
+        takeEntry(idx);
+        if (onAfterTake) onAfterTake();
+        return { remaining: itemsArr, empty: itemsArr.length === 0 };
+      },
+      () => {
+        for (let i = itemsArr.length - 1; i >= 0; i--) takeEntry(i);
+        if (onAfterTake) onAfterTake();
+        return { remaining: itemsArr, empty: itemsArr.length === 0 };
+      },
+      () => { if (onAfterTake) onAfterTake(); }
+    );
+  }
+
+  function spawnSmashDebris(x, y, z, baseCol) {
+    if (!window._oooSmashDebris) window._oooSmashDebris = [];
+    const colors = [baseCol || 0x92400e, 0x78350f, 0x334155, 0xb45309];
+    for (let i = 0; i < 10; i++) {
+      const isBand = i % 4 === 2;
+      const geo = isBand ? new THREE.BoxGeometry(0.45, 0.08, 0.12) : new THREE.BoxGeometry(0.55, 0.14, 0.24);
+      const mat = new THREE.MeshStandardMaterial({ color: colors[i % colors.length], transparent: true, opacity: 1.0, roughness: 0.8 });
+      const m = new THREE.Mesh(geo, mat);
+      const ang = (i / 10) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+      const spd = 4.2 + Math.random() * 5.2;
+      m.position.set(x + (Math.random() - 0.5) * 0.5, y + 0.65 + Math.random() * 0.5, z + (Math.random() - 0.5) * 0.5);
+      scene.add(m);
+      window._oooSmashDebris.push({
+        mesh: m, floorY: y,
+        vx: Math.cos(ang) * spd, vy: 5.5 + Math.random() * 5.5, vz: Math.sin(ang) * spd,
+        rx: (Math.random() - 0.5) * 12, ry: (Math.random() - 0.5) * 12, rz: (Math.random() - 0.5) * 12,
+        life: 1.35 + Math.random() * 0.4
+      });
+    }
+  }
+
+  window._oooDamageContainer = function damageLootContainer(lc, dmg) {
+    if (!lc || lc.opened || lc.kind === 'chest') return;
+    lc.hp = (lc.hp !== undefined ? lc.hp : 20) - (dmg || 10);
+    if (lc.hp > 0) {
+      if (lc.mesh) {
+        lc.mesh.scale.set(1.08, 0.90, 1.08);
+        setTimeout(() => { if (lc.mesh && !lc.opened) lc.mesh.scale.setScalar(1); }, 90);
+      }
+      window.OOO.Audio.sfx.hit();
+      spawnSmashDebris(lc.x, lc.y, lc.z, 0x92400e);
+      return;
+    }
+    lc.opened = true;
+    if (lc.mesh && lc.mesh.parent) lc.mesh.parent.remove(lc.mesh);
+    window.OOO.Audio.sfx.explosion();
+    spawnSmashDebris(lc.x, lc.y, lc.z, 0x92400e);
+    window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.8, lc.z), 0xa16207, 10, 0.25);
+    dropItemToWorld(lc.itemId, 1, lc.x, lc.z, { ttl: 900.0 });
+    window.OOO.UI.toast(`💥 Smashed ${lc.kind === 'barrel' ? 'Barrel' : 'Crate'}! Press Y / F to pick up food!`, 'good');
+  };
+
   function scatterWorldFood() {
     if (!window._oooLootContainers) window._oooLootContainers = [];
     // Clear previous containers cleanly on restart
@@ -36128,32 +36380,40 @@ window.OOO = window.OOO || {};
       const sy = window.OOO.World.getHeight(sx, sz);
       const cg = new THREE.Group();
       let lid = null;
+      const fbGroup = new THREE.Group();
       if (kind === 'crate') {
         const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.5), woodMat);
         box.position.y = 0.7;
         const s1 = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.16, 1.56), bandMat);
         s1.position.y = 0.35;
-        const s2 = s1.clone(); s2.position.y = 1.05;
-        cg.add(box, s1, s2);
+        fbGroup.add(box, s1);
       } else if (kind === 'barrel') {
         const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.62, 1.55, 12), woodMat);
         cyl.position.y = 0.775;
         const b1 = new THREE.Mesh(new THREE.TorusGeometry(0.67, 0.05, 6, 14), bandMat);
         b1.rotation.x = Math.PI / 2; b1.position.y = 0.38;
-        const b2 = b1.clone(); b2.position.y = 1.15;
-        cg.add(cyl, b1, b2);
+        fbGroup.add(cyl, b1);
       } else {
         const base = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.9, 1.05), woodMat);
         base.position.y = 0.45;
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.14, 1.12), goldMat);
-        trim.position.y = 0.85;
-        lid = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.42, 1.05), woodMat);
+        lid = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.42, 1.05), goldMat);
         lid.position.set(0, 1.1, 0);
-        cg.add(base, trim, lid);
+        fbGroup.add(base, lid);
+      }
+      cg.add(fbGroup);
+      if (window.OOO.GLBLoader) {
+        const mId = kind === 'crate' ? 'mint_crate' : (kind === 'barrel' ? 'mint_barrel' : 'mint_chest');
+        window.OOO.GLBLoader.attachStaticPropGlb(cg, mId, kind === 'chest' ? 1.65 : 1.75, {
+          fitMax: true, doubleSide: false, noNormalMap: true, noReceiveShadow: true, hideFallback: false,
+          onLoaded: () => { fbGroup.visible = false; }
+        });
       }
       cg.position.set(sx, sy, sz);
       scene.add(cg);
-      window._oooLootContainers.push({ kind, itemId: fid, x: sx, y: sy, z: sz, mesh: cg, lid, opened: false });
+      window._oooLootContainers.push({
+        kind, itemId: fid, x: sx, y: sy, z: sz, mesh: cg, lid, opened: false,
+        hp: 20, maxHp: 20, hitCd: 0, solidRadius: 1.05
+      });
     });
   }
 
