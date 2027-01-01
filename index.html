@@ -5246,7 +5246,14 @@ window.OOO.GLBLoader = (function () {
     proj_magic_crystal: './models/proj_magic_crystal.glb',
     proj_ice_crystal: './models/proj_ice_crystal.glb',
     proj_skull: './models/proj_skull.glb',
-    proj_arrow: './models/proj_arrow.glb'
+    proj_arrow: './models/proj_arrow.glb',
+    // v28 Free CC0 Mint Deep-Ocean Sea Creatures!
+    wildlife_sea_turtle: './models/wildlife_sea_turtle.glb',
+    wildlife_manta_ray: './models/wildlife_manta_ray.glb',
+    wildlife_whale: './models/wildlife_whale.glb',
+    wildlife_dolphin: './models/wildlife_dolphin.glb',
+    wildlife_jellyfish: './models/wildlife_jellyfish.glb',
+    wildlife_crab: './models/wildlife_crab.glb'
   };
 
   // Verified per-model facing rotation + normalized A-pose skeletal rig profiles
@@ -5303,7 +5310,8 @@ window.OOO.GLBLoader = (function () {
       torsoHalfW: 0.26, skirtFlare: 0.30, shoulderX: 0.25, shoulderY: 0.62,
       armMinY: 0.28, armMaxY: 0.68,
       hipY: 0.36, hipX: 0.12, spineY: 0.48, neckY: 0.74,
-      restArmDrop: 0.24, twoHandCast: true
+      restArmDrop: 0.24, twoHandCast: true,
+      idleArmX: 0.34, walkArmSwing: 0.28
     },
     lich: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
@@ -5391,6 +5399,13 @@ window.OOO.GLBLoader = (function () {
     wildlife_red_fish: { rotY: Math.PI,     rig: 'swimmer', tailAmp: 0.48, swimFreq: 6.5 },
     wildlife_koi:      { rotY: Math.PI,     rig: 'swimmer', tailAmp: 0.46, swimFreq: 6.0 },
     wildlife_octopus:  { rotY: 0,           rig: 'octopus', tentacleAmp: 0.42, swimFreq: 3.4 },
+    // v28 Free CC0 Mint Sea Creatures (clean tail-swim, glide & jellyfish pulse!)
+    wildlife_sea_turtle: { rotY: 0, rig: 'swimmer', tailAmp: 0.28, swimFreq: 2.8 },
+    wildlife_manta_ray:  { rotY: 0, rig: 'wings' },
+    wildlife_whale:      { rotY: 0, rig: 'swimmer', tailAmp: 0.24, swimFreq: 1.8 },
+    wildlife_dolphin:    { rotY: 0, rig: 'swimmer', tailAmp: 0.38, swimFreq: 5.2 },
+    wildlife_jellyfish:  { rotY: 0, rig: 'static' },
+    wildlife_crab:       { rotY: 0, rig: 'static' },
     mutant_dragon: { rotY: 0, rig: 'wings' },
     prop_shield: { rotY: 0, rig: 'static' },
     prop_cottage: { rotY: 0, rig: 'static' },
@@ -9661,8 +9676,8 @@ window.OOO.Enemies = (function () {
       } else if (type === 'enemy_cutie') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_cutie', 1.65, { fitMax: true, shadowRadius: 0.85 });
       } else if (type === 'colossus') {
-        // Massive 68m Green-Crystal Tripo Rock Monster standing on the ocean floor (y=-13.5m -> +54.5m above waves!)
-        window.OOO.GLBLoader.attachGlbToRoot(g, 'colossus_rock', 68.0, { fitMax: false, shadowRadius: 0 });
+        // v28 MASSIVE 8x (544m tall!) Green-Crystal Tripo Rock Colossus grounded on the ocean floor (y=-13.5m -> +530.5m above waves!)
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'colossus_rock', 544.0, { fitMax: false, shadowRadius: 0 });
       } else if (type === 'enemy_cupcake_fiend') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_cupcake_fiend', 2.4, { fitMax: true });
       } else if (type === 'giant_bear') {
@@ -9675,7 +9690,7 @@ window.OOO.Enemies = (function () {
   }
 
   const STATS = {
-    ghost:         { name: 'Ghost Pirate',       hp: 55,  speed: 6.2, dmg: 10, range: 16, shoots: true,  projColor: 0x70f8ff, gems: 12 },
+    ghost:         { name: 'Ghost Pirate',       hp: 55,  speed: 6.2, dmg: 10, range: 16, shoots: true,  projColor: 0x70f8ff, projGlb: 'proj_skull', projSize: 0.85, gems: 12 },
     goo:           { name: 'Ooze Monster',       hp: 65,  speed: 5.2, dmg: 12, range: 3,  shoots: false, projColor: 0x7eff40, gems: 10 },
     candyzombie:   { name: 'Candy Zombie',       hp: 60,  speed: 5.5, dmg: 11, range: 3,  shoots: false, projColor: 0xff69c4, gems: 10 },
     icegolem:      { name: 'Frost Golem',        hp: 95,  speed: 4.5, dmg: 15, range: 15, shoots: true,  projColor: 0x6ee4ff, projGlb: 'proj_ice_crystal', projSize: 1.05, gems: 16 },
@@ -9683,13 +9698,13 @@ window.OOO.Enemies = (function () {
     fireimp:       { name: 'Magma Demon',        hp: 90,  speed: 6.5, dmg: 16, range: 18, shoots: true,  projColor: 0xff6224, projGlb: 'item_chili', projSize: 0.95, gems: 18 },
     demon:         { name: 'Nightosphere Demon', hp: 110, speed: 6.4, dmg: 18, range: 17, shoots: true,  projColor: 0xff2b5c, projGlb: 'proj_skull', projSize: 0.95, gems: 20 },
     lubglub:       { name: 'Lub Glub',           hp: 115, speed: 6.8, dmg: 18, range: 3.4,shoots: false, projColor: 0x7b42ff, gems: 22 },
-    lemongrab:     { name: 'Earl of Lemongrab',     hp: 260, speed: 6.2, dmg: 18, range: 18, shoots: true,  projColor: 0xe6ff2b, gems: 55, isBoss: true },
+    lemongrab:     { name: 'Earl of Lemongrab',     hp: 260, speed: 6.2, dmg: 18, range: 18, shoots: true,  projColor: 0xe6ff2b, projGlb: 'item_orange', projSize: 1.05, gems: 55, isBoss: true },
     magicman:      { name: 'Magic Man',             hp: 290, speed: 7.4, dmg: 18, range: 22, shoots: true,  projColor: 0xd070ff, projGlb: 'proj_magic_crystal', projSize: 0.95, gems: 65, isBoss: true },
-    hunson_warden: { name: 'Nightosphere Warden',   hp: 360, speed: 6.2, dmg: 22, range: 20, shoots: true,  projColor: 0xff2b55, gems: 80, isBoss: true },
+    hunson_warden: { name: 'Nightosphere Warden',   hp: 360, speed: 6.2, dmg: 22, range: 20, shoots: true,  projColor: 0xff2b55, projGlb: 'item_battle_axe', projSize: 1.15, gems: 80, isBoss: true },
     lich_phantom:  { name: 'The Lich (Avatar)',     hp: 340, speed: 5.8, dmg: 22, range: 24, shoots: true,  projColor: 0x9aff3b, projGlb: 'proj_skull', projSize: 1.1, gems: 85, isBoss: true },
-    ghost_captain: { name: 'Shoko\'s Ghost Captain',hp: 210, speed: 6.0, dmg: 15, range: 19, shoots: true,  projColor: 0x70f8ff, gems: 45, isBoss: true, baseMesh: 'ghost' },
-    candy_warden:  { name: 'Candy Vault Colossus',  hp: 240, speed: 5.4, dmg: 16, range: 18, shoots: true,  projColor: 0xff70d9, gems: 50, isBoss: true, baseMesh: 'candyzombie' },
-    lubglub_queen: { name: 'Lub Glub Matriarch',    hp: 380, speed: 6.4, dmg: 21, range: 19, shoots: true,  projColor: 0x9b5cff, gems: 85, isBoss: true, baseMesh: 'lubglub' },
+    ghost_captain: { name: 'Shoko\'s Ghost Captain',hp: 210, speed: 6.0, dmg: 15, range: 19, shoots: true,  projColor: 0x70f8ff, projGlb: 'item_dagger', projSize: 1.1, orientToVel: true, gems: 45, isBoss: true, baseMesh: 'ghost' },
+    candy_warden:  { name: 'Candy Vault Colossus',  hp: 240, speed: 5.4, dmg: 16, range: 18, shoots: true,  projColor: 0xff70d9, projGlb: 'item_donut', projSize: 1.15, gems: 50, isBoss: true, baseMesh: 'candyzombie' },
+    lubglub_queen: { name: 'Lub Glub Matriarch',    hp: 380, speed: 6.4, dmg: 21, range: 19, shoots: true,  projColor: 0x9b5cff, projGlb: 'proj_magic_crystal', projSize: 1.0, gems: 85, isBoss: true, baseMesh: 'lubglub' },
     bomber:        { name: 'Fuse Boomer',           hp: 45,  speed: 7.4, dmg: 28, range: 3.4,shoots: false, projColor: 0xff6224, gems: 18, explodes: true },
     candy_bomber:  { name: 'Pop-Rock Bomber',       hp: 50,  speed: 7.8, dmg: 28, range: 3.4,shoots: false, projColor: 0xff52b8, gems: 20, explodes: true },
     magma_bomber:  { name: 'Magma Boomer',          hp: 55,  speed: 8.0, dmg: 30, range: 3.4,shoots: false, projColor: 0xff5214, gems: 22, explodes: true },
@@ -9698,13 +9713,13 @@ window.OOO.Enemies = (function () {
     giant_bear:    { name: 'Giant Grizzly Beast',    hp: 165, speed: 6.2, dmg: 22, range: 4.0,shoots: false, projColor: 0xffae24, gems: 32 },
     giant_boar:    { name: 'Giant Tusked Boar',      hp: 145, speed: 7.6, dmg: 20, range: 3.8,shoots: false, projColor: 0xff7b24, gems: 28 },
     giant_spider:  { name: 'Giant Mutant Spider',    hp: 130, speed: 6.9, dmg: 18, range: 20, shoots: true,  projColor: 0xb85cff, gems: 30 },
-    sea_dragon:    { name: 'The Annoying Sea Dragon', hp: 280, speed: 7.2, dmg: 16, range: 34, shoots: true, projColor: 0x52ffc9, gems: 60, isBoss: true },
-    colossus:      { name: 'The Guardian Colossus', hp: 9999, speed: 36.0, dmg: 22, range: 95, shoots: true, projColor: 0xff3b5c, gems: 0, isBoss: true },
+    sea_dragon:    { name: 'The Annoying Sea Dragon', hp: 280, speed: 7.2, dmg: 16, range: 34, shoots: true, projColor: 0x52ffc9, projGlb: 'proj_ice_crystal', projSize: 1.15, gems: 60, isBoss: true },
+    colossus:      { name: 'The Guardian Colossus', hp: 9999, speed: 36.0, dmg: 22, range: 95, shoots: true, projColor: 0xff3b5c, projGlb: 'proj_meteor_rock', projSize: 3.5, gems: 0, isBoss: true },
     patience:      { name: 'Patience St. Pim (Ice Elemental)', hp: 460, speed: 6.8, dmg: 24, range: 24, shoots: true, projColor: 0x62d9ff, projGlb: 'proj_ice_crystal', projSize: 1.15, gems: 120, isBoss: true },
-    slime_colossus:{ name: 'Elemental Slime Colossus',         hp: 440, speed: 5.8, dmg: 24, range: 22, shoots: true, projColor: 0x7eff3b, gems: 110, isBoss: true },
+    slime_colossus:{ name: 'Elemental Slime Colossus',         hp: 440, speed: 5.8, dmg: 24, range: 22, shoots: true, projColor: 0x7eff3b, projGlb: 'item_potion', projSize: 1.05, gems: 110, isBoss: true },
     feral_flame:   { name: 'Feral Flame Dragon',               hp: 480, speed: 7.4, dmg: 26, range: 26, shoots: true, projColor: 0xff5214, projGlb: 'item_chili', projSize: 1.05, gems: 130, isBoss: true },
-    candy_titan:   { name: 'Elemental Candy Entity',           hp: 500, speed: 5.6, dmg: 25, range: 26, shoots: true, projColor: 0xff62cf, gems: 135, isBoss: true },
-    kraken:        { name: 'Lich Sea Leviathan',    hp: 220, speed: 5.5, dmg: 16, range: 26, shoots: true,  projColor: 0x9aff3b, gems: 50, isBoss: false },
+    candy_titan:   { name: 'Elemental Candy Entity',           hp: 500, speed: 5.6, dmg: 25, range: 26, shoots: true, projColor: 0xff62cf, projGlb: 'item_gingerbread', projSize: 1.15, gems: 135, isBoss: true },
+    kraken:        { name: 'Lich Sea Leviathan',    hp: 220, speed: 5.5, dmg: 16, range: 26, shoots: true,  projColor: 0x9aff3b, projGlb: 'proj_skull', projSize: 1.05, gems: 50, isBoss: false },
     iron_knight:   { name: 'Obsidian Juggernaut',   hp: 165, speed: 4.4, dmg: 24, range: 3.8,shoots: false, projColor: 0xffc93b, gems: 38, armoredFront: true },
     redead:        { name: 'Shriek Husk',           hp: 95,  speed: 4.2, dmg: 18, range: 8.0,shoots: false, projColor: 0xff2b5c, gems: 26, shrieks: true },
     stalfos:       { name: 'Bone Duelist',          hp: 105, speed: 6.8, dmg: 16, range: 3.5,shoots: false, projColor: 0xebe6d5, gems: 25, blocksOften: true },
@@ -9718,7 +9733,7 @@ window.OOO.Enemies = (function () {
     // v17 Goofy HD GLB Enemies (Mint CC0 + Custom Tripo!)
     enemy_chomper:      { name: 'Chomper Plant',      hp: 95, speed: 5.0, dmg: 15, range: 3.6,shoots: false, projColor: 0x4ade80, gems: 22 },
     enemy_goober:       { name: 'Goober Monster',     hp: 85, speed: 5.8, dmg: 13, range: 3.4,shoots: false, projColor: 0xf472b6, gems: 20 },
-    enemy_gremlin:      { name: 'Cheeky Gremlin',     hp: 80, speed: 6.8, dmg: 13, range: 16, shoots: true,  projColor: 0xa78bfa, projGlb: 'proj_magic_crystal', projSize: 0.9, gems: 22 },
+    enemy_gremlin:      { name: 'Cheeky Gremlin',     hp: 80, speed: 6.8, dmg: 13, range: 16, shoots: true,  projColor: 0xa78bfa, projGlb: 'item_dagger', projSize: 0.95, orientToVel: true, gems: 22 },
     enemy_eyeball:      { name: 'Blinking Eyeball',   hp: 78, speed: 6.0, dmg: 14, range: 22, shoots: true,  projColor: 0xfb7185, projGlb: 'proj_magic_crystal', projSize: 0.9, gems: 24 },
     enemy_goblin:       { name: 'Scrap Goblin',       hp: 90, speed: 6.6, dmg: 14, range: 3.5,shoots: false, projColor: 0x84cc16, gems: 22 },
     enemy_goof_ghost:   { name: 'Goofy Specter',      hp: 82, speed: 6.2, dmg: 13, range: 19, shoots: true,  projColor: 0x67e8f9, projGlb: 'proj_skull', projSize: 0.9, gems: 22 },
@@ -9727,7 +9742,8 @@ window.OOO.Enemies = (function () {
     enemy_obsidian_golem:{ name: 'Obsidian Rock Titan',hp: 210,speed: 4.4, dmg: 22, range: 22, shoots: true,  projColor: 0xf97316, projGlb: 'proj_meteor_rock', projSize: 1.25, projGravity: 13, projAoe: 2.8, gems: 48, shoves: true },
     enemy_crystal_golem:{ name: 'Crystal Rock Fiend', hp: 165,speed: 5.2, dmg: 17, range: 22, shoots: true,  projColor: 0xa855f7, projGlb: 'proj_magic_crystal', projSize: 1.05, multiShot: 3, gems: 42 },
     enemy_cutie:        { name: 'Cutie',              hp: 560,speed: 2.0, dmg: 26, range: 28, shoots: false, cutieRockRain: true, projColor: 0xa8a29e, gems: 95 },
-    enemy_cupcake_fiend:{ name: 'Angry Cupcake',      hp: 100,speed: 6.0, dmg: 15, range: 18, shoots: true,  projColor: 0xff70d9, gems: 28 },
+    enemy_cupcake_fiend:{ name: 'Angry Cupcake',      hp: 100,speed: 6.0, dmg: 15, range: 18, shoots: true,  projColor: 0xff70d9, projGlb: 'item_donut', projSize: 0.92, gems: 28 },
+    emesius:            { name: 'Emesius',            hp: 95, speed: 4.8, dmg: 12, range: 20, shoots: true,  projColor: 0xa3e635, projGlb: 'item_potion', projSize: 0.85, gems: 30, acidAttack: true },
     lich:          { name: 'THE LICH — Horned Lord of Ruin', hp: 780, speed: 6.4, dmg: 24, range: 32, shoots: true, projColor: 0x9aff3b, projGlb: 'proj_skull', projSize: 1.2, gems: 300, isBoss: true }
   };
 
@@ -15047,17 +15063,36 @@ window.OOO.ExtraWorlds = (function () {
     boatFb.add(hull, bow, mast, sail, flag);
     boat.add(boatFb);
     if (window.OOO.GLBLoader) {
-      window.OOO.GLBLoader.attachGlbToRoot(boat, 'prop_ss_ooo', 16.5, {
+      window.OOO.GLBLoader.attachGlbToRoot(boat, 'prop_ss_ooo', 31.5, {
         fitMax: true,
         noShadow: true,
         priority: true,
-        offsetY: -0.6,
+        offsetY: -3.2,
         onLoaded: () => { boatFb.visible = false; }
       });
     }
+    // Animated V-shaped bow wake, stern foam trail & waterline ripple ring around S.S. Ooo!
+    const wakeGroup = new THREE.Group();
+    const wakeMat = new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false });
+    const wakeL = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 18.0), wakeMat.clone());
+    wakeL.rotation.x = -Math.PI / 2; wakeL.rotation.z = -0.34; wakeL.position.set(-6.2, 0.28, -2.5);
+    const wakeR = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 18.0), wakeMat.clone());
+    wakeR.rotation.x = -Math.PI / 2; wakeR.rotation.z = 0.34; wakeR.position.set(6.2, 0.28, -2.5);
+    const sternFoam = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 13.5), wakeMat.clone());
+    sternFoam.rotation.x = -Math.PI / 2; sternFoam.position.set(0, 0.25, -14.5);
+    const waterRing = new THREE.Mesh(
+      new THREE.RingGeometry(6.2, 8.2, 28),
+      new THREE.MeshBasicMaterial({ color: 0xcffafe, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
+    );
+    waterRing.rotation.x = -Math.PI / 2; waterRing.position.set(0, 0.22, 0);
+    wakeGroup.add(wakeL, wakeR, sternFoam, waterRing);
+    wakeGroup.userData = { wakeL, wakeR, sternFoam, waterRing };
+    boat.add(wakeGroup);
+    boat.userData.wakeGroup = wakeGroup;
+
     if (I) boat.add(I.buildBoatCrewMeshes(chosenHeroId));
     const oceanStartZ = 940;
-    boat.position.set(0, -0.35, oceanStartZ);
+    boat.position.set(0, -0.75, oceanStartZ);
     group.add(boat);
 
     // Build full Massive Islands Archipelago inside the dedicated Open Ocean World!
@@ -15066,16 +15101,22 @@ window.OOO.ExtraWorlds = (function () {
     // Invisible northern sail-back trigger (NO visible glowing portal arch in the ocean!)
     const buoyGateZ = 820;
 
-    // 12 Great White Sharks patrolling the vast Open Ocean!
+    // 24 Great White Sharks, 14 Octopuses, 48 Schooling Fish & 28 Free CC0 Mint Sea Creatures across the vast Open Ocean!
     const oceanWildlife = [];
     if (window.OOO.GLBLoader) {
       [
-        [-110, 1140, 8.0, 60, 0.36], [120, 1280, 8.2, 62, 0.38],
-        [-75, 1460, 8.0, 58, 0.38],  [90, 1620, 8.4, 65, 0.40],
-        [-140, 1780, 8.2, 64, 0.38], [60, 1940, 8.6, 55, 0.42],
-        [-50, 2080, 8.8, 52, 0.42],  [145, 2220, 8.4, 60, 0.40],
-        [-125, 2400, 8.2, 62, 0.38], [130, 2560, 8.5, 58, 0.40],
-        [-95, 2680, 8.2, 56, 0.36],  [115, 2790, 8.4, 60, 0.38]
+        [-110, 1020, 8.0, 58, 0.36], [115, 1100, 8.2, 60, 0.38],
+        [-110, 1180, 8.0, 60, 0.36], [120, 1280, 8.2, 62, 0.38],
+        [-75, 1420, 8.0, 58, 0.38],  [90, 1520, 8.4, 65, 0.40],
+        [-140, 1650, 8.2, 64, 0.38], [60, 1780, 8.6, 55, 0.42],
+        [-95, 1900, 8.4, 58, 0.40],  [135, 2000, 8.5, 62, 0.42],
+        [-50, 2110, 8.8, 52, 0.42],  [145, 2220, 8.4, 60, 0.40],
+        [-125, 2360, 8.2, 62, 0.38], [95, 2460, 8.5, 58, 0.40],
+        [130, 2560, 8.5, 58, 0.40],  [-95, 2680, 8.2, 56, 0.36],
+        [115, 2790, 8.4, 60, 0.38],  [-155, 2940, 8.6, 66, 0.40],
+        [165, 3060, 8.6, 64, 0.40],  [-130, 3220, 8.4, 60, 0.38],
+        [140, 3360, 8.6, 62, 0.40],  [-110, 3520, 8.8, 64, 0.42],
+        [120, 3680, 8.5, 60, 0.40],  [-85, 3840, 8.8, 62, 0.42]
       ].forEach(([sx, sz, ssc, srad, sspd]) => {
         const wg = new THREE.Group();
         wg.position.set(sx, -2.15, sz);
@@ -15083,17 +15124,76 @@ window.OOO.ExtraWorlds = (function () {
         window.OOO.GLBLoader.attachGlbToRoot(wg, 'wildlife_shark', ssc, { fitMax: true, noShadow: true, rotY: Math.PI / 2, offsetY: -ssc * 0.22 });
         oceanWildlife.push({ mesh: wg, kind: 'shark', modelId: 'wildlife_shark', itemId: 'great_white_shark', homeX: sx, homeY: -2.15, homeZ: sz, baseX: sx, baseY: -2.15, baseZ: sz, x: sx, y: -2.15, z: sz, phase: Math.random() * Math.PI * 2, radius: srad, speed: sspd, isDeepShark: true, hp: 140, maxHp: 140, alive: true, respawnTimer: 0, state: 'patrol', attackCd: 0, warnCd: 0, hurtFlash: 0, yaw: 0, baitState: null, baitAngle: 0 });
       });
-      // 6 Giant Pacific Octopuses patrolling the vast Open Ocean!
+      // 14 Giant Pacific Octopuses patrolling the vast Open Ocean!
       [
-        [-80, 1210, 4.4, 46, 0.36], [95, 1390, 4.5, 48, 0.38],
-        [-115, 1690, 4.6, 50, 0.36], [110, 1890, 4.7, 52, 0.38],
-        [-70, 2180, 4.8, 48, 0.40], [95, 2490, 4.8, 52, 0.40]
+        [-80, 1080, 4.4, 46, 0.36], [95, 1220, 4.5, 48, 0.38],
+        [-115, 1380, 4.6, 50, 0.36], [110, 1560, 4.7, 52, 0.38],
+        [-90, 1740, 4.6, 48, 0.38],  [105, 1940, 4.8, 52, 0.40],
+        [-70, 2140, 4.8, 48, 0.40],  [95, 2320, 4.8, 52, 0.40],
+        [-120, 2500, 4.9, 54, 0.42], [115, 2680, 4.8, 52, 0.40],
+        [-140, 2880, 5.0, 56, 0.42], [140, 3140, 5.0, 56, 0.42],
+        [-105, 3420, 5.0, 54, 0.40], [105, 3720, 5.0, 56, 0.42]
       ].forEach(([ox, oz, osc, orad, ospd]) => {
         const og = new THREE.Group();
         og.position.set(ox, -2.4, oz);
         group.add(og);
         window.OOO.GLBLoader.attachGlbToRoot(og, 'wildlife_octopus', osc, { fitMax: true, noShadow: true, rotY: 0, offsetY: -osc * 0.25 });
         oceanWildlife.push({ mesh: og, kind: 'octopus', modelId: 'wildlife_octopus', itemId: 'giant_octopus', homeX: ox, homeY: -2.4, homeZ: oz, baseX: ox, baseY: -2.4, baseZ: oz, x: ox, y: -2.4, z: oz, phase: Math.random() * Math.PI * 2, radius: orad, speed: ospd, isDeepPredator: true, hp: 55, maxHp: 55, alive: true, respawnTimer: 0, state: 'patrol', attackCd: 0, warnCd: 0, hurtFlash: 0, yaw: 0, baitState: null, baitAngle: 0 });
+      });
+      // 48 Schooling Open Ocean Fish!
+      const ooFishModels = ['wildlife_koi', 'wildlife_red_fish', 'wildlife_fish_1', 'wildlife_fish_2'];
+      const ooFishItems = { wildlife_koi: 'golden_koi', wildlife_red_fish: 'ruby_snapper', wildlife_fish_1: 'river_trout', wildlife_fish_2: 'sunburst_tang' };
+      const ooFishRot = { wildlife_koi: Math.PI / 2, wildlife_red_fish: Math.PI / 2, wildlife_fish_1: Math.PI / 2, wildlife_fish_2: -Math.PI / 2 };
+      for (let fi = 0; fi < 48; fi++) {
+        const fMod = ooFishModels[fi % ooFishModels.length];
+        const row = Math.floor(fi / 6);
+        const col = fi % 6;
+        const fx = -165 + col * 66 + Math.sin(fi * 1.9) * 18;
+        const fz = 940 + row * 365 + (fi % 3) * 45;
+        const fy = -2.2 - (fi % 4) * 1.1;
+        const fsc = 1.4 + (fi % 3) * 0.3;
+        const fg = new THREE.Group();
+        fg.position.set(fx, fy, fz);
+        group.add(fg);
+        window.OOO.GLBLoader.attachGlbToRoot(fg, fMod, fsc, { fitMax: true, noShadow: true, rotY: ooFishRot[fMod] || 0, offsetY: -fsc * 0.22 });
+        oceanWildlife.push({ mesh: fg, kind: 'fish', modelId: fMod, itemId: ooFishItems[fMod] || 'river_trout', homeX: fx, homeY: fy, homeZ: fz, baseX: fx, baseY: fy, baseZ: fz, x: fx, y: fy, z: fz, phase: Math.random() * Math.PI * 2, radius: 18 + (fi % 4) * 6, speed: 0.5 + (fi % 3) * 0.16, alive: true, respawnTimer: 0, yaw: Math.random() * Math.PI * 2, fleeing: false, fleeSpeed: 5.2, baitState: null, baitAngle: 0 });
+      }
+      // 28 Free CC0 Mint Sea Creatures across the Open Ocean!
+      [
+        ['wildlife_sea_turtle', 'sea_turtle', -65, -2.8, 990, 3.6, 28, 0.28],
+        ['wildlife_sea_turtle', 'sea_turtle', 95, -3.2, 1340, 3.8, 32, 0.26],
+        ['wildlife_sea_turtle', 'sea_turtle', -115, -3.0, 1820, 3.8, 34, 0.28],
+        ['wildlife_sea_turtle', 'sea_turtle', 110, -3.4, 2380, 4.0, 36, 0.26],
+        ['wildlife_sea_turtle', 'sea_turtle', -90, -3.0, 3040, 3.8, 34, 0.28],
+        ['wildlife_sea_turtle', 'sea_turtle', 85, -3.2, 3640, 3.8, 36, 0.26],
+        ['wildlife_manta_ray', 'manta_ray', 65, -4.0, 1150, 5.2, 42, 0.34],
+        ['wildlife_manta_ray', 'manta_ray', -105, -4.2, 1620, 5.6, 46, 0.34],
+        ['wildlife_manta_ray', 'manta_ray', 120, -4.0, 2180, 5.4, 48, 0.32],
+        ['wildlife_manta_ray', 'manta_ray', -130, -4.4, 2760, 5.6, 48, 0.34],
+        ['wildlife_manta_ray', 'manta_ray', 135, -4.2, 3380, 5.8, 50, 0.36],
+        ['wildlife_whale', 'whale', -160, -5.6, 1260, 16.0, 82, 0.16],
+        ['wildlife_whale', 'whale', 175, -5.8, 1960, 17.5, 88, 0.15],
+        ['wildlife_whale', 'whale', -150, -5.6, 2660, 16.5, 85, 0.16],
+        ['wildlife_whale', 'whale', 170, -5.8, 3480, 17.0, 90, 0.15],
+        ['wildlife_dolphin', 'dolphin', -35, -1.6, 1060, 3.8, 34, 0.58],
+        ['wildlife_dolphin', 'dolphin', 60, -1.6, 1480, 3.9, 36, 0.56],
+        ['wildlife_dolphin', 'dolphin', -55, -1.6, 2060, 3.8, 38, 0.58],
+        ['wildlife_dolphin', 'dolphin', 80, -1.6, 2620, 4.0, 38, 0.56],
+        ['wildlife_dolphin', 'dolphin', -65, -1.6, 3260, 3.9, 40, 0.58],
+        ['wildlife_jellyfish', 'jellyfish', 42, -5.0, 1180, 3.2, 16, 0.22],
+        ['wildlife_jellyfish', 'jellyfish', -88, -5.6, 1860, 3.4, 18, 0.20],
+        ['wildlife_jellyfish', 'jellyfish', 95, -5.2, 2480, 3.2, 16, 0.22],
+        ['wildlife_jellyfish', 'jellyfish', -90, -5.4, 3180, 3.4, 18, 0.20],
+        ['wildlife_crab', 'crab', -25, -12.8, 1020, 2.3, 10, 0.34],
+        ['wildlife_crab', 'crab', 48, -12.8, 1720, 2.5, 11, 0.32],
+        ['wildlife_crab', 'crab', -55, -12.8, 2580, 2.4, 11, 0.34],
+        ['wildlife_crab', 'crab', 60, -12.8, 3340, 2.5, 12, 0.36]
+      ].forEach(([mid, knd, cx, cy, cz, csc, crad, cspd]) => {
+        const sg = new THREE.Group();
+        sg.position.set(cx, cy, cz);
+        group.add(sg);
+        window.OOO.GLBLoader.attachGlbToRoot(sg, mid, csc, { fitMax: true, noShadow: true, offsetY: knd === 'crab' ? 0 : -csc * 0.16 });
+        oceanWildlife.push({ mesh: sg, kind: knd, modelId: mid, homeX: cx, homeY: cy, homeZ: cz, baseX: cx, baseY: cy, baseZ: cz, x: cx, y: cy, z: cz, phase: Math.random() * Math.PI * 2, radius: crad, speed: cspd, alive: true, yaw: 0 });
       });
     }
 
@@ -15132,7 +15232,7 @@ window.OOO.ExtraWorlds = (function () {
       chunks: oceanChunks,
       wildlife: oceanWildlife,
       skyColor: 0x52c2ff,
-      fogNear: 380, fogFar: 2100,
+      fogNear: 750, fogFar: 4200,
       spawnPos: { x: 0, y: 0.6, z: oceanStartZ },
       oceanMesh,
       boat,
@@ -16847,20 +16947,39 @@ window.OOO.World = (function () {
     boatFallback.add(hull, bow, mast, sail, flag);
     boat.add(boatFallback);
     if (window.OOO.GLBLoader) {
-      window.OOO.GLBLoader.attachGlbToRoot(boat, 'prop_ss_ooo', 16.5, {
+      window.OOO.GLBLoader.attachGlbToRoot(boat, 'prop_ss_ooo', 31.5, {
         fitMax: true,
         noShadow: true,
         priority: true,
-        offsetY: -0.6,
+        offsetY: -3.2,
         onLoaded: () => { boatFallback.visible = false; }
       });
     }
+    // Animated V-shaped bow wake, stern foam trail & waterline ripple ring around S.S. Ooo!
+    const wakeGroup = new THREE.Group();
+    const wakeMat = new THREE.MeshBasicMaterial({ color: 0xe0f7ff, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false });
+    const wakeL = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 18.0), wakeMat.clone());
+    wakeL.rotation.x = -Math.PI / 2; wakeL.rotation.z = -0.34; wakeL.position.set(-6.2, 0.28, -2.5);
+    const wakeR = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 18.0), wakeMat.clone());
+    wakeR.rotation.x = -Math.PI / 2; wakeR.rotation.z = 0.34; wakeR.position.set(6.2, 0.28, -2.5);
+    const sternFoam = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 13.5), wakeMat.clone());
+    sternFoam.rotation.x = -Math.PI / 2; sternFoam.position.set(0, 0.25, -14.5);
+    const waterRing = new THREE.Mesh(
+      new THREE.RingGeometry(6.2, 8.2, 28),
+      new THREE.MeshBasicMaterial({ color: 0xcffafe, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
+    );
+    waterRing.rotation.x = -Math.PI / 2; waterRing.position.set(0, 0.22, 0);
+    wakeGroup.add(wakeL, wakeR, sternFoam, waterRing);
+    wakeGroup.userData = { wakeL, wakeR, sternFoam, waterRing };
+    boat.add(wakeGroup);
+    boat.userData.wakeGroup = wakeGroup;
+
     if (window.OOO.Islands) {
       const crewMeshes = window.OOO.Islands.buildBoatCrewMeshes(chosenHeroId);
       boat.add(crewMeshes);
       boat.userData.crewMeshes = crewMeshes;
     }
-    boat.position.set(0, -0.35, SHORE_Z + 12);
+    boat.position.set(0, -0.75, SHORE_Z + 12);
     group.add(boat);
 
     // 7. NOTE: Distant Islands Archipelago now loads EXCLUSIVELY inside buildOpenOceanWorld()
@@ -18105,9 +18224,10 @@ window.OOO.World = (function () {
     const spawnWildlife = (modelId, kind, x, y, z, scale, opts = {}) => {
       const wg = new THREE.Group();
       wg.position.set(x, y, z);
-      const isAquatic = (kind === 'shark' || kind === 'fish' || kind === 'octopus');
-      // Attach ocean sharks/octopuses far offshore directly to top-level group so land-chunk culling NEVER hides them!
-      if ((kind === 'shark' || kind === 'octopus') && z > SHORE_Z + 20) {
+      const isSeaCreature = (kind === 'sea_turtle' || kind === 'manta_ray' || kind === 'whale' || kind === 'dolphin' || kind === 'jellyfish' || kind === 'crab');
+      const isAquatic = (kind === 'shark' || kind === 'fish' || kind === 'octopus' || isSeaCreature);
+      // Attach ALL offshore ocean wildlife directly to top-level group so land-chunk culling NEVER hides them!
+      if (isAquatic && z > SHORE_Z + 12) {
         group.add(wg);
       } else {
         getChunkGroup(x, z).add(wg);
@@ -18118,7 +18238,7 @@ window.OOO.World = (function () {
             fitMax: true,
             noShadow: true,
             rotY: WILDLIFE_ROT_Y[modelId] || 0,
-            offsetY: -scale * (kind === 'shark' ? 0.22 : 0.25)
+            offsetY: isSeaCreature ? (kind === 'crab' ? 0 : -scale * 0.16) : -scale * (kind === 'shark' ? 0.22 : 0.25)
           });
         } else {
           window.OOO.GLBLoader.attachStaticPropGlb(wg, modelId, scale, { fitMax: true, shareMaterials: true, centerY: false });
@@ -18186,7 +18306,14 @@ window.OOO.World = (function () {
       [-45,  SHORE_Z + 175, 4.4, 42, 0.36],
       [150,  SHORE_Z + 225, 4.5, 44, 0.38],
       [460,  SHORE_Z + 210, 4.4, 46, 0.36],
-      [10,   SHORE_Z + 350, 4.8, 48, 0.40]
+      [10,   SHORE_Z + 350, 4.8, 48, 0.40],
+      // Deep offshore octopus pack guarding the distant ocean lanes!
+      [-135, SHORE_Z + 520, 4.6, 48, 0.38],
+      [95,   SHORE_Z + 690, 4.8, 52, 0.40],
+      [-75,  SHORE_Z + 880, 4.8, 54, 0.40],
+      [125,  SHORE_Z + 1080, 4.8, 56, 0.42],
+      [-60,  SHORE_Z + 1290, 5.0, 56, 0.42],
+      [80,   SHORE_Z + 1480, 5.0, 58, 0.42]
     ].forEach(([ox, oz, osc, orad, ospd]) => {
       spawnWildlife('wildlife_octopus', 'octopus', ox, -2.4, oz, osc, {
         radius: orad, speed: ospd, hp: 55, maxHp: 55, itemId: 'giant_octopus', isDeepPredator: oz > SHORE_Z + 120
@@ -18231,9 +18358,9 @@ window.OOO.World = (function () {
     bananaGuards.position.set(18, getHeight(18, SHORE_Z - 14), SHORE_Z - 12);
     bananaGuards.visible = false;
     group.add(bananaGuards);
-    // 28 Visible Koi & Tropical Fish swimming strictly UNDER the water surface!
+    // 74 Visible Koi & Tropical Fish (18 river/moat/lake + 56 schooling far out into the deep ocean!)
     const fishModels = ['wildlife_koi', 'wildlife_red_fish', 'wildlife_fish_1', 'wildlife_fish_2'];
-    for (let fi = 0; fi < 28; fi++) {
+    for (let fi = 0; fi < 74; fi++) {
       const fMod = fishModels[fi % fishModels.length];
       if (fi < 10) {
         const fz = -310 + fi * 74;
@@ -18248,11 +18375,56 @@ window.OOO.World = (function () {
         const la = ((fi - 14) / 4) * Math.PI * 2;
         spawnWildlife(fMod, 'fish', 40 + Math.cos(la) * 22, -2.35, 445 + Math.sin(la) * 22, 1.25, { radius: 8.0, speed: 0.55 });
       } else {
-        const fx = -140 + (fi - 18) * 115;
-        const fz = SHORE_Z + 18 + (fi % 3) * 12;
-        spawnWildlife(fMod, 'fish', fx, -2.55 - (fi % 3) * 0.85, fz, 1.35, { radius: 13, speed: 0.52 + (fi % 3) * 0.15 });
+        const ofi = fi - 18;
+        const row = Math.floor(ofi / 7);
+        const col = ofi % 7;
+        const fx = -210 + col * 105 + Math.sin(ofi * 1.7) * 24;
+        const fz = SHORE_Z + 22 + row * 195 + (ofi % 3) * 32;
+        spawnWildlife(fMod, 'fish', fx, -2.4 - (ofi % 4) * 0.9, fz, 1.35 + (ofi % 3) * 0.25, { radius: 16 + (ofi % 4) * 5, speed: 0.5 + (ofi % 3) * 0.16 });
       }
     }
+
+    // 30 Free CC0 Mint Sea Creatures populating shallow coves, seabed & deep ocean!
+    [
+      // 6 Sea Turtles
+      ['wildlife_sea_turtle', 'sea_turtle', -55, -2.6, SHORE_Z + 65, 3.2, 22, 0.28],
+      ['wildlife_sea_turtle', 'sea_turtle', 110, -3.0, SHORE_Z + 185, 3.6, 28, 0.26],
+      ['wildlife_sea_turtle', 'sea_turtle', 380, -2.8, SHORE_Z + 140, 3.4, 26, 0.28],
+      ['wildlife_sea_turtle', 'sea_turtle', -120, -3.4, SHORE_Z + 440, 3.8, 34, 0.26],
+      ['wildlife_sea_turtle', 'sea_turtle', 85, -3.2, SHORE_Z + 780, 3.6, 32, 0.28],
+      ['wildlife_sea_turtle', 'sea_turtle', -45, -3.2, SHORE_Z + 1140, 3.8, 36, 0.26],
+      // 6 Manta Rays
+      ['wildlife_manta_ray', 'manta_ray', 45, -3.8, SHORE_Z + 125, 4.8, 34, 0.34],
+      ['wildlife_manta_ray', 'manta_ray', 240, -4.2, SHORE_Z + 290, 5.2, 38, 0.32],
+      ['wildlife_manta_ray', 'manta_ray', -95, -4.0, SHORE_Z + 560, 5.4, 42, 0.34],
+      ['wildlife_manta_ray', 'manta_ray', 140, -4.4, SHORE_Z + 890, 5.2, 44, 0.32],
+      ['wildlife_manta_ray', 'manta_ray', -80, -4.0, SHORE_Z + 1210, 5.5, 46, 0.36],
+      ['wildlife_manta_ray', 'manta_ray', 90, -4.2, SHORE_Z + 1490, 5.4, 48, 0.34],
+      // 4 Giant Whales cruising the deep horizon
+      ['wildlife_whale', 'whale', -150, -5.2, SHORE_Z + 420, 14.5, 72, 0.16],
+      ['wildlife_whale', 'whale', 190, -5.6, SHORE_Z + 760, 16.0, 82, 0.15],
+      ['wildlife_whale', 'whale', -120, -5.4, SHORE_Z + 1120, 15.5, 78, 0.16],
+      ['wildlife_whale', 'whale', 135, -5.6, SHORE_Z + 1440, 16.5, 85, 0.15],
+      // 6 Playful Dolphins arcing near the surface
+      ['wildlife_dolphin', 'dolphin', -30, -1.6, SHORE_Z + 95, 3.6, 28, 0.55],
+      ['wildlife_dolphin', 'dolphin', 72, -1.6, SHORE_Z + 240, 3.8, 32, 0.58],
+      ['wildlife_dolphin', 'dolphin', 290, -1.6, SHORE_Z + 220, 3.6, 30, 0.54],
+      ['wildlife_dolphin', 'dolphin', -85, -1.6, SHORE_Z + 620, 3.8, 36, 0.58],
+      ['wildlife_dolphin', 'dolphin', 55, -1.6, SHORE_Z + 980, 3.9, 38, 0.56],
+      ['wildlife_dolphin', 'dolphin', -40, -1.6, SHORE_Z + 1320, 3.8, 36, 0.55],
+      // 4 Bioluminescent Jellyfish drifting in deeper currents
+      ['wildlife_jellyfish', 'jellyfish', 28, -4.6, SHORE_Z + 165, 2.8, 12, 0.22],
+      ['wildlife_jellyfish', 'jellyfish', -110, -5.4, SHORE_Z + 510, 3.2, 14, 0.20],
+      ['wildlife_jellyfish', 'jellyfish', 120, -5.2, SHORE_Z + 940, 3.0, 14, 0.22],
+      ['wildlife_jellyfish', 'jellyfish', -65, -5.6, SHORE_Z + 1280, 3.2, 16, 0.20],
+      // 4 Seabed Crabs scuttling on the sandy ocean floor
+      ['wildlife_crab', 'crab', -15, -12.8, SHORE_Z + 55, 2.1, 8, 0.35],
+      ['wildlife_crab', 'crab', 165, -12.8, SHORE_Z + 145, 2.3, 9, 0.32],
+      ['wildlife_crab', 'crab', 485, -12.8, SHORE_Z + 115, 2.2, 9, 0.34],
+      ['wildlife_crab', 'crab', 35, -12.8, SHORE_Z + 460, 2.4, 10, 0.36]
+    ].forEach(([mid, knd, cx, cy, cz, csc, crad, cspd]) => {
+      spawnWildlife(mid, knd, cx, cy, cz, csc, { radius: crad, speed: cspd });
+    });
 
     scene.add(group);
     const ow = {
@@ -18545,16 +18717,16 @@ window.OOO.Islands = (function () {
     const crewGroup = new THREE.Group();
     const coreFour = ['finn', 'jake', 'bmo', 'susan'];
     const deckSpots = [
-      [-1.55, 1.25, -2.6],
-      [ 1.55, 1.25, -2.6],
-      [-1.55, 1.25,  2.6],
-      [ 1.55, 1.25,  2.6]
+      [-2.8, 2.2, -4.8],
+      [ 2.8, 2.2, -4.8],
+      [-2.8, 2.2,  4.8],
+      [ 2.8, 2.2,  4.8]
     ];
     let idx = 0;
     coreFour.forEach(hid => {
       if (hid === chosenHeroId) return;
       const m = window.OOO.Characters.buildHeroMesh(hid);
-      m.scale.setScalar(0.72);
+      m.scale.setScalar(1.0);
       m.userData.heroId = hid;
       const sp = deckSpots[idx % deckSpots.length];
       m.position.set(sp[0], sp[1], sp[2]);
@@ -18784,6 +18956,23 @@ window.OOO.Islands = (function () {
       rescuedIds,
       label: `Reunite with ${rescuedIds.map(r => r === 'finn' ? 'Finn' : 'Jake').join(' & ')}!`
     });
+
+    // Susan Strong reunion encounter shortly after Finn & Jake on Mutant Island!
+    const susanX = 32, susanZ = Z_MUTANT_ISL + 245;
+    const susanY = getMutantIslandHeight(susanX, susanZ);
+    const susanMesh = window.OOO.Characters.buildHeroMesh('susan');
+    susanMesh.userData.heroId = 'susan';
+    susanMesh.position.set(susanX, susanY, susanZ);
+    susanMesh.visible = (chosenHeroId !== 'susan');
+    group.add(susanMesh);
+    crewOnIslands.susanMesh = susanMesh;
+    if (chosenHeroId !== 'susan') {
+      interactables.push({
+        kind: 'rescue_susan',
+        x: susanX, y: susanY, z: susanZ,
+        label: 'Reunite with Susan Strong!'
+      });
+    }
 
     // South Pier Underwater Glass Transit Tube Terminal (z = Z_MUTANT_ISL + 515)
     const tubeY = getMutantIslandHeight(-18, Z_MUTANT_ISL + 515);
@@ -20645,10 +20834,11 @@ window.OOO.Combat = (function () {
             onDamageEnemy(e, Math.round(24 * dmgMult), col);
           }
         });
-        // Plus forward sword energy wave!
+        // Plus forward sword energy wave (HD Magic Sword GLB)!
         spawnProjectile(scene, {
           fromPlayer: true, x: pPos.x + nfx, y: pPos.y, z: pPos.z + nfz,
-          ...projV(38), dmg: Math.round(18 * dmgMult), radius: 0.55, life: 0.95, color: col, shape: 'box'
+          ...projV(38), dmg: Math.round(18 * dmgMult), radius: 0.6, life: 1.05, color: col,
+          glbModelId: 'item_magic_sword', glbSize: 1.55, orientToVel: true
         });
       } else if (slot === 1) {
         // Martial arts acrobatic flip kick!
@@ -20667,8 +20857,8 @@ window.OOO.Combat = (function () {
         // Billy's Gauntlet Star throw
         sfx.sword();
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx, y: pPos.y, z: pPos.z + fz,
-          vx: fx * 30, vz: fz * 30, dmg: Math.round(34 * dmgMult), radius: 0.75, life: 1.5, aoe: 4.5, stun: 1.6, color: 0xffd447, shape: 'box'
+          fromPlayer: true, x: pPos.x + nfx, y: pPos.y, z: pPos.z + nfz,
+          ...projV(30), dmg: Math.round(34 * dmgMult), radius: 0.75, life: 1.5, aoe: 4.5, stun: 1.6, color: 0xffd447, shape: 'box'
         });
       } else if (slot === 3) {
         // Grass Blade 360 Whirlwind!
@@ -20683,12 +20873,13 @@ window.OOO.Combat = (function () {
       }
     } else if (hero.id === 'jake') {
       if (slot === 0) {
-        // Stretchy Giant Fist!
+        // Stretchy Giant Fist (HD Meteor Rock GLB)!
         sfx.stretch();
         player.swingTimer = 0.3;
         spawnProjectile(scene, {
           fromPlayer: true, x: pPos.x + nfx * 1.2, y: pPos.y, z: pPos.z + nfz * 1.2,
-          ...projV(36), dmg: Math.round(26 * dmgMult), radius: 0.82, life: 1.0, color: 0xffae24
+          ...projV(36), dmg: Math.round(26 * dmgMult), radius: 0.82, life: 1.1, color: 0xffae24,
+          glbModelId: 'proj_meteor_rock', glbSize: 1.25, isGlbTumble: true
         });
       } else if (slot === 1) {
         // Morph into Spiked Wrecking Ball & roll forward!
@@ -20704,15 +20895,16 @@ window.OOO.Combat = (function () {
           }
         });
       } else if (slot === 2) {
-        // Elastic Whip Lash (3 wide stretchy punches)
+        // Elastic Whip Lash (3 wide stretchy punches, respects 3D vertical aim!)
         sfx.stretch();
         [-0.35, 0, 0.35].forEach(off => {
           const ca = Math.cos(off), sa = Math.sin(off);
-          const dx = fx * ca - fz * sa;
-          const dz = fx * sa + fz * ca;
+          const dx = nfx * ca - nfz * sa;
+          const dz = nfx * sa + nfz * ca;
           spawnProjectile(scene, {
             fromPlayer: true, x: pPos.x + dx, y: pPos.y, z: pPos.z + dz,
-            vx: dx * 30, vz: dz * 30, dmg: Math.round(24 * dmgMult), radius: 0.65, life: 1.0, stun: 0.7, color: 0xffc838
+            vx: dx * 30, vy: fy * 30, vz: dz * 30, manualAim: Boolean(manualAim),
+            dmg: Math.round(24 * dmgMult), radius: 0.65, life: 1.0, stun: 0.7, color: 0xffc838
           });
         });
       } else if (slot === 3) {
@@ -20729,11 +20921,12 @@ window.OOO.Combat = (function () {
     } else if (hero.id === 'bmo') {
       player.swingTimer = 0.24;
       if (slot === 0) {
-        // Rapid 8-bit Pixel Laser!
+        // Rapid 8-bit Pixel Laser (HD Magic Crystal GLB)!
         sfx.laser();
         spawnProjectile(scene, {
           fromPlayer: true, x: pPos.x + nfx * 0.9, y: pPos.y, z: pPos.z + nfz * 0.9,
-          ...projV(48), dmg: Math.round(19 * dmgMult), radius: 0.36, life: 1.35, color: 0x48ffe0, shape: 'box'
+          ...projV(48), dmg: Math.round(19 * dmgMult), radius: 0.42, life: 1.35, color: 0x48ffe0,
+          glbModelId: 'proj_magic_crystal', glbSize: 1.05, orientToVel: true
         });
       } else if (slot === 1) {
         // Turbo Hover Thruster Dash + electric trail!
@@ -20771,32 +20964,35 @@ window.OOO.Combat = (function () {
     } else if (hero.id === 'pb') {
       player.swingTimer = 0.26;
       if (slot === 0) {
-        // SHOOT JELLYBEANS FROM HER HANDS! (Twin multicolored explosive jellybeans!)
+        // SHOOT JELLYBEANS / CANDY DONUTS FROM HER HANDS (HD Donut GLB)!
         sfx.jellybean();
         const beanColors = [0xff4785, 0x47ff9c, 0xffe23b, 0x48e5ff, 0xb85cff];
         [-0.45, 0.45].forEach((side, idx) => {
-          const rx = -fz * side;
-          const rz = fx * side;
+          const rx = -nfz * side;
+          const rz = nfx * side;
           const col = beanColors[(Math.floor(Date.now() / 70) + idx) % beanColors.length];
           spawnProjectile(scene, {
             fromPlayer: true,
             x: pPos.x + rx + nfx * 0.6, y: pPos.y + 0.1, z: pPos.z + rz + nfz * 0.6,
-            ...projV(44), dmg: Math.round(13 * dmgMult), radius: 0.34, life: 1.45, color: col, shape: 'bean'
+            ...projV(44), dmg: Math.round(13 * dmgMult), radius: 0.42, life: 1.45, color: col,
+            glbModelId: 'item_donut', glbSize: 0.95, isGlbTumble: true
           });
         });
       } else if (slot === 1) {
         // Giant Bubblegum Orb AoE Slow & Pop!
         sfx.jellybean();
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx, y: pPos.y, z: pPos.z + fz,
-          vx: fx * 26, vz: fz * 26, dmg: Math.round(34 * dmgMult), radius: 0.95, life: 1.4, aoe: 6.0, slow: 2.5, color: 0xff70d9
+          fromPlayer: true, x: pPos.x + nfx, y: pPos.y, z: pPos.z + nfz,
+          ...projV(26), dmg: Math.round(34 * dmgMult), radius: 0.95, life: 1.4, aoe: 6.0, slow: 2.5, color: 0xff70d9
         });
       } else if (slot === 2) {
         // Volatile Candy-Science Flask!
         sfx.fire();
+        const _v2 = projV(24);
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx, y: pPos.y + 0.4, z: pPos.z + fz,
-          vx: fx * 24, vy: 4.5, vz: fz * 24, dmg: Math.round(42 * dmgMult), radius: 0.6, life: 1.3, aoe: 7.5, color: 0x6bff4d
+          fromPlayer: true, x: pPos.x + nfx, y: pPos.y + 0.4, z: pPos.z + nfz,
+          vx: _v2.vx, vy: manualAim ? _v2.vy : 4.5, vz: _v2.vz, manualAim: _v2.manualAim,
+          dmg: Math.round(42 * dmgMult), radius: 0.6, life: 1.3, aoe: 7.5, color: 0x6bff4d
         });
       } else if (slot === 3) {
         // Gumball Guardian Orbital Laser Strike!
@@ -20820,14 +21016,15 @@ window.OOO.Combat = (function () {
     } else if (hero.id === 'lsp') {
       player.swingTimer = 0.28;
       if (slot === 0) {
-        // Lumpy Star-Blast!
+        // Lumpy Star-Blast (HD Skull GLB)!
         sfx.magic();
         [-0.25, 0.25].forEach((side) => {
-          const rx = -fz * side, rz = fx * side;
+          const rx = -nfz * side, rz = nfx * side;
           spawnProjectile(scene, {
             fromPlayer: true,
-            x: pPos.x + rx + fx * 0.6, y: pPos.y + 0.2, z: pPos.z + rz + fz * 0.6,
-            vx: fx * 38, vz: fz * 38, dmg: Math.round(14 * dmgMult), radius: 0.40, life: 1.35, color: 0xffe44d, shape: 'box'
+            x: pPos.x + rx + nfx * 0.6, y: pPos.y + 0.2, z: pPos.z + rz + nfz * 0.6,
+            ...projV(38), dmg: Math.round(14 * dmgMult), radius: 0.46, life: 1.35, color: 0xffe44d,
+            glbModelId: 'proj_skull', glbSize: 1.05, isGlbTumble: true
           });
         });
       } else if (slot === 1) {
@@ -20844,14 +21041,15 @@ window.OOO.Combat = (function () {
           }
         });
       } else if (slot === 2) {
-        // Anti-Elemental Wave (wide purifying stun beam!)
+        // Anti-Elemental Wave (wide purifying stun beam, respects 3D vertical aim!)
         sfx.laser();
         [-0.24, 0, 0.24].forEach(off => {
           const ca = Math.cos(off), sa = Math.sin(off);
-          const dx = fx * ca - fz * sa, dz = fx * sa + fz * ca;
+          const dx = nfx * ca - nfz * sa, dz = nfx * sa + nfz * ca;
           spawnProjectile(scene, {
             fromPlayer: true, x: pPos.x + dx, y: pPos.y + 0.1, z: pPos.z + dz,
-            vx: dx * 34, vz: dz * 34, dmg: Math.round(28 * dmgMult), radius: 0.56, life: 1.25, stun: 1.4, color: 0xd48aff
+            vx: dx * 34, vy: fy * 34, vz: dz * 34, manualAim: Boolean(manualAim),
+            dmg: Math.round(28 * dmgMult), radius: 0.56, life: 1.25, stun: 1.4, color: 0xd48aff
           });
         });
       } else if (slot === 3) {
@@ -20870,8 +21068,9 @@ window.OOO.Combat = (function () {
         sfx.bass();
         player.swingTimer = 0.28;
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx, y: pPos.y, z: pPos.z + fz,
-          vx: fx * 38, vz: fz * 38, dmg: Math.round(23 * dmgMult), radius: 0.58, life: 1.15, color: 0xff2b5c, shape: 'box'
+          fromPlayer: true, x: pPos.x + nfx, y: pPos.y, z: pPos.z + nfz,
+          ...projV(38), dmg: Math.round(23 * dmgMult), radius: 0.62, life: 1.2, color: 0xff2b5c,
+          glbModelId: 'item_battle_axe', glbSize: 1.45, isGlbTumble: true
         });
       } else if (slot === 1) {
         sfx.flip();
@@ -20889,10 +21088,11 @@ window.OOO.Combat = (function () {
         sfx.bass();
         [-0.28, 0, 0.28].forEach(off => {
           const ca = Math.cos(off), sa = Math.sin(off);
-          const dx = fx * ca - fz * sa, dz = fx * sa + fz * ca;
+          const dx = nfx * ca - nfz * sa, dz = nfx * sa + nfz * ca;
           spawnProjectile(scene, {
             fromPlayer: true, x: pPos.x + dx, y: pPos.y, z: pPos.z + dz,
-            vx: dx * 34, vz: dz * 34, dmg: Math.round(24 * dmgMult), radius: 0.5, life: 1.0, color: 0xb04cff
+            vx: dx * 34, vy: fy * 34, vz: dz * 34, manualAim: Boolean(manualAim),
+            dmg: Math.round(24 * dmgMult), radius: 0.5, life: 1.0, color: 0xb04cff
           });
         });
       } else if (slot === 3) {
@@ -20915,8 +21115,9 @@ window.OOO.Combat = (function () {
           }
         });
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx, y: pPos.y, z: pPos.z + fz,
-          vx: fx * 32, vz: fz * 32, dmg: Math.round(20 * dmgMult), radius: 0.65, life: 0.85, color: 0x6ce38a
+          fromPlayer: true, x: pPos.x + nfx, y: pPos.y, z: pPos.z + nfz,
+          ...projV(36), dmg: Math.round(20 * dmgMult), radius: 0.65, life: 1.05, color: 0x6ce38a,
+          glbModelId: 'proj_arrow', glbSize: 1.45, orientToVel: true
         });
       } else if (slot === 1) {
         sfx.morph();
@@ -20932,8 +21133,8 @@ window.OOO.Combat = (function () {
       } else if (slot === 2) {
         sfx.stretch();
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx, y: pPos.y, z: pPos.z + fz,
-          vx: fx * 34, vz: fz * 34, dmg: Math.round(38 * dmgMult), radius: 0.8, life: 1.5, aoe: 5.0, stun: 1.8, color: 0x48e5ff, shape: 'box'
+          fromPlayer: true, x: pPos.x + nfx, y: pPos.y, z: pPos.z + nfz,
+          ...projV(34), dmg: Math.round(38 * dmgMult), radius: 0.8, life: 1.5, aoe: 5.0, stun: 1.8, color: 0x48e5ff, shape: 'box'
         });
       } else if (slot === 3) {
         sfx.groundPound();
@@ -20945,13 +21146,16 @@ window.OOO.Combat = (function () {
         });
       }
     } else {
-      // Flame Princess
+      // Flame Princess / Ice King / Fallback (HD Chili or Ice Crystal GLB!)
       player.swingTimer = 0.26;
       if (slot === 0) {
+        const isIce = hero.id === 'iceking';
         sfx.fire();
         spawnProjectile(scene, {
-          fromPlayer: true, x: pPos.x + fx, y: pPos.y, z: pPos.z + fz,
-          vx: fx * 38, vz: fz * 38, dmg: Math.round(22 * dmgMult), radius: 0.5, life: 1.25, aoe: 2.5, color: 0xff6d24
+          fromPlayer: true, x: pPos.x + nfx, y: pPos.y, z: pPos.z + nfz,
+          ...projV(38), dmg: Math.round(22 * dmgMult), radius: 0.54, life: 1.25, aoe: 2.5,
+          color: isIce ? 0x7dd3fc : 0xff6d24,
+          glbModelId: isIce ? 'proj_ice_crystal' : 'item_chili', glbSize: 1.15, isGlbTumble: true
         });
       } else if (slot === 1) {
         sfx.fire();
@@ -21014,12 +21218,13 @@ window.OOO.Combat = (function () {
         if (nearest) {
           d.fireCd = 0.55;
           const dx = nearest.x - d.mesh.position.x;
+          const dy = (nearest.y + (nearest.isBoss ? 2.8 : (nearest.type === 'enemy_cutie' ? 0.9 : 1.35))) - d.mesh.position.y;
           const dz = nearest.z - d.mesh.position.z;
-          const len = Math.max(0.1, Math.hypot(dx, dz));
+          const len = Math.max(0.1, Math.hypot(dx, dy, dz));
           spawnProjectile(scene, {
             fromPlayer: true,
             x: d.mesh.position.x, y: d.mesh.position.y, z: d.mesh.position.z,
-            vx: (dx / len) * 38, vz: (dz / len) * 38, dmg: d.dmg, radius: 0.3, life: 1.1, color: 0x52ffc9
+            vx: (dx / len) * 38, vy: (dy / len) * 38, vz: (dz / len) * 38, dmg: d.dmg, radius: 0.3, life: 1.1, color: 0x52ffc9
           });
         }
       }
@@ -21037,7 +21242,7 @@ window.OOO.Combat = (function () {
       // Auto-homing guidance for Magic Power projectiles!
       if (p.homingTarget && !p.homingTarget.dead) {
         const tx = p.homingTarget.x;
-        const ty = p.homingTarget.y + 1.5;
+        const ty = p.homingTarget.y + (p.homingTarget.isBoss ? 2.8 : (p.homingTarget.type === 'enemy_cutie' ? 0.9 : 1.35));
         const tz = p.homingTarget.z;
         const dx = tx - p.mesh.position.x;
         const dy = ty - p.mesh.position.y;
@@ -21141,7 +21346,8 @@ window.OOO.Combat = (function () {
           if (e.dead || e.hiddenByTime) continue;
           const hitRad = (e.isBoss ? 2.4 : 1.55) + p.radius;
           const dist = Math.hypot(e.x - p.mesh.position.x, e.z - p.mesh.position.z);
-          if (dist < hitRad) {
+          const eMidY = e.y + (e.isBoss ? 2.8 : (e.type === 'enemy_cutie' ? 0.9 : 1.35));
+          if (dist < hitRad && Math.abs(p.mesh.position.y - eMidY) < hitRad + 1.85) {
             hit = true;
             if (p.aoe > 0) {
               spawnRing(scene, p.mesh.position, p.color, p.aoe * 1.4, 0.35);
@@ -21190,7 +21396,11 @@ window.OOO.Combat = (function () {
       const _pFloorY = (window.OOO.World && !player.inDungeon ? window.OOO.World.getHeight(p.mesh.position.x, p.mesh.position.z) : 0);
       const bombHitFloor = p.isBomb && p.mesh.position.y <= _pFloorY + 0.35;
       const rockRainHitFloor = p.isRockRain && p.mesh.position.y <= _pFloorY + 0.45;
-      if (hit || bombHitFloor || rockRainHitFloor || p.life <= 0) {
+      const terrainHit = !player.inDungeon && !p.isBomb && !p.isRockRain && !p.homingTarget && p.mesh.position.y < _pFloorY - 0.15;
+      if (hit || bombHitFloor || rockRainHitFloor || terrainHit || p.life <= 0) {
+        if (terrainHit) {
+          spawnBurst(scene, new THREE.Vector3(p.mesh.position.x, _pFloorY + 0.25, p.mesh.position.z), p.color || 0xc2b280, 5, 0.18);
+        }
         if (p.isBomb) {
           window.OOO.Audio.sfx.explosion();
           spawnRing(scene, p.mesh.position, 0xff6224, (p.aoe || 6.5) * 1.45, 0.45);
@@ -25114,10 +25324,11 @@ window.OOO = window.OOO || {};
       }
     } else {
       c.attackCd = 1.6;
-      const dmg = player.capPower === 'metal' ? 6 : 12;
+      const baseLoss = isShark ? 24 : 20;
+      const dmg = player.capPower === 'metal' ? Math.round(baseLoss * 0.5) : baseLoss;
       onDamagePlayer(dmg, { ignoreShield: false });
       window.OOO.Audio.sfx.hit();
-      window.OOO.UI.toast(`💥 The ${cLabel} overpowered you and broke free!`, 'lich');
+      window.OOO.UI.toast(`💥 The ${cLabel} overpowered you and broke free! -${dmg} HP!`, 'lich');
       return { won: false, captured: false };
     }
   }
@@ -25179,7 +25390,12 @@ window.OOO = window.OOO || {};
     } else if (wrongPress) {
       wrestle.timeLeft = Math.max(0.05, wrestle.timeLeft - 0.65);
       wrestle.shakeTimer = 0.25;
+      const baseWrong = (c.kind === 'shark') ? 8 : 7;
+      const wrongDmg = player.capPower === 'metal' ? Math.round(baseWrong * 0.5) : baseWrong;
+      onDamagePlayer(wrongDmg, { ignoreShield: true });
+      window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.9, player.z), 0xff3b5c, 8, 0.22);
       window.OOO.Audio.sfx.hit();
+      window.OOO.UI.toast(`❌ Wrong button! -${wrongDmg} HP!`, 'lich');
     }
 
     if (wrestle.timeLeft <= 0) {
@@ -26334,7 +26550,7 @@ window.OOO = window.OOO || {};
     scene.background = new THREE.Color(0x6ecbff);
     scene.fog = new THREE.Fog(0x6ecbff, 72, 245);
 
-    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 960);
+    camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 3400);
 
     hemiLight = new THREE.HemisphereLight(0xfff9e6, 0x3b6e4c, 0.96);
     scene.add(hemiLight);
@@ -26550,7 +26766,7 @@ window.OOO = window.OOO || {};
       customSkyActive = false;
       scene.background = new THREE.Color(state.elementsActive && !state.elementsResetDone ? 0x9b66c7 : 0x6ecbff);
       scene.fog = new THREE.Fog(scene.background.getHex(), 72, 245);
-      camera.far = 960;
+      camera.far = 3400;
       camera.updateProjectionMatrix();
       updateDayNightCycle(0);
       window.OOO.Audio.setMode('overworld');
@@ -26593,7 +26809,7 @@ window.OOO = window.OOO || {};
     state.currentWorldId = activeWorldId;
     scene.background = new THREE.Color(activeExtraWorld.skyColor);
     scene.fog = new THREE.Fog(activeExtraWorld.skyColor, activeExtraWorld.fogNear || 100, activeExtraWorld.fogFar || 380);
-    camera.far = activeWorldId === 'open_ocean' ? 2400 : 1200;
+    camera.far = activeWorldId === 'open_ocean' ? 5400 : 1400;
     camera.updateProjectionMatrix();
 
     const sp = opts.spawnPos || activeExtraWorld.spawnPos || { x: 0, y: 1, z: 0 };
@@ -28153,7 +28369,18 @@ window.OOO = window.OOO || {};
           speaker: `${names} Found!`,
           role: 'Deserted Dr. Gross Mutant Island',
           color: '#ffae24',
-          text: `OH MAN, ARE WE GLAD TO SEE YOU!! Dr. Gross's genetic animal hybrids chased us all the way up these high platforms!\n\nWe spotted a glowing Underwater Glass Tube at the South Pier of this island—let's ride it together to find ${state.heroId === 'bmo' ? 'Princess Bubblegum' : 'BMO'}!`,
+          text: `OH MAN, ARE WE GLAD TO SEE YOU!! Dr. Gross's genetic animal hybrids chased us all the way up these high platforms!\n\nWe're right behind you now! Keep an eye out for Susan Strong further south before taking the Underwater Glass Tube to find ${state.heroId === 'bmo' ? 'Princess Bubblegum' : 'BMO'}!`,
+          choices: []
+        });
+        saveGame();
+      } else if (it.kind === 'rescue_susan') {
+        state.susanReunited = true;
+        window.OOO.Audio.sfx.victory();
+        window.OOO.UI.openDialogue({
+          speaker: 'Susan Strong Reunited!',
+          role: 'Deserted Dr. Gross Mutant Island',
+          color: '#6ce38a',
+          text: `"Friend! Susan heard giant booms and followed tracks! Susan Strong fight beside you now all the way to Founders' Mainland!"`,
           choices: []
         });
         saveGame();
@@ -28526,7 +28753,7 @@ window.OOO = window.OOO || {};
       player.x = 0;
       player.z = window.OOO.World.SHORE_Z - 12;
       player.y = window.OOO.World.getHeight(player.x, player.z);
-      overworld.boat.position.set(0, -0.35, window.OOO.World.SHORE_Z + 12);
+      overworld.boat.position.set(0, -0.75, window.OOO.World.SHORE_Z + 12);
       window.OOO.Audio.setMode('overworld');
     }
   }
@@ -29897,7 +30124,7 @@ window.OOO = window.OOO || {};
         const dtSlam = t - 1.4;
         // Visually capsize & sink the S.S. Ooo boat!
         oceanWorldRef.boat.rotation.z = Math.min(Math.PI * 0.92, dtSlam * 2.8);
-        oceanWorldRef.boat.position.y = -0.35 - Math.min(2.6, dtSlam * 1.4);
+        oceanWorldRef.boat.position.y = -0.75 - Math.min(2.6, dtSlam * 1.4);
         // Visually fling the player hero high into the air and dump them into the ocean waves!
         const arc = Math.max(-1.6, 13.5 * dtSlam - 11.5 * dtSlam * dtSlam);
         player.x = bx + dtSlam * 5.5;
@@ -29917,9 +30144,9 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // Dramatic side-angle cinematic camera framing BOTH the towering Colossus AND the capsizing boat/player!
-      camera.position.set(bx - 22, 11.5, bz - 16);
-      camera.lookAt(bx + 2, 5.5, bz + 7);
+      // Dramatic wide cinematic camera framing the MASSIVE 544m Titan Colossus AND the capsizing S.S. Ooo!
+      camera.position.set(bx - 52, 42, bz - 48);
+      camera.lookAt(bx + 2, 110, bz + 24);
       window.OOO.Combat.update(dt, scene, player, state, activeEnemies, onDamageEnemy, onDamagePlayer, null, null);
       if (overworld && overworld.skyRig && overworld.skyRig.skyDome && overworld.group.visible) {
       overworld.skyRig.skyDome.mesh.position.copy(camera.position);
@@ -29930,7 +30157,7 @@ window.OOO = window.OOO || {};
         // Cutscene complete -> wash up alone on the shore of Deserted Mutant Island with Giant Animals prowling ahead!
         colossusCutscene.active = false;
         oceanWorldRef.boat.rotation.z = 0;
-        oceanWorldRef.boat.position.set(0, -0.35, activeExtraWorld ? (window.OOO.World.SHORE_Z + 85) : window.OOO.World.SHORE_Z + 12);
+        oceanWorldRef.boat.position.set(0, -0.75, activeExtraWorld ? (window.OOO.World.SHORE_Z + 85) : window.OOO.World.SHORE_Z + 12);
         if (colossusBoss && colossusBoss.mesh) {
           colossusBoss.y = -13.5;
           colossusBoss.mesh.position.set(0, -13.5, I.Z_COLOSSUS);
@@ -30562,12 +30789,24 @@ window.OOO = window.OOO || {};
             const waveH = (window.OOO.Graphics && window.OOO.Graphics.getOceanWaveHeight)
               ? window.OOO.Graphics.getOceanWaveHeight(player.x, player.z)
               : Math.sin(Date.now() * 0.004) * 0.18;
-            groundY = 0.55 + waveH;
+            groundY = 1.45 + waveH;
             player.y = groundY;
             player.vy = 0;
             player.onGround = true;
-            curWorldObj.boat.position.set(player.x, -0.35 + waveH, player.z);
+            curWorldObj.boat.position.set(player.x, -0.75 + waveH, player.z);
             curWorldObj.boat.rotation.y = player.yaw;
+            const _bt = Date.now() * 0.001;
+            curWorldObj.boat.rotation.x = Math.sin(_bt * 1.6) * 0.032;
+            curWorldObj.boat.rotation.z = Math.cos(_bt * 1.2) * 0.042 + (input.moveX || 0) * -0.06;
+            const _wk = curWorldObj.boat.userData && curWorldObj.boat.userData.wakeGroup;
+            if (_wk && _wk.userData) {
+              const spdPulse = 0.5 + 0.5 * Math.sin(_bt * 5.2);
+              const { wakeL, wakeR, sternFoam, waterRing } = _wk.userData;
+              if (wakeL) { wakeL.material.opacity = 0.44 + spdPulse * 0.24; wakeL.scale.set(1 + spdPulse * 0.22, 1 + spdPulse * 0.16, 1); }
+              if (wakeR) { wakeR.material.opacity = 0.44 + spdPulse * 0.24; wakeR.scale.set(1 + spdPulse * 0.22, 1 + spdPulse * 0.16, 1); }
+              if (sternFoam) { sternFoam.material.opacity = 0.42 + 0.2 * Math.sin(_bt * 6.5); sternFoam.position.z = -13.5 - ((_bt * 6) % 5.5); }
+              if (waterRing) { const rs = 1.0 + ((_bt * 0.55) % 0.65); waterRing.scale.setScalar(rs); waterRing.material.opacity = 0.42 * (1 - ((_bt * 0.55) % 0.65) / 0.65); }
+            }
             if (window.OOO.GLBLoader) {
               window.OOO.GLBLoader.updateGlbMotion(curWorldObj.boat, dt, { moving: true, steerX: input.moveX });
             }
@@ -31865,7 +32104,7 @@ window.OOO = window.OOO || {};
       let lockScreenPos = null;
       if (ab > 0.25) {
         const cands = [
-          ...activeEnemies.filter(e => !e.dead).map(e => ({ x: e.x, y: e.y + 1.6, z: e.z })),
+          ...activeEnemies.filter(e => !e.dead).map(e => ({ x: e.x, y: e.y + (e.isBoss ? 2.8 : (e.type === 'enemy_cutie' ? 0.9 : 1.35)), z: e.z })),
           ...((player.inDungeon && dungeonArena) ? (dungeonArena.eyeTargets || []).filter(t => !t.hit).map(t => ({ x: t.x, y: t.y, z: t.z })) : []),
           ...((player.inDungeon && dungeonArena) ? (dungeonArena.bossPylons || []).filter(p => !p.disabled).map(p => ({ x: p.x, y: (p.y || 0) + 2.2, z: p.z })) : [])
         ];
@@ -32254,7 +32493,7 @@ window.OOO = window.OOO || {};
             if (w.attackCd > 0) w.attackCd = Math.max(0, w.attackCd - dt);
             if (w.warnCd > 0) w.warnCd = Math.max(0, w.warnCd - dt);
             if (w.hurtFlash > 0) w.hurtFlash = Math.max(0, w.hurtFlash - dt);
-            if (wDist > 260 && sDist > 120) { w.mesh.visible = false; return; }
+            if (sDist > 340) { w.mesh.visible = false; return; }
             w.mesh.visible = true;
             if (playerInWaterNow && sDist < (w.isDeepShark ? (w.state === 'chase' ? 88 : 74) : (w.state === 'chase' ? 62 : 52))) {
               w.state = 'chase';
@@ -32328,7 +32567,7 @@ window.OOO = window.OOO || {};
             if (w.attackCd > 0) w.attackCd = Math.max(0, w.attackCd - dt);
             if (w.warnCd > 0) w.warnCd = Math.max(0, w.warnCd - dt);
             if (w.hurtFlash > 0) w.hurtFlash = Math.max(0, w.hurtFlash - dt);
-            if (wDist > 260 && oDist > 120) { w.mesh.visible = false; return; }
+            if (oDist > 340) { w.mesh.visible = false; return; }
             w.mesh.visible = true;
             if (playerInWaterNow && oDist < (w.isDeepPredator ? 68 : 44)) {
               w.state = 'chase';
@@ -32444,6 +32683,30 @@ window.OOO = window.OOO || {};
             driveAquaticAnim(w, fDist);
             return;
           }
+          if (w.kind === 'sea_turtle' || w.kind === 'manta_ray' || w.kind === 'whale' || w.kind === 'dolphin' || w.kind === 'jellyfish' || w.kind === 'crab') {
+            if (wDist > 420) { w.mesh.visible = false; return; }
+            w.mesh.visible = true;
+            const a = wt * (w.speed || 0.28) + w.phase;
+            const tx = w.homeX + Math.cos(a) * (w.radius || 22);
+            const tz = w.homeZ + Math.sin(a) * (w.radius || 22) * (w.kind === 'crab' ? 0.8 : 0.6);
+            const ty = (w.kind === 'dolphin')
+              ? (w.homeY + Math.sin(wt * 2.4 + w.phase) * 1.15)
+              : (w.kind === 'jellyfish')
+                ? (w.homeY + Math.sin(wt * 1.2 + w.phase) * 0.9)
+                : (w.kind === 'crab')
+                  ? w.homeY
+                  : (w.homeY + Math.sin(wt * 0.9 + w.phase) * 0.45);
+            w.mesh.position.set(tx, ty, tz);
+            if (w.kind === 'jellyfish') {
+              const pulse = 1 + Math.sin(wt * 2.8 + w.phase) * 0.08;
+              w.mesh.scale.set(pulse, 1 / pulse, pulse);
+            } else {
+              w.mesh.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a) * (w.kind === 'crab' ? 0.8 : 0.6));
+            }
+            w.x = tx; w.y = ty; w.z = tz;
+            driveAquaticAnim(w, wDist);
+            return;
+          }
           if (wDist > 220) { w.mesh.visible = false; return; }
           w.mesh.visible = true;
           if (w.kind === 'pigeon') {
@@ -32502,6 +32765,33 @@ window.OOO = window.OOO || {};
         const pInWater = Boolean(window.OOO.SM64 && window.OOO.SM64.getWaterSurfaceAt(activeExtraWorld, player.x, player.z) && player.y < 0.0 && !player.sailing && !player.subDriving);
         activeExtraWorld.wildlife.forEach(w => {
           if (w.scaredTimer > 0) w.scaredTimer = Math.max(0, w.scaredTimer - dt);
+          if (w.kind === 'sea_turtle' || w.kind === 'manta_ray' || w.kind === 'whale' || w.kind === 'dolphin' || w.kind === 'jellyfish' || w.kind === 'crab') {
+            const cDist = Math.hypot(player.x - w.homeX, player.z - w.homeZ);
+            if (cDist > 520) { w.mesh.visible = false; return; }
+            w.mesh.visible = true;
+            const a = owt * (w.speed || 0.28) + w.phase;
+            const tx = w.homeX + Math.cos(a) * (w.radius || 28);
+            const tz = w.homeZ + Math.sin(a) * (w.radius || 28) * (w.kind === 'crab' ? 0.8 : 0.6);
+            const ty = (w.kind === 'dolphin')
+              ? (w.homeY + Math.sin(owt * 2.4 + w.phase) * 1.25)
+              : (w.kind === 'jellyfish')
+                ? (w.homeY + Math.sin(owt * 1.2 + w.phase) * 0.95)
+                : (w.kind === 'crab')
+                  ? w.homeY
+                  : (w.homeY + Math.sin(owt * 0.9 + w.phase) * 0.5);
+            w.mesh.position.set(tx, ty, tz);
+            if (w.kind === 'jellyfish') {
+              const pulse = 1 + Math.sin(owt * 2.8 + w.phase) * 0.08;
+              w.mesh.scale.set(pulse, 1 / pulse, pulse);
+            } else {
+              w.mesh.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a) * (w.kind === 'crab' ? 0.8 : 0.6));
+            }
+            w.x = tx; w.y = ty; w.z = tz;
+            if (window.OOO.GLBLoader && w.mesh.userData && w.mesh.userData.glbPivot && cDist < 180) {
+              window.OOO.GLBLoader.updateGlbMotion(w.mesh, dt, { moving: true });
+            }
+            return;
+          }
           if (w.kind !== 'shark' && w.kind !== 'octopus' && w.kind !== 'fish') return;
           if (!w.alive) {
             w.mesh.visible = false;
@@ -32581,16 +32871,65 @@ window.OOO = window.OOO || {};
 
       // Water-Fearing Mutant Island Dragon AI (refuses to fly over the ocean!)
       const activeArch = (activeExtraWorld && activeExtraWorld.archipelago) || (overworld && overworld.archipelago);
-      // v25 Hide any island/boat NPC matching current player heroId (Jake never sees Jake, Finn never sees Finn, BMO never sees BMO!)
+      // v25/v28 Hide any island/boat NPC matching current player heroId OR already following as a live companion!
       if (activeArch && activeArch.crewOnIslands) {
         const rmMap = activeArch.crewOnIslands.rescueMeshesById;
         if (rmMap) {
-          Object.keys(rmMap).forEach((hid) => { if (rmMap[hid]) rmMap[hid].visible = (hid !== state.heroId); });
+          Object.keys(rmMap).forEach((hid) => { if (rmMap[hid]) rmMap[hid].visible = (hid !== state.heroId && !state.mutantFriendsRescued); });
+        }
+        if (activeArch.crewOnIslands.susanMesh) {
+          activeArch.crewOnIslands.susanMesh.visible = (state.heroId !== 'susan' && !state.susanReunited);
         }
         if (activeArch.crewOnIslands.vrFriendMesh && activeArch.crewOnIslands.vrFriendMesh.userData) {
-          activeArch.crewOnIslands.vrFriendMesh.visible = (activeArch.crewOnIslands.vrFriendMesh.userData.heroId !== state.heroId);
+          activeArch.crewOnIslands.vrFriendMesh.visible = (activeArch.crewOnIslands.vrFriendMesh.userData.heroId !== state.heroId && !state.vrFriendDone);
         }
       }
+      // v28 Live Reunited Island Companions (Finn, Jake, Susan Strong, BMO) follow the player smoothly!
+      if (!window._oooCompanions) window._oooCompanions = {};
+      const _compWanted = [];
+      if (state.mutantFriendsRescued) {
+        if (state.heroId !== 'finn') _compWanted.push('finn');
+        if (state.heroId !== 'jake') _compWanted.push('jake');
+      }
+      if (state.susanReunited && state.heroId !== 'susan') _compWanted.push('susan');
+      if (state.vrFriendDone && state.heroId !== 'bmo') _compWanted.push('bmo');
+      const _compHide = Boolean(player.inDungeon || player.inShop || player.inVrWorld || player.sailing || player.subDriving);
+      ['finn', 'jake', 'susan', 'bmo'].forEach((cid) => {
+        const active = _compWanted.includes(cid) && !_compHide;
+        let rec = window._oooCompanions[cid];
+        if (active && !rec && window.OOO.Characters && window.OOO.Characters.buildHeroMesh) {
+          const cm = window.OOO.Characters.buildHeroMesh(cid);
+          cm.position.set(player.x - 3, player.y, player.z - 3);
+          scene.add(cm);
+          rec = { id: cid, mesh: cm, x: player.x - 3, y: player.y, z: player.z - 3 };
+          window._oooCompanions[cid] = rec;
+        }
+        if (!rec) return;
+        rec.mesh.visible = active;
+        if (!active) return;
+        const slotIdx = _compWanted.indexOf(cid);
+        const sideAng = player.yaw + Math.PI + (slotIdx - (_compWanted.length - 1) * 0.5) * 0.55;
+        const followDist = 3.8 + slotIdx * 1.1;
+        const tx = player.x + Math.sin(sideAng) * followDist;
+        const tz = player.z + Math.cos(sideAng) * followDist;
+        const d = Math.hypot(tx - rec.x, tz - rec.z);
+        if (d > 42) { rec.x = tx; rec.z = tz; }
+        const moving = d > 0.6;
+        if (moving) {
+          const step = Math.min(d, Math.max(7.5, d * 2.4) * dt);
+          rec.x += ((tx - rec.x) / d) * step;
+          rec.z += ((tz - rec.z) / d) * step;
+          rec.mesh.rotation.y = Math.atan2(tx - rec.x, tz - rec.z);
+        } else {
+          rec.mesh.rotation.y = player.yaw;
+        }
+        const rawGY = (window.OOO.Islands && activeExtraWorld && activeExtraWorld.id === 'open_ocean')
+          ? window.OOO.Islands.getIslandHeight(rec.x, rec.z)
+          : (window.OOO.World ? window.OOO.World.getHeight(rec.x, rec.z) : player.y);
+        rec.y = Math.max(-0.5, rawGY);
+        rec.mesh.position.set(rec.x, rec.y, rec.z);
+        if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving, running: d > 8 });
+      });
       // v25 Candy Catacombs dripping pink water animation!
       if (activeExtraWorld && activeExtraWorld.catacombDrips) {
         for (const dr of activeExtraWorld.catacombDrips) {
@@ -32680,10 +33019,22 @@ window.OOO = window.OOO || {};
         }
         if (player.minervaTrapTimer <= 0) window.OOO.UI.toast('💥 Shattered the Minerva Containment Bubble!', 'good');
       }
-      // Animate moored S.S. Ooo boat even while docked!
+      // Animate moored S.S. Ooo boat & gentle waterline ripples even while docked!
       const _dockBoatWorld = activeExtraWorld || overworld;
-      if (_dockBoatWorld && _dockBoatWorld.boat && !player.sailing && window.OOO.GLBLoader) {
-        window.OOO.GLBLoader.updateGlbMotion(_dockBoatWorld.boat, dt, { moving: false, steerX: 0 });
+      if (_dockBoatWorld && _dockBoatWorld.boat && !player.sailing) {
+        const _dt = Date.now() * 0.001;
+        _dockBoatWorld.boat.position.y = -0.75 + Math.sin(_dt * 1.4) * 0.14;
+        _dockBoatWorld.boat.rotation.x = Math.sin(_dt * 1.1) * 0.015;
+        _dockBoatWorld.boat.rotation.z = Math.cos(_dt * 0.9) * 0.02;
+        const _dwk = _dockBoatWorld.boat.userData && _dockBoatWorld.boat.userData.wakeGroup;
+        if (_dwk && _dwk.userData) {
+          const { wakeL, wakeR, sternFoam, waterRing } = _dwk.userData;
+          if (wakeL) wakeL.material.opacity = 0.12 + 0.06 * Math.sin(_dt * 2.0);
+          if (wakeR) wakeR.material.opacity = 0.12 + 0.06 * Math.sin(_dt * 2.0);
+          if (sternFoam) sternFoam.material.opacity = 0.10 + 0.05 * Math.cos(_dt * 2.2);
+          if (waterRing) { const rs = 1.0 + ((_dt * 0.25) % 0.45); waterRing.scale.setScalar(rs); waterRing.material.opacity = 0.28 * (1 - ((_dt * 0.25) % 0.45) / 0.45); }
+        }
+        if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(_dockBoatWorld.boat, dt, { moving: false, steerX: 0 });
       }
       if (activeArch && activeArch.mutantDragon && window.OOO.Islands) {
         const dr = activeArch.mutantDragon;
@@ -32766,7 +33117,7 @@ window.OOO = window.OOO || {};
           if (window.OOO.World.updateChunkVisibility) {
             window.OOO.World.updateChunkVisibility(overworld, player.x, player.z, 250);
           }
-          const wantFar = (player.z > 280 || player.x > 420 || player.sailing || player.mounted || isFlying) ? 1650 : 960;
+          const wantFar = (player.z > 280 || player.x > 420 || player.sailing || player.mounted || isFlying) ? 3400 : 2200;
           if (camera.far !== wantFar) {
             camera.far = wantFar;
             camera.updateProjectionMatrix();
