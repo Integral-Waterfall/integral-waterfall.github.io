@@ -5824,7 +5824,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=47';
+    const url = MODEL_PATHS[modelId] + '?v=48';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -9850,8 +9850,33 @@ window.OOO.Enemies = (function () {
       } else if (type === 'enemy_cutie') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_cutie', 1.65, { fitMax: true, shadowRadius: 0.85 });
       } else if (type === 'colossus') {
-        // v28/v33 MASSIVE 8x (544m tall!) Tripo Rock Colossus in pure shades of gray, grounded on ocean floor (-13.5m)
-        window.OOO.GLBLoader.attachGlbToRoot(g, 'colossus_rock', 544.0, { fitMax: false, shadowRadius: 0, grayscale: true });
+        // v48 MASSIVE 8x (544m tall!) Tripo Rock Colossus: original dark blue-slate stone matching recolored crystals, ZERO white patches, bright white glowing eyes!
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'colossus_rock', 544.0, {
+          fitMax: false, shadowRadius: 0, grayscale: false,
+          onLoaded: () => {
+            if (g.userData.colossusWhiteEyes) return;
+            const eyeGroup = new THREE.Group();
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const eyeGeo = new THREE.BoxGeometry(15.5, 6.2, 6.0);
+            const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+            const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+            // Positioned right inside the sculpted stone helmet eye slits (Blender Z-up -> Three.js Y-up, front +Z)
+            eyeL.position.set(-19.5, 422.0, 40.0);
+            eyeR.position.set( 19.5, 422.0, 40.0);
+            eyeL.rotation.z = -0.18;
+            eyeR.rotation.z =  0.18;
+            eyeGroup.add(eyeL, eyeR);
+            if (window.OOO.Graphics && window.OOO.Graphics.makeGlowSprite) {
+              const glL = window.OOO.Graphics.makeGlowSprite(0xffffff, 38.0, 0.72);
+              const glR = window.OOO.Graphics.makeGlowSprite(0xffffff, 38.0, 0.72);
+              glL.position.set(-19.5, 422.0, 43.0);
+              glR.position.set( 19.5, 422.0, 43.0);
+              eyeGroup.add(glL, glR);
+            }
+            g.add(eyeGroup);
+            g.userData.colossusWhiteEyes = eyeGroup;
+          }
+        });
       } else if (type === 'enemy_cupcake_fiend') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_cupcake_fiend', 2.4, { fitMax: true });
       } else if (type === 'giant_bear') {
