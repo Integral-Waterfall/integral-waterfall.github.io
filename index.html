@@ -6705,6 +6705,65 @@ window.OOO.GLBLoader = (function () {
       });
 
       rootGroup.add(glbPivot);
+      if (opts.grayscale) {
+        const _grayTexCache = {};
+        const toGrayTex = (tex) => {
+          if (!tex || !tex.image) return null;
+          if (_grayTexCache[tex.uuid]) return _grayTexCache[tex.uuid];
+          try {
+            const img = tex.image;
+            const w = Math.min(1024, Math.max(1, img.width || 512));
+            const h = Math.min(1024, Math.max(1, img.height || 512));
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            const ctx = cv.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const id = ctx.getImageData(0, 0, w, h);
+            const d = id.data;
+            for (let i = 0; i < d.length; i += 4) {
+              // Convert green crystals & all hues into cool neutral slate-gray shades!
+              const lum = Math.min(255, Math.max(0, Math.round(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114)));
+              d[i] = lum; d[i + 1] = lum; d[i + 2] = lum;
+            }
+            ctx.putImageData(id, 0, 0);
+            const gt = new THREE.CanvasTexture(cv);
+            gt.flipY = tex.flipY;
+            gt.wrapS = tex.wrapS;
+            gt.wrapT = tex.wrapT;
+            gt.encoding = tex.encoding;
+            gt.needsUpdate = true;
+            _grayTexCache[tex.uuid] = gt;
+            return gt;
+          } catch (e) {
+            return null;
+          }
+        };
+        glbPivot.traverse((o) => {
+          if (!o.isMesh || !o.material) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          const cloned = mats.map((m) => {
+            if (!m) return m;
+            const nm = m.clone();
+            if (nm.color) {
+              const lum = nm.color.r * 0.299 + nm.color.g * 0.587 + nm.color.b * 0.114;
+              nm.color.setRGB(lum, lum, lum);
+            }
+            if (nm.map) {
+              const gm = toGrayTex(nm.map);
+              if (gm) nm.map = gm;
+            }
+            if (nm.emissive) {
+              const elum = nm.emissive.r * 0.299 + nm.emissive.g * 0.587 + nm.emissive.b * 0.114;
+              if (nm.emissive.g > nm.emissive.r * 1.15) nm.emissive.setRGB(0, 0, 0);
+              else nm.emissive.setRGB(elum, elum, elum);
+            }
+            if (nm.emissiveMap) nm.emissiveMap = null;
+            nm.needsUpdate = true;
+            return nm;
+          });
+          o.material = Array.isArray(o.material) ? cloned : cloned[0];
+        });
+      }
       if (opts.tintColor !== undefined) {
         const tc = new THREE.Color(opts.tintColor);
         const ts = opts.tintStrength !== undefined ? opts.tintStrength : 0.72;
@@ -9702,8 +9761,8 @@ window.OOO.Enemies = (function () {
       } else if (type === 'enemy_cutie') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_cutie', 1.65, { fitMax: true, shadowRadius: 0.85 });
       } else if (type === 'colossus') {
-        // v28 MASSIVE 8x (544m tall!) Green-Crystal Tripo Rock Colossus grounded on the ocean floor (y=-13.5m -> +530.5m above waves!)
-        window.OOO.GLBLoader.attachGlbToRoot(g, 'colossus_rock', 544.0, { fitMax: false, shadowRadius: 0 });
+        // v28/v33 MASSIVE 8x (544m tall!) Tripo Rock Colossus in pure shades of gray, grounded on ocean floor (-13.5m)
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'colossus_rock', 544.0, { fitMax: false, shadowRadius: 0, grayscale: true });
       } else if (type === 'enemy_cupcake_fiend') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_cupcake_fiend', 2.4, { fitMax: true });
       } else if (type === 'giant_bear') {
@@ -15126,22 +15185,15 @@ window.OOO.ExtraWorlds = (function () {
     // Invisible northern sail-back trigger (NO visible glowing portal arch in the ocean!)
     const buoyGateZ = 820;
 
-    // 24 Great White Sharks, 14 Octopuses, 48 Schooling Fish & 28 Free CC0 Mint Sea Creatures across the vast Open Ocean!
+    // 10 Great White Sharks, 6 Octopuses, 24 Schooling Fish (6 schools of 4) & 18 Mint Sea Creatures (incl. 1 super-rare Whale & 3 stinging Jellyfish swarms!)
     const oceanWildlife = [];
     if (window.OOO.GLBLoader) {
       [
-        [-110, 1020, 8.0, 58, 0.36], [115, 1100, 8.2, 60, 0.38],
-        [-110, 1180, 8.0, 60, 0.36], [120, 1280, 8.2, 62, 0.38],
-        [-75, 1420, 8.0, 58, 0.38],  [90, 1520, 8.4, 65, 0.40],
-        [-140, 1650, 8.2, 64, 0.38], [60, 1780, 8.6, 55, 0.42],
-        [-95, 1900, 8.4, 58, 0.40],  [135, 2000, 8.5, 62, 0.42],
-        [-50, 2110, 8.8, 52, 0.42],  [145, 2220, 8.4, 60, 0.40],
-        [-125, 2360, 8.2, 62, 0.38], [95, 2460, 8.5, 58, 0.40],
-        [130, 2560, 8.5, 58, 0.40],  [-95, 2680, 8.2, 56, 0.36],
-        [115, 2790, 8.4, 60, 0.38],  [-155, 2940, 8.6, 66, 0.40],
-        [165, 3060, 8.6, 64, 0.40],  [-130, 3220, 8.4, 60, 0.38],
-        [140, 3360, 8.6, 62, 0.40],  [-110, 3520, 8.8, 64, 0.42],
-        [120, 3680, 8.5, 60, 0.40],  [-85, 3840, 8.8, 62, 0.42]
+        [-95,  1040, 8.0, 58, 0.36], [115, 1280, 8.2, 62, 0.38],
+        [-75,  1560, 8.2, 60, 0.38], [95,  1880, 8.4, 62, 0.40],
+        [-115, 2180, 8.5, 62, 0.40], [125, 2480, 8.5, 60, 0.40],
+        [-95,  2790, 8.4, 60, 0.38], [135, 3120, 8.6, 64, 0.40],
+        [-110, 3480, 8.6, 64, 0.42], [110, 3820, 8.8, 62, 0.42]
       ].forEach(([sx, sz, ssc, srad, sspd]) => {
         const wg = new THREE.Group();
         wg.position.set(sx, -2.15, sz);
@@ -15149,15 +15201,11 @@ window.OOO.ExtraWorlds = (function () {
         window.OOO.GLBLoader.attachGlbToRoot(wg, 'wildlife_shark', ssc, { fitMax: true, noShadow: true, rotY: Math.PI / 2, offsetY: -ssc * 0.22 });
         oceanWildlife.push({ mesh: wg, kind: 'shark', modelId: 'wildlife_shark', itemId: 'great_white_shark', homeX: sx, homeY: -2.15, homeZ: sz, baseX: sx, baseY: -2.15, baseZ: sz, x: sx, y: -2.15, z: sz, phase: Math.random() * Math.PI * 2, radius: srad, speed: sspd, isDeepShark: true, hp: 140, maxHp: 140, alive: true, respawnTimer: 0, state: 'patrol', attackCd: 0, warnCd: 0, hurtFlash: 0, yaw: 0, baitState: null, baitAngle: 0 });
       });
-      // 14 Giant Pacific Octopuses patrolling the vast Open Ocean!
+      // 6 Giant Pacific Octopuses patrolling the vast Open Ocean!
       [
-        [-80, 1080, 4.4, 46, 0.36], [95, 1220, 4.5, 48, 0.38],
-        [-115, 1380, 4.6, 50, 0.36], [110, 1560, 4.7, 52, 0.38],
-        [-90, 1740, 4.6, 48, 0.38],  [105, 1940, 4.8, 52, 0.40],
-        [-70, 2140, 4.8, 48, 0.40],  [95, 2320, 4.8, 52, 0.40],
-        [-120, 2500, 4.9, 54, 0.42], [115, 2680, 4.8, 52, 0.40],
-        [-140, 2880, 5.0, 56, 0.42], [140, 3140, 5.0, 56, 0.42],
-        [-105, 3420, 5.0, 54, 0.40], [105, 3720, 5.0, 56, 0.42]
+        [-80,  1120, 4.4, 46, 0.36], [105, 1520, 4.6, 50, 0.38],
+        [-95,  1980, 4.8, 52, 0.40], [110, 2460, 4.8, 54, 0.42],
+        [-125, 3020, 5.0, 56, 0.42], [105, 3620, 5.0, 56, 0.42]
       ].forEach(([ox, oz, osc, orad, ospd]) => {
         const og = new THREE.Group();
         og.position.set(ox, -2.4, oz);
@@ -15165,60 +15213,76 @@ window.OOO.ExtraWorlds = (function () {
         window.OOO.GLBLoader.attachGlbToRoot(og, 'wildlife_octopus', osc, { fitMax: true, noShadow: true, rotY: 0, offsetY: -osc * 0.25 });
         oceanWildlife.push({ mesh: og, kind: 'octopus', modelId: 'wildlife_octopus', itemId: 'giant_octopus', homeX: ox, homeY: -2.4, homeZ: oz, baseX: ox, baseY: -2.4, baseZ: oz, x: ox, y: -2.4, z: oz, phase: Math.random() * Math.PI * 2, radius: orad, speed: ospd, isDeepPredator: true, hp: 55, maxHp: 55, alive: true, respawnTimer: 0, state: 'patrol', attackCd: 0, warnCd: 0, hurtFlash: 0, yaw: 0, baitState: null, baitAngle: 0 });
       });
-      // 48 Schooling Open Ocean Fish!
-      const ooFishModels = ['wildlife_koi', 'wildlife_red_fish', 'wildlife_fish_1', 'wildlife_fish_2'];
+      // 24 Schooling Open Ocean Fish (6 tight schools × 4 fish each)!
       const ooFishItems = { wildlife_koi: 'golden_koi', wildlife_red_fish: 'ruby_snapper', wildlife_fish_1: 'river_trout', wildlife_fish_2: 'sunburst_tang' };
       const ooFishRot = { wildlife_koi: Math.PI / 2, wildlife_red_fish: Math.PI / 2, wildlife_fish_1: Math.PI / 2, wildlife_fish_2: -Math.PI / 2 };
-      for (let fi = 0; fi < 48; fi++) {
-        const fMod = ooFishModels[fi % ooFishModels.length];
-        const row = Math.floor(fi / 6);
-        const col = fi % 6;
-        const fx = -165 + col * 66 + Math.sin(fi * 1.9) * 18;
-        const fz = 940 + row * 365 + (fi % 3) * 45;
-        const fy = -2.2 - (fi % 4) * 1.1;
-        const fsc = 1.4 + (fi % 3) * 0.3;
-        const fg = new THREE.Group();
-        fg.position.set(fx, fy, fz);
-        group.add(fg);
-        window.OOO.GLBLoader.attachGlbToRoot(fg, fMod, fsc, { fitMax: true, noShadow: true, rotY: ooFishRot[fMod] || 0, offsetY: -fsc * 0.22 });
-        oceanWildlife.push({ mesh: fg, kind: 'fish', modelId: fMod, itemId: ooFishItems[fMod] || 'river_trout', homeX: fx, homeY: fy, homeZ: fz, baseX: fx, baseY: fy, baseZ: fz, x: fx, y: fy, z: fz, phase: Math.random() * Math.PI * 2, radius: 18 + (fi % 4) * 6, speed: 0.5 + (fi % 3) * 0.16, alive: true, respawnTimer: 0, yaw: Math.random() * Math.PI * 2, fleeing: false, fleeSpeed: 5.2, baitState: null, baitAngle: 0 });
-      }
-      // 28 Free CC0 Mint Sea Creatures across the Open Ocean!
+      const ooSchools = [
+        [-90,  990,  -2.4, 'wildlife_fish_2', 22, 0.54],
+        [85,   1380, -2.8, 'wildlife_red_fish', 24, 0.52],
+        [-115, 1840, -3.0, 'wildlife_koi', 26, 0.50],
+        [105,  2320, -2.8, 'wildlife_fish_1', 26, 0.50],
+        [-95,  2920, -3.2, 'wildlife_fish_2', 28, 0.48],
+        [90,   3520, -3.0, 'wildlife_red_fish', 28, 0.52]
+      ];
+      ooSchools.forEach(([sx, sz, sy, fMod, sRad, sSpd], sIdx) => {
+        const sPhase = sIdx * 1.45;
+        [[0, 0, 0], [-3.0, 0.4, -2.4], [3.0, -0.35, -2.6], [0.5, -0.25, -5.0]].forEach(([ox, oy, oz], k) => {
+          const fx = sx + ox, fy = sy + oy, fz = sz + oz;
+          const fsc = 1.45 + (k % 2) * 0.22;
+          const fg = new THREE.Group();
+          fg.position.set(fx, fy, fz);
+          group.add(fg);
+          window.OOO.GLBLoader.attachGlbToRoot(fg, fMod, fsc, { fitMax: true, noShadow: true, rotY: ooFishRot[fMod] || 0, offsetY: -fsc * 0.22 });
+          oceanWildlife.push({
+            mesh: fg, kind: 'fish', modelId: fMod, itemId: ooFishItems[fMod] || 'river_trout',
+            homeX: fx, homeY: fy, homeZ: fz, baseX: fx, baseY: fy, baseZ: fz, x: fx, y: fy, z: fz,
+            phase: sPhase + k * 0.12, radius: sRad, speed: sSpd,
+            schoolX: sx, schoolZ: sz, schoolY: sy, schoolPhase: sPhase,
+            schoolOffX: ox, schoolOffY: oy, schoolOffZ: oz,
+            alive: true, respawnTimer: 0, yaw: 0, fleeing: false, fleeSpeed: 5.2, baitState: null, baitAngle: 0
+          });
+        });
+      });
+      // 9 Free CC0 Mint Sea Creatures: 2 turtles, 2 mantas, 1 SUPER-RARE Whale, 2 dolphins, 2 crabs!
       [
-        ['wildlife_sea_turtle', 'sea_turtle', -65, -2.8, 990, 3.6, 28, 0.28],
-        ['wildlife_sea_turtle', 'sea_turtle', 95, -3.2, 1340, 3.8, 32, 0.26],
-        ['wildlife_sea_turtle', 'sea_turtle', -115, -3.0, 1820, 3.8, 34, 0.28],
-        ['wildlife_sea_turtle', 'sea_turtle', 110, -3.4, 2380, 4.0, 36, 0.26],
-        ['wildlife_sea_turtle', 'sea_turtle', -90, -3.0, 3040, 3.8, 34, 0.28],
-        ['wildlife_sea_turtle', 'sea_turtle', 85, -3.2, 3640, 3.8, 36, 0.26],
-        ['wildlife_manta_ray', 'manta_ray', 65, -4.0, 1150, 5.2, 42, 0.34],
-        ['wildlife_manta_ray', 'manta_ray', -105, -4.2, 1620, 5.6, 46, 0.34],
-        ['wildlife_manta_ray', 'manta_ray', 120, -4.0, 2180, 5.4, 48, 0.32],
+        ['wildlife_sea_turtle', 'sea_turtle', -65, -2.8, 1020, 3.6, 28, 0.28],
+        ['wildlife_sea_turtle', 'sea_turtle', 110, -3.2, 2380, 4.0, 36, 0.26],
+        ['wildlife_manta_ray', 'manta_ray', 65, -4.0, 1280, 5.2, 42, 0.34],
         ['wildlife_manta_ray', 'manta_ray', -130, -4.4, 2760, 5.6, 48, 0.34],
-        ['wildlife_manta_ray', 'manta_ray', 135, -4.2, 3380, 5.8, 50, 0.36],
-        ['wildlife_whale', 'whale', -160, -5.6, 1260, 16.0, 82, 0.16],
-        ['wildlife_whale', 'whale', 175, -5.8, 1960, 17.5, 88, 0.15],
-        ['wildlife_whale', 'whale', -150, -5.6, 2660, 16.5, 85, 0.16],
-        ['wildlife_whale', 'whale', 170, -5.8, 3480, 17.0, 90, 0.15],
-        ['wildlife_dolphin', 'dolphin', -35, -1.6, 1060, 3.8, 34, 0.58],
-        ['wildlife_dolphin', 'dolphin', 60, -1.6, 1480, 3.9, 36, 0.56],
-        ['wildlife_dolphin', 'dolphin', -55, -1.6, 2060, 3.8, 38, 0.58],
+        ['wildlife_whale', 'whale', -155, -5.6, 2450, 17.0, 88, 0.15],
+        ['wildlife_dolphin', 'dolphin', -35, -1.6, 1090, 3.8, 34, 0.58],
         ['wildlife_dolphin', 'dolphin', 80, -1.6, 2620, 4.0, 38, 0.56],
-        ['wildlife_dolphin', 'dolphin', -65, -1.6, 3260, 3.9, 40, 0.58],
-        ['wildlife_jellyfish', 'jellyfish', 42, -5.0, 1180, 3.2, 16, 0.22],
-        ['wildlife_jellyfish', 'jellyfish', -88, -5.6, 1860, 3.4, 18, 0.20],
-        ['wildlife_jellyfish', 'jellyfish', 95, -5.2, 2480, 3.2, 16, 0.22],
-        ['wildlife_jellyfish', 'jellyfish', -90, -5.4, 3180, 3.4, 18, 0.20],
         ['wildlife_crab', 'crab', -25, -12.8, 1020, 2.3, 10, 0.34],
-        ['wildlife_crab', 'crab', 48, -12.8, 1720, 2.5, 11, 0.32],
-        ['wildlife_crab', 'crab', -55, -12.8, 2580, 2.4, 11, 0.34],
         ['wildlife_crab', 'crab', 60, -12.8, 3340, 2.5, 12, 0.36]
       ].forEach(([mid, knd, cx, cy, cz, csc, crad, cspd]) => {
         const sg = new THREE.Group();
         sg.position.set(cx, cy, cz);
         group.add(sg);
         window.OOO.GLBLoader.attachGlbToRoot(sg, mid, csc, { fitMax: true, noShadow: true, offsetY: knd === 'crab' ? 0 : -csc * 0.16 });
-        oceanWildlife.push({ mesh: sg, kind: knd, modelId: mid, homeX: cx, homeY: cy, homeZ: cz, baseX: cx, baseY: cy, baseZ: cz, x: cx, y: cy, z: cz, phase: Math.random() * Math.PI * 2, radius: crad, speed: cspd, alive: true, yaw: 0 });
+        oceanWildlife.push({ mesh: sg, kind: knd, modelId: mid, homeX: cx, homeY: cy, homeZ: cz, baseX: cx, baseY: cy, baseZ: cz, x: cx, y: cy, z: cz, phase: Math.random() * Math.PI * 2, radius: crad, speed: cspd, alive: true, yaw: 0, isRareWhale: knd === 'whale' });
+      });
+      // 3 Stinging Bioluminescent Jellyfish Swarms × 3 jellies each (9 total)!
+      [
+        [42,  -4.0, 1220, 16, 0.22],
+        [-88, -4.4, 2120, 18, 0.20],
+        [95,  -4.2, 3180, 18, 0.21]
+      ].forEach(([jx, jy, jz, jRad, jSpd], swIdx) => {
+        const swPhase = swIdx * 2.2;
+        [[-2.8, 0.4, -2.0], [2.6, -0.3, -1.6], [0.2, 0.1, 2.7]].forEach(([ox, oy, oz], k) => {
+          const jg = new THREE.Group();
+          const px = jx + ox, py = jy + oy, pz = jz + oz;
+          const jsc = 3.0 + k * 0.22;
+          jg.position.set(px, py, pz);
+          group.add(jg);
+          window.OOO.GLBLoader.attachGlbToRoot(jg, 'wildlife_jellyfish', jsc, { fitMax: true, noShadow: true, offsetY: -jsc * 0.16 });
+          oceanWildlife.push({
+            mesh: jg, kind: 'jellyfish', modelId: 'wildlife_jellyfish',
+            homeX: px, homeY: py, homeZ: pz, baseX: px, baseY: py, baseZ: pz, x: px, y: py, z: pz,
+            phase: swPhase + k * 0.35, radius: jRad, speed: jSpd,
+            swarmX: jx, swarmY: jy, swarmZ: jz, swarmPhase: swPhase,
+            swarmOffX: ox, swarmOffY: oy, swarmOffZ: oz, stingCd: 0, alive: true, yaw: 0
+          });
+        });
       });
     }
 
@@ -18337,58 +18401,30 @@ window.OOO.World = (function () {
     [[22, -260, 28, 34], [-40, -310, 32, 26], [85, -290, 30, 30], [10, -390, 35, 38]].forEach(([ox, oz, oh, or]) => {
       spawnWildlife('wildlife_snowy_owl', 'owl', ox, oh, oz, 3.2, { radius: or, speed: 0.42 + Math.random() * 0.2 });
     });
-    // 22 Great White Sharks patrolling harbor, expanded beach & the vast deep ocean guarding the distant Guardian Colossus!
+    // 10 Great White Sharks patrolling harbor, expanded beach & deep ocean guarding the distant Guardian Colossus! (Cut from 26 for smooth FPS)
     [
-      [-32, SHORE_Z + 32, 6.8, 36, 0.32],
-      [68,  SHORE_Z + 36, 7.2, 42, 0.28],
-      [260, SHORE_Z + 42, 7.0, 68, 0.26],
-      [540, SHORE_Z + 38, 7.5, 56, 0.25],
-      [810, SHORE_Z + 40, 7.4, 72, 0.24],
-      // Deep-ocean Guardian shark pack (makes swimming/diving out to the distant Guardian nearly impossible!)
-      [-160, SHORE_Z + 120, 7.6, 54, 0.36],
-      [0,    SHORE_Z + 135, 7.8, 48, 0.38],
-      [195,  SHORE_Z + 165, 7.8, 52, 0.38],
-      [420,  SHORE_Z + 150, 7.8, 60, 0.36],
-      [740,  SHORE_Z + 168, 7.8, 52, 0.38],
-      [-95,  SHORE_Z + 260, 8.2, 56, 0.40],
-      [95,   SHORE_Z + 280, 8.2, 56, 0.40],
-      [295,  SHORE_Z + 305, 8.0, 62, 0.38],
-      [-40,  SHORE_Z + 390, 8.5, 52, 0.42],
-      [115,  SHORE_Z + 410, 8.5, 52, 0.42],
-      [-140, SHORE_Z + 500, 8.4, 60, 0.42],
-      [45,   SHORE_Z + 530, 8.6, 50, 0.44],
-      [220,  SHORE_Z + 560, 8.4, 58, 0.42],
-      [-65,  SHORE_Z + 660, 8.8, 52, 0.45],
-      [110,  SHORE_Z + 690, 8.8, 52, 0.45],
-      [-25,  SHORE_Z + 760, 9.0, 48, 0.46],
-      [60,   SHORE_Z + 795, 9.0, 48, 0.46],
-      [-110, SHORE_Z + 1020, 9.0, 58, 0.45],
-      [85,   SHORE_Z + 1180, 9.0, 58, 0.45],
-      [-45,  SHORE_Z + 1340, 9.2, 60, 0.46],
-      [45,   SHORE_Z + 1480, 9.2, 60, 0.46]
+      [-32, SHORE_Z + 34, 7.0, 42, 0.30],
+      [120, SHORE_Z + 40, 7.2, 52, 0.28],
+      [540, SHORE_Z + 42, 7.4, 58, 0.26],
+      // Deep-ocean Guardian shark pack (still dangerous to swim out to the Guardian!)
+      [-95,  SHORE_Z + 145, 7.8, 54, 0.38],
+      [125,  SHORE_Z + 175, 7.9, 56, 0.38],
+      [420,  SHORE_Z + 160, 7.8, 60, 0.36],
+      [-55,  SHORE_Z + 360, 8.4, 58, 0.42],
+      [95,   SHORE_Z + 560, 8.5, 60, 0.42],
+      [-65,  SHORE_Z + 840, 8.8, 62, 0.44],
+      [55,   SHORE_Z + 1220, 9.0, 62, 0.46]
     ].forEach(([sx, sz, ssc, srad, sspd]) => {
       spawnWildlife('wildlife_shark', 'shark', sx, -2.15, sz, ssc, { radius: srad, speed: sspd, isDeepShark: sz > SHORE_Z + 90, itemId: 'great_white_shark' });
     });
 
-    // 10 Giant Pacific Octopuses patrolling harbor coves, Baobab Beach & deep Ocean!
+    // 5 Giant Pacific Octopuses patrolling harbor coves, Baobab Beach & deep Ocean! (Cut from 16 for smooth FPS)
     [
-      [-110, SHORE_Z + 48, 3.8, 28, 0.34],
-      [25,   SHORE_Z + 42, 3.6, 26, 0.32],
-      [145,  SHORE_Z + 52, 4.0, 32, 0.34],
-      [340,  SHORE_Z + 46, 3.9, 34, 0.32],
-      [585,  SHORE_Z + 44, 4.1, 36, 0.30],
-      [770,  SHORE_Z + 55, 4.0, 38, 0.32],
-      [-45,  SHORE_Z + 175, 4.4, 42, 0.36],
-      [150,  SHORE_Z + 225, 4.5, 44, 0.38],
-      [460,  SHORE_Z + 210, 4.4, 46, 0.36],
-      [10,   SHORE_Z + 350, 4.8, 48, 0.40],
-      // Deep offshore octopus pack guarding the distant ocean lanes!
-      [-135, SHORE_Z + 520, 4.6, 48, 0.38],
-      [95,   SHORE_Z + 690, 4.8, 52, 0.40],
-      [-75,  SHORE_Z + 880, 4.8, 54, 0.40],
-      [125,  SHORE_Z + 1080, 4.8, 56, 0.42],
-      [-60,  SHORE_Z + 1290, 5.0, 56, 0.42],
-      [80,   SHORE_Z + 1480, 5.0, 58, 0.42]
+      [-95,  SHORE_Z + 48, 3.8, 30, 0.34],
+      [185,  SHORE_Z + 52, 4.0, 34, 0.34],
+      [585,  SHORE_Z + 48, 4.1, 38, 0.32],
+      [45,   SHORE_Z + 340, 4.6, 48, 0.38],
+      [-70,  SHORE_Z + 880, 4.8, 54, 0.40]
     ].forEach(([ox, oz, osc, orad, ospd]) => {
       spawnWildlife('wildlife_octopus', 'octopus', ox, -2.4, oz, osc, {
         radius: orad, speed: ospd, hp: 55, maxHp: 55, itemId: 'giant_octopus', isDeepPredator: oz > SHORE_Z + 120
@@ -18433,72 +18469,77 @@ window.OOO.World = (function () {
     bananaGuards.position.set(18, getHeight(18, SHORE_Z - 14), SHORE_Z - 12);
     bananaGuards.visible = false;
     group.add(bananaGuards);
-    // 74 Visible Koi & Tropical Fish (18 river/moat/lake + 56 schooling far out into the deep ocean!)
+    // 30 Coordinated Schooling Fish (6 river, 4 moat, 4 lake + 4 tight ocean schools of 4 = 16! Cut from 74 for smooth FPS)
     const fishModels = ['wildlife_koi', 'wildlife_red_fish', 'wildlife_fish_1', 'wildlife_fish_2'];
-    for (let fi = 0; fi < 74; fi++) {
+    for (let fi = 0; fi < 6; fi++) {
       const fMod = fishModels[fi % fishModels.length];
-      if (fi < 10) {
-        const fz = -310 + fi * 74;
-        const fx = 90 + Math.sin(fi * 1.4) * 6;
-        spawnWildlife(fMod, 'fish', fx, getRiverWaterY(fz) - 1.65, fz, 1.15, { radius: 5.5, speed: 0.65 + (fi % 3) * 0.18 });
-      } else if (fi < 14) {
-        const fa = Math.PI * 0.55 + ((fi - 10) / 4) * (Math.PI * 1.65);
-        const fx = CANDY_MOAT.x + Math.cos(fa) * 112;
-        const fz = CANDY_MOAT.z + Math.sin(fa) * 112;
-        spawnWildlife('wildlife_koi', 'fish', fx, CANDY_MOAT.waterY - 2.2, fz, 0.95, { radius: 4.0, speed: 0.52 });
-      } else if (fi < 18) {
-        const la = ((fi - 14) / 4) * Math.PI * 2;
-        spawnWildlife(fMod, 'fish', 40 + Math.cos(la) * 22, -2.35, 445 + Math.sin(la) * 22, 1.25, { radius: 8.0, speed: 0.55 });
-      } else {
-        const ofi = fi - 18;
-        const row = Math.floor(ofi / 7);
-        const col = ofi % 7;
-        const fx = -210 + col * 105 + Math.sin(ofi * 1.7) * 24;
-        const fz = SHORE_Z + 22 + row * 195 + (ofi % 3) * 32;
-        spawnWildlife(fMod, 'fish', fx, -2.4 - (ofi % 4) * 0.9, fz, 1.35 + (ofi % 3) * 0.25, { radius: 16 + (ofi % 4) * 5, speed: 0.5 + (ofi % 3) * 0.16 });
-      }
+      const fz = -280 + fi * 120;
+      const fx = 90 + Math.sin(fi * 1.4) * 5;
+      spawnWildlife(fMod, 'fish', fx, getRiverWaterY(fz) - 1.65, fz, 1.15, { radius: 5.5, speed: 0.62 + (fi % 3) * 0.16 });
     }
+    for (let fi = 0; fi < 4; fi++) {
+      const fa = Math.PI * 0.55 + (fi / 4) * (Math.PI * 1.65);
+      const fx = CANDY_MOAT.x + Math.cos(fa) * 112;
+      const fz = CANDY_MOAT.z + Math.sin(fa) * 112;
+      spawnWildlife('wildlife_koi', 'fish', fx, CANDY_MOAT.waterY - 2.2, fz, 0.95, { radius: 4.0, speed: 0.52 });
+    }
+    for (let fi = 0; fi < 4; fi++) {
+      const fMod = fishModels[fi % fishModels.length];
+      const la = (fi / 4) * Math.PI * 2;
+      spawnWildlife(fMod, 'fish', 40 + Math.cos(la) * 20, -2.35, 445 + Math.sin(la) * 20, 1.25, { radius: 8.0, speed: 0.55 });
+    }
+    // 4 cohesive ocean schools × 4 fish each (swimming together around shared school anchor!)
+    const schoolAnchors = [
+      [-55,  SHORE_Z + 48,  -2.5, 'wildlife_fish_2', 20, 0.54],
+      [155,  SHORE_Z + 115, -2.9, 'wildlife_red_fish', 24, 0.50],
+      [420,  SHORE_Z + 82,  -2.6, 'wildlife_koi', 22, 0.52],
+      [15,   SHORE_Z + 420, -3.2, 'wildlife_fish_1', 28, 0.48]
+    ];
+    schoolAnchors.forEach(([sx, sz, sy, sMod, sRad, sSpd], sIdx) => {
+      const sPhase = sIdx * 1.6;
+      const offsets = [[0, 0, 0], [-2.8, 0.35, -2.2], [2.8, -0.35, -2.4], [0.4, -0.25, -4.6]];
+      offsets.forEach(([ox, oy, oz], k) => {
+        spawnWildlife(sMod, 'fish', sx + ox, sy + oy, sz + oz, 1.35 + (k % 2) * 0.18, {
+          radius: sRad, speed: sSpd, phase: sPhase + k * 0.12,
+          schoolX: sx, schoolZ: sz, schoolY: sy, schoolPhase: sPhase,
+          schoolOffX: ox, schoolOffY: oy, schoolOffZ: oz
+        });
+      });
+    });
 
-    // 30 Free CC0 Mint Sea Creatures populating shallow coves, seabed & deep ocean!
+    // 18 Free CC0 Mint Sea Creatures: 2 turtles, 2 mantas, 1 SUPER-RARE whale, 2 dolphins, 3 STINGING jellyfish swarms × 3 = 9, 2 crabs!
     [
-      // 6 Sea Turtles
-      ['wildlife_sea_turtle', 'sea_turtle', -55, -2.6, SHORE_Z + 65, 3.2, 22, 0.28],
-      ['wildlife_sea_turtle', 'sea_turtle', 110, -3.0, SHORE_Z + 185, 3.6, 28, 0.26],
-      ['wildlife_sea_turtle', 'sea_turtle', 380, -2.8, SHORE_Z + 140, 3.4, 26, 0.28],
-      ['wildlife_sea_turtle', 'sea_turtle', -120, -3.4, SHORE_Z + 440, 3.8, 34, 0.26],
-      ['wildlife_sea_turtle', 'sea_turtle', 85, -3.2, SHORE_Z + 780, 3.6, 32, 0.28],
-      ['wildlife_sea_turtle', 'sea_turtle', -45, -3.2, SHORE_Z + 1140, 3.8, 36, 0.26],
-      // 6 Manta Rays
-      ['wildlife_manta_ray', 'manta_ray', 45, -3.8, SHORE_Z + 125, 4.8, 34, 0.34],
-      ['wildlife_manta_ray', 'manta_ray', 240, -4.2, SHORE_Z + 290, 5.2, 38, 0.32],
-      ['wildlife_manta_ray', 'manta_ray', -95, -4.0, SHORE_Z + 560, 5.4, 42, 0.34],
-      ['wildlife_manta_ray', 'manta_ray', 140, -4.4, SHORE_Z + 890, 5.2, 44, 0.32],
-      ['wildlife_manta_ray', 'manta_ray', -80, -4.0, SHORE_Z + 1210, 5.5, 46, 0.36],
-      ['wildlife_manta_ray', 'manta_ray', 90, -4.2, SHORE_Z + 1490, 5.4, 48, 0.34],
-      // 4 Giant Whales cruising the deep horizon
-      ['wildlife_whale', 'whale', -150, -5.2, SHORE_Z + 420, 14.5, 72, 0.16],
-      ['wildlife_whale', 'whale', 190, -5.6, SHORE_Z + 760, 16.0, 82, 0.15],
-      ['wildlife_whale', 'whale', -120, -5.4, SHORE_Z + 1120, 15.5, 78, 0.16],
-      ['wildlife_whale', 'whale', 135, -5.6, SHORE_Z + 1440, 16.5, 85, 0.15],
-      // 6 Playful Dolphins arcing near the surface
-      ['wildlife_dolphin', 'dolphin', -30, -1.6, SHORE_Z + 95, 3.6, 28, 0.55],
-      ['wildlife_dolphin', 'dolphin', 72, -1.6, SHORE_Z + 240, 3.8, 32, 0.58],
-      ['wildlife_dolphin', 'dolphin', 290, -1.6, SHORE_Z + 220, 3.6, 30, 0.54],
-      ['wildlife_dolphin', 'dolphin', -85, -1.6, SHORE_Z + 620, 3.8, 36, 0.58],
-      ['wildlife_dolphin', 'dolphin', 55, -1.6, SHORE_Z + 980, 3.9, 38, 0.56],
-      ['wildlife_dolphin', 'dolphin', -40, -1.6, SHORE_Z + 1320, 3.8, 36, 0.55],
-      // 4 Bioluminescent Jellyfish drifting in deeper currents
-      ['wildlife_jellyfish', 'jellyfish', 28, -4.6, SHORE_Z + 165, 2.8, 12, 0.22],
-      ['wildlife_jellyfish', 'jellyfish', -110, -5.4, SHORE_Z + 510, 3.2, 14, 0.20],
-      ['wildlife_jellyfish', 'jellyfish', 120, -5.2, SHORE_Z + 940, 3.0, 14, 0.22],
-      ['wildlife_jellyfish', 'jellyfish', -65, -5.6, SHORE_Z + 1280, 3.2, 16, 0.20],
-      // 4 Seabed Crabs scuttling on the sandy ocean floor
-      ['wildlife_crab', 'crab', -15, -12.8, SHORE_Z + 55, 2.1, 8, 0.35],
-      ['wildlife_crab', 'crab', 165, -12.8, SHORE_Z + 145, 2.3, 9, 0.32],
-      ['wildlife_crab', 'crab', 485, -12.8, SHORE_Z + 115, 2.2, 9, 0.34],
-      ['wildlife_crab', 'crab', 35, -12.8, SHORE_Z + 460, 2.4, 10, 0.36]
+      // 2 Sea Turtles
+      ['wildlife_sea_turtle', 'sea_turtle', -55, -2.6, SHORE_Z + 68, 3.4, 24, 0.28],
+      ['wildlife_sea_turtle', 'sea_turtle', 380, -2.8, SHORE_Z + 145, 3.6, 28, 0.26],
+      // 2 Manta Rays
+      ['wildlife_manta_ray', 'manta_ray', 45, -3.8, SHORE_Z + 140, 5.0, 36, 0.34],
+      ['wildlife_manta_ray', 'manta_ray', -95, -4.0, SHORE_Z + 560, 5.4, 42, 0.32],
+      // 1 SUPER-RARE Deep-Horizon Whale!
+      ['wildlife_whale', 'whale', -120, -5.4, SHORE_Z + 1150, 16.0, 82, 0.15],
+      // 2 Playful Dolphins arcing near the surface
+      ['wildlife_dolphin', 'dolphin', -30, -1.6, SHORE_Z + 98, 3.8, 28, 0.56],
+      ['wildlife_dolphin', 'dolphin', 290, -1.6, SHORE_Z + 225, 3.8, 32, 0.54],
+      // 2 Seabed Crabs scuttling on the sandy ocean floor
+      ['wildlife_crab', 'crab', -15, -12.8, SHORE_Z + 55, 2.2, 8, 0.35],
+      ['wildlife_crab', 'crab', 485, -12.8, SHORE_Z + 115, 2.3, 9, 0.34]
     ].forEach(([mid, knd, cx, cy, cz, csc, crad, cspd]) => {
-      spawnWildlife(mid, knd, cx, cy, cz, csc, { radius: crad, speed: cspd });
+      spawnWildlife(mid, knd, cx, cy, cz, csc, { radius: crad, speed: cspd, isRareWhale: knd === 'whale' });
+    });
+    // 3 Stinging Bioluminescent Jellyfish Swarms × 3 jellies each (9 total) drifting & pulsing together!
+    [
+      [28,   -3.6, SHORE_Z + 150, 12, 0.22],
+      [-105, -4.2, SHORE_Z + 480, 14, 0.20],
+      [115,  -4.0, SHORE_Z + 890, 15, 0.21]
+    ].forEach(([jx, jy, jz, jRad, jSpd], swIdx) => {
+      const swPhase = swIdx * 2.1;
+      [[-2.6, 0.4, -1.8], [2.4, -0.3, -1.5], [0.2, 0.1, 2.5]].forEach(([ox, oy, oz], k) => {
+        spawnWildlife('wildlife_jellyfish', 'jellyfish', jx + ox, jy + oy, jz + oz, 2.7 + k * 0.22, {
+          radius: jRad, speed: jSpd, phase: swPhase + k * 0.35,
+          swarmX: jx, swarmY: jy, swarmZ: jz, swarmPhase: swPhase,
+          swarmOffX: ox, swarmOffY: oy, swarmOffZ: oz, stingCd: 0
+        });
+      });
     });
 
     scene.add(group);
@@ -20338,11 +20379,11 @@ window.OOO.Shops = (function () {
       keeper: 'Sora-san',
       keeperRole: 'Warmth & Sweets Grocer',
       keeperColor: '#f472b6',
-      greeting: 'Warm welcome to Nukumori Pantry outside the Candy Kingdom! Donuts, cookies, honey jars & matcha!',
+      greeting: 'Warm welcome to Nukumori Pantry in the sunny Grasslands! Donuts, cookies, honey jars & matcha!',
       modelId: 'mint_shop_building',
       interiorModelId: null,
       clerkMaskId: 'mask_spider',
-      x: -45, z: -215, rotY: 1.1, scale: 12.0,
+      x: 12, z: -108, rotY: 0.45, scale: 12.0,
       doorLocalX: 0, doorLocalZ: 0.25,
       halfW: 12.5, halfD: 11.0, counterZ: -4.8, roomHeight: 7.4,
       ambientColor: 0xfff0f8, ambientIntensity: 1.0,
@@ -21303,6 +21344,12 @@ window.OOO.Combat = (function () {
               if (isShurikenGlb && o.material.emissive) {
                 o.material.emissive.setHex(opts.color && opts.color !== 0xdbeafe ? opts.color : 0x94a3b8);
                 o.material.emissiveIntensity = opts.color && opts.color !== 0xdbeafe ? 0.55 : 0.25;
+              } else if (opts.tintGlb && opts.color) {
+                if (o.material.color) o.material.color.setHex(opts.color);
+                if (o.material.emissive) {
+                  o.material.emissive.setHex(opts.emissiveColor || opts.color);
+                  o.material.emissiveIntensity = opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0.55;
+                }
               }
             }
           });
@@ -21777,15 +21824,16 @@ window.OOO.Combat = (function () {
     } else if (hero.id === 'lsp') {
       player.swingTimer = 0.28;
       if (slot === 0) {
-        // Lumpy Star-Blast (HD Skull GLB)!
+        // Lumpy Purple Crystal Star-Blast!
         sfx.magic();
         [-0.25, 0.25].forEach((side) => {
           const rx = -nfz * side, rz = nfx * side;
           spawnProjectile(scene, {
             fromPlayer: true,
             x: pPos.x + rx + nfx * 0.6, y: pPos.y + 0.2, z: pPos.z + rz + nfz * 0.6,
-            ...projV(38), dmg: Math.round(14 * dmgMult), radius: 0.46, life: 1.35, color: 0xffe44d,
-            glbModelId: 'proj_skull', glbSize: 1.05, isGlbTumble: true
+            ...projV(38), dmg: Math.round(14 * dmgMult), radius: 0.46, life: 1.35, color: 0xc084fc,
+            emissiveColor: 0x9333ea, emissiveIntensity: 0.72, tintGlb: true,
+            glbModelId: 'proj_magic_crystal', glbSize: 1.05, orientToVel: true
           });
         });
       } else if (slot === 1) {
@@ -33633,8 +33681,8 @@ window.OOO = window.OOO || {};
         updateFishing(dt, input);
 
         const driveAquaticAnim = (w, distToP) => {
-          if (window.OOO.GLBLoader && w.mesh && w.mesh.userData.glbPivot && distToP < 150) {
-            const animDt = distToP < 75 ? dt : (((w._animTick = (w._animTick || 0) + 1) % 3 === 0) ? dt * 3 : 0);
+          if (window.OOO.GLBLoader && w.mesh && w.mesh.userData.glbPivot && distToP < 110) {
+            const animDt = distToP < 60 ? dt : (((w._animTick = (w._animTick || 0) + 1) % 4 === 0) ? dt * 4 : 0);
             if (animDt > 0) {
               window.OOO.GLBLoader.updateGlbMotion(w.mesh, animDt, {
                 moving: true,
@@ -33663,7 +33711,7 @@ window.OOO = window.OOO || {};
             if (w.attackCd > 0) w.attackCd = Math.max(0, w.attackCd - dt);
             if (w.warnCd > 0) w.warnCd = Math.max(0, w.warnCd - dt);
             if (w.hurtFlash > 0) w.hurtFlash = Math.max(0, w.hurtFlash - dt);
-            if (sDist > 340) { w.mesh.visible = false; return; }
+            if (sDist > 180) { w.mesh.visible = false; return; }
             w.mesh.visible = true;
             if (playerInWaterNow && sDist < (w.isDeepShark ? (w.state === 'chase' ? 88 : 74) : (w.state === 'chase' ? 62 : 52))) {
               w.state = 'chase';
@@ -33737,7 +33785,7 @@ window.OOO = window.OOO || {};
             if (w.attackCd > 0) w.attackCd = Math.max(0, w.attackCd - dt);
             if (w.warnCd > 0) w.warnCd = Math.max(0, w.warnCd - dt);
             if (w.hurtFlash > 0) w.hurtFlash = Math.max(0, w.hurtFlash - dt);
-            if (oDist > 340) { w.mesh.visible = false; return; }
+            if (oDist > 180) { w.mesh.visible = false; return; }
             w.mesh.visible = true;
             if (playerInWaterNow && oDist < (w.isDeepPredator ? 68 : 44)) {
               w.state = 'chase';
@@ -33802,7 +33850,7 @@ window.OOO = window.OOO || {};
             }
             const fDist = Math.hypot(w.mesh.position.x - player.x, w.mesh.position.z - player.z);
             if (w.baitState === 'circling' || w.baitState === 'biting') { driveAquaticAnim(w, fDist); return; }
-            if (wDist > 220 && fDist > 120) { w.mesh.visible = false; return; }
+            if (fDist > 135 && wDist > 135) { w.mesh.visible = false; return; }
             w.mesh.visible = true;
             // Slow-Flee AI: senses swimming player & swims away slowly enough to catch with X/Y/F!
             if (playerInWaterNow && (fDist < 13.5 || (w.fleeing && fDist < 18.0))) {
@@ -33836,15 +33884,29 @@ window.OOO = window.OOO || {};
               w.mesh.rotation.z = 0;
             } else {
               w.fleeing = false;
-              const a = wt * (w.speed || 0.55) + w.phase;
-              const tx = (w.baseX !== undefined ? w.baseX : w.homeX) + Math.cos(a) * w.radius;
-              const tz = (w.baseZ !== undefined ? w.baseZ : w.homeZ) + Math.sin(a * 0.85) * (w.radius * 0.6);
-              const ty = (w.baseY !== undefined ? w.baseY : w.homeY) + Math.sin(wt * 2.2 + w.phase) * 0.08;
+              let tx, tz, ty, velX, velZ;
+              if (w.schoolX !== undefined) {
+                const sa = wt * (w.speed || 0.5) + (w.schoolPhase || 0);
+                const acx = w.schoolX + Math.cos(sa) * w.radius;
+                const acz = w.schoolZ + Math.sin(sa * 0.85) * (w.radius * 0.6);
+                velX = -Math.sin(sa) * w.radius;
+                velZ = Math.cos(sa * 0.85) * 0.85 * (w.radius * 0.6);
+                const sYaw = Math.atan2(velX, velZ);
+                const cosY = Math.cos(sYaw), sinY = Math.sin(sYaw);
+                tx = acx + (w.schoolOffX || 0) * cosY + (w.schoolOffZ || 0) * sinY;
+                tz = acz - (w.schoolOffX || 0) * sinY + (w.schoolOffZ || 0) * cosY;
+                ty = (w.schoolY !== undefined ? w.schoolY : w.homeY) + (w.schoolOffY || 0) + Math.sin(wt * 2.1 + w.phase) * 0.08;
+              } else {
+                const a = wt * (w.speed || 0.55) + w.phase;
+                tx = (w.baseX !== undefined ? w.baseX : w.homeX) + Math.cos(a) * w.radius;
+                tz = (w.baseZ !== undefined ? w.baseZ : w.homeZ) + Math.sin(a * 0.85) * (w.radius * 0.6);
+                ty = (w.baseY !== undefined ? w.baseY : w.homeY) + Math.sin(wt * 2.2 + w.phase) * 0.08;
+                velX = -Math.sin(a) * w.radius;
+                velZ = Math.cos(a * 0.85) * 0.85 * (w.radius * 0.6);
+              }
               w.mesh.position.x += (tx - w.mesh.position.x) * Math.min(1, dt * 2.0);
               w.mesh.position.z += (tz - w.mesh.position.z) * Math.min(1, dt * 2.0);
               w.mesh.position.y += (ty - w.mesh.position.y) * Math.min(1, dt * 2.0);
-              const velX = -Math.sin(a) * w.radius;
-              const velZ = Math.cos(a * 0.85) * 0.85 * (w.radius * 0.6);
               w.yaw = Math.atan2(velX, velZ);
               w.mesh.rotation.y = w.yaw;
               w.mesh.rotation.z = 0;
@@ -33854,22 +33916,43 @@ window.OOO = window.OOO || {};
             return;
           }
           if (w.kind === 'sea_turtle' || w.kind === 'manta_ray' || w.kind === 'whale' || w.kind === 'dolphin' || w.kind === 'jellyfish' || w.kind === 'crab') {
-            if (wDist > 420) { w.mesh.visible = false; return; }
+            if (w.stingCd > 0) w.stingCd = Math.max(0, w.stingCd - dt);
+            const maxCull = w.kind === 'whale' ? 420 : 200;
+            if (wDist > maxCull) { w.mesh.visible = false; return; }
             w.mesh.visible = true;
-            const a = wt * (w.speed || 0.28) + w.phase;
-            const tx = w.homeX + Math.cos(a) * (w.radius || 22);
-            const tz = w.homeZ + Math.sin(a) * (w.radius || 22) * (w.kind === 'crab' ? 0.8 : 0.6);
-            const ty = (w.kind === 'dolphin')
-              ? (w.homeY + Math.sin(wt * 2.4 + w.phase) * 1.15)
-              : (w.kind === 'jellyfish')
-                ? (w.homeY + Math.sin(wt * 1.2 + w.phase) * 0.9)
-                : (w.kind === 'crab')
-                  ? w.homeY
-                  : (w.homeY + Math.sin(wt * 0.9 + w.phase) * 0.45);
+            let tx, tz, ty, a;
+            if (w.kind === 'jellyfish' && w.swarmX !== undefined) {
+              a = wt * (w.speed || 0.21) + (w.swarmPhase || 0);
+              tx = w.swarmX + Math.cos(a) * (w.radius || 12) + (w.swarmOffX || 0) + Math.sin(wt * 0.9 + w.phase) * 0.7;
+              tz = w.swarmZ + Math.sin(a) * (w.radius || 12) * 0.65 + (w.swarmOffZ || 0) + Math.cos(wt * 0.8 + w.phase) * 0.7;
+              ty = (w.swarmY !== undefined ? w.swarmY : w.homeY) + (w.swarmOffY || 0) + Math.sin(wt * 1.4 + (w.swarmPhase || 0) + w.phase * 0.2) * 0.9;
+            } else {
+              a = wt * (w.speed || 0.28) + w.phase;
+              tx = w.homeX + Math.cos(a) * (w.radius || 22);
+              tz = w.homeZ + Math.sin(a) * (w.radius || 22) * (w.kind === 'crab' ? 0.8 : 0.6);
+              ty = (w.kind === 'dolphin')
+                ? (w.homeY + Math.sin(wt * 2.4 + w.phase) * 1.15)
+                : (w.kind === 'jellyfish')
+                  ? (w.homeY + Math.sin(wt * 1.2 + w.phase) * 0.9)
+                  : (w.kind === 'crab')
+                    ? w.homeY
+                    : (w.homeY + Math.sin(wt * 0.9 + w.phase) * 0.45);
+            }
             w.mesh.position.set(tx, ty, tz);
             if (w.kind === 'jellyfish') {
-              const pulse = 1 + Math.sin(wt * 2.8 + w.phase) * 0.08;
+              const pulse = 1 + Math.sin(wt * 2.8 + (w.swarmPhase || w.phase)) * 0.1;
               w.mesh.scale.set(pulse, 1 / pulse, pulse);
+              if (playerInWaterNow && w.stingCd <= 0) {
+                const jDist = Math.hypot(player.x - tx, player.z - tz);
+                if (jDist < 3.6 && Math.abs(player.y - ty) < 3.2) {
+                  w.stingCd = 1.6;
+                  const stingDmg = player.capPower === 'metal' ? 4 : 9;
+                  onDamagePlayer(stingDmg, { ignoreShield: false });
+                  window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.8, player.z), 0xe879f9, 10, 0.24);
+                  window.OOO.Audio.sfx.hit();
+                  window.OOO.UI.toast('🪼 Ouch! Stung by a Jellyfish swarm!', 'lich');
+                }
+              }
             } else {
               w.mesh.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a) * (w.kind === 'crab' ? 0.8 : 0.6));
             }
@@ -33936,29 +34019,50 @@ window.OOO = window.OOO || {};
         activeExtraWorld.wildlife.forEach(w => {
           if (w.scaredTimer > 0) w.scaredTimer = Math.max(0, w.scaredTimer - dt);
           if (w.kind === 'sea_turtle' || w.kind === 'manta_ray' || w.kind === 'whale' || w.kind === 'dolphin' || w.kind === 'jellyfish' || w.kind === 'crab') {
+            if (w.stingCd > 0) w.stingCd = Math.max(0, w.stingCd - dt);
             const cDist = Math.hypot(player.x - w.homeX, player.z - w.homeZ);
-            if (cDist > 520) { w.mesh.visible = false; return; }
+            if (cDist > (w.kind === 'whale' ? 420 : 200)) { w.mesh.visible = false; return; }
             w.mesh.visible = true;
-            const a = owt * (w.speed || 0.28) + w.phase;
-            const tx = w.homeX + Math.cos(a) * (w.radius || 28);
-            const tz = w.homeZ + Math.sin(a) * (w.radius || 28) * (w.kind === 'crab' ? 0.8 : 0.6);
-            const ty = (w.kind === 'dolphin')
-              ? (w.homeY + Math.sin(owt * 2.4 + w.phase) * 1.25)
-              : (w.kind === 'jellyfish')
-                ? (w.homeY + Math.sin(owt * 1.2 + w.phase) * 0.95)
-                : (w.kind === 'crab')
-                  ? w.homeY
-                  : (w.homeY + Math.sin(owt * 0.9 + w.phase) * 0.5);
+            let tx, tz, ty, a;
+            if (w.kind === 'jellyfish' && w.swarmX !== undefined) {
+              a = owt * (w.speed || 0.21) + (w.swarmPhase || 0);
+              tx = w.swarmX + Math.cos(a) * (w.radius || 16) + (w.swarmOffX || 0) + Math.sin(owt * 0.9 + w.phase) * 0.7;
+              tz = w.swarmZ + Math.sin(a) * (w.radius || 16) * 0.65 + (w.swarmOffZ || 0) + Math.cos(owt * 0.8 + w.phase) * 0.7;
+              ty = (w.swarmY !== undefined ? w.swarmY : w.homeY) + (w.swarmOffY || 0) + Math.sin(owt * 1.4 + (w.swarmPhase || 0) + w.phase * 0.2) * 0.9;
+            } else {
+              a = owt * (w.speed || 0.28) + w.phase;
+              tx = w.homeX + Math.cos(a) * (w.radius || 28);
+              tz = w.homeZ + Math.sin(a) * (w.radius || 28) * (w.kind === 'crab' ? 0.8 : 0.6);
+              ty = (w.kind === 'dolphin')
+                ? (w.homeY + Math.sin(owt * 2.4 + w.phase) * 1.25)
+                : (w.kind === 'jellyfish')
+                  ? (w.homeY + Math.sin(owt * 1.2 + w.phase) * 0.95)
+                  : (w.kind === 'crab')
+                    ? w.homeY
+                    : (w.homeY + Math.sin(owt * 0.9 + w.phase) * 0.5);
+            }
             w.mesh.position.set(tx, ty, tz);
             if (w.kind === 'jellyfish') {
-              const pulse = 1 + Math.sin(owt * 2.8 + w.phase) * 0.08;
+              const pulse = 1 + Math.sin(owt * 2.8 + (w.swarmPhase || w.phase)) * 0.1;
               w.mesh.scale.set(pulse, 1 / pulse, pulse);
+              if (pInWater && w.stingCd <= 0) {
+                const jDist = Math.hypot(player.x - tx, player.z - tz);
+                if (jDist < 3.6 && Math.abs(player.y - ty) < 3.2) {
+                  w.stingCd = 1.6;
+                  const stingDmg = player.capPower === 'metal' ? 4 : 9;
+                  onDamagePlayer(stingDmg, { ignoreShield: false });
+                  window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 0.8, player.z), 0xe879f9, 10, 0.24);
+                  window.OOO.Audio.sfx.hit();
+                  window.OOO.UI.toast('🪼 Ouch! Stung by a Jellyfish swarm!', 'lich');
+                }
+              }
             } else {
               w.mesh.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a) * (w.kind === 'crab' ? 0.8 : 0.6));
             }
             w.x = tx; w.y = ty; w.z = tz;
-            if (window.OOO.GLBLoader && w.mesh.userData && w.mesh.userData.glbPivot && cDist < 180) {
-              window.OOO.GLBLoader.updateGlbMotion(w.mesh, dt, { moving: true });
+            if (window.OOO.GLBLoader && w.mesh.userData && w.mesh.userData.glbPivot && cDist < 110) {
+              const animDt = cDist < 60 ? dt : (((w._animTick = (w._animTick || 0) + 1) % 4 === 0) ? dt * 4 : 0);
+              if (animDt > 0) window.OOO.GLBLoader.updateGlbMotion(w.mesh, animDt, { moving: true });
             }
             return;
           }
@@ -33970,8 +34074,43 @@ window.OOO = window.OOO || {};
             return;
           }
           const sDist = Math.hypot(player.x - w.mesh.position.x, player.z - w.mesh.position.z);
-          if (window.OOO.GLBLoader && w.mesh && w.mesh.userData.glbPivot && sDist < 150) {
-            const animDt = sDist < 75 ? dt : (((w._animTick = (w._animTick || 0) + 1) % 3 === 0) ? dt * 3 : 0);
+          if (w.kind === 'fish') {
+            if (sDist > 135) { w.mesh.visible = false; return; }
+            w.mesh.visible = true;
+            if (w.baitState !== 'circling' && w.baitState !== 'biting') {
+              let tx, tz, ty, velX, velZ;
+              if (w.schoolX !== undefined) {
+                const sa = owt * (w.speed || 0.5) + (w.schoolPhase || 0);
+                const acx = w.schoolX + Math.cos(sa) * w.radius;
+                const acz = w.schoolZ + Math.sin(sa * 0.85) * (w.radius * 0.6);
+                velX = -Math.sin(sa) * w.radius;
+                velZ = Math.cos(sa * 0.85) * 0.85 * (w.radius * 0.6);
+                const sYaw = Math.atan2(velX, velZ);
+                const cosY = Math.cos(sYaw), sinY = Math.sin(sYaw);
+                tx = acx + (w.schoolOffX || 0) * cosY + (w.schoolOffZ || 0) * sinY;
+                tz = acz - (w.schoolOffX || 0) * sinY + (w.schoolOffZ || 0) * cosY;
+                ty = (w.schoolY !== undefined ? w.schoolY : w.homeY) + (w.schoolOffY || 0) + Math.sin(owt * 2.1 + w.phase) * 0.08;
+              } else {
+                const a = owt * (w.speed || 0.5) + w.phase;
+                tx = w.homeX + Math.cos(a) * w.radius;
+                tz = w.homeZ + Math.sin(a * 0.85) * (w.radius * 0.6);
+                ty = w.homeY + Math.sin(owt * 2.2 + w.phase) * 0.08;
+                velX = -Math.sin(a) * w.radius;
+                velZ = Math.cos(a * 0.85) * 0.85 * (w.radius * 0.6);
+              }
+              w.mesh.position.set(tx, ty, tz);
+              w.yaw = Math.atan2(velX, velZ);
+              w.mesh.rotation.y = w.yaw;
+              w.x = tx; w.y = ty; w.z = tz;
+            }
+            if (window.OOO.GLBLoader && w.mesh && w.mesh.userData.glbPivot && sDist < 110) {
+              const animDt = sDist < 60 ? dt : (((w._animTick = (w._animTick || 0) + 1) % 4 === 0) ? dt * 4 : 0);
+              if (animDt > 0) window.OOO.GLBLoader.updateGlbMotion(w.mesh, animDt, { moving: true, running: Boolean(w.fleeing) || w.baitState === 'biting' });
+            }
+            return;
+          }
+          if (window.OOO.GLBLoader && w.mesh && w.mesh.userData.glbPivot && sDist < 110) {
+            const animDt = sDist < 60 ? dt : (((w._animTick = (w._animTick || 0) + 1) % 4 === 0) ? dt * 4 : 0);
             if (animDt > 0) {
               window.OOO.GLBLoader.updateGlbMotion(w.mesh, animDt, {
                 moving: true,
@@ -33980,11 +34119,10 @@ window.OOO = window.OOO || {};
             }
           }
           if (w.wrestleLocked || w.baitState === 'circling' || w.baitState === 'biting') return;
-          if (w.kind === 'fish') return;
           if (w.attackCd > 0) w.attackCd = Math.max(0, w.attackCd - dt);
           if (w.warnCd > 0) w.warnCd = Math.max(0, w.warnCd - dt);
           if (w.hurtFlash > 0) w.hurtFlash = Math.max(0, w.hurtFlash - dt);
-          if (sDist > 360) { w.mesh.visible = false; return; }
+          if (sDist > 180) { w.mesh.visible = false; return; }
           w.mesh.visible = true;
           const isOct = w.kind === 'octopus';
           const chaseRange = isOct ? 64 : (w.state === 'chase' ? 92 : 76);
@@ -34116,7 +34254,9 @@ window.OOO = window.OOO || {};
       // v25 Mutant Island giant Mint animals + Founders' citizens + Minerva helper bots AI!
       if (activeArch && activeArch.islandWildlife && window.OOO.Islands) {
         for (const an of activeArch.islandWildlife) {
-          if (Math.hypot(an.x - player.x, an.z - player.z) > 360) continue;
+          const ad = Math.hypot(an.x - player.x, an.z - player.z);
+          if (ad > 200) { an.mesh.visible = false; continue; }
+          an.mesh.visible = true;
           an.angle += dt * (an.speed / Math.max(12, an.radius));
           const tx = an.homeX + Math.cos(an.angle) * an.radius;
           const tz = an.homeZ + Math.sin(an.angle) * an.radius;
@@ -34126,12 +34266,17 @@ window.OOO = window.OOO || {};
           an.yaw = Math.atan2(dx, dz);
           an.mesh.position.set(an.x, an.y, an.z);
           an.mesh.rotation.y = an.yaw;
-          if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(an.mesh, dt, { moving: true });
+          if (window.OOO.GLBLoader && ad < 120) {
+            const adt = ad < 60 ? dt : (((an._animTick = (an._animTick || 0) + 1) % 4 === 0) ? dt * 4 : 0);
+            if (adt > 0) window.OOO.GLBLoader.updateGlbMotion(an.mesh, adt, { moving: true });
+          }
         }
       }
       if (activeArch && activeArch.citizens && window.OOO.Islands) {
         for (const ct of activeArch.citizens) {
-          if (Math.hypot(ct.x - player.x, ct.z - player.z) > 260) continue;
+          const cd = Math.hypot(ct.x - player.x, ct.z - player.z);
+          if (cd > 160) { ct.mesh.visible = false; continue; }
+          ct.mesh.visible = true;
           ct.angle += dt * (ct.speed / Math.max(8, ct.radius));
           const tx = ct.homeX + Math.cos(ct.angle) * ct.radius;
           const tz = ct.homeZ + Math.sin(ct.angle) * ct.radius;
@@ -34140,7 +34285,10 @@ window.OOO = window.OOO || {};
           ct.y = window.OOO.Islands.getIslandHeight(ct.x, ct.z);
           ct.mesh.position.set(ct.x, ct.y, ct.z);
           ct.mesh.rotation.y = Math.atan2(dx, dz);
-          if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(ct.mesh, dt, { moving: true });
+          if (window.OOO.GLBLoader && cd < 110) {
+            const cdt = cd < 55 ? dt : (((ct._animTick = (ct._animTick || 0) + 1) % 4 === 0) ? dt * 4 : 0);
+            if (cdt > 0) window.OOO.GLBLoader.updateGlbMotion(ct.mesh, cdt, { moving: true });
+          }
         }
       }
       if (activeArch && activeArch.minervaBots && window.OOO.Islands) {
