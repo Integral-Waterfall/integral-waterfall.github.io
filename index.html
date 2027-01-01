@@ -5288,15 +5288,15 @@ window.OOO.GLBLoader = (function () {
       torsoHalfW: 0.115, skirtFlare: 0.90, shoulderX: 0.125, shoulderY: 0.555,
       armMinY: 0.36, armMaxY: 0.565, armBlend: 0.025,
       hipY: 0.40, hipX: 0.08, spineY: 0.48, neckY: 0.62,
-      restArmDrop: 0.16, idleForeX: -0.14, twoHandCast: true,
-      idleArmX: 0.085, walkArmSwing: 0.32
+      restArmDrop: 0.44, idleForeX: 0.0, walkForeScale: 0.38, twoHandCast: true,
+      idleArmX: 0.085, walkArmSwing: 0.28
     },
     fp: {
       rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true,
       torsoHalfW: 0.075, skirtFlare: 0.65, shoulderX: 0.085, shoulderY: 0.525,
       armMinY: 0.35, armMaxY: 0.545, armBlend: 0.022,
       hipY: 0.38, hipX: 0.06, spineY: 0.46, neckY: 0.59,
-      restArmDrop: 0.14, idleForeX: -0.14, twoHandCast: true, maxAirArmRaise: 0.95
+      restArmDrop: 0.42, idleForeX: 0.0, walkForeScale: 0.38, twoHandCast: true, maxAirArmRaise: 0.95
     },
     lsp: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true,
@@ -7530,9 +7530,10 @@ window.OOO.GLBLoader = (function () {
         }
         aLX = -stride * 0.55;
         aRX = stride * 0.55;
-        const eBase = running ? 0.68 : 0.42;
-        fLX = -(eBase + Math.max(0, -aLX) * 0.62);
-        fRX = -(eBase + Math.max(0, -aRX) * 0.62);
+        const eScale = p.walkForeScale !== undefined ? p.walkForeScale : 1.0;
+        const eBase = (running ? 0.68 : 0.42) * eScale;
+        fLX = -(eBase + Math.max(0, -aLX) * 0.62 * eScale);
+        fRX = -(eBase + Math.max(0, -aRX) * 0.62 * eScale);
         aLZ = -drop * 0.88 + Math.abs(Math.sin(phase)) * 0.04;
         aRZ = drop * 0.88 - Math.abs(Math.sin(phase)) * 0.04;
         sRotY = stride * 0.12;
@@ -17608,7 +17609,7 @@ window.OOO.World = (function () {
       { id: 'mc_candy', name: 'Candy Road Minecart', x: -84, z: -14, yaw: 1.5 },
       { id: 'mc_fire',  name: 'Fire Frontier Minecart', x: 154, z: -22, yaw: -1.1 },
       { id: 'mc_beach', name: 'Coastline Minecart', x: 16,  z: 286, yaw: 0.0 },
-      { id: 'veh_scooter', name: 'Vintage Beach Moped', x: 18, z: 22, yaw: -0.6, isMotorcycle: true, isShowroom: true, price: 10000, modelId: 'vehicle_scooter', scale: 2.15 },
+      { id: 'veh_scooter', name: 'Vintage Beach Moped', x: 10, z: 18, yaw: -0.6, isMotorcycle: true, isShowroom: true, price: 10000, modelId: 'vehicle_scooter', scale: 2.15 },
       { id: 'veh_ducati', name: 'Red Ducati Superbike', x: -16, z: 16, yaw: 0.8, isMotorcycle: true, isShowroom: true, price: 50000, modelId: 'vehicle_ducati', scale: 2.35 }
     ];
     const chassisMat = pbr(0x2a2f3a, { roughness: 0.45, metalness: 0.72 });
@@ -18741,17 +18742,18 @@ window.OOO.Islands = (function () {
   function buildBoatCrewMeshes(chosenHeroId) {
     const crewGroup = new THREE.Group();
     const coreFour = ['finn', 'jake', 'bmo', 'susan'];
+    // Exact S.S. Ooo wooden deck height (prop_ss_ooo scaled 31.5, offsetY -3.2 -> deck ~3.45m!)
     const deckSpots = [
-      [-2.8, 2.2, -4.8],
-      [ 2.8, 2.2, -4.8],
-      [-2.8, 2.2,  4.8],
-      [ 2.8, 2.2,  4.8]
+      [-2.8, 3.45, -4.5],
+      [ 2.8, 3.45, -4.5],
+      [-2.8, 3.45,  2.2],
+      [ 2.8, 3.45,  2.2]
     ];
     let idx = 0;
     coreFour.forEach(hid => {
       if (hid === chosenHeroId) return;
       const m = window.OOO.Characters.buildHeroMesh(hid);
-      m.scale.setScalar(1.0);
+      m.scale.setScalar(1.15);
       m.userData.heroId = hid;
       const sp = deckSpots[idx % deckSpots.length];
       m.position.set(sp[0], sp[1], sp[2]);
@@ -28866,7 +28868,9 @@ window.OOO = window.OOO || {};
         e.mesh.position.y = -13.5;
         if (activeWorldId === 'ooo') {
           const _colFlying = Boolean(player.mounted && player.mountFlying) || Boolean(liveMods.flight && liveMods.flight.enabled && liveMods.flight.active);
-          e.mesh.visible = (player.z >= 740 || player.sailing || (_colFlying && player.z >= 620) || guardianSwimIntercept.active);
+          e.mesh.visible = (player.z >= 900 || (_colFlying && player.z >= 760) || guardianSwimIntercept.active);
+        } else if (activeWorldId === 'open_ocean') {
+          e.mesh.visible = (player.z >= 1450 || colossusCutscene.active || colossusLaserCutscene.active);
         } else {
           e.mesh.visible = true;
         }
@@ -30373,7 +30377,7 @@ window.OOO = window.OOO || {};
       }
 
       // 1. Camera Orbit (Left Joystick on Logitech / I-J-K-L velocity + frame-independent Pointer/Touch Drag)
-      const isAimingNow = Boolean(input.actionsHeld.aim && !player.sailing);
+      const isAimingNow = Boolean(input.actionsHeld.aim);
       player.aimBlend = (player.aimBlend || 0) + ((isAimingNow ? 1 : 0) - (player.aimBlend || 0)) * Math.min(1, dt * 10);
 
       const aimSens = isAimingNow ? 0.65 : 1.0;
@@ -30820,10 +30824,13 @@ window.OOO = window.OOO || {};
             const waveH = (window.OOO.Graphics && window.OOO.Graphics.getOceanWaveHeight)
               ? window.OOO.Graphics.getOceanWaveHeight(player.x, player.z)
               : Math.sin(Date.now() * 0.004) * 0.18;
-            groundY = 1.45 + waveH;
+            groundY = 2.70 + waveH; // Actual top of S.S. Ooo deck (boat -0.75 + deck 3.45)!
             player.y = groundY;
             player.vy = 0;
             player.onGround = true;
+            player.bowX = player.x + Math.sin(player.yaw) * 8.4;
+            player.bowY = groundY;
+            player.bowZ = player.z + Math.cos(player.yaw) * 8.4;
             curWorldObj.boat.position.set(player.x, -0.75 + waveH, player.z);
             curWorldObj.boat.rotation.y = player.yaw;
             const _bt = Date.now() * 0.001;
@@ -31495,8 +31502,14 @@ window.OOO = window.OOO || {};
           (mc.wheels || []).forEach(w => { w.rotation.x += mc.speed * dt * 1.4; });
           const isDucati = /ducati/i.test(`${mc.id || ''} ${mc.name || ''}`);
           const isScooter = /scooter|moped/i.test(`${mc.id || ''} ${mc.name || ''}`);
-          const seatY = isDucati ? 1.32 : (isScooter ? 1.26 : 1.18);
-          const seatZ = isDucati ? -0.22 : (isScooter ? -0.24 : -0.05);
+          const _heroHMap = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65, lsp: 2.25, iceking: 2.6, marceline: 2.6, susan: 2.85 };
+          const _heroHipMap = { finn: 0.44, jake: 0.29, bmo: 0.25, pb: 0.40, fp: 0.38, lsp: 0.34, iceking: 0.36, marceline: 0.42, susan: 0.42 };
+          const _hH = _heroHMap[state.heroId] || 2.55;
+          const _hHip = _heroHipMap[state.heroId] || 0.40;
+          const seatY = mc.isMotorcycle
+            ? Math.max(-0.42, Math.min(0.45, (isDucati ? 0.78 : (isScooter ? 0.74 : 0.78)) - _hHip * _hH + 0.14))
+            : 1.18;
+          const seatZ = isDucati ? -0.18 : (isScooter ? -0.22 : -0.05);
           player.x = mc.x; player.y = mc.y + seatY; player.z = mc.z; player.yaw = mc.yaw;
           player.minecartSpeed = mc.speed;
           if (player.mesh) {
@@ -31543,7 +31556,12 @@ window.OOO = window.OOO || {};
         }
       } else if (player.mesh && !player.mounted && !player.minecart) {
         const isSwimAnim = Boolean((player.swimming || (player.underwater && player.capPower !== 'metal')) && !player.sailing && !player.subDriving);
-        player.mesh.position.set(player.x, player.y, player.z);
+        if (player.sailing && player.bowX !== undefined) {
+          player.mesh.visible = true;
+          player.mesh.position.set(player.bowX, player.bowY, player.bowZ);
+        } else {
+          player.mesh.position.set(player.x, player.y, player.z);
+        }
         player.mesh.rotation.order = 'YXZ';
         player.mesh.rotation.y = player.yaw;
         if (window.OOO.GLBLoader) {
@@ -31677,8 +31695,11 @@ window.OOO = window.OOO || {};
       // 3. Weapons, Powers, 3-Second Charged Triple-Beam (Hold RT / Q) & Halfway Auto-Homing Magic!
       const manualAimActive = player.aimBlend > 0.25;
       const forwardDir = { x: Math.sin(player.yaw), z: Math.cos(player.yaw) };
+      const combatPlayer = (player.sailing && player.bowX !== undefined)
+        ? Object.assign({}, player, { x: player.bowX, y: player.bowY, z: player.bowZ })
+        : player;
       const combatCtx = {
-        scene, player, hero: currentHero, state, enemies: activeEnemies,
+        scene, player: combatPlayer, hero: currentHero, state, enemies: activeEnemies,
         forwardDir, aimDir: currentAimDir, manualAim: manualAimActive,
         onToast: window.OOO.UI.toast, onDamageEnemy, dungeonArena
       };
