@@ -5284,19 +5284,19 @@ window.OOO.GLBLoader = (function () {
       idleArmX: 0.10, walkArmSwing: 0.26
     },
     pb: {
-      rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true, legStrideScale: 0.72,
-      torsoHalfW: 0.14, skirtFlare: 0.42, shoulderX: 0.13, shoulderY: 0.62,
-      armMinY: 0.36, armMaxY: 0.66,
-      hipY: 0.45, hipX: 0.08, spineY: 0.50, neckY: 0.70,
-      restArmDrop: 0.22, twoHandCast: true,
-      idleArmX: 0.085, walkArmSwing: 0.34
+      rotY: 0, rig: 'biped', ignoreNativeRig: true, hasLegs: true, skirtSway: true, legStrideScale: 0.72,
+      torsoHalfW: 0.115, skirtFlare: 0.90, shoulderX: 0.125, shoulderY: 0.555,
+      armMinY: 0.36, armMaxY: 0.565, armBlend: 0.025,
+      hipY: 0.40, hipX: 0.08, spineY: 0.48, neckY: 0.62,
+      restArmDrop: 0.16, idleForeX: -0.14, twoHandCast: true,
+      idleArmX: 0.085, walkArmSwing: 0.32
     },
     fp: {
       rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true,
-      torsoHalfW: 0.082, skirtFlare: 0.12, shoulderX: 0.082, shoulderY: 0.545,
-      armMinY: 0.34, armMaxY: 0.585, armBlend: 0.045,
+      torsoHalfW: 0.075, skirtFlare: 0.65, shoulderX: 0.085, shoulderY: 0.525,
+      armMinY: 0.35, armMaxY: 0.545, armBlend: 0.022,
       hipY: 0.38, hipX: 0.06, spineY: 0.46, neckY: 0.59,
-      restArmDrop: 0.26, twoHandCast: true, maxAirArmRaise: 0.95
+      restArmDrop: 0.14, idleForeX: -0.14, twoHandCast: true, maxAirArmRaise: 0.95
     },
     lsp: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true,
@@ -5511,7 +5511,7 @@ window.OOO.GLBLoader = (function () {
     },
     // v26 Rock Monsters (verified facing!) & Free CC0 Mint Projectiles
     colossus_rock: {
-      rotY: Math.PI, rig: 'biped', hasLegs: true,
+      rotY: 0, rig: 'biped', hasLegs: true,
       torsoHalfW: 0.24, shoulderX: 0.26, shoulderY: 0.68,
       armMinY: 0.28, armMaxY: 0.78,
       hipY: 0.42, hipX: 0.12, spineY: 0.50, neckY: 0.78,
@@ -6213,7 +6213,7 @@ window.OOO.GLBLoader = (function () {
 
       const shXWorld = shoulderX * H;
       const shYWorld = shoulderY * H;
-      let armSumX = 0, armSumY = 0, armCount = 0, maxArmDist = 0;
+      let farArmX = shXWorld, farArmY = shYWorld, armCount = 0, maxArmDist = 0;
       if (!noArmRig) {
         for (let bi = 0; bi < baked.length; bi++) {
           const posAttr = baked[bi].geo.attributes.position;
@@ -6224,11 +6224,13 @@ window.OOO.GLBLoader = (function () {
             const wA = calcArmWeight(vx / H, vy / H, vz / H);
             if (wA > 0.35) {
               const axW = Math.abs(vx);
-              armSumX += axW;
-              armSumY += vy;
               armCount++;
               const d = Math.hypot(axW - shXWorld, vy - shYWorld);
-              if (d > maxArmDist) maxArmDist = d;
+              if (d > maxArmDist) {
+                maxArmDist = d;
+                farArmX = axW;
+                farArmY = vy;
+              }
             }
           }
         }
@@ -6236,8 +6238,9 @@ window.OOO.GLBLoader = (function () {
 
       let elbowX, elbowY, armLen;
       if (armCount >= 8 && maxArmDist > 0.03 * H) {
-        elbowX = armSumX / armCount;
-        elbowY = armSumY / armCount;
+        // Place elbow strictly at 48% along shoulder->fingertip so wide hands never pull the elbow onto the wrist!
+        elbowX = shXWorld + (farArmX - shXWorld) * 0.48;
+        elbowY = shYWorld + (farArmY - shYWorld) * 0.48;
         armLen = Math.max(0.10 * H, maxArmDist);
       } else {
         elbowX = (shoulderX + 0.08) * H;
@@ -6520,6 +6523,20 @@ window.OOO.GLBLoader = (function () {
     glbPivot.scale.copy(savedScale);
     if (savedParent) savedParent.add(glbPivot);
 
+    // Sanity check: reject inverted/garbled Tripo Mixamo skeletons (e.g. Hips inside head or legs above hips!)
+    if (record.hips && record.head && record.hips.restWorldPos.y > record.head.restWorldPos.y - 0.04 * targetHeight) {
+      if (typeof console !== 'undefined' && console.warn) console.warn('[GLBLoader] Rejecting inverted native rig (hips above head):', modelId);
+      return null;
+    }
+    if (record.hips && record.spine && record.spine.restWorldPos.y < record.hips.restWorldPos.y - 0.02 * targetHeight) {
+      if (typeof console !== 'undefined' && console.warn) console.warn('[GLBLoader] Rejecting inverted native rig (spine below hips):', modelId);
+      return null;
+    }
+    if (record.hips && ((record.legL && record.legL.restWorldPos.y > record.hips.restWorldPos.y + 0.03 * targetHeight) || (record.shinL && record.shinL.restWorldPos.y > record.hips.restWorldPos.y))) {
+      if (typeof console !== 'undefined' && console.warn) console.warn('[GLBLoader] Rejecting inverted native rig (legs above hips):', modelId);
+      return null;
+    }
+
     // Scratch math objects reused each frame (zero GC!)
     return {
       clone,
@@ -6618,8 +6635,9 @@ window.OOO.GLBLoader = (function () {
       if (opts.offsetY) glbPivot.position.y = opts.offsetY;
 
       const hasBakedAnims = tpl.animations && tpl.animations.length > 0;
-      const isNativeSkinned = hasNativeSkinnedRig(tpl.scene);
+      const isNativeSkinned = !profile.ignoreNativeRig && hasNativeSkinnedRig(tpl.scene);
 
+      let mountedNative = false;
       if (isNativeSkinned) {
         const clone = cloneSkinnedScene(tpl.scene);
         const rawH = Math.max(0.001, tpl.rawBox.size.y);
@@ -6636,13 +6654,19 @@ window.OOO.GLBLoader = (function () {
         const nativeRig = buildNativeHumanoidRig(glbPivot, clone, modelId, profile, targetHeight);
         if (nativeRig) {
           rootGroup.userData.glbNativeRig = nativeRig;
+          mountedNative = true;
         } else if (hasBakedAnims) {
           const mixer = new THREE.AnimationMixer(clone);
           mixer.clipAction(tpl.animations[0]).play();
           rootGroup.userData.glbMixer = mixer;
           rootGroup.userData.glbClips = tpl.animations;
+          mountedNative = true;
+        } else {
+          // Rejected inverted native rig — remove clone cleanly so auto-rig builds a healthy SkinnedMesh!
+          glbPivot.remove(clone);
         }
-      } else if (hasBakedAnims) {
+      }
+      if (!mountedNative && hasBakedAnims) {
         const clone = cloneSkinnedScene(tpl.scene);
         const rawH = Math.max(0.001, tpl.rawBox.size.y);
         const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
@@ -6658,7 +6682,7 @@ window.OOO.GLBLoader = (function () {
         mixer.clipAction(tpl.animations[0]).play();
         rootGroup.userData.glbMixer = mixer;
         rootGroup.userData.glbClips = tpl.animations;
-      } else {
+      } else if (!mountedNative) {
         const rig = buildAutoRiggedModel(tpl, modelId, targetHeight, opts);
         if (!rig) return;
         glbPivot.add(rig.rigRoot);
@@ -7384,10 +7408,11 @@ window.OOO.GLBLoader = (function () {
 
       let sRotX = 0, sRotY = 0, sScaleY = 1;
       let hRotY = 0, hRotX = 0;
+      const idleFore = p.idleForeX !== undefined ? p.idleForeX : -0.34;
       let aLX = 0, aLZ = -drop;
       let aRX = 0, aRZ = drop;
-      let fLX = -0.34 + Math.sin(t * 1.55) * 0.06;
-      let fRX = -0.34 + Math.sin(t * 1.68 + 1.2) * 0.06;
+      let fLX = idleFore + Math.sin(t * 1.55) * 0.05;
+      let fRX = idleFore + Math.sin(t * 1.68 + 1.2) * 0.05;
       let lLX = 0, lRX = 0;
 
       if (preview) {
@@ -7400,8 +7425,8 @@ window.OOO.GLBLoader = (function () {
         aRX = -Math.sin(t * 1.86) * 0.04;
         aLZ = -drop + br * 0.022;
         aRZ = drop - br * 0.022;
-        fLX = -0.34 + Math.sin(t * 1.55) * 0.06;
-        fRX = -0.34 + Math.sin(t * 1.68 + 1.2) * 0.06;
+        fLX = idleFore + Math.sin(t * 1.55) * 0.05;
+        fRX = idleFore + Math.sin(t * 1.68 + 1.2) * 0.05;
         hRotY = Math.sin(t * 0.72) * 0.14 + Math.sin(t * 1.67) * 0.05;
         hRotX = Math.sin(t * 0.58) * 0.04;
       } else if (riding) {
@@ -7537,8 +7562,8 @@ window.OOO.GLBLoader = (function () {
         aRX = -Math.sin(t * 1.82) * 0.038;
         aLZ = -drop + br * 0.02;
         aRZ = drop - br * 0.02;
-        fLX = -0.34 + Math.sin(t * 1.55) * 0.06;
-        fRX = -0.34 + Math.sin(t * 1.68 + 1.2) * 0.06;
+        fLX = idleFore + Math.sin(t * 1.55) * 0.05;
+        fRX = idleFore + Math.sin(t * 1.68 + 1.2) * 0.05;
         hRotY = Math.sin(t * 0.72) * 0.12 + Math.sin(t * 1.67) * 0.045;
         hRotX = Math.sin(t * 0.58) * 0.035;
       }
@@ -26485,7 +26510,7 @@ window.OOO = window.OOO || {};
         count++;
       } else if (id === 'colossus') {
         if (colossusBoss && colossusBoss.mesh && colossusBoss.mesh.parent) colossusBoss.mesh.parent.remove(colossusBoss.mesh);
-        colossusBoss = window.OOO.Enemies.spawnEnemy(scene, 'colossus', 0, 1380, () => -13.5, 1.0);
+        colossusBoss = window.OOO.Enemies.spawnEnemy(scene, 'colossus', 0, 2650, () => -13.5, 1.0);
         colossusBoss.y = -13.5;
         if (colossusBoss.mesh) colossusBoss.mesh.position.y = -13.5;
         overworldEnemies.push(colossusBoss);
@@ -26965,8 +26990,8 @@ window.OOO = window.OOO || {};
       ['enemy_obsidian_golem', -292, 108], ['enemy_obsidian_golem', 115, mZ + 40],
       ['enemy_crystal_golem', 42, -210], ['enemy_crystal_golem', -215, -135],
       ['enemy_crystal_golem', 195, -150], ['enemy_crystal_golem', -110, mZ + 65],
-      // Distant Towering Guardian Colossus standing on the ocean floor far out on the southern horizon!
-      ['colossus', 0, 2150],
+      // Distant Towering Guardian Colossus standing on the ocean floor VERY far out (hidden from shoreline!)
+      ['colossus', 0, 2650],
       // Giant Animals & Dr. Gross Hybrids spread across Mutant Island!
       ['giant_bear',   -28, mZ - 118],
       ['giant_boar',   -58, mZ - 82],
@@ -26986,7 +27011,7 @@ window.OOO = window.OOO || {};
       if (type === 'colossus') {
         colossusBoss = e;
         e.y = -13.5;
-        if (e.mesh) e.mesh.position.y = -13.5;
+        if (e.mesh) { e.mesh.position.y = -13.5; e.mesh.visible = false; }
       }
       overworldEnemies.push(e);
     });
@@ -28835,11 +28860,17 @@ window.OOO = window.OOO || {};
         e.mesh.visible = !farE;
         if (farE) continue;
       }
-      // Keep the towering Guardian Colossus feet planted on the ocean seabed (-13.5m) while tracking flying heroes!
+      // Keep the towering Guardian Colossus feet planted on the ocean seabed (-13.5m) & hidden from the shoreline!
       if (e.type === 'colossus' && !colossusCutscene.active && !colossusLaserCutscene.active) {
         e.y = -13.5;
         e.mesh.position.y = -13.5;
-        if (player.mounted || (liveMods.flight.enabled && liveMods.flight.active)) {
+        if (activeWorldId === 'ooo') {
+          const _colFlying = Boolean(player.mounted && player.mountFlying) || Boolean(liveMods.flight && liveMods.flight.enabled && liveMods.flight.active);
+          e.mesh.visible = (player.z >= 740 || player.sailing || (_colFlying && player.z >= 620) || guardianSwimIntercept.active);
+        } else {
+          e.mesh.visible = true;
+        }
+        if (e.mesh.visible && (player.mounted || (liveMods.flight.enabled && liveMods.flight.active))) {
           e.x += (player.x - e.x) * Math.min(1, dt * 1.4);
           e.mesh.position.x = e.x;
           e.mesh.lookAt(player.x, -13.5, player.z);
@@ -31204,16 +31235,18 @@ window.OOO = window.OOO || {};
           // ANTI-FLY COLOSSUS LASER SHOT-DOWN! (You must take the boat to wash up on Mutant Island!)
           const IRef = window.OOO.Islands;
           const tooCloseFly = !colossusLaserCutscene.active && (
-            (activeWorldId === 'ooo' && (player.z > 1600 || (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 165))) ||
-            (activeWorldId === 'open_ocean' && IRef && player.z > IRef.Z_COLOSSUS - 180)
+            (activeWorldId === 'ooo' && (player.z > 2050 || (colossusBoss && Math.hypot(player.x - colossusBoss.x, player.z - colossusBoss.z) < 280))) ||
+            (activeWorldId === 'open_ocean' && IRef && player.z > IRef.Z_COLOSSUS - 280)
           );
           if (tooCloseFly) {
             const cx = colossusBoss ? colossusBoss.x : player.x;
-            const cz = colossusBoss ? colossusBoss.z : (player.z + 120);
-            const startP = new THREE.Vector3(cx, 33.0, cz);
+            const cz = colossusBoss ? colossusBoss.z : (player.z + 180);
+            if (colossusBoss && colossusBoss.mesh) colossusBoss.mesh.visible = true;
+            // Fire straight from the eyes/head of the 544m Titan (grounded at y=-13.5m -> eye level ~435m!)
+            const startP = new THREE.Vector3(cx, 435.0, cz);
             const endP = new THREE.Vector3(player.x, player.y + 1.0, player.z);
             const distBeam = startP.distanceTo(endP);
-            const beamGeo = new THREE.CylinderGeometry(1.1, 1.8, distBeam, 10);
+            const beamGeo = new THREE.CylinderGeometry(2.6, 4.2, distBeam, 12);
             beamGeo.translate(0, distBeam / 2, 0);
             beamGeo.rotateX(Math.PI / 2);
             const beamMesh = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xff2b5c, transparent: true, opacity: 0.9 }));
@@ -32728,7 +32761,7 @@ window.OOO = window.OOO || {};
         if (activeWorldId === 'ooo' && colossusBoss && !player.sailing && !player.subDriving && !isFlying && !guardianSwimIntercept.active) {
           const g = colossusBoss;
           const gDist = Math.hypot(player.x - g.x, player.z - g.z);
-          if (gDist < 95 || player.z > 1300) {
+          if (gDist < 120 || player.z > 1450) {
             guardianSwimIntercept.active = true;
             guardianSwimIntercept.timer = 0;
             guardianSwimIntercept.mode = player.underwater ? 'pickup' : 'attack';
@@ -33117,7 +33150,7 @@ window.OOO = window.OOO || {};
           if (window.OOO.World.updateChunkVisibility) {
             window.OOO.World.updateChunkVisibility(overworld, player.x, player.z, 250);
           }
-          const wantFar = (player.z > 280 || player.x > 420 || player.sailing || player.mounted || isFlying) ? 3400 : 2200;
+          const wantFar = (player.z >= 760 || player.sailing || isFlying) ? 3800 : 1650;
           if (camera.far !== wantFar) {
             camera.far = wantFar;
             camera.updateProjectionMatrix();
