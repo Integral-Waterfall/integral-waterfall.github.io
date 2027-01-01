@@ -20351,6 +20351,20 @@ window.OOO.Inventory = (function () {
         inv.splice(slotIdx, 1);
       }
     }
+    if (!keepZeroIfEquipped && countItem(state, removedId) === 0) {
+      // Clear stale ghost bindings when the last item of a stack is dropped!
+      if (state.equippedSlots && typeof state.equippedSlots === 'object') {
+        for (const sk of ALL_PAD_SLOT_KEYS) {
+          if (state.equippedSlots[sk] === removedId) state.equippedSlots[sk] = null;
+        }
+        state.equippedPrimaryId = state.equippedSlots[0] || null;
+      }
+      if (state.customKeyBinds && typeof state.customKeyBinds === 'object') {
+        for (const kc of Object.keys(state.customKeyBinds)) {
+          if (state.customKeyBinds[kc] === removedId) delete state.customKeyBinds[kc];
+        }
+      }
+    }
     return { id: removedId, qty: take };
   }
 
@@ -24356,6 +24370,15 @@ window.OOO.UI = (function () {
     if (invBtn) invBtn.addEventListener('click', () => toggleInventoryModal(lastStateRef));
     const invClose = $('btn-close-inventory');
     if (invClose) invClose.addEventListener('click', () => closeInventoryModal());
+    window.addEventListener('keydown', (e) => {
+      if (!isInventoryOpen()) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((e.code === 'Delete' || e.code === 'KeyG') && invSelectedSlot >= 0) {
+        const drpBtn = $('btn-inv-drop');
+        if (drpBtn) { e.preventDefault(); drpBtn.click(); }
+      }
+    });
     const qrBtn = $('btn-quick-ramen');
     if (qrBtn) qrBtn.addEventListener('click', () => { if (onQuickRamenCb) onQuickRamenCb(); });
     const qsBtn = $('btn-quick-shuriken');
@@ -26079,7 +26102,8 @@ window.OOO.UI = (function () {
           <div class="inv-det-actions" style="margin-top:10px;">
             ${canUseFromMenu ? `<button id="btn-inv-use" class="btn-secondary" type="button" style="padding:7px 12px;font-size:12px;">${useLabel}</button>` : ''}
             ${canComb ? `<button id="btn-inv-combine" class="btn-secondary" type="button" style="padding:7px 12px;font-size:12px;">✨ Combine With…</button>` : ''}
-            ${!isPermanentGear ? `<button id="btn-inv-drop" class="btn-ghost" type="button" style="padding:7px 12px;font-size:12px;">⬇️ Drop</button>` : ''}
+            ${!isPermanentGear ? `<button id="btn-inv-drop" class="btn-ghost" type="button" style="padding:7px 12px;font-size:12px;">⬇️ Drop${sl.qty > 1 ? ' 1' : ''}</button>` : `<span style="font-size:11px;color:#94a3b8;padding:6px 8px;border:1px solid #334155;border-radius:8px;">🔒 Protected Tool</span>`}
+            ${!isPermanentGear && sl.qty > 1 ? `<button id="btn-inv-drop-all" class="btn-ghost" type="button" style="padding:7px 12px;font-size:12px;color:#fca5a5;">🗑️ Drop All (${sl.qty})</button>` : ''}
             <button id="btn-inv-deselect" class="btn-ghost" type="button" style="padding:7px 10px;font-size:11.5px;">Done (B)</button>
           </div>`;
         det.querySelectorAll('[data-rmkey]').forEach(rb => {
@@ -26106,7 +26130,21 @@ window.OOO.UI = (function () {
         const cmb = $('btn-inv-combine');
         if (cmb) cmb.addEventListener('click', () => { invCombineFromSlot = invSelectedSlot; renderInventoryModal(state); });
         const drp = $('btn-inv-drop');
-        if (drp) drp.addEventListener('click', () => { if (onDropInvSlotCb) onDropInvSlotCb(invSelectedSlot); renderInventoryModal(lastStateRef || state); });
+        if (drp) drp.addEventListener('click', () => {
+          const dropIdx = invSelectedSlot;
+          if (onDropInvSlotCb) onDropInvSlotCb(dropIdx, 1);
+          const curInv = Inv.ensureInventory(lastStateRef || state);
+          if (invSelectedSlot >= curInv.length) invSelectedSlot = curInv.length ? curInv.length - 1 : -1;
+          renderInventoryModal(lastStateRef || state);
+        });
+        const drpAll = $('btn-inv-drop-all');
+        if (drpAll) drpAll.addEventListener('click', () => {
+          const dropIdx = invSelectedSlot;
+          if (onDropInvSlotCb) onDropInvSlotCb(dropIdx, sl.qty);
+          const curInv = Inv.ensureInventory(lastStateRef || state);
+          if (invSelectedSlot >= curInv.length) invSelectedSlot = curInv.length ? curInv.length - 1 : -1;
+          renderInventoryModal(lastStateRef || state);
+        });
       }
     }
 
@@ -27366,6 +27404,27 @@ window.OOO = window.OOO || {};
     return true;
   }
 
+  function resetFishingSession(resetPity = false) {
+    resetFishingReelState();
+    fishing.active = false;
+    fishing.state = 'idle';
+    fishing.target = null;
+    fishing.fishBrain = null;
+    fishing.castElapsed = 0;
+    fishing.noNoticeElapsed = 0;
+    fishing.circleElapsed = 0;
+    fishing.biteDelay = 0;
+    fishing.biteWindowTimer = 0;
+    fishing.jigAnimTimer = 0;
+    fishing.attractBoostTimer = 0;
+    fishing.lastCastJigTime = -999;
+    fishing.jigCastToastCd = 0;
+    fishing.reelMaxTime = 16.0;
+    if (resetPity) fishing.pitySpawned = false;
+    clearFishingVisuals();
+    if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) window.OOO.UI.setSm64ActivityBanner('');
+  }
+
   function finishFishingReelCatch(silent = false) {
     const t = fishing.target;
     let caught = false;
@@ -27416,17 +27475,7 @@ window.OOO = window.OOO || {};
         }
       }
     }
-    resetFishingReelState();
-    fishing.active = false;
-    fishing.state = 'idle';
-    fishing.target = null;
-    fishing.fishBrain = null;
-    fishing.circleElapsed = 0;
-    fishing.biteWindowTimer = 0;
-    fishing.jigAnimTimer = 0;
-    fishing.attractBoostTimer = 0;
-    clearFishingVisuals();
-    if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) window.OOO.UI.setSm64ActivityBanner('');
+    resetFishingSession(caught);
     return caught;
   }
 
@@ -27436,17 +27485,7 @@ window.OOO = window.OOO || {};
     if (fishing.state === 'reeling') {
       if (t) t.baitState = null;
       if (!silent) window.OOO.UI.toast('🎣 Line released — it got away.', 'magic');
-      resetFishingReelState();
-      fishing.active = false;
-      fishing.state = 'idle';
-      fishing.target = null;
-      fishing.fishBrain = null;
-      fishing.circleElapsed = 0;
-      fishing.biteWindowTimer = 0;
-      fishing.jigAnimTimer = 0;
-      fishing.attractBoostTimer = 0;
-      clearFishingVisuals();
-      if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) window.OOO.UI.setSm64ActivityBanner('');
+      resetFishingSession(false);
       return false;
     }
     if (fishing.state === 'biting' && t && t.alive) {
@@ -27454,17 +27493,7 @@ window.OOO = window.OOO || {};
     }
     if (t) t.baitState = null;
     if (!silent) window.OOO.UI.toast('🎣 Reeled in your fishing line.', 'magic');
-    resetFishingReelState();
-    fishing.active = false;
-    fishing.state = 'idle';
-    fishing.target = null;
-    fishing.fishBrain = null;
-    fishing.circleElapsed = 0;
-    fishing.biteWindowTimer = 0;
-    fishing.jigAnimTimer = 0;
-    fishing.attractBoostTimer = 0;
-    clearFishingVisuals();
-    if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) window.OOO.UI.setSm64ActivityBanner('');
+    resetFishingSession(false);
     return false;
   }
 
@@ -29673,39 +29702,52 @@ window.OOO = window.OOO || {};
         return;
       }
       if (!window._oooParty) window._oooParty = {};
-      if (!window._oooParty[choice.heroId]) {
-        const cm = window.OOO.Characters.buildHeroMesh(choice.heroId);
-        const sx = npcObj ? npcObj.x : player.x - 3;
-        const sz = npcObj ? npcObj.z : player.z - 3;
-        const sy = window.OOO.World.getHeight(sx, sz);
-        cm.position.set(sx, sy, sz);
-        scene.add(cm);
-        window._oooParty[choice.heroId] = {
-          id: choice.heroId,
-          name: heroDef.name,
-          shortName: heroDef.shortName || heroDef.name,
-          icon: heroDef.icon || '⭐',
-          color: heroDef.color || '#ffd447',
-          hp: heroDef.baseHp || 100,
-          maxHp: heroDef.baseHp || 100,
-          mp: 100,
-          maxMp: 100,
-          alive: true,
-          mesh: cm,
-          x: sx, y: sy, z: sz,
-          homeX: (npcObj && npcObj.homeX !== undefined) ? npcObj.homeX : sx,
-          homeZ: (npcObj && npcObj.homeZ !== undefined) ? npcObj.homeZ : sz,
-          attackCd: 1.2,
-          magicCd: 5.0,
-          gpCd: 6.5,
-          hurtCd: 0,
-          hopTimer: 0,
-          yaw: 0
-        };
-        if (npcObj && npcObj.mesh) npcObj.mesh.visible = false;
-        window.OOO.Audio.sfx.victory();
-        window.OOO.UI.toast(`${heroDef.icon || '⭐'} ${heroDef.name} joined your party!`, 'good');
+      const existingRec = window._oooParty[choice.heroId];
+      if (existingRec) {
+        if (existingRec.waiting || !existingRec.alive) {
+          existingRec.waiting = false;
+          existingRec.alive = true;
+          if (existingRec.mesh) existingRec.mesh.visible = true;
+          if (npcObj && npcObj.mesh) npcObj.mesh.visible = false;
+          window.OOO.Audio.sfx.victory();
+          window.OOO.UI.toast(`${existingRec.icon || heroDef.icon || '⭐'} ${existingRec.name} is following you again!`, 'good');
+        } else {
+          window.OOO.UI.toast(`${existingRec.icon || heroDef.icon || '⭐'} ${existingRec.name} is already following you!`, 'magic');
+        }
+        return;
       }
+      const cm = window.OOO.Characters.buildHeroMesh(choice.heroId);
+      const sx = npcObj ? npcObj.x : player.x - 3;
+      const sz = npcObj ? npcObj.z : player.z - 3;
+      const sy = window.OOO.World.getHeight(sx, sz);
+      cm.position.set(sx, sy, sz);
+      scene.add(cm);
+      window._oooParty[choice.heroId] = {
+        id: choice.heroId,
+        name: heroDef.name,
+        shortName: heroDef.shortName || heroDef.name,
+        icon: heroDef.icon || '⭐',
+        color: heroDef.color || '#ffd447',
+        hp: heroDef.baseHp || 100,
+        maxHp: heroDef.baseHp || 100,
+        mp: 100,
+        maxMp: 100,
+        alive: true,
+        waiting: false,
+        mesh: cm,
+        x: sx, y: sy, z: sz,
+        homeX: (npcObj && npcObj.homeX !== undefined) ? npcObj.homeX : sx,
+        homeZ: (npcObj && npcObj.homeZ !== undefined) ? npcObj.homeZ : sz,
+        attackCd: 1.2,
+        magicCd: 5.0,
+        gpCd: 6.5,
+        hurtCd: 0,
+        hopTimer: 0,
+        yaw: 0
+      };
+      if (npcObj && npcObj.mesh) npcObj.mesh.visible = false;
+      window.OOO.Audio.sfx.victory();
+      window.OOO.UI.toast(`${heroDef.icon || '⭐'} ${heroDef.name} joined your party!`, 'good');
       return;
     }
     if (choice.action === 'dismiss_party' && choice.heroId) {
@@ -29717,7 +29759,10 @@ window.OOO = window.OOO || {};
         rec.waitY = rec.y;
         rec.waitZ = rec.z;
         if (window._activeHealerId === choice.heroId) window._activeHealerId = null;
-        window.OOO.UI.toast(`✋ ${rec.name} will wait right here until you ask them to rejoin (or you respawn).`, 'magic');
+        window.OOO.UI.toast(`✋ ${rec.name} will wait right here until you ask them to follow again (or you respawn).`, 'magic');
+      } else {
+        const heroDef = window.OOO.Characters.getHeroById(choice.heroId);
+        window.OOO.UI.toast(`✋ ${heroDef ? heroDef.name : 'Hero'} will stay right here.`, 'magic');
       }
       return;
     }
@@ -30173,14 +30218,15 @@ window.OOO = window.OOO || {};
       if (!player.sailing && !player.subDriving) {
         let minD = 5.4;
         for (const n of npcObjects) {
+          if (n.mesh && !n.mesh.visible) continue;
           const d = Math.hypot(player.x - n.x, player.z - n.z);
           if (d < minD) { minD = d; bestNpc = n; }
         }
       }
       if (!bestInteract && !bestNpc && !player.inShop && !player.sailing && !player.subDriving && window._oooParty && Object.keys(window._oooParty).length > 0) {
-        const waitingAlly = Object.keys(window._oooParty).map(cid => window._oooParty[cid]).find(r => r && r.alive && r.waiting && Math.hypot(r.x - player.x, r.z - player.z) < 5.5);
+        const waitingAlly = Object.keys(window._oooParty).map(cid => window._oooParty[cid]).find(r => r && r.alive && r.waiting && Math.hypot(r.x - player.x, r.z - player.z) < 6.5);
         if (waitingAlly) {
-          bestInteract = { type: 'rejoin_waiting', heroId: waitingAlly.id, label: `Ask ${waitingAlly.name} to rejoin party (Y / F)` };
+          bestInteract = { type: 'rejoin_waiting', heroId: waitingAlly.id, label: `Speak to ${waitingAlly.name} (Y / F)` };
         } else {
           const activeAllies = Object.keys(window._oooParty).map(cid => window._oooParty[cid]).filter(r => r && r.alive && !r.waiting);
           const allClose = activeAllies.length > 0 && activeAllies.every(r => Math.hypot(r.x - player.x, r.z - player.z) <= 14);
@@ -30265,9 +30311,20 @@ window.OOO = window.OOO || {};
     }
     if (item.type === 'rejoin_waiting' && item.heroId && window._oooParty && window._oooParty[item.heroId]) {
       const rec = window._oooParty[item.heroId];
-      rec.waiting = false;
-      window.OOO.Audio.sfx.victory();
-      window.OOO.UI.toast(`${rec.icon || '⭐'} ${rec.name} rejoined your party!`, 'good');
+      const heroDef = window.OOO.Characters ? window.OOO.Characters.getHeroById(rec.id) : null;
+      window.OOO.Audio.sfx.ui();
+      window.OOO.UI.openDialogue({
+        speaker: rec.name,
+        role: rec.waiting ? 'Waiting Companion' : 'Active Companion',
+        color: rec.color || (heroDef && heroDef.color) || '#ffd447',
+        text: rec.waiting
+          ? `"I've been waiting right here for you! Want me to follow you again or stay put?"`
+          : `"Ready for adventure! Want me to keep following you or wait right here?"`,
+        choices: [
+          { label: `🤝 Ask ${rec.name} to follow me!`, action: 'join_party', heroId: rec.id },
+          { label: `👋 Ask ${rec.name} to wait here`, action: 'dismiss_party', heroId: rec.id }
+        ]
+      });
       return;
     }
     if (item.type === 'exit_minecart') {
@@ -30966,10 +31023,10 @@ window.OOO = window.OOO || {};
     if (npc.riddle && state.riddlesSolved.includes(npc.questId)) {
       const rChoices = [];
       if (joinHeroId) {
-        const inParty = Boolean(window._oooParty && window._oooParty[joinHeroId]);
-        rChoices.push(inParty
-          ? { label: `👋 Ask ${npc.name} to wait here`, action: 'dismiss_party', heroId: joinHeroId }
-          : { label: `🤝 Ask ${npc.name} to join your party!`, action: 'join_party', heroId: joinHeroId });
+        rChoices.push(
+          { label: `🤝 Ask ${npc.name} to follow me!`, action: 'join_party', heroId: joinHeroId },
+          { label: `👋 Ask ${npc.name} to wait here`, action: 'dismiss_party', heroId: joinHeroId }
+        );
       }
       window.OOO.UI.openDialogue({
         speaker: npc.name,
@@ -30989,9 +31046,10 @@ window.OOO = window.OOO || {};
       if (!inParty && npc._busyRoll < 0.03) {
         npc._busyReason = "Sorry friend, I'm wrapped up in an urgent royal task right now! Check back later!";
       }
-      dChoices.push(inParty
-        ? { label: `👋 Ask ${npc.name} to wait here`, action: 'dismiss_party', heroId: joinHeroId }
-        : { label: `🤝 Ask ${npc.name} to join your party!`, action: 'join_party', heroId: joinHeroId });
+      dChoices.push(
+        { label: `🤝 Ask ${npc.name} to follow me!`, action: 'join_party', heroId: joinHeroId },
+        { label: `👋 Ask ${npc.name} to wait here`, action: 'dismiss_party', heroId: joinHeroId }
+      );
     }
     window.OOO.UI.openDialogue({
       speaker: npc.name,
@@ -33943,7 +34001,9 @@ window.OOO = window.OOO || {};
       if (player.shieldSuppressTimer > 0) player.shieldSuppressTimer = Math.max(0, player.shieldSuppressTimer - dt);
       if (player.boundaryToastCd > 0) player.boundaryToastCd -= dt;
       if (shieldToastCd > 0) shieldToastCd -= dt;
-      for (let i = 0; i < 5; i++) if (cooldowns[i] > 0) cooldowns[i] = Math.max(0, cooldowns[i] - dt);
+      for (const ck of Object.keys(cooldowns)) {
+        if (cooldowns[ck] > 0) cooldowns[ck] = Math.max(0, cooldowns[ck] - dt);
+      }
       if (liveMods.infiniteMagic) {
         state.mp = state.maxMp;
         player.magicSealedTimer = 0;
@@ -34104,7 +34164,8 @@ window.OOO = window.OOO || {};
         if (pressed && cooldowns[slot] <= 0) {
           // Reserve X button while swimming for grabbing aquatic creatures (avoid accidental spell spam)
           if (slot === 4 && nearbyGrabCreature) continue;
-          if (slot === 4 && player.magicSealedTimer > 0 && !liveMods.infiniteMagic) {
+          const slotItemId = state.equippedSlots && state.equippedSlots[slot];
+          if (slot === 4 && slotItemId !== 'fishing_pole' && player.magicSealedTimer > 0 && !liveMods.infiniteMagic) {
             window.OOO.UI.toast(`🚫 Magic sealed by Angry Caterpillar! (${Math.ceil(player.magicSealedTimer)}s left)`, 'lich');
             cooldowns[4] = 0.4;
             continue;
@@ -37148,9 +37209,12 @@ window.OOO = window.OOO || {};
 
     // 2. Toggleable Water Breather & Hero Fishing Pole (never disappear!)
     if (itemId === 'fishing_pole') {
-      if (fishing.active) reelInFishingLine(false);
-      else tryCastFishingPole();
-      return { handled: true, cooldown: 0.35 };
+      if (fishing.active) {
+        reelInFishingLine(false);
+        return { handled: true, cooldown: 0.35 };
+      }
+      const castOk = tryCastFishingPole();
+      return { handled: true, cooldown: castOk ? 0.35 : 0.25 };
     }
     if (itemId === 'water_breather') {
       state.waterBreatherEquipped = !state.waterBreatherEquipped;
@@ -37441,14 +37505,15 @@ window.OOO = window.OOO || {};
       window.OOO.UI.toast(`🛵 Summoned ${mc.name} right beside you! Press Y/F to ride!`, 'good');
     },
     onUseInventorySlot(idx) { useInventorySlot(idx); },
-    onDropInventorySlot(idx) {
+    onDropInventorySlot(idx, qty = 1) {
       const Inv = window.OOO.Inventory;
       if (!Inv) return;
-      const rem = Inv.removeSlotItem(state, idx, 1);
+      const rem = Inv.removeSlotItem(state, idx, Math.max(1, Number(qty) || 1), false);
       if (rem) {
         dropItemToWorld(rem.id, rem.qty);
         const def = Inv.getItemDef(rem.id);
-        window.OOO.UI.toast(`Dropped ${def ? def.icon + ' ' + def.name : rem.id} on the ground!`, 'good');
+        const qtyTxt = rem.qty > 1 ? `${rem.qty}x ` : '';
+        window.OOO.UI.toast(`⬇️ Dropped ${qtyTxt}${def ? def.icon + ' ' + def.name : rem.id} on the ground! (Press Y / F to pick up)`, 'good');
         saveGame();
       }
     },
