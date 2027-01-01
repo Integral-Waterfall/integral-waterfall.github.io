@@ -19148,32 +19148,86 @@ window.OOO.Islands = (function () {
       group.add(plank);
     });
 
-    // Giant Realistic Mint CC0 Wild Animals roaming Mutant Island (scaled 2.4×–3.2×!)
+    // Giant Realistic Mint CC0 Wild Animals roaming Mutant Island (3× LARGER! 4 Bears [3 maul, 1 gentle], 6 Pack Wolves, 5 Deer, 4 Foxes, 6 Birds!)
+    const G_REF = window.OOO.Graphics;
     const animalDefs = [
-      ['mint_bear', 'Giant Grizzly Bear', 5.8, -55, -420, 46, 5.2],
-      ['mint_bear', 'Giant Kodiak Bear',  6.2,  95, -360, 58, 4.8],
-      ['mint_wolf', 'Giant Alpha Wolf',   4.8, -125, -290, 62, 6.4],
-      ['mint_wolf', 'Giant Ridge Wolf',   4.5,  140, -240, 55, 6.6],
-      ['mint_deer', 'Giant Island Stag',  5.4,  45, -390, 54, 5.8],
-      ['mint_deer', 'Giant Forest Buck',  5.6, -180, 180, 64, 5.6],
-      ['mint_fox',  'Giant Ember Fox',    4.2,  210, 260, 58, 6.8],
-      ['mint_fox',  'Giant Dune Fox',     4.0, -75,  360, 52, 6.4],
-      ['mint_bear', 'Giant Cavern Bear',  6.0,  260, -90, 60, 4.6],
-      ['mint_deer', 'Giant Meadow Stag',  5.2, -310, 260, 66, 5.4]
+      // 4 Giant Bears (3 aggressive maulers + 1 gentle sitting/licking friend!)
+      { mid: 'mint_bear', label: 'Giant Grizzly Bear', kind: 'bear', bearRole: 'aggressive', sc: 17.4, ax: -65, adz: -360, rad: 56, spd: 6.2 },
+      { mid: 'mint_bear', label: 'Giant Kodiak Bear',  kind: 'bear', bearRole: 'aggressive', sc: 18.6, ax: 110, adz: -320, rad: 64, spd: 5.8 },
+      { mid: 'mint_bear', label: 'Giant Cavern Bear',  kind: 'bear', bearRole: 'aggressive', sc: 18.0, ax: 260, adz: -85,  rad: 62, spd: 6.0 },
+      { mid: 'mint_bear', label: 'Gentle Giant Bear',  kind: 'bear', bearRole: 'gentle',     sc: 17.6, ax: 45,  adz: -420, rad: 48, spd: 6.8 },
+      // 6 Giant Wolves — One Cohesive Unkillable Pack (attacking 1 makes ALL 6 flee!)
+      { mid: 'mint_wolf', label: 'Giant Alpha Wolf',   kind: 'wolf', packId: 'mutant_wolves', unkillable: true, sc: 14.8, ax: -135, adz: -245, rad: 68, spd: 8.6 },
+      { mid: 'mint_wolf', label: 'Giant Pack Wolf',    kind: 'wolf', packId: 'mutant_wolves', unkillable: true, sc: 14.0, ax: -112, adz: -262, rad: 66, spd: 8.4 },
+      { mid: 'mint_wolf', label: 'Giant Pack Wolf',    kind: 'wolf', packId: 'mutant_wolves', unkillable: true, sc: 13.8, ax: -158, adz: -260, rad: 66, spd: 8.2 },
+      { mid: 'mint_wolf', label: 'Giant Pack Wolf',    kind: 'wolf', packId: 'mutant_wolves', unkillable: true, sc: 14.2, ax: -124, adz: -222, rad: 70, spd: 8.5 },
+      { mid: 'mint_wolf', label: 'Giant Pack Wolf',    kind: 'wolf', packId: 'mutant_wolves', unkillable: true, sc: 13.5, ax: -150, adz: -228, rad: 64, spd: 8.3 },
+      { mid: 'mint_wolf', label: 'Giant Pack Wolf',    kind: 'wolf', packId: 'mutant_wolves', unkillable: true, sc: 14.4, ax: -102, adz: -238, rad: 68, spd: 8.5 },
+      // 5 Giant Peaceful Deer
+      { mid: 'mint_deer', label: 'Giant Island Stag',    kind: 'deer', sc: 16.2, ax: 55,   adz: -265, rad: 68, spd: 6.4 },
+      { mid: 'mint_deer', label: 'Giant Forest Buck',    kind: 'deer', sc: 16.8, ax: -195, adz: 165,  rad: 74, spd: 6.2 },
+      { mid: 'mint_deer', label: 'Giant Meadow Stag',    kind: 'deer', sc: 15.6, ax: -305, adz: 255,  rad: 76, spd: 6.0 },
+      { mid: 'mint_deer', label: 'Giant Cliffside Hart', kind: 'deer', sc: 16.0, ax: 185,  adz: 225,  rad: 70, spd: 6.3 },
+      { mid: 'mint_deer', label: 'Giant Coastal Stag',   kind: 'deer', sc: 16.4, ax: 30,   adz: 320,  rad: 78, spd: 6.1 },
+      // 4 Giant Peaceful Foxes
+      { mid: 'mint_fox',  label: 'Giant Ember Fox',  kind: 'fox', sc: 12.6, ax: 210,  adz: 260,  rad: 66, spd: 7.4 },
+      { mid: 'mint_fox',  label: 'Giant Dune Fox',   kind: 'fox', sc: 12.0, ax: -75,  adz: 360,  rad: 62, spd: 7.0 },
+      { mid: 'mint_fox',  label: 'Giant Jungle Fox', kind: 'fox', sc: 12.4, ax: -245, adz: -145, rad: 60, spd: 7.2 },
+      { mid: 'mint_fox',  label: 'Giant Sun Fox',    kind: 'fox', sc: 12.8, ax: 285,  adz: 115,  rad: 64, spd: 7.3 },
+      // 6 Giant Birds (4 soaring Snowy Owls + 2 large beach/meadow Pigeons)
+      { mid: 'wildlife_snowy_owl', label: 'Giant Snowy Owl',    kind: 'bird_air',    sc: 12.5, ax: 0,    adz: -340, rad: 125, spd: 18.0, flightAlt: 28 },
+      { mid: 'wildlife_snowy_owl', label: 'Giant Snowy Owl',    kind: 'bird_air',    sc: 11.5, ax: -180, adz: -40,  rad: 110, spd: 16.5, flightAlt: 34 },
+      { mid: 'wildlife_snowy_owl', label: 'Giant Snowy Owl',    kind: 'bird_air',    sc: 12.0, ax: 190,  adz: 140,  rad: 115, spd: 17.0, flightAlt: 32 },
+      { mid: 'wildlife_snowy_owl', label: 'Giant Snowy Owl',    kind: 'bird_air',    sc: 11.0, ax: 10,   adz: 340,  rad: 135, spd: 16.0, flightAlt: 26 },
+      { mid: 'wildlife_pigeon',    label: 'Giant Island Pigeon',kind: 'bird_ground', sc: 4.6,  ax: -45,  adz: -455, rad: 48,  spd: 5.0 },
+      { mid: 'wildlife_pigeon',    label: 'Giant Shore Pigeon', kind: 'bird_ground', sc: 4.2,  ax: 65,   adz: -430, rad: 44,  spd: 4.8 }
     ];
-    animalDefs.forEach(([mid, label, sc, ax, adz, rad, spd], idx) => {
-      const az = Z_MUTANT_ISL + adz;
-      const ay = getMutantIslandHeight(ax, az);
+    animalDefs.forEach((def, idx) => {
+      const az = Z_MUTANT_ISL + def.adz;
+      const baseY = getMutantIslandHeight(def.ax, az);
+      const ay = def.kind === 'bird_air' ? (Math.max(4, baseY) + def.flightAlt) : baseY;
       const ag = new THREE.Group();
-      ag.position.set(ax, ay, az);
+      ag.position.set(def.ax, ay, az);
       group.add(ag);
       if (GLB) {
-        GLB.attachGlbToRoot(ag, mid, sc, { fitMax: true, shadowRadius: sc * 0.32 });
+        if (def.kind === 'bird_air' || def.kind === 'bird_ground') {
+          GLB.attachStaticPropGlb(ag, def.mid, def.sc, {
+            fitMax: true, shareMaterials: false, centerY: false,
+            doubleSide: false, noNormalMap: true, noReceiveShadow: true
+          });
+        } else {
+          GLB.attachGlbToRoot(ag, def.mid, def.sc, { fitMax: true, shadowRadius: def.sc * 0.28, noShadow: true });
+        }
+      }
+      let heartSprite = null;
+      if (def.bearRole === 'gentle' && G_REF && G_REF.makeGlowSprite) {
+        heartSprite = G_REF.makeGlowSprite(0xff80c0, 6.2, 0.42);
+        heartSprite.position.set(0, def.sc * 0.72, 0);
+        ag.add(heartSprite);
       }
       islandWildlife.push({
-        mesh: ag, name: label, modelId: mid,
-        homeX: ax, homeZ: az, x: ax, y: ay, z: az,
-        radius: rad, speed: spd, angle: idx * 0.72, yaw: 0
+        mesh: ag,
+        name: def.label,
+        modelId: def.mid,
+        kind: def.kind,
+        bearRole: def.bearRole || null,
+        packId: def.packId || null,
+        unkillable: Boolean(def.unkillable),
+        scale: def.sc,
+        flightAlt: def.flightAlt || 0,
+        homeX: def.ax, homeZ: az,
+        x: def.ax, y: ay, z: az,
+        radius: def.rad,
+        speed: def.spd,
+        angle: idx * 0.72,
+        yaw: 0,
+        attackCd: 0,
+        lickCd: 0,
+        greeted: false,
+        sitting: false,
+        heartSprite,
+        hurtFlash: 0,
+        hitOffsetX: 0, hitOffsetZ: 0
       });
     });
 
@@ -21749,7 +21803,12 @@ window.OOO.Combat = (function () {
           spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0xff6d24, 12, 0.30);
         });
         onToast(`🔥 Flame Princess ignited ${alive.length} ${alive.length === 1 ? 'enemy' : 'enemies'}!`, 'magic');
-        return true;
+        // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
+    return true;
       } else if (hero.id === 'finn') {
         // FINN: Hero's Heart Bravery Nova — golden shockwave rings + heroic slash burst!
         player.flipTimer = 0.45;
@@ -21761,7 +21820,12 @@ window.OOO.Combat = (function () {
           spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.4, e.z), 0xffd447, 10, 0.24);
         });
         onToast(`⚔️ Hero's Heart Nova struck ${alive.length} foes!`, 'magic');
-        return true;
+        // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
+    return true;
       } else if (hero.id === 'jake') {
         // JAKE: Everything Burrito Gravity Well — giant amber slam launching enemies up!
         player.giantTimer = 0.75;
@@ -21773,7 +21837,12 @@ window.OOO.Combat = (function () {
           spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.1, e.z), 0xffae24, 10, 0.26);
         });
         onToast(`🐶 Giant Jake Tremor slammed ${alive.length} foes!`, 'magic');
-        return true;
+        // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
+    return true;
       } else if (hero.id === 'bmo') {
         // BMO: 8-Bit Overclock Glitch — cyan EMP freezing/stunning every enemy in range!
         sfx.laser();
@@ -21783,7 +21852,12 @@ window.OOO.Combat = (function () {
           spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0x52ffc9, 10, 0.22);
         });
         onToast(`🤖 BMO Overclock EMP stunned ${alive.length} foes!`, 'magic');
-        return true;
+        // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
+    return true;
       } else if (hero.id === 'pb') {
         // PB: Royal Candy Crystallization — coats enemies in pink crystal (heavy slow + heal!)
         sfx.jellybean();
@@ -21794,7 +21868,12 @@ window.OOO.Combat = (function () {
         });
         state.hp = Math.min(state.maxHp, state.hp + Math.min(35, alive.length * 8));
         onToast(`🍬 Candy Crystallization slowed ${alive.length} foes & restored HP!`, 'magic');
-        return true;
+        // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
+    return true;
       } else if (hero.id === 'marceline') {
         // MARCELINE: Nightosphere Bass Pulse — crimson soundwave draining HP from every enemy!
         sfx.bass();
@@ -21807,7 +21886,12 @@ window.OOO.Combat = (function () {
         });
         state.hp = Math.min(state.maxHp, state.hp + Math.min(45, healed));
         onToast(`🎸 Bass Pulse drained ${alive.length} foes (+${Math.min(45, healed)} HP)!`, 'magic');
-        return true;
+        // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
+    return true;
       } else if (hero.id === 'iceking') {
         // ICE KING: Blizzard Crown Flash-Freeze — mild ice damage + solid translucent 3D ice block for 5s!
         sfx.laser();
@@ -21821,7 +21905,12 @@ window.OOO.Combat = (function () {
           spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.6, e.z), 0xe0f2fe, 14, 0.28);
         });
         onToast(`❄️ Blizzard Flash-Freeze encased ${alive.length} ${alive.length === 1 ? 'enemy' : 'enemies'} in ice for 5s!`, 'magic');
-        return true;
+        // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
+    return true;
       } else if (hero.id === 'susan') {
         // SUSAN: Hyooman Mighty Roar — emerald shockwave knocking back & stunning foes!
         sfx.groundPound();
@@ -21831,7 +21920,12 @@ window.OOO.Combat = (function () {
           spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.4, e.z), 0x6ce38a, 10, 0.24);
         });
         onToast(`💪 Hyooman Roar shook ${alive.length} foes!`, 'magic');
-        return true;
+        // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
+    return true;
       } else {
         // LSP: Anti-Elemental Drama Wave — purple purifying burst + heal!
         sfx.magic();
@@ -21842,7 +21936,12 @@ window.OOO.Combat = (function () {
         });
         state.hp = Math.min(state.maxHp, state.hp + Math.min(36, alive.length * 8));
         onToast(`💜 Anti-Elemental Drama Wave purified ${alive.length} foes!`, 'magic');
-        return true;
+        // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
+    return true;
       }
     }
 
@@ -22235,6 +22334,11 @@ window.OOO.Combat = (function () {
       }
     }
 
+    // Check Mutant Island pack wolves / aggressive bears hit by melee/magic attacks!
+    if (typeof window._oooHitMutantAnimals === 'function') {
+      const hitRad = (slot === 4) ? 20.0 : 9.5;
+      window._oooHitMutantAnimals(player.x + nfx * 3.0, player.y + 1.5, player.z + nfz * 3.0, hitRad, Math.round(24 * dmgMult));
+    }
     return true;
   }
 
@@ -22389,6 +22493,12 @@ window.OOO.Combat = (function () {
             spawnBurst(scene, p.mesh.position, 0xa16207, 6, 0.2);
             break;
           }
+        }
+      }
+      if (!hit && p.fromPlayer && window._oooHitMutantAnimals) {
+        if (window._oooHitMutantAnimals(p.mesh.position.x, p.mesh.position.y, p.mesh.position.z, 2.4 + p.radius, p.dmg)) {
+          hit = true;
+          spawnBurst(scene, p.mesh.position, p.color || 0xffd447, 8, 0.22);
         }
       }
       if (!hit && p.fromPlayer) {
@@ -26589,6 +26699,7 @@ window.OOO = window.OOO || {};
       riddlesSolved: [],
       missionsCompleted: [],
       oceanUnlocked: false,
+      lastIslandId: null,
       lichDefeated: false,
       shieldsBlocked: 0,
       islandsStage: 0,
@@ -28392,6 +28503,31 @@ window.OOO = window.OOO || {};
     window.OOO.UI.toast(`Dismounted ${m.name}`, 'good');
   }
 
+  // Keep active party companions safely beside the player across world transitions & island respawns!
+  function snapPartyToPlayer(restoreHp = false) {
+    if (!window._oooParty) return;
+    const I = window.OOO.Islands;
+    const keys = Object.keys(window._oooParty).filter(cid => window._oooParty[cid] && window._oooParty[cid].alive && cid !== state.heroId);
+    keys.forEach((cid, i) => {
+      const rec = window._oooParty[cid];
+      if (rec.waiting && !restoreHp) return;
+      rec.waiting = false;
+      const ang = (i / Math.max(1, keys.length)) * Math.PI * 2 + 0.6;
+      rec.x = player.x + Math.cos(ang) * 3.8;
+      rec.z = player.z + Math.sin(ang) * 3.8;
+      const gY = (activeWorldId === 'open_ocean' && I)
+        ? I.getIslandHeight(rec.x, rec.z)
+        : (window.OOO.World ? window.OOO.World.getHeight(rec.x, rec.z) : player.y);
+      rec.y = Math.max(player.y - 0.5, gY);
+      if (restoreHp) { rec.hp = rec.maxHp; rec.mp = rec.maxMp; }
+      if (rec.mesh) {
+        if (!rec.mesh.parent) scene.add(rec.mesh);
+        rec.mesh.position.set(rec.x, rec.y, rec.z);
+        rec.mesh.visible = !player.sailing && !player.subDriving && !player.inDungeon && !player.inShop && !player.inVrWorld;
+      }
+    });
+  }
+
   // Dedicated Multi-World Portal Loader (truly disposes old world GPU resources before loading the new world!)
   function enterWorld(worldId, opts = {}) {
     if (fishing.active) reelInFishingLine(true);
@@ -28423,6 +28559,7 @@ window.OOO = window.OOO || {};
       player.onGround = true;
       player.activeWorldId = 'ooo';
       state.currentWorldId = 'ooo';
+      state.lastIslandId = null;
       customSkyActive = false;
       scene.background = new THREE.Color(state.elementsActive && !state.elementsResetDone ? 0x9b66c7 : 0x6ecbff);
       scene.fog = new THREE.Fog(scene.background.getHex(), 72, 245);
@@ -28485,6 +28622,9 @@ window.OOO = window.OOO || {};
     player.oxygen = 100;
     player.slidingCourse = null;
     player.inCannon = null;
+    if (activeWorldId === 'open_ocean') {
+      snapPartyToPlayer(true);
+    }
     window.OOO.Audio.sfx.magic();
     window.OOO.UI.toast(`Loaded World: ${activeExtraWorld.name}!`, 'magic');
   }
@@ -30307,10 +30447,12 @@ window.OOO = window.OOO || {};
           return;
         }
         window.OOO.Audio.sfx.magic();
+        state.lastIslandId = 'vr';
         player.x = 0;
         player.z = I.Z_VR_HUB - 72;
-        player.y = window.OOO.World.getHeight(player.x, player.z);
+        player.y = I.getIslandHeight(player.x, player.z) + 0.15;
         player.vy = 0; player.onGround = true;
+        snapPartyToPlayer(true);
         window.OOO.UI.toast('🚇 Whooshed through the Underwater Glass Tube to Better Reality VR Hub!', 'good');
       } else if (it.kind === 'enter_vr') {
         window.OOO.Audio.sfx.magic();
@@ -30660,9 +30802,11 @@ window.OOO = window.OOO || {};
     } else if (item.type === 'land_mainland') {
       player.subDriving = false;
       state.islandsStage = Math.max(state.islandsStage || 0, 7);
+      state.lastIslandId = 'mainland';
       player.x = 0;
       player.z = window.OOO.Islands.Z_MAINLAND - 125;
-      player.y = window.OOO.World.getHeight(player.x, player.z);
+      player.y = window.OOO.Islands.getIslandHeight(player.x, player.z) + 0.15;
+      snapPartyToPlayer(true);
       window.OOO.Audio.setMode('boss');
       window.OOO.UI.toast('🏙️ Arrived on Founders\' Mainland! Speak to Minerva Campbell\'s Helper Clones ahead!', 'good');
       saveGame();
@@ -30678,9 +30822,11 @@ window.OOO = window.OOO || {};
       const dx = player.x, dz = player.z - _di.cz;
       const d = Math.hypot(dx, dz) || 1;
       player.sailing = false;
+      state.lastIslandId = _di.id;
       player.x = (dx / d) * (_di.r - 12);
       player.z = _di.cz + (dz / d) * (_di.r - 12);
       player.y = window.OOO.Islands ? window.OOO.Islands.getIslandHeight(player.x, player.z) : 1.0;
+      snapPartyToPlayer(true);
       window.OOO.UI.toast(`⚓ Docked ashore at ${_di.name}!`, 'good');
       window.OOO.Audio.setMode('overworld');
     }
@@ -32190,6 +32336,7 @@ window.OOO = window.OOO || {};
           if (arms) { arms[0].rotation.x = 0; arms[1].rotation.x = 0; }
         }
         state.islandsStage = 3;
+        state.lastIslandId = 'mutant';
         player.sailing = false;
         player.swimming = false;
         player.underwater = false;
@@ -32201,6 +32348,7 @@ window.OOO = window.OOO || {};
         player.vy = 0;
         player.onGround = true;
         player.yaw = 0;
+        snapPartyToPlayer(true);
         camera.position.set(player.x, player.y + 6.5, player.z - 14);
         camera.lookAt(player.x, player.y + 1.8, player.z + 8);
         if (player.mesh) {
@@ -32210,10 +32358,10 @@ window.OOO = window.OOO || {};
         }
         window.OOO.Audio.setMode('overworld');
         window.OOO.UI.openDialogue({
-          speaker: 'Washed Up Alone on Mutant Island!',
-          role: 'Deserted Shore — Giant Animals & Dr. Gross\'s Hybrids',
+          speaker: 'Washed Up on Mutant Island!',
+          role: 'Deserted Shore — Giant Wildlife & Dr. Gross\'s Bio-Dome',
           color: '#ffd447',
-          text: 'The Guardian Colossus smashed the S.S. Ooo and dumped you straight into the sea!\n\nYou wash up ALONE on a deserted shore without your friends—and GIANT BEARS, GIANT TUSKED BOARS, GIANT SPIDERS, and Dr. Gross\'s genetic mutants are prowling right ahead!\n\nBattle past the giant beasts, inspect the 3 glowing Clues, and climb the high platforms to reunite with your friends!',
+          text: 'The Guardian Colossus smashed the S.S. Ooo and dumped you into the sea!\n\nYou wash up on the shore of Mutant Island! Your active crew stayed right by your side—and GIANT BEARS (watch out: 3 maul, 1 is gentle!), a 6-WOLF PACK (hit one to scatter the whole pack!), GIANT DEER, FOXES, and SOARING BIRDS roam ahead!\n\nInspect the 3 glowing Clues and climb the Eastern switchback ledges to explore the island!',
           choices: []
         });
         saveGame();
@@ -33409,6 +33557,9 @@ window.OOO = window.OOO || {};
                     onDamageEnemy(e, 42, 0xffae24, 1.2);
                   }
                 });
+                if (typeof window._oooHitMutantAnimals === 'function') {
+                  window._oooHitMutantAnimals(player.x, player.y + 1.0, player.z, 10.5, 42);
+                }
                 // Ground Pound smashes nearby crates & barrels instantly!
                 if (window._oooLootContainers && window._oooDamageContainer) {
                   for (const lc of window._oooLootContainers) {
@@ -35108,13 +35259,19 @@ window.OOO = window.OOO || {};
       if (activeArch && activeArch.crewOnIslands) {
         const rmMap = activeArch.crewOnIslands.rescueMeshesById;
         if (rmMap) {
-          Object.keys(rmMap).forEach((hid) => { if (rmMap[hid]) rmMap[hid].visible = (hid !== state.heroId && !state.mutantFriendsRescued); });
+          Object.keys(rmMap).forEach((hid) => {
+            const inParty = Boolean(window._oooParty && window._oooParty[hid] && window._oooParty[hid].alive);
+            if (rmMap[hid]) rmMap[hid].visible = (hid !== state.heroId && !state.mutantFriendsRescued && !inParty);
+          });
         }
         if (activeArch.crewOnIslands.susanMesh) {
-          activeArch.crewOnIslands.susanMesh.visible = (state.heroId !== 'susan' && !state.susanReunited);
+          const susInParty = Boolean(window._oooParty && window._oooParty.susan && window._oooParty.susan.alive);
+          activeArch.crewOnIslands.susanMesh.visible = (state.heroId !== 'susan' && !state.susanReunited && !susInParty);
         }
         if (activeArch.crewOnIslands.vrFriendMesh && activeArch.crewOnIslands.vrFriendMesh.userData) {
-          activeArch.crewOnIslands.vrFriendMesh.visible = (activeArch.crewOnIslands.vrFriendMesh.userData.heroId !== state.heroId && !state.vrFriendDone);
+          const vrHid = activeArch.crewOnIslands.vrFriendMesh.userData.heroId;
+          const vrInParty = Boolean(vrHid && window._oooParty && window._oooParty[vrHid] && window._oooParty[vrHid].alive);
+          activeArch.crewOnIslands.vrFriendMesh.visible = (vrHid !== state.heroId && !state.vrFriendDone && !vrInParty);
         }
       }
       // v34 Unified Party Companions + Single-Instance NPC Visibility + Combat AI + Top-Left HP/MP Bars!
@@ -35384,24 +35541,217 @@ window.OOO = window.OOO || {};
           dr.mesh.position.y = dr.y;
         }
       }
-      // v25 Mutant Island giant Mint animals + Founders' citizens + Minerva helper bots AI!
+      // v42 Live Island Respawn Checkpoint Tracking (when inside open_ocean archipelago!)
+      if (activeWorldId === 'open_ocean' && window.OOO.Islands && !player.inVrWorld) {
+        const _II = window.OOO.Islands;
+        if (Math.hypot(player.x, player.z - _II.Z_MAINLAND) <= _II.MAINLAND_RADIUS + 40) state.lastIslandId = 'mainland';
+        else if (Math.hypot(player.x, player.z - _II.Z_VR_HUB) <= _II.VR_RADIUS + 40) state.lastIslandId = 'vr';
+        else if (Math.hypot(player.x, player.z - _II.Z_MUTANT_ISL) <= _II.MUTANT_RADIUS + 40) state.lastIslandId = 'mutant';
+      }
+      // v42 Mutant Island Giant Animals (3× size! 4 Bears [3 maul, 1 gentle sits & licks], 6 Unkillable Pack Wolves [hit 1 -> ALL 6 flee!], 5 Deer, 4 Foxes, 6 Giant Birds!)
+      if (window._mutantWolfPackFleeTimer > 0) window._mutantWolfPackFleeTimer = Math.max(0, window._mutantWolfPackFleeTimer - dt);
+      window._oooHitMutantAnimals = (activeArch && activeArch.islandWildlife && activeWorldId === 'open_ocean' && window.OOO.Islands)
+        ? function (hx, hy, hz, hRad, hDmg) {
+            let hitAny = false;
+            const mZ = window.OOO.Islands.Z_MUTANT_ISL;
+            if (Math.hypot(hx, hz - mZ) > window.OOO.Islands.MUTANT_RADIUS + 120) return false;
+            for (const an of activeArch.islandWildlife) {
+              const radCheck = hRad + (an.scale || 10) * 0.42;
+              if (Math.hypot(an.x - hx, an.z - hz) > radCheck) continue;
+              if (an.kind === 'bird_air' && Math.abs(an.y - hy) > 12) continue;
+              if (an.kind === 'wolf') {
+                // UNKILLABLE WOLF! Striking ANY wolf makes the ENTIRE pack of 6 flee together!
+                const alreadyFleeing = (window._mutantWolfPackFleeTimer || 0) > 1.5;
+                window._mutantWolfPackFleeTimer = 12.0;
+                an.hurtFlash = 0.28;
+                hitAny = true;
+                window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(an.x, an.y + 3.0, an.z), 0xf8fafc, 10, 0.28);
+                if (!alreadyFleeing) {
+                  window.OOO.Audio.sfx.hit();
+                  window.OOO.UI.toast('🐺 You struck a wolf! The entire pack of 6 is fleeing!', 'good');
+                }
+              } else if (an.kind === 'bear' && an.bearRole === 'aggressive') {
+                const bx = an.x - hx, bz = an.z - hz;
+                const bl = Math.hypot(bx, bz) || 1;
+                an.hitOffsetX = (bx / bl) * 5.0;
+                an.hitOffsetZ = (bz / bl) * 5.0;
+                an.hurtFlash = 0.24;
+                hitAny = true;
+                window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(an.x, an.y + 3.6, an.z), 0xffae24, 9, 0.26);
+              }
+            }
+            return hitAny;
+          }
+        : null;
       if (activeArch && activeArch.islandWildlife && window.OOO.Islands) {
+        const _mI = window.OOO.Islands;
+        const _mZ = _mI.Z_MUTANT_ISL;
+        const _maxDryR = _mI.MUTANT_RADIUS - 32;
+        const _packFleeing = (window._mutantWolfPackFleeTimer || 0) > 0;
+        const _nowSec = Date.now() * 0.001;
         for (const an of activeArch.islandWildlife) {
           const ad = Math.hypot(an.x - player.x, an.z - player.z);
-          if (ad > 200) { an.mesh.visible = false; continue; }
+          if (ad > 380) { an.mesh.visible = false; continue; }
           an.mesh.visible = true;
-          an.angle += dt * (an.speed / Math.max(12, an.radius));
-          const tx = an.homeX + Math.cos(an.angle) * an.radius;
-          const tz = an.homeZ + Math.sin(an.angle) * an.radius;
-          const dx = tx - an.x, dz = tz - an.z;
-          an.x = tx; an.z = tz;
-          an.y = window.OOO.Islands.getMutantIslandHeight(an.x, an.z);
-          an.yaw = Math.atan2(dx, dz);
-          an.mesh.position.set(an.x, an.y, an.z);
-          an.mesh.rotation.y = an.yaw;
-          if (window.OOO.GLBLoader && ad < 120) {
-            const adt = ad < 60 ? dt : (((an._animTick = (an._animTick || 0) + 1) % 4 === 0) ? dt * 4 : 0);
-            if (adt > 0) window.OOO.GLBLoader.updateGlbMotion(an.mesh, adt, { moving: true });
+          if (an.attackCd > 0) an.attackCd = Math.max(0, an.attackCd - dt);
+          if (an.lickCd > 0) an.lickCd = Math.max(0, an.lickCd - dt);
+          if (an.hurtFlash > 0) an.hurtFlash = Math.max(0, an.hurtFlash - dt);
+
+          // Apply decaying knockback offset on aggressive bears
+          if (an.hitOffsetX || an.hitOffsetZ) {
+            an.x += an.hitOffsetX * dt * 4;
+            an.z += an.hitOffsetZ * dt * 4;
+            an.hitOffsetX *= Math.max(0, 1 - dt * 5);
+            an.hitOffsetZ *= Math.max(0, 1 - dt * 5);
+            if (Math.hypot(an.hitOffsetX, an.hitOffsetZ) < 0.05) { an.hitOffsetX = 0; an.hitOffsetZ = 0; }
+          }
+
+          let moving = true;
+          let running = false;
+          an.sitting = false;
+
+          if (an.kind === 'bird_air') {
+            an.angle += dt * (an.speed / Math.max(30, an.radius));
+            const tx = an.homeX + Math.cos(an.angle) * an.radius;
+            const tz = an.homeZ + Math.sin(an.angle) * an.radius;
+            const dx = tx - an.x, dz = tz - an.z;
+            an.x = tx; an.z = tz;
+            const ground = _mI.getMutantIslandHeight(an.x, an.z);
+            an.y = Math.max(4, ground) + (an.flightAlt || 28) + Math.sin(_nowSec * 1.4 + an.angle) * 2.8;
+            an.yaw = Math.atan2(dx, dz);
+            an.mesh.position.set(an.x, an.y, an.z);
+            an.mesh.rotation.set(Math.sin(_nowSec * 2.4 + an.angle) * 0.08, an.yaw, Math.cos(an.angle) * 0.14);
+            continue;
+          }
+
+          if (an.kind === 'bear' && an.bearRole === 'gentle') {
+            // 4th Bear: GENTLE FRIEND! Walks warmly up, sits beside you, licks you & gives tiny gentle healing!
+            const pd = Math.hypot(player.x - an.x, player.z - an.z);
+            if (pd < 105 && !player.sailing && !player.inVrWorld) {
+              if (pd > 9.5) {
+                const step = Math.min(pd - 8.5, an.speed * dt);
+                const dx = (player.x - an.x) / Math.max(0.01, pd);
+                const dz = (player.z - an.z) / Math.max(0.01, pd);
+                an.x += dx * step;
+                an.z += dz * step;
+                an.yaw = Math.atan2(dx, dz);
+                if (!an.greeted && pd < 32) {
+                  an.greeted = true;
+                  window.OOO.UI.toast('🐻 A gentle giant bear spots you and pads over warmly!', 'good');
+                }
+              } else {
+                // Sit beside the player and give affectionate licks!
+                an.sitting = true;
+                moving = false;
+                an.yaw = Math.atan2(player.x - an.x, player.z - an.z);
+                if (an.lickCd <= 0) {
+                  an.lickCd = 4.2;
+                  window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 2.0, player.z), 0xff80c0, 7, 0.28);
+                  if (state.hp > 0 && state.hp < state.maxHp) state.hp = Math.min(state.maxHp, state.hp + 4);
+                  window.OOO.UI.toast('🐻💕 The gentle giant bear sits right beside you and licks you! (+4 HP)', 'good');
+                }
+              }
+            } else {
+              an.angle += dt * (an.speed / Math.max(16, an.radius));
+              const tx = an.homeX + Math.cos(an.angle) * an.radius;
+              const tz = an.homeZ + Math.sin(an.angle) * an.radius;
+              an.yaw = Math.atan2(tx - an.x, tz - an.z);
+              an.x = tx; an.z = tz;
+            }
+            if (an.heartSprite) {
+              an.heartSprite.visible = an.sitting || pd < 55;
+              an.heartSprite.position.y = an.scale * 0.62 + Math.sin(_nowSec * 3.0) * 0.7;
+            }
+          } else if (an.kind === 'bear' && an.bearRole === 'aggressive') {
+            // 3 Aggressive Bears: slowly lumber toward player and MAUL on contact!
+            const pd = Math.hypot(player.x - an.x, player.z - an.z);
+            if (pd < 88 && !player.sailing && !player.inVrWorld) {
+              const dx = (player.x - an.x) / Math.max(0.01, pd);
+              const dz = (player.z - an.z) / Math.max(0.01, pd);
+              an.yaw = Math.atan2(dx, dz);
+              if (pd > 7.8) {
+                const step = Math.min(pd - 7.0, an.speed * dt);
+                an.x += dx * step;
+                an.z += dz * step;
+              } else {
+                moving = false;
+              }
+              if (pd < 10.5 && an.attackCd <= 0 && state.hp > 0) {
+                an.attackCd = 1.65;
+                onDamagePlayer(18, { sourcePos: { x: an.x, z: an.z } });
+                window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.8, player.z), 0xff4d6d, 10, 0.28);
+                window.OOO.UI.toast('🐻 The giant bear mauled you!', 'lich');
+              }
+            } else {
+              an.angle += dt * (an.speed / Math.max(18, an.radius));
+              const tx = an.homeX + Math.cos(an.angle) * an.radius;
+              const tz = an.homeZ + Math.sin(an.angle) * an.radius;
+              an.yaw = Math.atan2(tx - an.x, tz - an.z);
+              an.x = tx; an.z = tz;
+            }
+          } else if (an.kind === 'wolf') {
+            // 6 Unkillable Pack Wolves: attack together unless player hits ANY wolf -> ENTIRE pack flees!
+            const pd = Math.hypot(player.x - an.x, player.z - an.z);
+            if (_packFleeing) {
+              running = true;
+              const fx = (an.x - player.x) / Math.max(0.01, pd);
+              const fz = (an.z - player.z) / Math.max(0.01, pd);
+              an.yaw = Math.atan2(fx, fz);
+              an.x += fx * 16.5 * dt;
+              an.z += fz * 16.5 * dt;
+            } else if (pd < 82 && !player.sailing && !player.inVrWorld) {
+              running = true;
+              const dx = (player.x - an.x) / Math.max(0.01, pd);
+              const dz = (player.z - an.z) / Math.max(0.01, pd);
+              an.yaw = Math.atan2(dx, dz);
+              if (pd > 6.2) {
+                an.x += dx * (an.speed * 1.18) * dt;
+                an.z += dz * (an.speed * 1.18) * dt;
+              } else {
+                moving = false;
+              }
+              if (pd < 8.4 && an.attackCd <= 0 && state.hp > 0) {
+                an.attackCd = 1.45;
+                onDamagePlayer(11, { sourcePos: { x: an.x, z: an.z } });
+                window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.4, player.z), 0xff4d6d, 7, 0.22);
+              }
+            } else {
+              an.angle += dt * (an.speed / Math.max(18, an.radius));
+              const tx = an.homeX + Math.cos(an.angle) * an.radius;
+              const tz = an.homeZ + Math.sin(an.angle) * an.radius;
+              an.yaw = Math.atan2(tx - an.x, tz - an.z);
+              an.x = tx; an.z = tz;
+            }
+          } else {
+            // Peaceful Deer, Foxes, and Ground Birds — never attack!
+            an.angle += dt * (an.speed / Math.max(14, an.radius));
+            const tx = an.homeX + Math.cos(an.angle) * an.radius;
+            const tz = an.homeZ + Math.sin(an.angle) * an.radius;
+            an.yaw = Math.atan2(tx - an.x, tz - an.z);
+            an.x = tx; an.z = tz;
+          }
+
+          // Clamp all ground animals safely onto dry Mutant Island!
+          const dIsl = Math.hypot(an.x, an.z - _mZ);
+          if (dIsl > _maxDryR) {
+            const k = _maxDryR / Math.max(0.01, dIsl);
+            an.x *= k;
+            an.z = _mZ + (an.z - _mZ) * k;
+          }
+          an.y = _mI.getMutantIslandHeight(an.x, an.z);
+          if (an.sitting) {
+            // Cute sitting posture + gentle head-bob lick animation!
+            const lickBob = Math.sin(_nowSec * 5.2) * 0.08;
+            an.mesh.position.set(an.x, an.y - an.scale * 0.14, an.z);
+            an.mesh.rotation.set(-0.34 + lickBob, an.yaw, 0);
+          } else {
+            const lungeTilt = (an.attackCd > 1.25) ? 0.16 : 0;
+            an.mesh.position.set(an.x, an.y, an.z);
+            an.mesh.rotation.set(lungeTilt, an.yaw, 0);
+          }
+          if (window.OOO.GLBLoader && ad < 190 && an.kind !== 'bird_ground') {
+            const adt = ad < 90 ? dt : (((an._animTick = (an._animTick || 0) + 1) % 4 === 0) ? dt * 4 : 0);
+            if (adt > 0) window.OOO.GLBLoader.updateGlbMotion(an.mesh, adt, { moving, running });
           }
         }
       }
@@ -37113,10 +37463,47 @@ window.OOO = window.OOO || {};
     onEndContinue() {
       if (state.hp <= 0) {
         if (player.inDungeon) exitDungeon();
+        if (player.inVrWorld && vrArena) { scene.remove(vrArena.group); vrArena = null; player.inVrWorld = false; }
         state.hp = state.maxHp;
         state.mp = state.maxMp;
+        player.oxygen = 100;
         player.sailing = false;
-        // Release ALL companions back to their home spawn spots when player dies (never stuck forever!)
+        player.subDriving = false;
+        player.swimming = false;
+        player.underwater = false;
+        player.divingUnderwater = false;
+        player.vy = 0;
+        player.onGround = true;
+        window._mutantWolfPackFleeTimer = 0;
+
+        // v42 Respawn Rule: ONLY respawn at Treehouse/Hero Home if currently in Land of Ooo!
+        // In the Open Ocean or on any Island -> wash up on Mutant Island (if died in ocean) OR respawn at the LAST visited Island, keeping your PARTY intact!
+        if (activeWorldId === 'open_ocean' && window.OOO.Islands) {
+          const I = window.OOO.Islands;
+          const wasInOcean = !state.lastIslandId;
+          const islId = state.lastIslandId || 'mutant';
+          state.lastIslandId = islId;
+          let rx = 0, rz = I.Z_MUTANT_ISL - (I.MUTANT_RADIUS - 70), rLabel = 'Mutant Island';
+          if (islId === 'mainland') {
+            rx = 0; rz = I.Z_MAINLAND - 125; rLabel = "Founders' Mainland";
+          } else if (islId === 'vr') {
+            rx = 0; rz = I.Z_VR_HUB - 72; rLabel = 'Better Reality VR Island';
+          }
+          player.x = rx;
+          player.z = rz;
+          player.y = Math.max(2.0, I.getIslandHeight(rx, rz)) + 0.2;
+          snapPartyToPlayer(true);
+          window.OOO.Audio.setMode('overworld');
+          window.OOO.UI.toast(
+            wasInOcean
+              ? '🌊 You washed up on Mutant Island! Your crew stayed by your side.'
+              : `🏝️ Respawned on ${rLabel}! Your crew is still with you.`,
+            'good'
+          );
+          return;
+        }
+
+        // In Land of Ooo -> respawn at hero home / Treehouse & release companions home to recover!
         if (window._oooParty) {
           Object.keys(window._oooParty).forEach(cid => {
             const rec = window._oooParty[cid];
@@ -37129,6 +37516,7 @@ window.OOO = window.OOO || {};
         state.mutantFriendsRescued = false;
         state.susanReunited = false;
         state.vrFriendDone = false;
+        state.lastIslandId = null;
         if (window.OOO.UI && window.OOO.UI.setPartyBars) window.OOO.UI.setPartyBars([]);
         const _rsp = getHeroSpawn(state.heroId);
         player.x = _rsp.x;
