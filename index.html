@@ -9752,7 +9752,6 @@ window.OOO.Enemies = (function () {
     bully:         { name: 'Cinder Rammer',         hp: 110, speed: 7.2, dmg: 15, range: 3.4,shoots: false, projColor: 0xff9b24, gems: 24, shoves: true },
     amanda_caterpillar: { name: 'Angry Caterpillar',  hp: 85, speed: 5.8, dmg: 0, range: 20, shoots: true, throwsHousehold: true, projColor: 0xfde047, gems: 24 },
     tacks:              { name: 'Tacks',              hp: 75, speed: 7.4, dmg: 0,  range: 3.2,shoots: false, projColor: 0xfacc15, gems: 28, stealsGems: 10, stompGems: 60 },
-    emesius:            { name: 'Emesius',            hp: 95, speed: 4.8, dmg: 12, range: 20, shoots: true,  projColor: 0xa3e635, gems: 30, acidAttack: true },
     grim_reaper:        { name: 'Grim Reaper',        hp: 185,speed: 6.4, dmg: 22, range: 22, shoots: true,  projColor: 0xc084fc, projGlb: 'proj_skull', projSize: 1.05, gems: 45 },
     spine_cactus:       { name: 'Spine Cactus',       hp: 105,speed: 4.0, dmg: 11, range: 22, shoots: true,  projColor: 0x84cc16, projGlb: 'proj_arrow', projSize: 1.15, orientToVel: true, gems: 26, spineVolley: true },
     owlex:              { name: 'Cosmic Owlex',       hp: 115,speed: 6.2, dmg: 14, range: 20, shoots: true,  projColor: 0xffdf40, projGlb: 'proj_magic_crystal', projSize: 0.95, gems: 32 },
@@ -9769,7 +9768,7 @@ window.OOO.Enemies = (function () {
     enemy_crystal_golem:{ name: 'Crystal Rock Fiend', hp: 165,speed: 5.2, dmg: 17, range: 22, shoots: true,  projColor: 0xa855f7, projGlb: 'proj_magic_crystal', projSize: 1.05, multiShot: 3, gems: 42 },
     enemy_cutie:        { name: 'Cutie',              hp: 560,speed: 2.0, dmg: 26, range: 28, shoots: false, cutieRockRain: true, projColor: 0xa8a29e, gems: 95 },
     enemy_cupcake_fiend:{ name: 'Angry Cupcake',      hp: 100,speed: 6.0, dmg: 15, range: 18, shoots: true,  projColor: 0xff70d9, projGlb: 'item_donut', projSize: 0.92, gems: 28 },
-    emesius:            { name: 'Emesius',            hp: 95, speed: 4.8, dmg: 12, range: 20, shoots: true,  projColor: 0xa3e635, projGlb: 'item_potion', projSize: 0.85, gems: 30, acidAttack: true },
+    emesius:            { name: 'Emesius',            hp: 95, speed: 4.8, dmg: 12, range: 20, shoots: true,  projColor: 0x4ade80, projGlb: 'green_bottle', projSize: 1.05, gems: 30, acidAttack: true },
     lich:          { name: 'THE LICH — Horned Lord of Ruin', hp: 780, speed: 6.4, dmg: 24, range: 32, shoots: true, projColor: 0x9aff3b, projGlb: 'proj_skull', projSize: 1.2, gems: 300, isBoss: true }
   };
 
@@ -16637,6 +16636,35 @@ window.OOO.World = (function () {
     const candyGroundY = getHeight(CK_X, CK_Z);
     const spire = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 13.5, 52, 24), pbr(0xf5a2dc, candyTex ? { map: candyTex, roughness: 0.62 } : {})); spire.position.y = 26;
     const candyTop = new THREE.Mesh(new THREE.ConeGeometry(10.8, 19, 18), pbr(0xffd447, { roughness: 0.5 })); candyTop.position.y = 60;
+    // Use our HD Medieval Castle Tower GLBs clustered around the main central Candy Castle!
+    [
+      { ox: 0, oz: 0, sc: 44.0, ry: 0.78, tint: 0xf472b6 },
+      { ox: -14, oz: -10, sc: 32.0, ry: -0.4, tint: 0xf9a8d4 },
+      { ox: 12, oz: -14, sc: 30.0, ry: 1.8, tint: 0xf472b6 },
+      { ox: -10, oz: 14, sc: 26.0, ry: 0.3, tint: 0xfbcfe8 }
+    ].forEach(({ ox, oz, sc, ry, tint }) => {
+      const ct = new THREE.Group();
+      ct.position.set(ox, -0.25, oz);
+      ct.rotation.y = ry;
+      candyCastle.add(ct);
+      if (window.OOO.GLBLoader) {
+        window.OOO.GLBLoader.attachStaticPropGlb(ct, 'prop_medieval_tower', sc, {
+          hideFallback: false, tintColor: tint, tintStrength: 0.68, tintEmissive: 0xdb2777
+        });
+      }
+    });
+    // Usable SE Royal Doorway on the Main Center Castle Tower -> Enterable Walkable Tower Interior!
+    const towerDoorLocalX = Math.cos(Math.PI * 0.25) * 14.5;
+    const towerDoorLocalZ = Math.sin(Math.PI * 0.25) * 14.5;
+    const towerDoorGrp = new THREE.Group();
+    const tdFrame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 7.2, 1.4), pbr(0xfff1f2, { roughness: 0.45 })); tdFrame.position.y = 3.6;
+    const tdPanel = new THREE.Mesh(new THREE.BoxGeometry(3.8, 5.8, 1.6), pbr(0x9d174d, { emissive: 0xec4899, emissiveIntensity: 0.25, roughness: 0.5 })); tdPanel.position.y = 2.9;
+    const tdKnob = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), pbr(0xfde047, { metalness: 0.8, roughness: 0.2 })); tdKnob.position.set(1.2, 2.7, 0.95);
+    towerDoorGrp.add(tdFrame, tdPanel, tdKnob);
+    towerDoorGrp.position.set(towerDoorLocalX, 0.1, towerDoorLocalZ);
+    towerDoorGrp.rotation.y = Math.PI * 0.25;
+    candyCastle.add(towerDoorGrp);
+    const candyTowerDoorPos = { x: CK_X + towerDoorLocalX + Math.cos(Math.PI * 0.25) * 3.0, z: CK_Z + towerDoorLocalZ + Math.sin(Math.PI * 0.25) * 3.0 };
     // Huge ~10x courtyard pink paving disc so players roam a grand royal plaza!
     const courtyardPaving = new THREE.Mesh(new THREE.CircleGeometry(105.5, 64), pbr(0xfce7f3, { roughness: 0.72, side: THREE.DoubleSide }));
     courtyardPaving.rotation.x = -Math.PI / 2;
@@ -16665,29 +16693,41 @@ window.OOO.World = (function () {
       obstacles.push({ x: CK_X + fx, z: CK_Z + fz, r: 7.4, maxY: 3.0 });
     });
     candyCastle.add(spire, candyTop, courtyardPaving, royalWalk, wallRing);
-    // 100% SEALED 360° octagonal pink-frosted outer curtain walls (ALL 8 segments, overlapping corners!)
+    // 360° octagonal pink-frosted outer curtain walls — SE wall (wi=0, centered on 45° drawbridge!) has a wide 20m OPEN GATEWAY!
     const pinkWallMat = pbr(0xf9a8d4, candyTex ? { map: candyTex, roughness: 0.55 } : { roughness: 0.55 });
     const frostMat = pbr(0xfff1f2, { roughness: 0.42 });
     const octR = 102.5;
-    for (let wi = 0; wi < 8; wi++) {
-      const ang = wi * (Math.PI / 4) + (Math.PI / 8);
-      const wallSeg = new THREE.Mesh(new THREE.BoxGeometry(88.5, 11.5, 3.8), pinkWallMat);
-      const wx = Math.cos(ang) * octR;
-      const wz = Math.sin(ang) * octR;
+    const addCurtainWall = (ang, width, offsetTan = 0) => {
+      const wallSeg = new THREE.Mesh(new THREE.BoxGeometry(width, 11.5, 3.8), pinkWallMat);
+      const tx = -Math.sin(ang) * offsetTan;
+      const tz = Math.cos(ang) * offsetTan;
+      const wx = Math.cos(ang) * octR + tx;
+      const wz = Math.sin(ang) * octR + tz;
       const wRotY = -ang + Math.PI / 2;
       wallSeg.position.set(wx, 5.75, wz);
       wallSeg.rotation.y = wRotY;
-      const frostCap = new THREE.Mesh(new THREE.BoxGeometry(89.5, 1.15, 4.3), frostMat);
+      const frostCap = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, 1.15, 4.3), frostMat);
       frostCap.position.set(0, 6.15, 0);
       wallSeg.add(frostCap);
-      for (let bi = -14; bi <= 14; bi += 3.5) {
+      const mCount = Math.max(2, Math.floor(width / 10));
+      for (let bi = 0; bi < mCount; bi++) {
         const merlon = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.9, 4.0), frostMat);
-        merlon.position.set(bi * 2.9, 7.45, 0);
+        merlon.position.set(-width * 0.46 + (bi / Math.max(1, mCount - 1)) * width * 0.92, 7.45, 0);
         wallSeg.add(merlon);
       }
       candyCastle.add(wallSeg);
-      // Solid OBB collider for ALL 8 curtain wall segments (must vault/fly/cannon over walls to enter!)
-      addBuildingObb(CK_X + wx, CK_Z + wz, wRotY, 44.5, 2.2, 13.5, null);
+      // Exact aligned OBB collider (matches Three.js Y-rotation!)
+      addBuildingObb(CK_X + wx, CK_Z + wz, wRotY, width * 0.5, 2.2, 13.5, null);
+    };
+    for (let wi = 0; wi < 8; wi++) {
+      const ang = wi * (Math.PI / 4) + (Math.PI / 4); // wi=0 is centered right on 45° SE drawbridge!
+      if (wi === 0) {
+        // Split SE wall cleanly around a wide 20m open gateway directly behind the drawbridge!
+        addCurtainWall(ang, 34.5, -27.25);
+        addCurtainWall(ang, 34.5,  27.25);
+      } else {
+        addCurtainWall(ang, 88.5, 0);
+      }
     }
     // Two pink-shaded Medieval Fortress Towers flanking the expanded SE gateway!
     const towerOffsets = [
@@ -16731,16 +16771,18 @@ window.OOO.World = (function () {
     bridgeG.position.set(Math.cos(dbAng) * dbDist, -3.12, Math.sin(dbAng) * dbDist);
     bridgeG.rotation.y = dbYaw;
     candyCastle.add(bridgeG);
-    // Solid barrier OBB blocking passage when sealed closed!
-    addBuildingObb(dbX, dbZ, dbYaw, 6.2, 2.5, 14.0, null);
+    // Dynamic Drawbridge barrier OBB — blocks passage ONLY when raised closed!
+    const dbCollider = addBuildingObb(dbX, dbZ, dbYaw, 6.2, 2.5, 14.0, null);
+    dbCollider.dynamicDrawbridge = true;
 
     const candyDrawbridge = {
       group: bridgeG,
+      collider: dbCollider,
       bridgeHinge: null,
       gateSlide: null,
       gateBaseY: 0,
-      openAmount: 0.0,
-      mode: 'close', // Sealed shut 360° fortress — open only via Game Mod setDrawbridge('open')!
+      openAmount: 1.0, // Starts lowered/usable so players can walk right in & toggle open/shut anytime!
+      mode: 'open',
       x: dbX,
       z: dbZ,
       yaw: dbYaw
@@ -16793,7 +16835,7 @@ window.OOO.World = (function () {
       roughness: 0.16,
       metalness: 0.15,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.64,
       side: THREE.DoubleSide
     });
     const candyMoatMesh = new THREE.Mesh(new THREE.RingGeometry(CANDY_MOAT.innerR - 0.6, CANDY_MOAT.outerR + 0.6, 96), candyMoatMat);
@@ -16830,6 +16872,13 @@ window.OOO.World = (function () {
     catDoorGrp.position.set(catDoorX, -10.8, catDoorZ);
     catDoorGrp.rotation.y = Math.atan2(Math.cos(catAng), Math.sin(catAng));
     group.add(catDoorGrp);
+    // Subtle rising pink-aqua bubble beacon column from underwater door (-10.8m) up to moat surface (+1.65m) so divers can spot it!
+    const catBubbleCol = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 2.1, 13.0, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xff9ad8, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+    );
+    catBubbleCol.position.set(catDoorX, -4.4, catDoorZ);
+    group.add(catBubbleCol);
 
     // Central spire collider only — huge 10x courtyard is WIDE OPEN to explore!
     obstacles.push({ x: CK_X, z: CK_Z, r: 12.2, maxY: 56.0 });
@@ -18472,6 +18521,7 @@ window.OOO.World = (function () {
       wildlife,
       candyMoatMesh,
       candyDrawbridge,
+      candyTowerDoorPos,
       bananaGuards,
       sandPit: { ...SAND_PIT, padX: SAND_PIT.x - 5, padZ: SAND_PIT.z, padY: pitEscapeY },
       cottagePos: { x: cotX, y: cotY, z: cotZ },
@@ -19324,6 +19374,21 @@ window.OOO.Islands = (function () {
       label: 'Speak to Minerva Campbell (Helper Clones)'
     });
 
+    // Island Tea Carts (Kokoro Shores on Mutant Island + Aiya Dome on Founders' Island!)
+    [
+      { shopId: 'mutant_island_cart', x: -24, z: Z_MUTANT_ISL - 460, label: '🍵 Kokoro Shores Tea Cart (Buy / Sell / Trade)' },
+      { shopId: 'founders_tea_cart',  x:  24, z: Z_MAINLAND - 150,   label: '🏮 Aiya Dome Tea Cart (Buy / Sell / Trade)' }
+    ].forEach((tc) => {
+      const ty = getIslandHeight(tc.x, tc.z);
+      const cg = new THREE.Group();
+      cg.position.set(tc.x, ty, tc.z);
+      if (GLB) {
+        GLB.attachStaticPropGlb(cg, 'prop_tea_cart', 4.8, { hideFallback: false });
+      }
+      group.add(cg);
+      interactables.push({ kind: 'open_island_shop', shopId: tc.shopId, x: tc.x, y: ty, z: tc.z, label: tc.label });
+    });
+
     // Return Sky-Ship back to Elemental Ooo
     const shipY = getIslandHeight(-88, Z_MAINLAND - 40);
     const skyShip = new THREE.Mesh(
@@ -20108,16 +20173,18 @@ window.OOO.Shops = (function () {
     },
     {
       id: 'supermarket',
-      name: 'Ooo Japanese Supermarket',
+      name: 'Kokoro Market',
       type: 'building',
-      icon: '🏪',
+      straightShelves: true,
+      variantSeed: 1,
+      icon: '💖',
       keeper: 'Tanaka-san',
-      keeperRole: 'Market Manager & Deli Chef',
+      keeperRole: 'Kokoro Market Manager (Heart)',
       keeperColor: '#22c55e',
-      greeting: 'Irasshaimase! Fresh Aomori apples, crispy chips, hot yakitori skewers, and 10-pack Ramen deals inside!',
+      greeting: 'Irasshaimase to Kokoro Market! Fresh Aomori apples, crispy chips, hot yakitori skewers, and 10-pack Ramen deals inside!',
       modelId: 'prop_supermarket',
       interiorModelId: 'interior_supermarket',
-      clerkMaskId: null, // UNMASKED realistic clerk in the Supermarket!
+      clerkMaskId: null, // UNMASKED realistic clerk ONLY at main Kokoro Market!
       x: -68, z: -62, rotY: 0.72, scale: 11.2,
       doorLocalX: 0.065, doorLocalZ: 0.165,
       halfW: 14.0, halfD: 12.0, counterZ: -5.5, roomHeight: 7.8,
@@ -20152,6 +20219,212 @@ window.OOO.Shops = (function () {
         { giveId: 'fuji_apple', giveQty: 2, getId: 'mikan_citrus', getQty: 2, label: '2x Fuji Apple ↔ 2x Mikan Orange' },
         { giveId: 'snack_chips', giveQty: 2, getId: 'yakitori', getQty: 1, label: '2x Chips → 1x Yakitori' }
       ]
+    },
+    // ===== Additional Heartfelt Japanese Markets & Tea Carts Across Ooo! =====
+    {
+      id: 'aiya_market',
+      name: 'Aiya Provisions',
+      type: 'building',
+      straightShelves: true,
+      variantSeed: 2,
+      icon: '🌺',
+      keeper: 'Aoi-san',
+      keeperRole: 'House of Love Seaside Grocer',
+      keeperColor: '#ec4899',
+      greeting: 'Welcome to Aiya Provisions by Baobab Beach! Ocean ramen, sweet citrus, and deep-diving gear stocked with care!',
+      modelId: 'mint_shop_building',
+      interiorModelId: null,
+      clerkMaskId: 'mask_plague',
+      x: 455, z: 420, rotY: -1.15, scale: 12.2,
+      doorLocalX: 0, doorLocalZ: 0.25,
+      halfW: 13.0, halfD: 11.2, counterZ: -5.0, roomHeight: 7.5,
+      ambientColor: 0xffeef4, ambientIntensity: 1.0,
+      bgColor: 0x2d2326, fogColor: 0x35292d,
+      keeperPos: { x: 0, z: -6.8 },
+      spawnPos: { x: 0, z: 7.0 },
+      exitPos: { x: 0, z: 10.0 },
+      canSell: true,
+      buyItems: [
+        { id: 'ocean_ramen', price: 340 },
+        { id: 'grilled_fish_platter', price: 245 },
+        { id: 'mikan_citrus', price: 14 },
+        { id: 'tropical_perch', price: 50 },
+        { id: 'crimson_snapper', price: 80 },
+        { id: 'fishing_pole', price: 140 },
+        { id: 'water_breather', price: 11800 },
+        { id: 'ooo_bomb', price: 105, bundleQty: 3, label: '3x Ooo Bombs' }
+      ],
+      trades: [
+        { giveId: 'tropical_perch', giveQty: 2, getId: 'ocean_ramen', getQty: 1, label: '2x Perch → 1x Ocean Ramen' }
+      ]
+    },
+    {
+      id: 'omoiyari_mart',
+      name: 'Omoiyari Mart',
+      type: 'building',
+      straightShelves: true,
+      variantSeed: 3,
+      icon: '💙',
+      keeper: 'Haru-san',
+      keeperRole: 'Compassion Peaks Outfitter',
+      keeperColor: '#38bdf8',
+      greeting: 'Warm greetings at Omoiyari Mart! Hot tea, frost shurikens, and hearty snacks for snowy travelers!',
+      modelId: 'mint_shop_building',
+      interiorModelId: null,
+      clerkMaskId: 'mask_batman',
+      x: 65, z: -210, rotY: 0.25, scale: 12.2,
+      doorLocalX: 0, doorLocalZ: 0.25,
+      halfW: 13.0, halfD: 11.2, counterZ: -5.0, roomHeight: 7.5,
+      ambientColor: 0xe6f4ff, ambientIntensity: 1.0,
+      bgColor: 0x1d2530, fogColor: 0x222c38,
+      keeperPos: { x: 0, z: -6.8 },
+      spawnPos: { x: 0, z: 7.0 },
+      exitPos: { x: 0, z: 10.0 },
+      canSell: true,
+      buyItems: [
+        { id: 'ramen', price: 175 },
+        { id: 'royal_matcha', price: 230 },
+        { id: 'ice_crystal', price: 60 },
+        { id: 'frost_shuriken', price: 52 },
+        { id: 'metal_armor', price: 340 },
+        { id: 'fruit_bento', price: 215 }
+      ],
+      trades: [
+        { giveId: 'ice_crystal', giveQty: 2, getId: 'frost_shuriken', getQty: 5, label: '2x Frost Shard → 5x Frost Stars' }
+      ]
+    },
+    {
+      id: 'kizuna_market',
+      name: 'Kizuna Market',
+      type: 'building',
+      straightShelves: true,
+      variantSeed: 4,
+      icon: '🤝',
+      keeper: 'Ren-san',
+      keeperRole: 'Bond of Fire Merchant',
+      keeperColor: '#f97316',
+      greeting: 'Strength and friendship at Kizuna Market! Spicy fire peppers, hearty feasts, and flame stars!',
+      modelId: 'mint_shop_building',
+      interiorModelId: null,
+      clerkMaskId: 'mask_african',
+      x: 215, z: -55, rotY: -1.55, scale: 12.2,
+      doorLocalX: 0, doorLocalZ: 0.25,
+      halfW: 13.0, halfD: 11.2, counterZ: -5.0, roomHeight: 7.5,
+      ambientColor: 0xfff0e0, ambientIntensity: 1.0,
+      bgColor: 0x2e2018, fogColor: 0x36261d,
+      keeperPos: { x: 0, z: -6.8 },
+      spawnPos: { x: 0, z: 7.0 },
+      exitPos: { x: 0, z: 10.0 },
+      canSell: true,
+      buyItems: [
+        { id: 'ramen', price: 195 },
+        { id: 'feast_bowl', price: 460 },
+        { id: 'fire_pepper', price: 55 },
+        { id: 'flame_shuriken', price: 62 },
+        { id: 'yakitori', price: 130 },
+        { id: 'throwing_knife', price: 155, bundleQty: 20, label: 'Box of 20 Throwing Knives' }
+      ],
+      trades: [
+        { giveId: 'fire_pepper', giveQty: 2, getId: 'flame_shuriken', getQty: 5, label: '2x Fire Pepper → 5x Inferno Stars' }
+      ]
+    },
+    {
+      id: 'nukumori_pantry',
+      name: 'Nukumori Pantry',
+      type: 'building',
+      straightShelves: true,
+      variantSeed: 5,
+      icon: '🌸',
+      keeper: 'Sora-san',
+      keeperRole: 'Warmth & Sweets Grocer',
+      keeperColor: '#f472b6',
+      greeting: 'Warm welcome to Nukumori Pantry outside the Candy Kingdom! Donuts, cookies, honey jars & matcha!',
+      modelId: 'mint_shop_building',
+      interiorModelId: null,
+      clerkMaskId: 'mask_spider',
+      x: -45, z: -215, rotY: 1.1, scale: 12.0,
+      doorLocalX: 0, doorLocalZ: 0.25,
+      halfW: 12.5, halfD: 11.0, counterZ: -4.8, roomHeight: 7.4,
+      ambientColor: 0xfff0f8, ambientIntensity: 1.0,
+      bgColor: 0x2c1f28, fogColor: 0x352530,
+      keeperPos: { x: 0, z: -6.5 },
+      spawnPos: { x: 0, z: 6.8 },
+      exitPos: { x: 0, z: 9.8 },
+      canSell: true,
+      buyItems: [
+        { id: 'donut', price: 110 },
+        { id: 'cartoon_cookie', price: 88 },
+        { id: 'gingerbread_cookie', price: 125 },
+        { id: 'bacon_pancakes', price: 305 },
+        { id: 'honey_jar', price: 42 },
+        { id: 'green_tea', price: 105 },
+        { id: 'snack_chips', price: 98 }
+      ],
+      trades: [
+        { giveId: 'honey_jar', giveQty: 2, getId: 'bacon_pancakes', getQty: 1, label: '2x Honey Jar → 1x Bacon Pancakes' }
+      ]
+    },
+    {
+      id: 'tea_cart_4',
+      name: 'Himawari Tea Cart',
+      type: 'cart',
+      icon: '🌻',
+      keeper: 'Hana the Meadow Barista',
+      keeperRole: 'West Grasslands Tea Cart',
+      keeperColor: '#facc15',
+      greeting: 'Sunny kindness at Himawari Tea Cart! Rest up with fresh matcha and sweet pastries!',
+      clerkMaskId: 'mask_kitsune',
+      x: -118, z: 28, rotY: 1.15, scale: 4.8,
+      canSell: true,
+      buyItems: [
+        { id: 'green_tea', price: 105 },
+        { id: 'royal_matcha', price: 225 },
+        { id: 'donut', price: 115 },
+        { id: 'ramen', price: 175 },
+        { id: 'fuji_apple', price: 14 }
+      ],
+      trades: [{ giveId: 'fuji_apple', giveQty: 2, getId: 'donut', getQty: 1, label: '2x Fuji Apple → 1x Donut' }]
+    },
+    {
+      id: 'tea_cart_5',
+      name: 'Megumi Noodle Cart',
+      type: 'cart',
+      icon: '🏮',
+      keeper: 'Kai the Noodle Master',
+      keeperRole: 'East Fire-Border Cart',
+      keeperColor: '#ef4444',
+      greeting: 'Blessed bowls at Megumi Noodle Cart! Piping-hot yakitori & spicy ocean ramen!',
+      clerkMaskId: 'mask_oni',
+      x: 188, z: 65, rotY: -1.35, scale: 4.8,
+      canSell: true,
+      buyItems: [
+        { id: 'ramen', price: 185 },
+        { id: 'ocean_ramen', price: 350 },
+        { id: 'yakitori', price: 132 },
+        { id: 'fire_pepper', price: 58 }
+      ],
+      trades: [{ giveId: 'fire_pepper', giveQty: 1, getId: 'ramen', getQty: 1, label: '1x Fire Pepper → 1x Hot Ramen' }]
+    },
+    {
+      id: 'tea_cart_6',
+      name: 'Yasashi Harbor Cart',
+      type: 'cart',
+      icon: '⛵',
+      keeper: 'Nori the Dockside Vendor',
+      keeperRole: 'Gentle Harbor Provisions',
+      keeperColor: '#14b8a6',
+      greeting: 'Gentle seas from Yasashi Harbor Cart! Stock up on fish, poles & snacks before sailing!',
+      clerkMaskId: 'mask_bird',
+      x: -28, z: 468, rotY: 0.35, scale: 4.8,
+      canSell: true,
+      buyItems: [
+        { id: 'ramen', price: 180 },
+        { id: 'grilled_fish_platter', price: 250 },
+        { id: 'river_trout', price: 38 },
+        { id: 'fishing_pole', price: 145 },
+        { id: 'water_breather', price: 12000 }
+      ],
+      trades: [{ giveId: 'river_trout', giveQty: 2, getId: 'grilled_fish_platter', getQty: 1, label: '2x Trout → 1x Grilled Fish' }]
     },
     {
       id: 'curio_shop',
@@ -20248,13 +20521,14 @@ window.OOO.Shops = (function () {
     },
     {
       id: 'founders_provisions',
-      name: "Founders' Provision Dome",
+      name: "Kizuna Provision Dome",
       type: 'island_counter',
       icon: '🌐',
       keeper: 'Citizen Hannah',
       keeperRole: 'Human Homeland Market',
       keeperColor: '#34d399',
       greeting: 'Welcome to our futuristic city! We grow fresh apples, citrus, and craft adventure tools for travelers!',
+      clerkMaskId: 'mask_classic',
       x: 58, z: 6850 - 70, rotY: 0, scale: 1,
       canSell: true,
       buyItems: [
@@ -20272,11 +20546,203 @@ window.OOO.Shops = (function () {
       trades: [
         { giveId: 'fuji_apple', giveQty: 2, getId: 'fruit_bento', getQty: 1, label: '2x Fuji Apple → 1x Fruit Bento' }
       ]
+    },
+    {
+      id: 'mutant_island_cart',
+      name: 'Kokoro Shores Tea Cart',
+      type: 'island_counter',
+      icon: '🍵',
+      keeper: 'Nemu the Castaway Brewer',
+      keeperRole: 'Mutant Island Tea & Ramen Cart',
+      keeperColor: '#fbbf24',
+      greeting: 'Heartfelt comfort on Mutant Island! Sip matcha & hot ramen before facing the giant beasts!',
+      clerkMaskId: 'mask_majora',
+      x: -24, z: 3950 - 460, rotY: 0, scale: 1,
+      canSell: true,
+      buyItems: [
+        { id: 'ramen', price: 195 },
+        { id: 'ocean_ramen', price: 375 },
+        { id: 'green_tea', price: 120 },
+        { id: 'royal_matcha', price: 255 },
+        { id: 'ooo_bomb', price: 120, bundleQty: 3, label: '3x Ooo Bombs' }
+      ],
+      trades: [
+        { giveId: 'mikan_citrus', giveQty: 2, getId: 'green_tea', getQty: 1, label: '2x Mikan → 1x Green Tea' }
+      ]
+    },
+    {
+      id: 'founders_tea_cart',
+      name: 'Aiya Dome Tea Cart',
+      type: 'island_counter',
+      icon: '🏮',
+      keeper: 'Yuki the Dome Barista',
+      keeperRole: 'Founders\' Island Tea Cart',
+      keeperColor: '#f472b6',
+      greeting: 'Peace and warmth at Aiya Dome Tea Cart! Fresh snacks & glowing matcha for every traveler!',
+      clerkMaskId: 'mask_kitsune',
+      x: 24, z: 6850 - 150, rotY: 0, scale: 1,
+      canSell: true,
+      buyItems: [
+        { id: 'green_tea', price: 100 },
+        { id: 'royal_matcha', price: 210 },
+        { id: 'donut', price: 105 },
+        { id: 'ramen', price: 165 },
+        { id: 'feast_bowl', price: 410 }
+      ],
+      trades: [
+        { giveId: 'fuji_apple', giveQty: 2, getId: 'royal_matcha', getQty: 1, label: '2x Fuji Apple → 1x Royal Matcha' }
+      ]
     }
   ];
 
   function getShopById(id) {
     return SHOPS.find(s => s.id === id) || null;
+  }
+
+  // Crisp straight rectangular Japanese store shelf texture generator (front = straight packed rows, sides/back = clean panels!)
+  function makeStraightShelfTextures(seed = 1) {
+    const fc = document.createElement('canvas');
+    fc.width = 512; fc.height = 512;
+    const ctx = fc.getContext('2d');
+    const bgCols = ['#e5e7eb', '#f3f0e8', '#e8edf2', '#f0ebe4'];
+    ctx.fillStyle = bgCols[seed % bgCols.length];
+    ctx.fillRect(0, 0, 512, 512);
+    const palettes = [
+      ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#ec4899'],
+      ['#dc2626', '#fbbf24', '#16a34a', '#2563eb', '#f472b6', '#8b5cf6'],
+      ['#ea580c', '#eab308', '#14b8a6', '#0ea5e9', '#a855f7', '#e11d48'],
+      ['#b91c1c', '#d97706', '#15803d', '#0284c7', '#be185d', '#6366f1']
+    ];
+    const pal = palettes[seed % palettes.length];
+    const rows = 5;
+    const rowH = Math.floor(480 / rows);
+    for (let r = 0; r < rows; r++) {
+      const yBase = 24 + (r + 1) * rowH;
+      // Straight metal shelf lip + price tag strip
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(8, yBase - 12, 496, 12);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(8, yBase - 10, 496, 7);
+      // Straight neatly stacked Japanese products
+      let px = 18;
+      let idx = seed * 7 + r * 5;
+      while (px < 484) {
+        const pw = 28 + ((idx * 17) % 28);
+        const ph = 42 + ((idx * 23) % Math.max(12, rowH - 58));
+        const col = pal[idx % pal.length];
+        ctx.fillStyle = col;
+        ctx.fillRect(px, yBase - 12 - ph, pw, ph);
+        // Clean product label band & highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.fillRect(px + 3, yBase - 12 - ph + 8, pw - 6, Math.max(8, Math.floor(ph * 0.28)));
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(px + 6, yBase - 12 - ph + 12, Math.max(6, pw - 12), 4);
+        // Crisp price tag below each column
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(px + 2, yBase - 9, Math.min(20, pw - 4), 5);
+        px += pw + 6;
+        idx++;
+      }
+    }
+    const frontTex = new THREE.CanvasTexture(fc);
+    if (THREE.sRGBEncoding) frontTex.encoding = THREE.sRGBEncoding;
+
+    // Clean brushed metal / wood side & back panel texture
+    const sc = document.createElement('canvas');
+    sc.width = 256; sc.height = 256;
+    const sctx = sc.getContext('2d');
+    sctx.fillStyle = (seed % 2 === 0) ? '#d6c7b2' : '#cbd5e1';
+    sctx.fillRect(0, 0, 256, 256);
+    sctx.strokeStyle = (seed % 2 === 0) ? '#a68f72' : '#94a3b8';
+    sctx.lineWidth = 4;
+    for (let y = 32; y < 256; y += 44) {
+      sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(256, y); sctx.stroke();
+    }
+    const sideTex = new THREE.CanvasTexture(sc);
+    if (THREE.sRGBEncoding) sideTex.encoding = THREE.sRGBEncoding;
+    return { frontTex, sideTex };
+  }
+
+  function buildCoatRackMesh() {
+    const g = new THREE.Group();
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.72 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 0.14, 12), wood); base.position.y = 0.07;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.35, 10), wood); pole.position.y = 1.24;
+    const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.06, 0.06), wood); bar1.position.y = 2.18;
+    const bar2 = bar1.clone(); bar2.rotation.y = Math.PI / 2;
+    const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.05, 8), new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.85 }));
+    coat.position.set(0.28, 1.62, 0);
+    g.add(base, pole, bar1, bar2, coat);
+    return g;
+  }
+
+  function buildStraightShelfInterior(group, shopDef, wallMeshes) {
+    const w = shopDef.halfW * 2, d = shopDef.halfD * 2, h = shopDef.roomHeight || 7.5;
+    const seed = shopDef.variantSeed || 1;
+    const { frontTex, sideTex } = makeStraightShelfTextures(seed);
+
+    const floorCol = seed % 2 === 0 ? 0xd2c8ba : 0xbab7ae;
+    const wallCol = seed % 3 === 0 ? 0xf2ece1 : (seed % 3 === 1 ? 0xebe3d5 : 0xe4e8ec);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: floorCol, roughness: 0.72 }));
+    floor.rotation.x = -Math.PI / 2;
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.82 }));
+    ceiling.rotation.x = Math.PI / 2; ceiling.position.y = h;
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.86, side: THREE.BackSide }));
+    walls.position.y = h * 0.5;
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(w * 0.44, 1.38, 1.6), new THREE.MeshStandardMaterial({ color: seed % 2 === 0 ? 0x6b4423 : 0x4a2f18, roughness: 0.74 }));
+    counter.position.set(0, 0.69, shopDef.counterZ);
+    group.add(floor, ceiling, walls, counter);
+    wallMeshes.push(walls, counter);
+
+    // Overhead straight fluorescent light strips for crisp bright market feel!
+    [-5.5, 0, 5.5].forEach((lx) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, d * 0.62), new THREE.MeshBasicMaterial({ color: 0xfffdf5 }));
+      strip.position.set(lx, h - 0.12, 0);
+      group.add(strip);
+    });
+
+    // STRAIGHT BOX GONDOLA SHELVES (front/back = straight packed Japanese shelves, sides/top = textured wood/metal!)
+    const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.68 });
+    const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.55 });
+    const shelfMats = [sideMat, sideMat, sideMat, sideMat, frontMat, frontMat];
+    const addShelfUnit = (sx, sz, sw, sh, sd, ry = 0) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, sd), shelfMats);
+      m.position.set(sx, sh * 0.5, sz);
+      m.rotation.y = ry;
+      group.add(m);
+      wallMeshes.push(m);
+    };
+    // Back wall straight display shelves
+    addShelfUnit(-shopDef.halfW + 4.8, -shopDef.halfD + 1.0, 6.2, 4.4, 1.1, 0);
+    addShelfUnit( shopDef.halfW - 4.8, -shopDef.halfD + 1.0, 6.2, 4.4, 1.1, 0);
+    // Left & Right wall straight shelving runs
+    addShelfUnit(-shopDef.halfW + 1.1, -1.5, 7.6, 4.0, 1.1, Math.PI / 2);
+    addShelfUnit( shopDef.halfW - 1.1, -1.5, 7.6, 4.0, 1.1, Math.PI / 2);
+    // Straight center-side display shelf (wide clear walkway straight to clerk!)
+    addShelfUnit(-5.8, 1.6, 5.4, 2.9, 1.25, 0);
+    addShelfUnit( 5.8, 1.6, 5.4, 2.9, 1.25, 0);
+
+    // Varied per-store details so every Japanese market feels handcrafted & unique!
+    if (seed % 2 === 1) {
+      const cr = buildCoatRackMesh();
+      cr.position.set(-shopDef.halfW + 2.4, 0, shopDef.halfD - 3.2);
+      group.add(cr);
+    } else {
+      const cr = buildCoatRackMesh();
+      cr.position.set(shopDef.halfW - 2.4, 0, shopDef.halfD - 3.2);
+      group.add(cr);
+    }
+    if (window.OOO.GLBLoader) {
+      const g1 = new THREE.Group(); g1.position.set(seed % 2 === 1 ? shopDef.halfW - 2.6 : -shopDef.halfW + 2.6, 0, shopDef.halfD - 3.5);
+      window.OOO.GLBLoader.attachStaticPropGlb(g1, seed % 3 === 0 ? 'mint_standing_fan' : 'mint_crate', seed % 3 === 0 ? 2.4 : 1.5, {});
+      group.add(g1);
+      const g2 = new THREE.Group(); g2.position.set(seed % 2 === 0 ? -shopDef.halfW + 3.2 : shopDef.halfW - 3.2, 0, -shopDef.halfD + 4.4);
+      window.OOO.GLBLoader.attachStaticPropGlb(g2, seed % 2 === 0 ? 'mint_bookshelf' : 'mint_wood_shelf', 3.1, {});
+      group.add(g2);
+      const g3 = new THREE.Group(); g3.position.set(0, 5.6, shopDef.counterZ + 0.8);
+      window.OOO.GLBLoader.attachStaticPropGlb(g3, seed % 2 === 0 ? 'mint_red_lantern' : 'mint_wooden_lantern', 1.4, {});
+      group.add(g3);
+    }
   }
 
   function buildInteriorFallback(shopDef) {
@@ -20297,7 +20763,7 @@ window.OOO.Shops = (function () {
   function buildShopInteriorScene(scene, shopDef) {
     const group = new THREE.Group();
     const roomHolder = new THREE.Group();
-    const fb = buildInteriorFallback(shopDef);
+    const fb = shopDef.straightShelves ? new THREE.Group() : buildInteriorFallback(shopDef);
     roomHolder.add(fb);
     group.add(roomHolder);
 
@@ -20318,7 +20784,9 @@ window.OOO.Shops = (function () {
     makeWallPlane(shopDef.halfD * 2.2, rH + 1, -shopDef.halfW - 0.1, rH * 0.5, 0, Math.PI / 2);
     makeWallPlane(shopDef.halfD * 2.2, rH + 1, shopDef.halfW + 0.1, rH * 0.5, 0, -Math.PI / 2);
 
-    if (window.OOO.GLBLoader) {
+    if (shopDef.straightShelves) {
+      buildStraightShelfInterior(roomHolder, shopDef, wallMeshes);
+    } else if (shopDef.interiorModelId && window.OOO.GLBLoader) {
       window.OOO.GLBLoader.loadTemplate(shopDef.interiorModelId, true).then((tpl) => {
         if (!tpl) return;
         const inst = tpl.scene.clone(true);
@@ -20406,7 +20874,164 @@ window.OOO.Shops = (function () {
     return { shop: shopDef, group, keeper, orb, exitMat, animRefs, wallMeshes };
   }
 
-  return { SHOPS, getShopById, buildShopInteriorScene };
+  function makeDoorLabelSprite(text, bgCol = '#9d174d') {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 80;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bgCol;
+    ctx.fillRect(0, 0, 256, 80);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, 248, 72);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 42);
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+    sp.scale.set(3.4, 1.05, 1);
+    return sp;
+  }
+
+  // Walkable HD Candy Kingdom Castle Tower Interior:
+  // - Arched daylight windows, spiral stairs UP to BEDROOM & LAB doors, spiral stairs DOWN to a LOCKED basement door!
+  function buildCastleTowerInterior(scene) {
+    const group = new THREE.Group();
+    const wallMeshes = [];
+    const pinkStone = new THREE.MeshStandardMaterial({ color: 0xf4b6df, roughness: 0.72, side: THREE.DoubleSide });
+    const darkPink = new THREE.MeshStandardMaterial({ color: 0xd973b5, roughness: 0.76, side: THREE.DoubleSide });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.35, metalness: 0.7 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.55 });
+    const baseStone = new THREE.MeshStandardMaterial({ color: 0x6b5870, roughness: 0.88, side: THREE.DoubleSide });
+    const winMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, side: THREE.DoubleSide });
+
+    // Outer cylindrical tower wall (basement y=-6.2 to upper ceiling y=13.5, radius=11.5)
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, 19.7, 24, 1, true), pinkStone);
+    wall.position.y = 3.65;
+    group.add(wall);
+    wallMeshes.push(wall);
+
+    // Central spiral pillar
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.2, 19.7, 16), darkPink);
+    pillar.position.y = 3.65;
+    group.add(pillar);
+
+    // Main Floor (y=0), Basement Floor (y=-5.6), Upper Ring Landing (y=6.2), Ceiling (y=13.5)
+    const mainFloor = new THREE.Mesh(new THREE.CircleGeometry(11.4, 24), floorMat);
+    mainFloor.rotation.x = -Math.PI / 2; mainFloor.position.y = 0;
+    const baseFloor = new THREE.Mesh(new THREE.CircleGeometry(11.4, 24), baseStone);
+    baseFloor.rotation.x = -Math.PI / 2; baseFloor.position.y = -5.6;
+    const upperRing = new THREE.Mesh(new THREE.RingGeometry(2.2, 11.4, 24), floorMat);
+    upperRing.rotation.x = -Math.PI / 2; upperRing.position.y = 6.2;
+    const ceiling = new THREE.Mesh(new THREE.CircleGeometry(11.6, 24), darkPink);
+    ceiling.rotation.x = Math.PI / 2; ceiling.position.y = 13.5;
+    group.add(mainFloor, baseFloor, upperRing, ceiling);
+
+    // Arched daylight windows on main & upper floors!
+    [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach((ang, i) => {
+      const wx = Math.cos(ang) * 11.2, wz = Math.sin(ang) * 11.2;
+      const ry = -ang - Math.PI / 2;
+      const wMain = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.8), winMat);
+      wMain.position.set(wx, 3.4, wz); wMain.rotation.y = ry;
+      const wUp = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.6), winMat);
+      wUp.position.set(wx, 9.6, wz); wUp.rotation.y = ry;
+      group.add(wMain, wUp);
+    });
+
+    // SPIRAL STAIRCASE GOING UP (y=0 -> 6.2, 22 wide walkable steps!)
+    const upSteps = [];
+    for (let i = 0; i < 22; i++) {
+      const frac = i / 21;
+      const ang = frac * Math.PI * 1.45 + 0.35;
+      const sy = frac * 6.2;
+      const st = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.35, 1.55), darkPink);
+      st.position.set(Math.cos(ang) * 4.5, sy - 0.17, Math.sin(ang) * 4.5);
+      st.rotation.y = -ang;
+      group.add(st);
+      upSteps.push({ x: st.position.x, z: st.position.z, y: sy, r: 2.35 });
+    }
+    // SPIRAL STAIRCASE GOING DOWN (y=0 -> -5.6, 18 steps!)
+    const downSteps = [];
+    for (let i = 0; i < 18; i++) {
+      const frac = i / 17;
+      const ang = -frac * Math.PI * 1.35 - 0.8;
+      const sy = -frac * 5.6;
+      const st = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.35, 1.55), baseStone);
+      st.position.set(Math.cos(ang) * 4.5, sy - 0.17, Math.sin(ang) * 4.5);
+      st.rotation.y = -ang;
+      group.add(st);
+      downSteps.push({ x: st.position.x, z: st.position.z, y: sy, r: 2.35 });
+    }
+
+    // Upstairs Door #1: BEDROOM (West alcove, y=6.2)
+    const bedDoor = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.6, 3.0), new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 }));
+    bedDoor.position.set(-10.8, 6.2 + 2.3, 0);
+    const bedLbl = makeDoorLabelSprite('BEDROOM', '#db2777');
+    bedLbl.position.set(-9.6, 6.2 + 5.3, 0);
+    group.add(bedDoor, bedLbl);
+
+    // Upstairs Door #2: LAB (East alcove, y=6.2)
+    const labDoor = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.6, 3.0), new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.4 }));
+    labDoor.position.set(10.8, 6.2 + 2.3, 0);
+    const labLbl = makeDoorLabelSprite('LAB', '#0284c7');
+    labLbl.position.set(9.6, 6.2 + 5.3, 0);
+    group.add(labDoor, labLbl);
+
+    // Basement Door: LOCKED (South wall, y=-5.6)
+    const lockDoor = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.6, 0.7), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.5 }));
+    lockDoor.position.set(0, -5.6 + 2.3, -10.8);
+    const lockPad = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 0.3), goldMat);
+    lockPad.position.set(0.9, -5.6 + 2.1, -10.35);
+    const lockLbl = makeDoorLabelSprite('LOCKED', '#7f1d1d');
+    lockLbl.position.set(0, -5.6 + 5.3, -9.6);
+    group.add(lockDoor, lockPad, lockLbl);
+
+    // Exit Mat on main floor
+    const exitMat = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.6), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+    exitMat.rotation.x = -Math.PI / 2; exitMat.position.set(0, 0.04, 8.8);
+    group.add(exitMat);
+
+    // Warm royal interior lighting across all 3 levels!
+    const hemi = new THREE.HemisphereLight(0xffeef8, 0x5c3c55, 1.45);
+    const pMain = new THREE.PointLight(0xfff0f8, 2.0, 42); pMain.position.set(0, 4.6, 0);
+    const pUp = new THREE.PointLight(0xe0f2fe, 2.0, 40); pUp.position.set(0, 10.8, 0);
+    const pBase = new THREE.PointLight(0xf472b6, 1.35, 32); pBase.position.set(0, -2.5, 0);
+    group.add(hemi, pMain, pUp, pBase);
+
+    scene.add(group);
+    return {
+      isCastleTower: true,
+      shop: {
+        id: 'candy_castle_tower',
+        name: "Princess Bubblegum's Castle Tower",
+        halfW: 11.2, halfD: 11.2, roomHeight: 13.5,
+        spawnPos: { x: 0, z: 6.2 },
+        exitPos: { x: 0, z: 9.0 },
+        keeperPos: { x: 999, z: 999 }
+      },
+      group, wallMeshes, exitMat,
+      upSteps, downSteps,
+      bedDoorPos: { x: -9.6, y: 6.2, z: 0 },
+      labDoorPos: { x: 9.6, y: 6.2, z: 0 },
+      lockedDoorPos: { x: 0, y: -5.6, z: -9.6 },
+      getFloorY(px, pz, curY) {
+        let best = curY <= -2.2 ? -5.6 : (curY >= 4.2 ? 6.2 : 0);
+        for (const s of upSteps) {
+          if (Math.hypot(px - s.x, pz - s.z) < s.r && Math.abs(s.y - curY) < 1.85) best = Math.max(best, s.y);
+        }
+        for (const s of downSteps) {
+          if (Math.hypot(px - s.x, pz - s.z) < s.r && Math.abs(s.y - curY) < 1.85) {
+            if (curY < 1.5) best = s.y;
+          }
+        }
+        return best;
+      }
+    };
+  }
+
+  return { SHOPS, getShopById, buildShopInteriorScene, buildCastleTowerInterior };
 })();
 
 
@@ -20546,6 +21171,36 @@ window.OOO.Combat = (function () {
     return g;
   }
 
+  function buildGreenBottleMesh() {
+    const g = new THREE.Group();
+    const liquid = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.30, 0.48, 12),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+    );
+    liquid.position.y = -0.05;
+    const glass = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.33, 0.56, 12),
+      new THREE.MeshStandardMaterial({ color: 0xbbf7d0, transparent: true, opacity: 0.55, roughness: 0.12, metalness: 0.1, emissive: 0x22c55e, emissiveIntensity: 0.4 })
+    );
+    const neck = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.16, 0.24, 10),
+      new THREE.MeshStandardMaterial({ color: 0xdcfce7, transparent: true, opacity: 0.65, roughness: 0.15 })
+    );
+    neck.position.y = 0.36;
+    const cork = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.10, 0.09, 0.14, 10),
+      new THREE.MeshToonMaterial({ color: 0x92400e })
+    );
+    cork.position.y = 0.50;
+    const glow = new THREE.Mesh(
+      new THREE.RingGeometry(0.36, 0.52, 16),
+      new THREE.MeshBasicMaterial({ color: 0x86efac, transparent: true, opacity: 0.68, side: THREE.DoubleSide })
+    );
+    glow.rotation.x = Math.PI / 2;
+    g.add(liquid, glass, neck, cork, glow);
+    return g;
+  }
+
   function buildOooBombMesh() {
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.65, emissive: 0x7c2d12, emissiveIntensity: 0.25 }));
@@ -20598,6 +21253,9 @@ window.OOO.Combat = (function () {
     } else if (isKnife) {
       mesh = buildThrowingKnifeMesh();
       mesh.lookAt(opts.x + (opts.vx || 0), opts.y + vy, opts.z + (opts.vz || 1));
+    } else if (opts.glbModelId === 'green_bottle') {
+      mesh = buildGreenBottleMesh();
+      opts.isGlbTumble = true;
     } else if (opts.glbModelId) {
       mesh = new THREE.Group();
       const isShurikenGlb = /^weapon_shuriken_/.test(opts.glbModelId);
@@ -20782,7 +21440,7 @@ window.OOO.Combat = (function () {
     const projV = (spd) => manualAim && aimDir ? { vx: aimDir.x * spd, vy: (aimDir.y || 0) * spd, vz: aimDir.z * spd, manualAim: true } : { vx: nfx * spd, vy: 0, vz: nfz * spd, manualAim: false };
     const sfx = window.OOO.Audio.sfx;
 
-    // SLOT 4: UNIQUE HALFWAY AUTO-TARGETING MAGIC POWER (X / Y) — engages enemies from a distance WITHOUT aiming!
+    // SLOT 4: UNIQUE PERSONALITY-THEMED MAGIC POWERS (NO generic spam — true character signature effects!)
     if (slot === 4) {
       if (!state.magicUnlocked) {
         onToast('Magic Power unlocks halfway through the game—conquer Dungeon 5 (Enchiridion Sanctum)!', 'magic');
@@ -20792,51 +21450,127 @@ window.OOO.Combat = (function () {
         onToast('Not enough Magic Energy—Wait a moment for it to recharge!', 'magic');
         return false;
       }
-      const alive = enemies.filter(e => !e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 62);
+      const mRange = hero.id === 'fp' ? 38 : 44;
+      const alive = enemies.filter(e => !e.dead && !e.hiddenByTime && Math.hypot(e.x - player.x, e.z - player.z) < mRange);
       if (alive.length === 0) {
-        onToast('No enemies within Magic sensor range (62m)!', 'magic');
+        onToast(`No enemies within Magic range (${mRange}m)!`, 'magic');
         return false;
       }
 
       state.mp = Math.max(0, state.mp - hero.magic.cost);
       sfx.magic();
 
-      const magicColors = {
-        finn: 0x48e5ff,
-        jake: 0x5c8eff,
-        bmo: 0x52ffc9,
-        pb: 0xff70e0,
-        lsp: 0xc78cff,
-        fp: 0xffa724
-      };
-      const col = magicColors[hero.id] || 0xd48aff;
-      spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), col, 9, 0.55);
-
-      // Fire 6 homing magic bolts automatically locked onto enemies (cycles across all enemies in range!)
-      const count = Math.min(8, Math.max(5, alive.length * 2));
-      for (let i = 0; i < count; i++) {
-        const target = alive[i % alive.length];
-        const ang = (i / count) * Math.PI * 2;
-        spawnProjectile(scene, {
-          fromPlayer: true,
-          x: pPos.x + Math.cos(ang) * 1.4,
-          y: pPos.y + 1.4 + (i % 3) * 0.4,
-          z: pPos.z + Math.sin(ang) * 1.4,
-          vx: Math.cos(ang) * 10,
-          vy: 6,
-          vz: Math.sin(ang) * 10,
-          speed: 36,
-          dmg: Math.round(30 * dmgMult),
-          radius: 0.55,
-          life: 3.4,
-          aoe: 3.5,
-          healOnHit: hero.id === 'lsp' ? 4 : 0,
-          homingTarget: target,
-          color: col
+      if (hero.id === 'fp') {
+        // FLAME PRINCESS: Kneeling pose + Expanding Flame Ring + NO projectile!
+        // Every enemy in range instantly bursts into flames & dances wildly for ~3.8s taking moderate burn damage!
+        player.magicKneelTimer = 1.15;
+        sfx.fire();
+        const center = new THREE.Vector3(player.x, player.y + 0.15, player.z);
+        spawnRing(scene, center, 0xff5500, 38, 0.72);
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.45, player.z), 0xffcc24, 26, 0.52);
+        spawnBurst(scene, new THREE.Vector3(player.x, player.y + 1.0, player.z), 0xff7b24, 18, 0.28);
+        const initDmg = Math.round(18 * dmgMult);
+        const tickDmg = Math.max(6, Math.round(9 * dmgMult));
+        alive.forEach(e => {
+          onDamageEnemy(e, initDmg, 0xff6d24, 0.25);
+          e.burningTimer = 3.8;
+          e.burnTick = 0.45;
+          e.burnDmg = tickDmg;
+          e.burnPhase = Math.random() * Math.PI * 2;
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0xff6d24, 12, 0.30);
         });
+        onToast(`🔥 Flame Princess ignited ${alive.length} ${alive.length === 1 ? 'enemy' : 'enemies'}!`, 'magic');
+        return true;
+      } else if (hero.id === 'finn') {
+        // FINN: Hero's Heart Bravery Nova — golden shockwave rings + heroic slash burst!
+        player.flipTimer = 0.45;
+        sfx.sword();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.2, player.z), 0xffd447, 32, 0.55);
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.8, player.z), 0x48e5ff, 22, 0.42);
+        alive.forEach(e => {
+          onDamageEnemy(e, Math.round(42 * dmgMult), 0xffd447, 0.8);
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.4, e.z), 0xffd447, 10, 0.24);
+        });
+        onToast(`⚔️ Hero's Heart Nova struck ${alive.length} foes!`, 'magic');
+        return true;
+      } else if (hero.id === 'jake') {
+        // JAKE: Everything Burrito Gravity Well — giant amber slam launching enemies up!
+        player.giantTimer = 0.75;
+        sfx.groundPound();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.15, player.z), 0xffae24, 34, 0.62);
+        alive.forEach(e => {
+          onDamageEnemy(e, Math.round(40 * dmgMult), 0xffae24, 1.8);
+          e.burnDanceHop = 1.4;
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.1, e.z), 0xffae24, 10, 0.26);
+        });
+        onToast(`🐶 Giant Jake Tremor slammed ${alive.length} foes!`, 'magic');
+        return true;
+      } else if (hero.id === 'bmo') {
+        // BMO: 8-Bit Overclock Glitch — cyan EMP freezing/stunning every enemy in range!
+        sfx.laser();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.4, player.z), 0x52ffc9, 36, 0.55);
+        alive.forEach(e => {
+          onDamageEnemy(e, Math.round(32 * dmgMult), 0x52ffc9, 3.0);
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0x52ffc9, 10, 0.22);
+        });
+        onToast(`🤖 BMO Overclock EMP stunned ${alive.length} foes!`, 'magic');
+        return true;
+      } else if (hero.id === 'pb') {
+        // PB: Royal Candy Crystallization — coats enemies in pink crystal (heavy slow + heal!)
+        sfx.jellybean();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.25, player.z), 0xff70e0, 34, 0.65);
+        alive.forEach(e => {
+          onDamageEnemy(e, Math.round(34 * dmgMult), 0xff70e0, 0.6, 4.0);
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0xffa8e8, 12, 0.26);
+        });
+        state.hp = Math.min(state.maxHp, state.hp + Math.min(35, alive.length * 8));
+        onToast(`🍬 Candy Crystallization slowed ${alive.length} foes & restored HP!`, 'magic');
+        return true;
+      } else if (hero.id === 'marceline') {
+        // MARCELINE: Nightosphere Bass Pulse — crimson soundwave draining HP from every enemy!
+        sfx.bass();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.3, player.z), 0xff2b5c, 36, 0.60);
+        let healed = 0;
+        alive.forEach(e => {
+          onDamageEnemy(e, Math.round(36 * dmgMult), 0xff2b5c, 0.5);
+          healed += 9;
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0xff2b5c, 10, 0.24);
+        });
+        state.hp = Math.min(state.maxHp, state.hp + Math.min(45, healed));
+        onToast(`🎸 Bass Pulse drained ${alive.length} foes (+${Math.min(45, healed)} HP)!`, 'magic');
+        return true;
+      } else if (hero.id === 'iceking') {
+        // ICE KING: Blizzard Crown Flash-Freeze — freezes enemies solid for 3.2s!
+        sfx.laser();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.25, player.z), 0x7dd3fc, 36, 0.62);
+        alive.forEach(e => {
+          onDamageEnemy(e, Math.round(30 * dmgMult), 0x7dd3fc, 3.2, 4.0);
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.6, e.z), 0xe0f2fe, 12, 0.26);
+        });
+        onToast(`❄️ Blizzard Crown froze ${alive.length} foes!`, 'magic');
+        return true;
+      } else if (hero.id === 'susan') {
+        // SUSAN: Hyooman Mighty Roar — emerald shockwave knocking back & stunning foes!
+        sfx.groundPound();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.25, player.z), 0x6ce38a, 34, 0.58);
+        alive.forEach(e => {
+          onDamageEnemy(e, Math.round(44 * dmgMult), 0x6ce38a, 2.2);
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.4, e.z), 0x6ce38a, 10, 0.24);
+        });
+        onToast(`💪 Hyooman Roar shook ${alive.length} foes!`, 'magic');
+        return true;
+      } else {
+        // LSP: Anti-Elemental Drama Wave — purple purifying burst + heal!
+        sfx.magic();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.25, player.z), 0xc78cff, 38, 0.65);
+        alive.forEach(e => {
+          onDamageEnemy(e, Math.round(35 * dmgMult), 0xc78cff, 1.4);
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0xffe44d, 10, 0.24);
+        });
+        state.hp = Math.min(state.maxHp, state.hp + Math.min(36, alive.length * 8));
+        onToast(`💜 Anti-Elemental Drama Wave purified ${alive.length} foes!`, 'magic');
+        return true;
       }
-      onToast(`✨ ${hero.magic.name} auto-locked onto ${alive.length} ${alive.length === 1 ? 'enemy' : 'enemies'}!`, 'magic');
-      return true;
     }
 
     // Check unlock for slots 0..3
@@ -27717,7 +28451,7 @@ window.OOO = window.OOO || {};
         player.magicSealedTimer = 10.0;
         window.OOO.Audio.sfx.hurt();
         if (window.OOO.UI.flashDamage) window.OOO.UI.flashDamage('#a855f7');
-        window.OOO.UI.toast(`${hi.emoji} Angry Caterpillar hit you with a ${hi.label}! Magic SEALED for 10s!`, 'lich');
+        window.OOO.UI.toast("angry caterpillar’s mean words spoiled your magic for 10s", 'lich');
       } else {
         window.OOO.Audio.sfx.jump();
         window.OOO.UI.toast(`${hi.emoji} Angry Caterpillar threw a ${hi.label} at you! ${hi.sfx} (Non-lethal)`, 'magic');
@@ -27954,10 +28688,38 @@ window.OOO = window.OOO || {};
       // Check Multi-World Portals (Cloud Door, Secret Mountain Door, Return Portals)
       if (player.inShop && activeShopInterior) {
         const sDef = activeShopInterior.shop;
-        if (Math.hypot(player.x - sDef.keeperPos.x, player.z - sDef.keeperPos.z) < 6.8) {
+        if (activeShopInterior.isCastleTower) {
+          if (Math.hypot(player.x - sDef.exitPos.x, player.z - sDef.exitPos.z) < 3.0 && Math.abs(player.y) < 2.2) {
+            bestInteract = { type: 'exit_shop', label: '🚪 Exit Castle Tower to Candy Courtyard' };
+          } else if (Math.hypot(player.x - activeShopInterior.bedDoorPos.x, player.z - activeShopInterior.bedDoorPos.z) < 3.4 && Math.abs(player.y - 6.2) < 2.4) {
+            bestInteract = { type: 'tower_bedroom', label: '🛏️ BEDROOM — Princess Bubblegum\'s Royal Suite' };
+          } else if (Math.hypot(player.x - activeShopInterior.labDoorPos.x, player.z - activeShopInterior.labDoorPos.z) < 3.4 && Math.abs(player.y - 6.2) < 2.4) {
+            bestInteract = { type: 'tower_lab', label: '🧪 LAB — Candy Science Laboratory' };
+          } else if (Math.hypot(player.x - activeShopInterior.lockedDoorPos.x, player.z - activeShopInterior.lockedDoorPos.z) < 3.6 && Math.abs(player.y + 5.6) < 2.6) {
+            bestInteract = { type: 'tower_locked_door', label: '🔒 LOCKED — Sealed Basement Door' };
+          }
+        } else if (Math.hypot(player.x - sDef.keeperPos.x, player.z - sDef.keeperPos.z) < 6.8) {
           bestInteract = { type: 'open_shop', shop: sDef, label: `${sDef.icon} Talk to ${sDef.keeper} (Buy / Sell / Trade)` };
         } else if (Math.hypot(player.x - sDef.exitPos.x, player.z - sDef.exitPos.z) < 2.9) {
           bestInteract = { type: 'exit_shop', label: '🚪 Exit Store to Land of Ooo' };
+        }
+      }
+      // Candy Kingdom usable Drawbridge & Center Castle Tower Door!
+      if (!bestInteract && !player.inShop && !activeExtraWorld && overworld) {
+        if (overworld.candyDrawbridge) {
+          const cdb = overworld.candyDrawbridge;
+          if (Math.hypot(player.x - cdb.x, player.z - cdb.z) < 16.0) {
+            bestInteract = {
+              type: 'toggle_drawbridge',
+              label: cdb.mode === 'open' ? '🏰 Raise Candy Kingdom Drawbridge' : '🌉 Lower Candy Kingdom Drawbridge'
+            };
+          }
+        }
+        if (!bestInteract && overworld.candyTowerDoorPos) {
+          const tdp = overworld.candyTowerDoorPos;
+          if (Math.hypot(player.x - tdp.x, player.z - tdp.z) < 6.5) {
+            bestInteract = { type: 'enter_castle_tower', label: '🏰 Enter Candy Kingdom Castle Tower' };
+          }
         }
       }
       // Dropped inventory pickups on the ground!
@@ -28206,6 +28968,59 @@ window.OOO = window.OOO || {};
     }
     if (item.type === 'exit_shop') {
       exitShopInterior();
+      return;
+    }
+    if (item.type === 'toggle_drawbridge' && overworld && overworld.candyDrawbridge) {
+      const cdb = overworld.candyDrawbridge;
+      cdb.mode = cdb.mode === 'open' ? 'close' : 'open';
+      window.OOO.Audio.sfx.groundPound();
+      window.OOO.UI.toast(cdb.mode === 'open' ? '🌉 Lowering Candy Kingdom Drawbridge! Walk right in!' : '🏰 Raising Candy Kingdom Drawbridge!', 'good');
+      return;
+    }
+    if (item.type === 'enter_castle_tower' && window.OOO.Shops && window.OOO.Shops.buildCastleTowerInterior) {
+      if (player.mounted) dismountPlayer();
+      if (player.minecart) exitMinecart();
+      player.preShopPos = { x: player.x, y: player.y, z: player.z, yaw: player.yaw };
+      overworld.group.visible = false;
+      overworldEnemies.forEach(e => { if (e.mesh) e.mesh.visible = false; });
+      npcObjects.forEach(n => { if (n.mesh) n.mesh.visible = false; });
+      activeShopInterior = window.OOO.Shops.buildCastleTowerInterior(scene);
+      player.inShop = true;
+      player.x = activeShopInterior.shop.spawnPos.x;
+      player.y = 0;
+      player.z = activeShopInterior.shop.spawnPos.z;
+      player.vy = 0; player.onGround = true; player.yaw = Math.PI;
+      scene.background = new THREE.Color(0x3a1f36);
+      scene.fog = new THREE.Fog(0x3a1f36, 22, 54);
+      window.OOO.Audio.sfx.ui();
+      window.OOO.UI.toast("🏰 Inside PB's Castle Tower! Take the spiral stairs UP (Bedroom & Lab) or DOWN (Locked Door)!", 'good');
+      return;
+    }
+    if (item.type === 'tower_bedroom') {
+      window.OOO.Audio.sfx.ui();
+      window.OOO.UI.openDialogue({
+        speaker: "Princess Bubblegum's Bedroom",
+        role: 'Castle Tower — Upper Floor',
+        color: '#f472b6',
+        text: 'A cozy canopy bed of spun sugar pillows, rosy starlit curtains, and a warm nightstand lamp overlooking the Candy Kingdom courtyard.',
+        choices: []
+      });
+      return;
+    }
+    if (item.type === 'tower_lab') {
+      window.OOO.Audio.sfx.magic();
+      window.OOO.UI.openDialogue({
+        speaker: "Candy Science Laboratory",
+        role: 'Castle Tower — Upper Floor',
+        color: '#22d3ee',
+        text: 'Bubbling flasks of royal mutagen, glowing crystal monitors, and blueprints for the Gumball Guardians hum softly across the room.',
+        choices: []
+      });
+      return;
+    }
+    if (item.type === 'tower_locked_door') {
+      window.OOO.Audio.sfx.hit();
+      window.OOO.UI.toast('🔒 LOCKED! This basement door is sealed tight by Princess Bubblegum\'s royal lock.', 'lich');
       return;
     }
     if (item.type === 'dropped_pickup') {
@@ -29167,6 +29982,27 @@ window.OOO = window.OOO || {};
           window.OOO.GLBLoader.updateGlbMotion(e.mesh, dt, { moving: Boolean(e.cutieEnraged), onGround: true });
         }
         continue;
+      }
+      // Burning enemy flame-dance animation & moderate DoT (from Flame Princess's ignition magic!)
+      if (e.burningTimer && e.burningTimer > 0) {
+        e.burningTimer = Math.max(0, e.burningTimer - dt);
+        e.burnTick = (e.burnTick || 0.45) - dt;
+        e.burnPhase = (e.burnPhase || 0) + dt * 16.0;
+        if (e.mesh) {
+          e.mesh.position.y = e.y + Math.abs(Math.sin(e.burnPhase)) * 1.15;
+          e.mesh.rotation.y += dt * 9.5;
+        }
+        if (Math.random() < 0.45) {
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.2 + Math.random() * 1.1, e.z), Math.random() < 0.5 ? 0xff5500 : 0xffcc24, 1, 0.24);
+        }
+        if (e.burnTick <= 0) {
+          e.burnTick = 0.45;
+          onDamageEnemy(e, e.burnDmg || 8, 0xff6d24, 0.15);
+          if (e.dead) continue;
+        }
+        if (e.burningTimer <= 0 && e.mesh) {
+          e.mesh.position.y = e.y;
+        }
       }
       // In massive multi-level dungeons, distant enemies are clearly visible across the hall and only aggro when close!
       if (player.inDungeon && dungeonArena && e.dungeonZone > dungeonArena.unlockedZone) continue;
@@ -30755,12 +31591,14 @@ window.OOO = window.OOO || {};
             if (!player.sailing && !player.subDriving && !isFlying && curWorldObj.obstacles) {
               for (const ob of curWorldObj.obstacles) {
                 if (ob.maxY !== undefined && player.y >= ob.maxY) continue;
+                if (ob.dynamicDrawbridge && overworld && overworld.candyDrawbridge && overworld.candyDrawbridge.openAmount > 0.45) continue;
                 if (ob.kind === 'obb') {
                   const pr = 0.85;
                   const dx = nextX - ob.x, dz = nextZ - ob.z;
-                  const cosR = Math.cos(-ob.rotY), sinR = Math.sin(-ob.rotY);
-                  let lx = dx * cosR - dz * sinR;
-                  let lz = dx * sinR + dz * cosR;
+                  // Exact Three.js Y-rotation inverse: (dx, dz) -> (lx, lz)
+                  const cosR = Math.cos(ob.rotY), sinR = Math.sin(ob.rotY);
+                  let lx =  dx * cosR - dz * sinR;
+                  let lz =  dx * sinR + dz * cosR;
                   const ex = ob.hx + pr, ez = ob.hz + pr;
                   if (Math.abs(lx) < ex && Math.abs(lz) < ez) {
                     if (ob.doorCutout && Math.abs(lx) < ob.doorCutout.halfW && lz > ob.doorCutout.zMin) {
@@ -30771,9 +31609,9 @@ window.OOO = window.OOO || {};
                     const penZ = ez - Math.abs(lz);
                     if (penX < penZ) lx = (lx >= 0 ? ex : -ex);
                     else lz = (lz >= 0 ? ez : -ez);
-                    const cosW = Math.cos(ob.rotY), sinW = Math.sin(ob.rotY);
-                    nextX = ob.x + lx * cosW - lz * sinW;
-                    nextZ = ob.z + lx * sinW + lz * cosW;
+                    // Exact Three.js Y-rotation forward: (lx, lz) -> (nextX, nextZ)
+                    nextX = ob.x + (lx * cosR + lz * sinR);
+                    nextZ = ob.z + (-lx * sinR + lz * cosR);
                   }
                 } else {
                   const dx = nextX - ob.x, dz = nextZ - ob.z;
@@ -31581,10 +32419,13 @@ window.OOO = window.OOO || {};
           });
         }
 
-        // Duck squash, Giant Jake, indoor 4x scale, and Deep Mod playerScale!
-        const inShopScale = player.inShop ? 0.84 : 1.0;
+        // Duck squash, Flame Princess kneel pose, Giant Jake, indoor 4x scale, and Deep Mod playerScale!
+        const inShopScale = (player.inShop && !(activeShopInterior && activeShopInterior.isCastleTower)) ? 0.84 : 1.0;
         let sx = liveMods.playerScale * inShopScale, sy = liveMods.playerScale * inShopScale, sz = liveMods.playerScale * inShopScale;
-        if (player.giantTimer > 0) {
+        if (player.magicKneelTimer > 0) {
+          player.magicKneelTimer = Math.max(0, player.magicKneelTimer - dt);
+          sx *= 1.12; sy *= 0.62; sz *= 1.12;
+        } else if (player.giantTimer > 0) {
           player.giantTimer -= dt;
           sx *= 2.05; sy *= 2.05; sz *= 2.05;
         } else if (player.ducking) {
@@ -31677,7 +32518,8 @@ window.OOO = window.OOO || {};
         }
       }
 
-      // Timers & Magic Regen
+      // Timers & Magic Regen (swingTimer MUST decrement unconditionally for HD GLB heroes!)
+      if (player.swingTimer > 0) player.swingTimer = Math.max(0, player.swingTimer - dt);
       if (player.invulnTimer > 0) player.invulnTimer -= dt;
       if (player.magicSealedTimer > 0) player.magicSealedTimer = Math.max(0, player.magicSealedTimer - dt);
       if (player.shieldSuppressTimer > 0) player.shieldSuppressTimer = Math.max(0, player.shieldSuppressTimer - dt);
@@ -32428,11 +33270,19 @@ window.OOO = window.OOO || {};
       // ===== SHOP INTERIORS, HINGED DOORS, DROPPED PICKUPS, WILDLIFE & SAND PIT ESCAPE! =====
       if (player.inShop && activeShopInterior) {
         const sDef = activeShopInterior.shop;
-        // Clamp player cleanly inside the store room, outside the counter & clear of left shelf/chest!
-        const leftPad = sDef.id === 'teahouse' ? 1.55 : 0.75;
-        player.x = Math.max(-sDef.halfW + leftPad, Math.min(sDef.halfW - 0.75, player.x));
-        player.z = Math.max(sDef.counterZ + 1.0, Math.min(sDef.halfD - 0.65, player.z));
-        player.y = -0.15; player.vy = 0; player.onGround = true;
+        if (activeShopInterior.isCastleTower && activeShopInterior.getFloorY) {
+          const tR = Math.hypot(player.x, player.z);
+          if (tR > 10.6) { player.x = (player.x / tR) * 10.6; player.z = (player.z / tR) * 10.6; }
+          if (tR < 2.65) { player.x = (player.x / (tR || 1)) * 2.65; player.z = (player.z / (tR || 1)) * 2.65; }
+          player.y = activeShopInterior.getFloorY(player.x, player.z, player.y);
+          player.vy = 0; player.onGround = true;
+        } else {
+          // Clamp player cleanly inside the store room, outside the counter & clear of left shelf/chest!
+          const leftPad = sDef.id === 'teahouse' ? 1.55 : 0.75;
+          player.x = Math.max(-sDef.halfW + leftPad, Math.min(sDef.halfW - 0.75, player.x));
+          player.z = Math.max(sDef.counterZ + 1.0, Math.min(sDef.halfD - 0.65, player.z));
+          player.y = -0.15; player.vy = 0; player.onGround = true;
+        }
         if (activeShopInterior.orb) {
           activeShopInterior.orb.rotation.y += dt * 2.2;
           activeShopInterior.orb.position.y = 2.75 + Math.sin(Date.now() * 0.004) * 0.14;
