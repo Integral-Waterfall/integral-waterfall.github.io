@@ -5296,7 +5296,15 @@ window.OOO.GLBLoader = (function () {
     wildlife_whale: './models/wildlife_whale.glb',
     wildlife_dolphin: './models/wildlife_dolphin.glb',
     wildlife_jellyfish: './models/wildlife_jellyfish.glb',
-    wildlife_crab: './models/wildlife_crab.glb'
+    wildlife_crab: './models/wildlife_crab.glb',
+    // v36 Free CC0 Mint Food GLBs (0 credits!)
+    food_croissant: './models/food_croissant.glb',
+    food_heart_cake: './models/food_heart_cake.glb',
+    food_cheese: './models/food_cheese.glb',
+    food_choco_cake: './models/food_choco_cake.glb',
+    food_banana: './models/food_banana.glb',
+    food_pizza: './models/food_pizza.glb',
+    food_sandwich: './models/food_sandwich.glb'
   };
 
   // Verified per-model facing rotation + normalized A-pose skeletal rig profiles
@@ -19899,6 +19907,42 @@ window.OOO.Inventory = (function () {
       maxStack: 10, buyPrice: 320, sellPrice: 160, glb: 'item_bacon_pancakes',
       desc: 'Makin\' bacon pancakes! Towering smiling stack with crispy bacon & syrup. Restores 100% HP & 50% Magic!'
     },
+    // --- v36 Free CC0 Mint Imported Foods! ---
+    croissant: {
+      id: 'croissant', name: 'Butter Croissant', icon: '🥐', cat: 'food',
+      maxStack: 12, buyPrice: 110, sellPrice: 55, glb: 'food_croissant',
+      desc: 'Flaky golden bakery croissant. Restores 45 HP!'
+    },
+    heart_cake: {
+      id: 'heart_cake', name: 'Candy Heart Cake', icon: '🎂', cat: 'food',
+      maxStack: 10, buyPrice: 260, sellPrice: 130, glb: 'food_heart_cake',
+      desc: 'Sweet frosted heart cake from Candy Kingdom! Restores 80 HP & 25 Magic!'
+    },
+    cheddar_wheel: {
+      id: 'cheddar_wheel', name: 'Cheddar Cheese Wheel', icon: '🧀', cat: 'food',
+      maxStack: 10, buyPrice: 140, sellPrice: 70, glb: 'food_cheese',
+      desc: 'Rich aged wheel of cheddar. Restores 55 HP!'
+    },
+    choco_cake: {
+      id: 'choco_cake', name: 'Strawberry Choco Cake', icon: '🍰', cat: 'food',
+      maxStack: 10, buyPrice: 320, sellPrice: 160, glb: 'food_choco_cake',
+      desc: 'Decadent chocolate strawberry layer cake. Restores 95 HP & 30 Magic!'
+    },
+    sweet_banana: {
+      id: 'sweet_banana', name: 'Ripe Ooo Banana', icon: '🍌', cat: 'food',
+      maxStack: 12, buyPrice: 25, sellPrice: 12, glb: 'food_banana',
+      desc: 'Fresh sweet banana (Banana Guards approved!). Restores 35 HP & 15 Magic!'
+    },
+    pepperoni_pizza: {
+      id: 'pepperoni_pizza', name: 'Pepperoni Pizza Pie', icon: '🍕', cat: 'food',
+      maxStack: 10, buyPrice: 290, sellPrice: 145, glb: 'food_pizza',
+      desc: 'Hot cheesy pepperoni pizza! Restores 100% HP!'
+    },
+    club_sandwich: {
+      id: 'club_sandwich', name: 'Triple-Decker Sandwich', icon: '🥪', cat: 'food',
+      maxStack: 10, buyPrice: 195, sellPrice: 98, glb: 'food_sandwich',
+      desc: 'Stacked deli club sandwich. Restores 75 HP & 20 Magic!'
+    },
     // --- Purchasable Vehicles (10,000 & 50,000 Gems) ---
     veh_scooter: {
       id: 'veh_scooter', name: 'Vintage Beach Moped', icon: '🛵', cat: 'vehicle',
@@ -20179,7 +20223,8 @@ window.OOO.Inventory = (function () {
     equipItemToSlot,
     equipItemToCustomKey,
     getEquippedSlotKeysForItem,
-    getCustomKeysForItem
+    getCustomKeysForItem,
+    getEdibleFoodIds: () => Object.keys(ITEMS).filter(k => ITEMS[k].cat === 'food' || k === 'fuji_apple' || k === 'mikan_citrus' || k === 'honey_jar' || k === 'spicy_ramen' || k === 'ocean_ramen' || k === 'grilled_fish_platter' || k === 'royal_matcha' || k === 'iced_matcha' || k === 'fruit_bento' || k === 'feast_bowl' || k === 'hero_lunchbox')
   };
 })();
 
@@ -26102,6 +26147,81 @@ window.OOO.UI = (function () {
     }).join('');
   }
 
+  let huddleOpen = false;
+  let huddleOnSetTactic = null;
+  let huddleOnDismissOne = null;
+  let huddleOnClose = null;
+  function isHuddleOpen() { return huddleOpen; }
+  function closeHuddleModal() {
+    huddleOpen = false;
+    const m = document.getElementById('ooo-huddle-modal');
+    if (m) m.style.display = 'none';
+    if (huddleOnClose) { const cb = huddleOnClose; huddleOnClose = null; cb(); }
+  }
+  function openHuddleModal(partyList, onSetTactic, onDismissOne, onClose) {
+    huddleOnSetTactic = onSetTactic;
+    huddleOnDismissOne = onDismissOne;
+    huddleOnClose = onClose;
+    huddleOpen = true;
+    let m = document.getElementById('ooo-huddle-modal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'ooo-huddle-modal';
+      m.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.78);padding:14px;';
+      document.body.appendChild(m);
+    }
+    const tactics = [
+      ['balanced', '⚔️ Fight'],
+      ['distance', '🏹 Distance'],
+      ['projectiles_only', '✨ Ranged Only'],
+      ['heal', '💖 Heal Me']
+    ];
+    const rows = (partyList || []).map(p => {
+      const tCur = p.tactic || 'balanced';
+      const hpPct = Math.max(0, Math.min(100, (p.hp / Math.max(1, p.maxHp)) * 100)).toFixed(0);
+      const tBtns = tactics.map(([tid, label]) => {
+        const active = tid === tCur;
+        return `<button data-ht="${tid}" data-hid="${p.id}" style="padding:6px 10px;border-radius:8px;border:1.5px solid ${active ? '#ffd447' : '#334155'};background:${active ? '#1d4ed8' : '#0f172a'};color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">${label}</button>`;
+      }).join('');
+      return `<div style="background:#0b1224;border:1px solid #263452;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;">
+            <span>${p.icon || '⭐'}</span><span>${p.name}</span>
+            <span style="font-size:11px;color:#fda4af;font-weight:700;">${Math.round(p.hp)}/${p.maxHp} HP</span>
+          </div>
+          <button data-hdismiss="${p.id}" style="padding:5px 11px;border-radius:8px;background:#7f1d1d;color:#fecaca;border:1px solid #dc2626;font-size:11px;font-weight:800;cursor:pointer;">👋 Wait Here</button>
+        </div>
+        <div style="height:6px;background:#1e293b;border-radius:999px;overflow:hidden;"><div style="width:${hpPct}%;height:100%;background:linear-gradient(90deg,#b91c1c,#f87171);"></div></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">${tBtns}</div>
+      </div>`;
+    }).join('');
+    m.innerHTML = `<div style="width:min(620px,95vw);max-height:86vh;overflow-y:auto;background:#0f172a;border:2px solid #ffd447;border-radius:16px;padding:16px;color:#f8fafc;font-family:sans-serif;box-shadow:0 18px 55px rgba(0,0,0,0.65);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+        <div>
+          <strong style="font-size:17px;">🤝 Party Huddle — Group Plan</strong>
+          <div style="font-size:11.5px;color:#93c5fd;">⏸ Enemies are paused while you huddle! Healers feed food from your bag (5–14s cooldown, one at a time).</div>
+        </div>
+        <button id="ooo-huddle-close" style="padding:7px 14px;border-radius:10px;background:#22c55e;color:#052e16;border:0;font-weight:900;font-size:12px;cursor:pointer;">Resume</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">${rows || '<div style="color:#94a3b8;padding:16px;text-align:center;">No companions in your party yet.</div>'}</div>
+    </div>`;
+    m.style.display = 'flex';
+    const closeBtn = document.getElementById('ooo-huddle-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeHuddleModal);
+    m.querySelectorAll('[data-ht]').forEach(btn => btn.addEventListener('click', () => {
+      if (huddleOnSetTactic) huddleOnSetTactic(btn.dataset.hid, btn.dataset.ht);
+      const updated = (partyList || []).map(p => p.id === btn.dataset.hid ? { ...p, tactic: btn.dataset.ht } : p);
+      openHuddleModal(updated, huddleOnSetTactic, huddleOnDismissOne, huddleOnClose);
+    }));
+    m.querySelectorAll('[data-hdismiss]').forEach(btn => btn.addEventListener('click', () => {
+      const hid = btn.dataset.hdismiss;
+      if (huddleOnDismissOne) huddleOnDismissOne(hid);
+      const rem = (partyList || []).filter(p => p.id !== hid);
+      if (rem.length === 0) closeHuddleModal();
+      else openHuddleModal(rem, huddleOnSetTactic, huddleOnDismissOne, huddleOnClose);
+    }));
+  }
+
   return {
     init,
     selectHeroCard,
@@ -26159,7 +26279,10 @@ window.OOO.UI = (function () {
     closeWorldMapModal,
     setMapTeleportFlags,
     setWorldMapSelfProvider,
-    setPartyBars
+    setPartyBars,
+    openHuddleModal,
+    closeHuddleModal,
+    isHuddleOpen
   };
 })();
 
@@ -28149,6 +28272,8 @@ window.OOO = window.OOO || {};
 
     // Build Expanded Overworld Land of Ooo
     buildOooWorldContents();
+    // Scatter free visible 3D Mint food pickups across the Land of Ooo!
+    scatterWorldFood();
 
     const heroSpawn = getHeroSpawn(state.heroId);
     const useSavedPos = Boolean(loadedData && loadedData.pos && (!loadedData.overrideHeroId || !loadedData.state || loadedData.overrideHeroId === loadedData.state.heroId));
@@ -28836,8 +28961,18 @@ window.OOO = window.OOO || {};
       enemy.hp = 0;
       window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(enemy.x, enemy.y + 1.4, enemy.z), color || 0xffd447, 16, 0.3);
       scene.remove(enemy.mesh);
-      state.gems += enemy.gems;
       state.mp = Math.min(state.maxMp, state.mp + 14);
+
+      // Visible Ground Loot Drops (Gems + Food GLB!) — stay on ground for 15 minutes (900s)!
+      if ((enemy.gems || 0) > 0) {
+        dropItemToWorld('gem_pickup', enemy.gems, enemy.x + (Math.random() - 0.5) * 1.4, enemy.z + (Math.random() - 0.5) * 1.4, { ttl: 900.0 });
+      }
+      if (!enemy.isBoss && window.OOO.Inventory && Math.random() < 0.58) {
+        const dropFoods = ['sweet_banana', 'croissant', 'fuji_apple', 'mikan_citrus', 'donut', 'cartoon_cookie', 'cheddar_wheel', 'club_sandwich', 'yakitori', 'green_tea', 'pepperoni_pizza', 'heart_cake', 'choco_cake', 'ramen'];
+        const fPick = dropFoods[Math.floor(Math.random() * dropFoods.length)];
+        const angF = Math.random() * Math.PI * 2;
+        dropItemToWorld(fPick, 1, enemy.x + Math.cos(angF) * 1.9, enemy.z + Math.sin(angF) * 1.9, { ttl: 900.0 });
+      }
 
       // Bosses drop 3 random glowing 3D GLB loot drops: 1 Weapon + 1 Tool/Gear + 1 Food/Drink!
       if (enemy.isBoss && window.OOO.Inventory) {
@@ -28862,7 +28997,7 @@ window.OOO = window.OOO || {};
           const ang = (idx / drops.length) * Math.PI * 2 + Math.random() * 0.4;
           const dx = enemy.x + Math.cos(ang) * 2.8;
           const dz = enemy.z + Math.sin(ang) * 2.8;
-          dropItemToWorld(did, dqty, dx, dz);
+          dropItemToWorld(did, dqty, dx, dz, { ttl: 900.0 });
         });
         window.OOO.Audio.sfx.chest();
         window.OOO.UI.toast('🎁 BOSS LOOT! Walk over the glowing 3D Weapon, Tool & Food drops to collect them!', 'good');
@@ -29560,13 +29695,66 @@ window.OOO = window.OOO || {};
           if (d < minD) { minD = d; bestNpc = n; }
         }
       }
+      if (!bestInteract && !bestNpc && !player.inShop && !player.sailing && !player.subDriving && window._oooParty && Object.keys(window._oooParty).length > 0) {
+        const hasNearbyAlly = Object.keys(window._oooParty).some(cid => {
+          const r = window._oooParty[cid];
+          return r && r.alive && Math.hypot(r.x - player.x, r.z - player.z) < 16;
+        });
+        if (hasNearbyAlly) {
+          bestInteract = { type: 'party_huddle', label: 'Party Huddle — Group Plan (Y / F / H)' };
+        }
+      }
     }
 
     return { bestInteract, bestNpc };
   }
 
+  function openPartyHuddle() {
+    if (!window._oooParty || !window.OOO.UI || !window.OOO.UI.openHuddleModal) return;
+    const list = Object.keys(window._oooParty).map(cid => window._oooParty[cid]).filter(r => r && r.alive);
+    if (!list.length) {
+      window.OOO.UI.toast('No companions in your party yet! Talk to friends across Ooo to recruit them.', 'magic');
+      return;
+    }
+    window.OOO.Audio.sfx.ui();
+    window.OOO.UI.openHuddleModal(
+      list,
+      (hid, tactic) => {
+        if (window._oooParty && window._oooParty[hid]) {
+          window._oooParty[hid].tactic = tactic;
+          const lblMap = { balanced: 'Fight', distance: 'Attack from Distance', projectiles_only: 'Projectiles Only', heal: 'Heal Me' };
+          window.OOO.UI.toast(`${window._oooParty[hid].icon} ${window._oooParty[hid].name} → ${lblMap[tactic] || tactic}`, 'good');
+        }
+      },
+      (hid) => {
+        if (window._oooParty && window._oooParty[hid]) {
+          const rec = window._oooParty[hid];
+          if (rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
+          delete window._oooParty[hid];
+          if (window._activeHealerId === hid) window._activeHealerId = null;
+          const nObj = npcObjects.find(n => n.heroId === hid || n.id === hid || n.id === 'ally_' + hid);
+          if (nObj && nObj.mesh) nObj.mesh.visible = true;
+          window.OOO.UI.toast(`👋 ${rec.name} left the party and headed home.`, 'magic');
+        }
+      },
+      () => {}
+    );
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyH' && gameMode === 'playing' && !player.inShop) {
+      if (window.OOO.UI && window.OOO.UI.isHuddleOpen && window.OOO.UI.isHuddleOpen()) window.OOO.UI.closeHuddleModal();
+      else openPartyHuddle();
+    } else if ((e.code === 'Escape') && window.OOO.UI && window.OOO.UI.isHuddleOpen && window.OOO.UI.isHuddleOpen()) {
+      window.OOO.UI.closeHuddleModal();
+    }
+  });
+
   function handleInteract(item) {
     if (!item) return;
+    if (item.type === 'party_huddle') {
+      openPartyHuddle();
+      return;
+    }
     if (item.type === 'exit_minecart') {
       exitMinecart();
       return;
@@ -30298,7 +30486,7 @@ window.OOO = window.OOO || {};
 
   // Update Enemy AI & Projectiles
   function updateEnemies(dt) {
-    if (player.inShop) return null; // Pause outdoor enemies & Angry Caterpillar projectiles while shopping inside!
+    if (player.inShop || (window.OOO.UI && window.OOO.UI.isHuddleOpen && window.OOO.UI.isHuddleOpen())) return null; // Pause enemies while shopping OR in Party Huddle!
     let bossCandidate = null;
     for (const e of activeEnemies) {
       if (e.dead) continue;
@@ -34555,10 +34743,47 @@ window.OOO = window.OOO || {};
           }
         });
       }
-      // Spin dropped inventory pickups on the ground!
-      for (const dp of droppedPickups) {
-        dp.mesh.rotation.y += dt * 1.8;
-        dp.mesh.position.y = dp.y + 0.45 + Math.sin(Date.now() * 0.004 + dp.x) * 0.15;
+      // Spin, auto-collect, and expire dropped ground loot pickups (15-min TTL for enemy drops!)
+      const _nowMs = Date.now();
+      for (let i = droppedPickups.length - 1; i >= 0; i--) {
+        const dp = droppedPickups[i];
+        if (!dp.persistent && dp.ttl !== undefined) {
+          dp.ttl -= dt;
+          if (dp.ttl <= 0) {
+            scene.remove(dp.mesh);
+            droppedPickups.splice(i, 1);
+            continue;
+          }
+        }
+        const dpDist = Math.hypot(dp.x - player.x, dp.z - player.z);
+        if (dpDist < 120) {
+          dp.mesh.visible = true;
+          dp.mesh.rotation.y += dt * 1.8;
+          dp.mesh.position.y = dp.y + 0.5 + Math.sin(_nowMs * 0.004 + dp.x) * 0.14;
+        } else {
+          dp.mesh.visible = false;
+        }
+        if (!player.sailing && !player.subDriving && dpDist < 2.6 && Math.abs(player.y - dp.y) < 3.4) {
+          if (dp.id === 'gem_pickup') {
+            state.gems = (state.gems || 0) + (dp.qty || 10);
+            window.OOO.Audio.sfx.chest();
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(dp.x, dp.y + 0.7, dp.z), 0x38bdf8, 8, 0.22);
+            window.OOO.UI.toast(`💎 Collected +${dp.qty || 10} Gems!`, 'good');
+            scene.remove(dp.mesh);
+            droppedPickups.splice(i, 1);
+          } else if (window.OOO.Inventory) {
+            const res = window.OOO.Inventory.addItem(state, dp.id, dp.qty || 1);
+            if (res.ok) {
+              const def = window.OOO.Inventory.getItemDef(dp.id);
+              window.OOO.Audio.sfx.chest();
+              window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(dp.x, dp.y + 0.7, dp.z), 0xfde047, 8, 0.22);
+              window.OOO.UI.toast(`Picked up ${def ? def.icon + ' ' + def.name : dp.id}!`, 'good');
+              scene.remove(dp.mesh);
+              droppedPickups.splice(i, 1);
+              saveGame();
+            }
+          }
+        }
       }
 
       // Water-Fearing Mutant Island Dragon AI (refuses to fly over the ocean!)
@@ -34616,10 +34841,13 @@ window.OOO = window.OOO || {};
         }
       });
       const _compHide = Boolean(player.inDungeon || player.inShop || player.inVrWorld || player.sailing || player.subDriving);
+      if (window._healFeedCd > 0) window._healFeedCd = Math.max(0, window._healFeedCd - dt);
+      const _huddlePaused = Boolean(window.OOO.UI && window.OOO.UI.isHuddleOpen && window.OOO.UI.isHuddleOpen());
       const _partyHudList = [];
       Object.keys(window._oooParty).forEach((cid, slotIdx) => {
         const rec = window._oooParty[cid];
         if (!rec || !rec.alive || cid === state.heroId) return;
+        if (!rec.tactic) rec.tactic = 'balanced';
         rec.mp = Math.min(rec.maxMp, rec.mp + dt * 5.0);
         if (rec.attackCd > 0) rec.attackCd -= dt;
         if (rec.magicCd > 0) rec.magicCd -= dt;
@@ -34628,13 +34856,52 @@ window.OOO = window.OOO || {};
         if (rec.hopTimer > 0) rec.hopTimer = Math.max(0, rec.hopTimer - dt);
         _partyHudList.push(rec);
         rec.mesh.visible = !_compHide;
-        if (_compHide) return;
+        if (_compHide || _huddlePaused) return;
+        // ---- HEAL ME TACTIC (one healer at a time, feeds food from player's own bag, 5–14s cooldown!) ----
+        if (rec.tactic === 'heal') {
+          const needsHeal = state.hp < state.maxHp * 0.78 && state.hp > 0;
+          const foodPool = (window.OOO.Inventory && window.OOO.Inventory.getEdibleFoodIds)
+            ? window.OOO.Inventory.getEdibleFoodIds().filter(fid => window.OOO.Inventory.countItem(state, fid) > 0)
+            : [];
+          if (needsHeal && foodPool.length > 0 && (!window._activeHealerId || window._activeHealerId === cid)) {
+            window._activeHealerId = cid;
+            const pd = Math.hypot(player.x - rec.x, player.z - rec.z);
+            if (pd > 2.8) {
+              const step = Math.min(pd, Math.max(8.5, pd * 2.5) * dt);
+              rec.x += ((player.x - rec.x) / pd) * step;
+              rec.z += ((player.z - rec.z) / pd) * step;
+              rec.yaw = Math.atan2(player.x - rec.x, player.z - rec.z);
+              const rawGYH = (window.OOO.Islands && activeExtraWorld && activeExtraWorld.id === 'open_ocean') ? window.OOO.Islands.getIslandHeight(rec.x, rec.z) : window.OOO.World.getHeight(rec.x, rec.z);
+              rec.y = Math.max(-0.5, rawGYH);
+              rec.mesh.position.set(rec.x, rec.y, rec.z);
+              rec.mesh.rotation.y = rec.yaw;
+              if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving: true, running: pd > 8 });
+            } else if ((window._healFeedCd || 0) <= 0) {
+              const fId = foodPool[0];
+              const fDef = window.OOO.Inventory.getItemDef(fId);
+              if (window.OOO.Inventory.consumeItem(state, fId, 1)) {
+                applyConsumableEffect(fId);
+                window._healFeedCd = 5.0 + Math.random() * 9.0; // Exact 5–14s cooldown!
+                window._activeHealerId = null;
+                window.OOO.UI.toast(`💖 ${rec.name} fed you ${fDef ? fDef.icon + ' ' + fDef.name : fId}!`, 'good');
+              }
+            }
+            return;
+          } else {
+            if (window._activeHealerId === cid) window._activeHealerId = null;
+            if (needsHeal && foodPool.length === 0 && (window._noFoodWarnCd || 0) <= 0) {
+              window._noFoodWarnCd = 16.0;
+              window.OOO.UI.toast(`🍽️ ${rec.name} wants to heal you, but you're out of food!`, 'magic');
+            }
+          }
+        }
+        if (window._noFoodWarnCd > 0) window._noFoodWarnCd = Math.max(0, window._noFoodWarnCd - dt);
         // Find nearest alive enemy within natural engage range (lets the player lead the fight!)
-        let targetE = null, bestEDist = 18;
+        let targetE = null, bestEDist = rec.tactic === 'distance' ? 24 : 18;
         for (const en of activeEnemies) {
           if (en.dead || en.type === 'colossus' || en.type === 'sea_dragon') continue;
           const ed = Math.hypot(en.x - rec.x, en.z - rec.z);
-          if (ed < bestEDist && Math.hypot(en.x - player.x, en.z - player.z) < 26) {
+          if (ed < bestEDist && Math.hypot(en.x - player.x, en.z - player.z) < 30) {
             bestEDist = ed; targetE = en;
           }
         }
@@ -34646,6 +34913,7 @@ window.OOO = window.OOO || {};
           if (rec.hp <= 0) {
             // Companion defeated -> remove follower & respawn back at original home spawn spot!
             if (rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
+            if (window._activeHealerId === cid) window._activeHealerId = null;
             delete window._oooParty[cid];
             const nObj = npcObjects.find(n => n.heroId === cid || n.id === cid || n.id === 'ally_' + cid);
             if (nObj && nObj.mesh) nObj.mesh.visible = true;
@@ -34654,7 +34922,12 @@ window.OOO = window.OOO || {};
           }
         }
         let goalX, goalZ, moving = false;
-        if (targetE && bestEDist > 5.0) {
+        if (rec.tactic === 'distance' && targetE && bestEDist < 14) {
+          const awayX = rec.x - targetE.x, awayZ = rec.z - targetE.z;
+          const aLen = Math.hypot(awayX, awayZ) || 1;
+          goalX = targetE.x + (awayX / aLen) * 16;
+          goalZ = targetE.z + (awayZ / aLen) * 16;
+        } else if (rec.tactic === 'balanced' && targetE && bestEDist > 5.0) {
           goalX = targetE.x; goalZ = targetE.z;
         } else {
           const sideAng = player.yaw + Math.PI + (slotIdx - (_partyHudList.length - 1) * 0.5) * 0.65;
@@ -34681,8 +34954,8 @@ window.OOO = window.OOO || {};
         rec.mesh.position.set(rec.x, rec.y + hopY, rec.z);
         rec.mesh.rotation.y = rec.yaw;
         if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving, running: d > 8 });
-        // Natural paced companion attacks (like enemies — gives the player plenty of room to fight!)
-        if (targetE && rec.attackCd <= 0) {
+        // Natural paced companion attacks respecting chosen tactic!
+        if (rec.tactic !== 'heal' && targetE && rec.attackCd <= 0) {
           if (!rec._windupActive) {
             rec._windupActive = true;
             rec._windupTimer = 0.45;
@@ -34691,7 +34964,8 @@ window.OOO = window.OOO || {};
             if (rec._windupTimer <= 0) {
               rec._windupActive = false;
               const rRoll = Math.random();
-              if (rec.mp >= 35 && rec.magicCd <= 0 && rRoll < 0.20) {
+              const rangedOnly = rec.tactic === 'projectiles_only' || rec.tactic === 'distance';
+              if (!rangedOnly && rec.mp >= 35 && rec.magicCd <= 0 && rRoll < 0.20) {
                 rec.mp -= 35; rec.magicCd = 14.0 + Math.random() * 4.0; rec.attackCd = 4.6 + Math.random() * 1.8;
                 if (cid === 'fp') {
                   targetE.burningTimer = 3.8; targetE.burnTick = 0.45; targetE.burnDmg = 5;
@@ -34708,7 +34982,7 @@ window.OOO = window.OOO || {};
                   onDamageEnemy(targetE, 12, 0xffd447, 0.6);
                   window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xc084fc, 12, 0.45);
                 }
-              } else if (rec.gpCd <= 0 && bestEDist < 8.5 && rRoll < 0.42) {
+              } else if (!rangedOnly && rec.gpCd <= 0 && bestEDist < 8.5 && rRoll < 0.42) {
                 // Ground Pound Slam (paced!)
                 rec.gpCd = 10.0 + Math.random() * 4.0; rec.attackCd = 4.2 + Math.random() * 1.6; rec.hopTimer = 0.55;
                 window.OOO.Audio.sfx.groundPound();
@@ -35655,9 +35929,10 @@ window.OOO = window.OOO || {};
     window.OOO.UI.toast('Returned to the Land of Ooo!', 'good');
   }
 
-  function dropItemToWorld(itemId, qty = 1, explicitX = null, explicitZ = null) {
+  function dropItemToWorld(itemId, qty = 1, explicitX = null, explicitZ = null, opts = {}) {
     const Inv = window.OOO.Inventory;
-    const def = Inv && Inv.getItemDef(itemId);
+    const isGem = itemId === 'gem_pickup';
+    const def = (!isGem && Inv) ? Inv.getItemDef(itemId) : null;
     const gx = explicitX !== null ? explicitX : (player.x + Math.sin(player.yaw) * 2.2);
     const gz = explicitZ !== null ? explicitZ : (player.z + Math.cos(player.yaw) * 2.2);
     const gy = player.inShop
@@ -35665,19 +35940,57 @@ window.OOO = window.OOO || {};
       : (player.inDungeon ? 0.0 : (activeExtraWorld && activeExtraWorld.getHeight ? activeExtraWorld.getHeight(gx, gz) : window.OOO.World.getHeight(gx, gz)));
     const dg = new THREE.Group();
     const orb = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.45),
-      new THREE.MeshBasicMaterial({ color: def && def.reusable ? 0x38bdf8 : 0xfde047 })
+      new THREE.OctahedronGeometry(isGem ? 0.46 : 0.42),
+      new THREE.MeshBasicMaterial({ color: isGem ? 0x38bdf8 : (def && def.reusable ? 0x38bdf8 : 0xfde047) })
     );
     dg.add(orb);
+    const gRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.72, 16),
+      new THREE.MeshBasicMaterial({ color: isGem ? 0x22d3ee : 0xfef08a, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+    );
+    gRing.rotation.x = -Math.PI / 2;
+    gRing.position.y = -0.36;
+    dg.add(gRing);
     if (def && def.glb && window.OOO.GLBLoader) {
-      window.OOO.GLBLoader.attachStaticPropGlb(dg, def.glb, itemId === 'ramen' ? 0.95 : 1.15, {
+      window.OOO.GLBLoader.attachStaticPropGlb(dg, def.glb, itemId === 'ramen' ? 0.95 : 1.08, {
         hideFallback: false,
         onLoaded: () => { orb.visible = false; }
       });
     }
-    dg.position.set(gx, gy + 0.45, gz);
+    dg.position.set(gx, gy + 0.5, gz);
     scene.add(dg);
-    droppedPickups.push({ id: itemId, qty, x: gx, y: gy, z: gz, mesh: dg });
+    droppedPickups.push({
+      id: itemId, qty, x: gx, y: gy, z: gz, mesh: dg,
+      ttl: opts.persistent ? undefined : (opts.ttl !== undefined ? opts.ttl : 900.0),
+      persistent: Boolean(opts.persistent)
+    });
+  }
+
+  function scatterWorldFood() {
+    const spots = [
+      // Tree Fort & Central Grasslands
+      ['sweet_banana', 16, 18], ['croissant', -14, 24], ['pepperoni_pizza', 28, -12], ['fuji_apple', -26, 4],
+      ['club_sandwich', 4, 38], ['donut', 32, 34], ['cheddar_wheel', -34, 32], ['heart_cake', -4, -36],
+      ['choco_cake', 44, 10], ['mikan_citrus', -48, -16], ['sweet_banana', 62, 30], ['croissant', -62, 40],
+      // Candy Kingdom Outskirts
+      ['heart_cake', -132, -110], ['donut', -148, -98], ['choco_cake', -176, -118], ['cartoon_cookie', -142, -142],
+      ['gingerbread_cookie', -168, -148], ['croissant', -120, -68],
+      // Fire Kingdom
+      ['pepperoni_pizza', 212, -32], ['yakitori', 240, -52], ['club_sandwich', 192, -60], ['cheddar_wheel', 252, -16],
+      ['ramen', 202, -18], ['sweet_banana', 168, -42],
+      // Ice Kingdom
+      ['green_tea', 24, -214], ['club_sandwich', -12, -230], ['cheddar_wheel', 42, -248], ['croissant', -26, -264],
+      ['heart_cake', 8, -280], ['choco_cake', 36, -278],
+      // Lumpy Forest & West Orchards
+      ['fuji_apple', -196, -54], ['sweet_banana', -224, -36], ['cheddar_wheel', -208, -72], ['mikan_citrus', -180, 56],
+      ['club_sandwich', -154, 84], ['croissant', -236, -20],
+      // Southern Harbor & Golden Baobab Beach
+      ['sweet_banana', 22, 466], ['mikan_citrus', -34, 462], ['pepperoni_pizza', 12, 444], ['club_sandwich', 142, 456],
+      ['sweet_banana', 310, 446], ['cheddar_wheel', 515, 428]
+    ];
+    spots.forEach(([fid, sx, sz]) => {
+      dropItemToWorld(fid, 1, sx, sz, { persistent: true });
+    });
   }
 
   function quickEatRamen() {
@@ -35748,6 +36061,20 @@ window.OOO = window.OOO || {};
       if (itemId === 'mikan_citrus') state.mp = Math.min(state.maxMp, state.mp + 15);
     } else if (itemId === 'snack_chips') {
       state.hp = Math.min(state.maxHp, state.hp + 25);
+    } else if (itemId === 'croissant') {
+      state.hp = Math.min(state.maxHp, state.hp + 45);
+    } else if (itemId === 'heart_cake') {
+      state.hp = Math.min(state.maxHp, state.hp + 80); state.mp = Math.min(state.maxMp, state.mp + 25);
+    } else if (itemId === 'cheddar_wheel') {
+      state.hp = Math.min(state.maxHp, state.hp + 55);
+    } else if (itemId === 'choco_cake') {
+      state.hp = Math.min(state.maxHp, state.hp + 95); state.mp = Math.min(state.maxMp, state.mp + 30);
+    } else if (itemId === 'sweet_banana') {
+      state.hp = Math.min(state.maxHp, state.hp + 35); state.mp = Math.min(state.maxMp, state.mp + 15);
+    } else if (itemId === 'pepperoni_pizza') {
+      state.hp = state.maxHp;
+    } else if (itemId === 'club_sandwich') {
+      state.hp = Math.min(state.maxHp, state.hp + 75); state.mp = Math.min(state.maxMp, state.mp + 20);
     } else if (itemId === 'metal_armor') {
       player.capPower = 'metal'; player.capTimer = 50.0;
       if (window.OOO.SM64) window.OOO.SM64.applyCapVisuals(player, 'metal');
