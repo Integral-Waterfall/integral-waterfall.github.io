@@ -5819,7 +5819,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=14';
+    const url = MODEL_PATHS[modelId] + '?v=43';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -18212,7 +18212,23 @@ window.OOO.World = (function () {
           else mg.push(tf);
         }
       };
-      // Central Grasslands & Meadow scatter (88 mushrooms)
+      // Cozy meadow showcase ring near Tree Fort (r=18..38m) so your 3 downloaded mushrooms + glow variety are easy to spot!
+      for (let si = 0; si < 16; si++) {
+        const ang = (si / 16) * Math.PI * 2 + mHash(900 + si) * 0.35;
+        const rad = 18 + mHash(950 + si) * 22;
+        const mx = Math.cos(ang) * rad;
+        const mz = 8 + Math.sin(ang) * rad;
+        if (distToRiver(mx, mz) < 12) continue;
+        const my = getHeight(mx, mz);
+        if (my < 0.25) continue;
+        const sc = 0.55 + Math.pow(mHash(980 + si * 2.3), 1.2) * 1.15;
+        const tf = { x: mx, y: my - 0.14 * sc, z: mz, scale: sc, rotY: mHash(990 + si * 5.1) * Math.PI * 2, tiltX: (mHash(970 + si) - 0.5) * 0.2, tiltZ: (mHash(960 + si) - 0.5) * 0.2 };
+        if (si % 4 === 0) mf.push(tf);
+        else if (si % 4 === 1) mc.push(tf);
+        else if (si % 4 === 2) m1.push(tf);
+        else mg.push(tf);
+      }
+      // Central Grasslands & Meadow scatter (88 mushrooms — favors your 3 downloaded GLBs!)
       for (let mi = 0; mi < 88; mi++) {
         const ang = mi * 2.39996 + mHash(mi * 2.1) * 0.45;
         const rad = 36 + mHash(mi * 4.7) * 380;
