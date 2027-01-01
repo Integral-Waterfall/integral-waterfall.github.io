@@ -5824,7 +5824,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=48';
+    const url = MODEL_PATHS[modelId] + '?v=49';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -24311,8 +24311,8 @@ window.OOO.UI = (function () {
           huddleFocusIdx = ((huddleFocusIdx % btns.length) + btns.length) % btns.length;
           if (padJP.has(14) || keysJP.has('ArrowLeft')) { huddleFocusIdx = (huddleFocusIdx - 1 + btns.length) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
           else if (padJP.has(15) || keysJP.has('ArrowRight')) { huddleFocusIdx = (huddleFocusIdx + 1) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
-          else if (padJP.has(12) || keysJP.has('ArrowUp')) { huddleFocusIdx = (huddleFocusIdx - 4 + btns.length * 4) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
-          else if (padJP.has(13) || keysJP.has('ArrowDown')) { huddleFocusIdx = (huddleFocusIdx + 4) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
+          else if (padJP.has(12) || keysJP.has('ArrowUp')) { huddleFocusIdx = (huddleFocusIdx - 5 + btns.length * 5) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
+          else if (padJP.has(13) || keysJP.has('ArrowDown')) { huddleFocusIdx = (huddleFocusIdx + 5) % btns.length; if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui(); }
           btns.forEach((b, i) => {
             b.style.outline = i === huddleFocusIdx ? '3px solid #ffd447' : 'none';
             b.style.outlineOffset = '2px';
@@ -26942,7 +26942,8 @@ window.OOO.UI = (function () {
       ['balanced', '⚔️ Fight'],
       ['distance', '🏹 Distance'],
       ['projectiles_only', '✨ Ranged Only'],
-      ['heal', '💖 Heal Me']
+      ['heal', '💖 Heal Me'],
+      ['take_cover', '🛡️ Take Cover']
     ];
     const rows = (partyList || []).map(p => {
       const tCur = p.tactic || 'balanced';
@@ -30636,7 +30637,7 @@ window.OOO = window.OOO || {};
       (hid, tactic) => {
         if (window._oooParty && window._oooParty[hid]) {
           window._oooParty[hid].tactic = tactic;
-          const lblMap = { balanced: 'Fight', distance: 'Attack from Distance', projectiles_only: 'Projectiles Only', heal: 'Heal Me' };
+          const lblMap = { balanced: 'Fight', distance: 'Attack from Distance', projectiles_only: 'Projectiles Only', heal: 'Heal Me', take_cover: 'Take Cover (Far + Shield)' };
           window.OOO.UI.toast(`${window._oooParty[hid].icon} ${window._oooParty[hid].name} → ${lblMap[tactic] || tactic}`, 'good');
         }
       },
@@ -35947,6 +35948,35 @@ window.OOO = window.OOO || {};
       const _compHide = Boolean(player.inDungeon || player.inShop || player.inVrWorld || player.sailing || player.subDriving);
       if (window._healFeedCd > 0) window._healFeedCd = Math.max(0, window._healFeedCd - dt);
       const _huddlePaused = Boolean(window.OOO.UI && window.OOO.UI.isHuddleOpen && window.OOO.UI.isHuddleOpen());
+      const _pGroundY = (window.OOO.Islands && activeExtraWorld && activeExtraWorld.id === 'open_ocean')
+        ? window.OOO.Islands.getIslandHeight(player.x, player.z)
+        : (window.OOO.World ? window.OOO.World.getHeight(player.x, player.z) : 0);
+      const _playerAirborne = Boolean(
+        (typeof isFlying !== 'undefined' && isFlying) ||
+        (liveMods && liveMods.flight && liveMods.flight.active) ||
+        (player.mounted && player.mounted.kind === 'flying') ||
+        (!player.onGround && (player.y - _pGroundY) > 4.2)
+      );
+      const setCompanionShield = (rec, on) => {
+        rec.shieldOn = Boolean(on);
+        if (!rec.mesh) return;
+        if (!rec.shieldMesh) {
+          const sCol = rec.tactic === 'heal' ? 0x34d399 : (rec.tactic === 'take_cover' ? 0xfbbf24 : 0x38bdf8);
+          const sm = new THREE.Mesh(
+            new THREE.SphereGeometry(1.75, 16, 12),
+            new THREE.MeshBasicMaterial({ color: sCol, transparent: true, opacity: 0.28, wireframe: false, depthWrite: false, side: THREE.DoubleSide })
+          );
+          sm.position.y = 1.35;
+          sm.visible = false;
+          rec.mesh.add(sm);
+          rec.shieldMesh = sm;
+        }
+        rec.shieldMesh.visible = Boolean(on);
+        if (on && rec.shieldMesh.material) {
+          rec.shieldMesh.material.color.setHex(rec.tactic === 'heal' ? 0x34d399 : (rec.tactic === 'take_cover' ? 0xfbbf24 : 0x38bdf8));
+          rec.shieldMesh.material.opacity = 0.22 + Math.sin(Date.now() * 0.008) * 0.06;
+        }
+      };
       const _partyHudList = [];
       Object.keys(window._oooParty).forEach((cid, slotIdx) => {
         const rec = window._oooParty[cid];
@@ -35958,12 +35988,15 @@ window.OOO = window.OOO || {};
         if (rec.gpCd > 0) rec.gpCd -= dt;
         if (rec.hurtCd > 0) rec.hurtCd -= dt;
         if (rec.hopTimer > 0) rec.hopTimer = Math.max(0, rec.hopTimer - dt);
+        if (rec.shieldTimer > 0) rec.shieldTimer = Math.max(0, rec.shieldTimer - dt);
+        if (rec.shieldCd > 0) rec.shieldCd = Math.max(0, rec.shieldCd - dt);
         _partyHudList.push(rec);
         const _allyDistP = Math.hypot(rec.x - player.x, rec.z - player.z);
         rec.mesh.visible = !_compHide && _allyDistP < 260;
         if (_compHide || _huddlePaused) return;
         // True "Wait Here": stay standing right at (waitX, waitY, waitZ) until told to rejoin OR player dies & respawns!
         if (rec.waiting) {
+          setCompanionShield(rec, false);
           rec.x = rec.waitX !== undefined ? rec.waitX : rec.x;
           rec.z = rec.waitZ !== undefined ? rec.waitZ : rec.z;
           const wGY = (window.OOO.Islands && activeExtraWorld && activeExtraWorld.id === 'open_ocean')
@@ -35977,13 +36010,15 @@ window.OOO = window.OOO || {};
           return;
         }
         // ---- HEAL ME TACTIC (one healer at a time, feeds food from player's own bag, 5–14s cooldown!) ----
+        // While player is airborne, healers CANNOT heal from the sky — they ONLY follow with shield up!
         if (rec.tactic === 'heal') {
-          const needsHeal = state.hp < state.maxHp * 0.78 && state.hp > 0;
+          const needsHeal = !_playerAirborne && state.hp < state.maxHp * 0.78 && state.hp > 0;
           const foodPool = (window.OOO.Inventory && window.OOO.Inventory.getEdibleFoodIds)
             ? window.OOO.Inventory.getEdibleFoodIds().filter(fid => window.OOO.Inventory.countItem(state, fid) > 0)
             : [];
           if (needsHeal && foodPool.length > 0 && (!window._activeHealerId || window._activeHealerId === cid)) {
             window._activeHealerId = cid;
+            setCompanionShield(rec, false);
             const pd = Math.hypot(player.x - rec.x, player.z - rec.z);
             if (pd > 2.8) {
               const step = Math.min(pd, (pd > 7.5 ? 12.8 : 6.8) * dt);
@@ -36002,12 +36037,15 @@ window.OOO = window.OOO || {};
                 applyConsumableEffect(fId);
                 window._healFeedCd = 5.0 + Math.random() * 9.0; // Exact 5–14s cooldown!
                 window._activeHealerId = null;
+                setCompanionShield(rec, true);
                 window.OOO.UI.toast(`💖 ${rec.name} fed you ${fDef ? fDef.icon + ' ' + fDef.name : fId}!`, 'good');
               }
             }
             return;
           } else {
             if (window._activeHealerId === cid) window._activeHealerId = null;
+            // Between heals (or while player is flying), keep shield ON to protect themselves!
+            setCompanionShield(rec, true);
             if (needsHeal && foodPool.length === 0 && (window._noFoodWarnCd || 0) <= 0) {
               window._noFoodWarnCd = 16.0;
               window.OOO.UI.toast(`🍽️ ${rec.name} wants to heal you, but you're out of food!`, 'magic');
@@ -36015,20 +36053,43 @@ window.OOO = window.OOO || {};
           }
         }
         if (window._noFoodWarnCd > 0) window._noFoodWarnCd = Math.max(0, window._noFoodWarnCd - dt);
-        // Find nearest alive enemy within natural engage range (lets the player lead the fight!)
-        let targetE = null, bestEDist = rec.tactic === 'distance' ? 24 : 18;
-        for (const en of activeEnemies) {
-          if (en.dead || en.type === 'colossus' || en.type === 'sea_dragon') continue;
-          const ed = Math.hypot(en.x - rec.x, en.z - rec.z);
-          if (ed < bestEDist && Math.hypot(en.x - player.x, en.z - player.z) < 30) {
-            bestEDist = ed; targetE = en;
+        // Find nearest alive enemy — stays active from the ground while player is airborne & engaging!
+        let targetE = null;
+        let bestEDist = rec.tactic === 'distance' ? 30 : (_playerAirborne ? 34 : 20);
+        const maxPlayerEnemyDist = _playerAirborne ? 54 : 34;
+        if (rec.tactic !== 'take_cover') {
+          for (const en of activeEnemies) {
+            if (en.dead || en.type === 'colossus' || en.type === 'sea_dragon') continue;
+            const ed = Math.hypot(en.x - rec.x, en.z - rec.z);
+            if (ed < bestEDist && Math.hypot(en.x - player.x, en.z - player.z) < maxPlayerEnemyDist) {
+              bestEDist = ed; targetE = en;
+            }
           }
         }
-        // Take damage if enemy is right next to companion
+        // Human-paced shield logic:
+        // - 'take_cover' & 'heal' (between heals): shield stays ON!
+        // - Other combat tactics: randomly raise shield for 1.3–2.6s between attacks with 4.5–9.0s human cooldown!
+        if (rec.tactic === 'take_cover') {
+          setCompanionShield(rec, true);
+        } else if (rec.tactic !== 'heal') {
+          if (targetE && !rec._windupActive && (rec.shieldTimer || 0) <= 0 && (rec.shieldCd || 0) <= 0 && rec.attackCd > 0.6 && Math.random() < dt * 0.42) {
+            rec.shieldTimer = 1.3 + Math.random() * 1.3;
+            rec.shieldCd = 4.5 + Math.random() * 4.5;
+          }
+          setCompanionShield(rec, (rec.shieldTimer || 0) > 0);
+        }
+        // Take damage if enemy is right next to companion (shield blocks 80%!)
         if (targetE && bestEDist < 3.2 && rec.hurtCd <= 0) {
           rec.hurtCd = 1.25;
-          rec.hp = Math.max(0, rec.hp - Math.max(4, Math.round((targetE.dmg || 10) * 0.65)));
-          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(rec.x, rec.y + 1.4, rec.z), 0xff4d6d, 6, 0.22);
+          const rawEDmg = Math.max(4, Math.round((targetE.dmg || 10) * 0.65));
+          const finalEDmg = rec.shieldOn ? Math.max(1, Math.round(rawEDmg * 0.2)) : rawEDmg;
+          rec.hp = Math.max(0, rec.hp - finalEDmg);
+          if (rec.shieldOn) {
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 1.3, rec.z), 0x38bdf8, 2.8, 0.25);
+            if (window.OOO.Audio && window.OOO.Audio.sfx && _allyDistP < 40) window.OOO.Audio.sfx.shieldBlock();
+          } else {
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(rec.x, rec.y + 1.4, rec.z), 0xff4d6d, 6, 0.22);
+          }
           if (rec.hp <= 0) {
             // Companion defeated -> remove follower & respawn back at original home spawn spot!
             if (rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
@@ -36062,9 +36123,11 @@ window.OOO = window.OOO || {};
         } else {
           rec._chaseMode = false;
           const sideAng = player.yaw + Math.PI + (slotIdx - (_partyHudList.length - 1) * 0.5) * 0.65;
-          // Distance tactic stays ~3x farther away from the player than normal!
+          // Distance stays ~3x farther; Take Cover stays even farther (~4.5x!) with shield ON!
           const normalDist = 3.8 + slotIdx * 1.1;
-          const followDist = rec.tactic === 'distance' ? (normalDist * 3.0) : normalDist;
+          const followDist = rec.tactic === 'take_cover'
+            ? (normalDist * 4.5)
+            : (rec.tactic === 'distance' ? (normalDist * 3.0) : normalDist);
           goalX = player.x + Math.sin(sideAng) * followDist;
           goalZ = player.z + Math.cos(sideAng) * followDist;
         }
@@ -36094,8 +36157,8 @@ window.OOO = window.OOO || {};
         rec.mesh.position.set(rec.x, rec.y + hopY, rec.z);
         rec.mesh.rotation.y = rec.yaw;
         if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving, running: d > 8 });
-        // Natural paced companion attacks respecting chosen tactic!
-        if (rec.tactic !== 'heal' && targetE && rec.attackCd <= 0) {
+        // Natural paced companion attacks respecting chosen tactic! (Take Cover & Heal never attack; human-paced shields never speed up attacks!)
+        if (rec.tactic !== 'heal' && rec.tactic !== 'take_cover' && !rec.shieldOn && targetE && rec.attackCd <= 0) {
           if (!rec._windupActive) {
             rec._windupActive = true;
             rec._windupTimer = 0.45;
