@@ -2477,6 +2477,10 @@ html, body {
               <input type="checkbox" id="chk-show-minimap" />
               <span>🗺️ Show Minimap on Gameplay Screen</span>
             </label>
+            <label class="cal-toggle" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.7);border:1px solid rgba(148,163,184,0.28);">
+              <input type="checkbox" id="chk-dpad-movement" />
+              <span>🎮 D-Pad movement <small id="dpad-movement-note" style="color:#94a3b8;display:block;font-size:10.5px;">Unchecked (default): D-Pad equips items. Checked: D-Pad moves hero.</small></span>
+            </label>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
               <button id="btn-return-ooo-menu" class="btn-secondary hidden" type="button">🌍 Return to Land of Ooo</button>
               <button id="btn-menu-mute" class="btn-ghost" type="button">🔊 Toggle Sound</button>
@@ -3094,6 +3098,7 @@ window.OOO.Controls = (function () {
       invertCamX: false,
       invertCamY: false,
       autoCamera: false,
+      dpadMovement: false, // v27: D-Pad equips items by default! Toggle in Settings to move with D-Pad instead.
       deadzone: 0.16,
       sensitivity: 1.0,
       centerOffset: [0, 0, 0, 0]
@@ -3142,6 +3147,70 @@ window.OOO.Controls = (function () {
   let gamepadName = '';
   let isLogitechDirectInput = false;
   let lastInputMode = 'keyboard'; // 'keyboard' | 'gamepad'
+
+  // v27 Admin-controlled feature flags (synced from global backend & active multiplayer room!)
+  let adminEquipAnyKeyGlobal = false;
+  let roomEquipAnyKey = false;
+  let adminDpadEquipEnabled = true;
+
+  const PROTECTED_EQUIP_KEYS = new Set([
+    'KeyW', 'KeyA', 'KeyS', 'KeyD',
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'Space', 'KeyF', 'KeyV', 'Enter',
+    'Escape', 'Tab', 'KeyI', 'KeyM',
+    'KeyJ', 'KeyL', 'KeyU', 'KeyK',
+    'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
+    'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'CapsLock'
+  ]);
+
+  function setAdminFlags(flags = {}) {
+    if (flags.equipAnyKeyGlobal !== undefined) adminEquipAnyKeyGlobal = Boolean(flags.equipAnyKeyGlobal);
+    if (flags.dpadEquipEnabled !== undefined) adminDpadEquipEnabled = Boolean(flags.dpadEquipEnabled);
+  }
+  function setRoomEquipAnyKey(enabled) {
+    roomEquipAnyKey = Boolean(enabled);
+  }
+  function isEquipAnyKeyEnabled() {
+    return Boolean(adminEquipAnyKeyGlobal || roomEquipAnyKey);
+  }
+  function isDpadEquipActive() {
+    return Boolean(adminDpadEquipEnabled && !config.dpadMovement);
+  }
+  function isAdminDpadEquipEnabled() { return Boolean(adminDpadEquipEnabled); }
+  function isProtectedEquipKey(code) {
+    if (!code) return true;
+    return PROTECTED_EQUIP_KEYS.has(code)
+      || code === config.keys.jump
+      || code === config.keys.interact
+      || code === config.keys.menu
+      || code === config.keys.journal
+      || code === config.keys.duck
+      || code === config.keys.shield
+      || code === config.keys.sprint
+      || code === config.keys.aim;
+  }
+
+  function rumble(strong = 0.5, weak = 0.4, durationMs = 120) {
+    try {
+      const gp = activeGamepad;
+      if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
+        const s = Math.max(0, Math.min(1, Number(strong) || 0));
+        const w = Math.max(0, Math.min(1, Number(weak) || 0));
+        const d = Math.max(20, Math.min(1000, Math.round(Number(durationMs) || 120)));
+        gp.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: d, strongMagnitude: s, weakMagnitude: w }).catch(() => {});
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  function stopRumble() {
+    try {
+      const gp = activeGamepad;
+      if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.reset === 'function') {
+        gp.vibrationActuator.reset().catch(() => {});
+      }
+    } catch (e) {}
+  }
 
   function getControllerType(nameOverride) {
     const n = String(nameOverride !== undefined ? nameOverride : gamepadName || '').toLowerCase();
@@ -3215,7 +3284,7 @@ window.OOO.Controls = (function () {
   }
 
   function shortPadButton(idx) {
-    const map = { 0:'A', 1:'B', 2:'X', 3:'Y', 4:'LB', 5:'RB', 6:'LT', 7:'RT', 8:'Sel', 9:'Start', 10:'L3', 11:'R3' };
+    const map = { 0:'A', 1:'B', 2:'X', 3:'Y', 4:'LB', 5:'RB', 6:'LT', 7:'RT', 8:'Sel', 9:'Start', 10:'L3', 11:'R3', 12:'▲', 13:'▼', 14:'◄', 15:'►' };
     return map[idx] || `B${idx}`;
   }
 
@@ -3398,11 +3467,13 @@ window.OOO.Controls = (function () {
     if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) moveY -= 1;
     if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) moveY += 1;
 
-    // D-pad movement convenience when gamepad is connected
-    if (padHeld.has(14)) moveX -= 1;
-    if (padHeld.has(15)) moveX += 1;
-    if (padHeld.has(12)) moveY -= 1;
-    if (padHeld.has(13)) moveY += 1;
+    // D-pad movement ONLY when user checks "D-Pad movement" in Settings (or Admin disables D-Pad equipping globally)
+    if (config.dpadMovement || !adminDpadEquipEnabled) {
+      if (padHeld.has(14)) moveX -= 1;
+      if (padHeld.has(15)) moveX += 1;
+      if (padHeld.has(12)) moveY -= 1;
+      if (padHeld.has(13)) moveY += 1;
+    }
 
     // Clamp movement vector magnitude to 1
     const mLen = Math.hypot(moveX, moveY);
@@ -3539,7 +3610,15 @@ window.OOO.Controls = (function () {
     getBindLabel,
     getControllerType,
     getButtonDisplay,
-    getLastInputMode
+    getLastInputMode,
+    setAdminFlags,
+    setRoomEquipAnyKey,
+    isEquipAnyKeyEnabled,
+    isDpadEquipActive,
+    isAdminDpadEquipEnabled,
+    isProtectedEquipKey,
+    rumble,
+    stopRumble
   };
 })();
 
@@ -19242,9 +19321,9 @@ window.OOO.Inventory = (function () {
       desc: 'Prized shimmering koi. Cook with Ramen or trade at the Teahouse!'
     },
     giant_octopus: {
-      id: 'giant_octopus', name: 'Giant Pacific Octopus', icon: '🐙', cat: 'food',
-      maxStack: 10, buyPrice: 360, sellPrice: 220, glb: 'wildlife_octopus',
-      desc: 'Fierce ocean predator caught from the deep! Eat for 90 HP + 45 Magic, combine with Ramen, or sell for 220 Gems!'
+      id: 'giant_octopus', name: 'Prized Octopus Meat', icon: '🐙', cat: 'food',
+      maxStack: 10, buyPrice: 2800, sellPrice: 1850, glb: 'wildlife_octopus',
+      desc: 'Prized rare ocean delicacy — extremely hard to reel in! Eat for 90 HP + 45 Magic, combine with Ramen, or sell for a massive 1,850 Gems!'
     },
     great_white_shark: {
       id: 'great_white_shark', name: 'Great White Shark Catch', icon: '🦈', cat: 'food',
@@ -19431,6 +19510,15 @@ window.OOO.Inventory = (function () {
     { key: 4, label: 'X / Y',  short: 'X/Y' }
   ];
 
+  const DPAD_SLOTS = [
+    { key: 12, label: '▲ D-Up',    short: '▲' },
+    { key: 13, label: '▼ D-Down',  short: '▼' },
+    { key: 14, label: '◄ D-Left',  short: '◄' },
+    { key: 15, label: '► D-Right', short: '►' }
+  ];
+
+  const ALL_PAD_SLOT_KEYS = [0, 2, 3, 4, 12, 13, 14, 15];
+
   function ensureInventory(state) {
     if (!state) return [];
     if (!Array.isArray(state.inventory)) {
@@ -19459,9 +19547,12 @@ window.OOO.Inventory = (function () {
     if (state.waterBreatherEquipped === undefined) state.waterBreatherEquipped = false;
     if (state.equippedPrimaryId === undefined) state.equippedPrimaryId = null;
     if (!state.equippedSlots || typeof state.equippedSlots !== 'object') {
-      state.equippedSlots = { 0: state.equippedPrimaryId || null, 2: null, 3: null, 4: null };
+      state.equippedSlots = { 0: state.equippedPrimaryId || null, 2: null, 3: null, 4: null, 12: null, 13: null, 14: null, 15: null };
     } else {
-      [0, 2, 3, 4].forEach(k => { if (state.equippedSlots[k] === undefined) state.equippedSlots[k] = null; });
+      ALL_PAD_SLOT_KEYS.forEach(k => { if (state.equippedSlots[k] === undefined) state.equippedSlots[k] = null; });
+    }
+    if (!state.customKeyBinds || typeof state.customKeyBinds !== 'object') {
+      state.customKeyBinds = {};
     }
     state.equippedPrimaryId = state.equippedSlots[0] || null;
     if (!state.equippedThrowId) state.equippedThrowId = 'shuriken';
@@ -19471,17 +19562,33 @@ window.OOO.Inventory = (function () {
   function getEquippedSlotKeysForItem(state, itemId) {
     if (!state || !itemId) return [];
     ensureInventory(state);
-    return ACTION_SLOTS.map(s => s.key).filter(k => state.equippedSlots[k] === itemId);
+    return ALL_PAD_SLOT_KEYS.filter(k => state.equippedSlots[k] === itemId);
   }
 
-  // Equip ANY item to ANY action slot — NEVER removes it from inventory!
+  function getCustomKeysForItem(state, itemId) {
+    if (!state || !itemId) return [];
+    ensureInventory(state);
+    return Object.keys(state.customKeyBinds).filter(kc => state.customKeyBinds[kc] === itemId);
+  }
+
+  // Equip ANY item to ANY action or D-Pad slot — NEVER removes it from inventory!
   function equipItemToSlot(state, slotKey, itemId) {
     if (!state) return;
     ensureInventory(state);
     const k = Number(slotKey);
-    if (![0, 2, 3, 4].includes(k)) return;
+    if (!ALL_PAD_SLOT_KEYS.includes(k)) return;
     state.equippedSlots[k] = itemId || null;
     if (k === 0) state.equippedPrimaryId = itemId || null;
+  }
+
+  function equipItemToCustomKey(state, keyCode, itemId) {
+    if (!state || !keyCode) return;
+    ensureInventory(state);
+    if (!itemId) {
+      delete state.customKeyBinds[keyCode];
+      return;
+    }
+    state.customKeyBinds[keyCode] = itemId;
   }
 
   function getItemDef(id) {
@@ -19626,6 +19733,8 @@ window.OOO.Inventory = (function () {
   return {
     MAX_SLOTS,
     ACTION_SLOTS,
+    DPAD_SLOTS,
+    ALL_PAD_SLOT_KEYS,
     ITEMS,
     RECIPES,
     ensureInventory,
@@ -19639,7 +19748,9 @@ window.OOO.Inventory = (function () {
     combineSlots,
     getValidPartnerIds,
     equipItemToSlot,
-    getEquippedSlotKeysForItem
+    equipItemToCustomKey,
+    getEquippedSlotKeysForItem,
+    getCustomKeysForItem
   };
 })();
 
@@ -21162,6 +21273,8 @@ window.OOO.Backend = (function () {
   let lastCloudProgress = null;
   let lastGlobalEgg = null;
   let lastPlayerMods = [];
+  let lastGlobalFlags = { equipAnyKeyGlobal: false, dpadEquipEnabled: true };
+  let onGlobalFlagsCb = null;
   let pollTimer = null;
   let syncDebounceTimer = null;
   const pageLoadMs = performance.now();
@@ -21405,7 +21518,8 @@ window.OOO.Backend = (function () {
   }
 
   // Register visitor automatically on arrival, restore cloud progress & per-player Gemini mods!
-  async function initVisitor(onProfileReady, onLiveModReceived, onCloudProgressReceived, onExtPanelReceived, onModerationEvent) {
+  async function initVisitor(onProfileReady, onLiveModReceived, onCloudProgressReceived, onExtPanelReceived, onModerationEvent, onGlobalFlagsReceived) {
+    onGlobalFlagsCb = onGlobalFlagsReceived || null;
     cachedToken = await getOrCreateToken();
     cachedFingerprint = await computeFingerprint();
 
@@ -21479,6 +21593,13 @@ window.OOO.Backend = (function () {
         const initPMods = Array.isArray(res.playerMods) ? res.playerMods : (res.playerMod ? [res.playerMod] : []);
         checkAndApplyMods(res.activeEgg || null, initPMods, onLiveModReceived);
         if (onExtPanelReceived) onExtPanelReceived(res.extPanel || null, initPMods);
+        if (onGlobalFlagsCb && (res.equipAnyKeyGlobal !== undefined || res.dpadEquipEnabled !== undefined)) {
+          lastGlobalFlags = {
+            equipAnyKeyGlobal: Boolean(res.equipAnyKeyGlobal),
+            dpadEquipEnabled: res.dpadEquipEnabled === undefined ? true : Boolean(res.dpadEquipEnabled)
+          };
+          onGlobalFlagsCb(lastGlobalFlags);
+        }
       }
     } catch (e) {
       if (!visitorProfile) {
@@ -21526,6 +21647,16 @@ window.OOO.Backend = (function () {
           const pollPMods = Array.isArray(res.playerMods) ? res.playerMods : (res.playerMod ? [res.playerMod] : []);
           checkAndApplyMods(res.activeEgg || null, pollPMods, onLiveModReceived);
           if (onExtPanelReceived) onExtPanelReceived(res.extPanel || null, pollPMods);
+          if (onGlobalFlagsCb && (res.equipAnyKeyGlobal !== undefined || res.dpadEquipEnabled !== undefined)) {
+            const nextFlags = {
+              equipAnyKeyGlobal: Boolean(res.equipAnyKeyGlobal),
+              dpadEquipEnabled: res.dpadEquipEnabled === undefined ? true : Boolean(res.dpadEquipEnabled)
+            };
+            if (nextFlags.equipAnyKeyGlobal !== lastGlobalFlags.equipAnyKeyGlobal || nextFlags.dpadEquipEnabled !== lastGlobalFlags.dpadEquipEnabled) {
+              lastGlobalFlags = nextFlags;
+              onGlobalFlagsCb(lastGlobalFlags);
+            }
+          }
         }
       } catch (e) {}
     }, 12000);
@@ -21941,7 +22072,12 @@ window.OOO.Multiplayer = (function () {
         return;
       }
       if (res.ok) {
-        if (res.room) activeRoom = Object.assign({}, activeRoom, res.room);
+        if (res.room) {
+          activeRoom = Object.assign({}, activeRoom, res.room);
+          if (window.OOO.Controls && window.OOO.Controls.setRoomEquipAnyKey) {
+            window.OOO.Controls.setRoomEquipAnyKey(Boolean(activeRoom.equipAnyKey));
+          }
+        }
         if (Array.isArray(res.signals)) res.signals.forEach(handleRtcSignal);
         if (Array.isArray(res.players)) syncPlayerList(res.players);
         if (res.roomControl && callbacks.onRoomControl) callbacks.onRoomControl(res.roomControl);
@@ -21987,6 +22123,9 @@ window.OOO.Multiplayer = (function () {
     // Cleanly reset any previous room first
     leaveRoom(true);
     activeRoom = res.room;
+    if (window.OOO.Controls && window.OOO.Controls.setRoomEquipAnyKey) {
+      window.OOO.Controls.setRoomEquipAnyKey(Boolean(activeRoom && activeRoom.equipAnyKey));
+    }
     syncPlayerList(res.players || []);
 
     heartbeatTimer = setInterval(sendHeartbeat, 550);
@@ -21999,6 +22138,9 @@ window.OOO.Multiplayer = (function () {
     const prevId = activeRoom ? activeRoom.roomId : '';
     activeRoom = null;
     latestRoster = [];
+    if (window.OOO.Controls && window.OOO.Controls.setRoomEquipAnyKey) {
+      window.OOO.Controls.setRoomEquipAnyKey(false);
+    }
     if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
     if (rtcSendTimer) { clearInterval(rtcSendTimer); rtcSendTimer = null; }
     outgoingSignals = [];
@@ -22087,6 +22229,7 @@ window.OOO.UI = (function () {
   let onShopTradeCb = null;
   let onEquipPrimaryCb = null;
   let onEquipSlotCb = null;
+  let onEquipCustomKeyCb = null;
   let onSummonVehicleCb = null;
   let invCategoryFilter = 'all';
   let lastZoneName = '';
@@ -22097,6 +22240,28 @@ window.OOO.UI = (function () {
 
   let invSelectedSlot = -1;
   let invCombineFromSlot = -1;
+
+  function getSelectedEquippableSlot() {
+    const Inv = window.OOO.Inventory;
+    if (!Inv || !lastStateRef || !isInventoryOpen()) return null;
+    const bagPane = $('menu-pane-bag');
+    if (bagPane && bagPane.classList.contains('hidden')) return null;
+    if (invCombineFromSlot >= 0) return null;
+    const inv = Inv.ensureInventory(lastStateRef);
+    const sl = invSelectedSlot >= 0 ? inv[invSelectedSlot] : null;
+    if (!sl || !sl.id) return null;
+    const def = Inv.getItemDef(sl.id);
+    if (!def || def.cat === 'trade') return null;
+    return sl;
+  }
+
+  function formatCustomKeyShort(code) {
+    if (!code) return '';
+    if (window.OOO.Controls && window.OOO.Controls.formatKeyCode) {
+      return window.OOO.Controls.formatKeyCode(code).toUpperCase().slice(0, 4);
+    }
+    return String(code).replace(/^Key|^Digit/, '').toUpperCase().slice(0, 4);
+  }
   let activeShopDef = null;
   let activeShopTab = 'buy';
   let returnToMenuAfterSubmodal = false;
@@ -22294,6 +22459,11 @@ window.OOO.UI = (function () {
           if (lastStateRef) renderInventoryModal(lastStateRef);
           return { handled: true, closedModal: false };
         }
+        if (root.id === 'inventory-modal' && getSelectedEquippableSlot()) {
+          invSelectedSlot = -1;
+          if (lastStateRef) renderInventoryModal(lastStateRef);
+          return { handled: true, closedModal: false };
+        }
         if (root.id === 'shop-modal') { closeShopModal(); return { handled: true, closedModal: true }; }
         if (root.id === 'dialogue-modal') { closeDialogue(); return { handled: true, closedModal: true }; }
         if (root.id === 'profile-modal') { closeProfileModal(); return { handled: true, closedModal: true }; }
@@ -22322,7 +22492,36 @@ window.OOO.UI = (function () {
       }
     }
 
-    // 2. LB (4) / RB (5) => Cycle tabs inside active modal!
+    // 1b. Quick-Equip Selected Item by Pressing Desired Button (OVERRIDES LB/RB Menu Page Toggle ONLY when an item is selected!)
+    if (root.id === 'inventory-modal') {
+      const selSlot = getSelectedEquippableSlot();
+      if (selSlot) {
+        const dpadEquipOn = Boolean(window.OOO.Controls && window.OOO.Controls.isDpadEquipActive && window.OOO.Controls.isDpadEquipActive());
+        const padToSlot = [
+          [7, 0],  // RT -> slot 0
+          [5, 2],  // RB -> slot 2 (overrides right tab toggle!)
+          [4, 3],  // LB -> slot 3 (overrides left tab toggle!)
+          [2, 4]   // X  -> slot 4
+        ];
+        if (dpadEquipOn) {
+          padToSlot.push([12, 12], [13, 13], [14, 14], [15, 15]);
+        }
+        for (const [padBtn, slotKey] of padToSlot) {
+          if (padJP.has(padBtn)) {
+            const Inv = window.OOO.Inventory;
+            const eqKeys = Inv ? Inv.getEquippedSlotKeysForItem(lastStateRef, selSlot.id) : [];
+            const alreadyHere = eqKeys.includes(slotKey);
+            if (onEquipSlotCb) onEquipSlotCb(slotKey, alreadyHere ? null : selSlot.id);
+            else if (slotKey === 0 && onEquipPrimaryCb) onEquipPrimaryCb(alreadyHere ? null : selSlot.id);
+            if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.ui();
+            if (lastStateRef) renderInventoryModal(lastStateRef);
+            return { handled: true, closedModal: false };
+          }
+        }
+      }
+    }
+
+    // 2. LB (4) / RB (5) => Cycle tabs inside active modal! (Only runs when NO equippable item is selected!)
     if (padJP.has(4) || padJP.has(5)) {
       const dir = padJP.has(5) ? 1 : -1;
       const tabSel = root.id === 'inventory-modal' ? '[data-menutab]'
@@ -22444,7 +22643,46 @@ window.OOO.UI = (function () {
     onShopTradeCb = callbacks.onShopTrade;
     onEquipPrimaryCb = callbacks.onEquipPrimary;
     onEquipSlotCb = callbacks.onEquipSlot;
+    onEquipCustomKeyCb = callbacks.onEquipCustomKey;
     onSummonVehicleCb = callbacks.onSummonVehicle;
+
+    // v27 Keyboard Quick-Equip: press Q/R/T/Y (or ANY free key when Admin "equip any key" is ON) while an item is selected in Bag!
+    if (!window._oooQuickEquipBound) {
+      window._oooQuickEquipBound = true;
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        const sel = getSelectedEquippableSlot();
+        if (!sel) return;
+        const code = e.code;
+        if (!code || code === 'Escape' || code === 'Tab' || code === 'KeyI' || code === 'KeyM') return;
+        const Inv = window.OOO.Inventory;
+        const stdKeyMap = { KeyQ: 0, KeyR: 2, KeyT: 3, KeyY: 4 };
+        if (Object.prototype.hasOwnProperty.call(stdKeyMap, code)) {
+          e.preventDefault();
+          const sk = stdKeyMap[code];
+          const eqKeys = Inv ? Inv.getEquippedSlotKeysForItem(lastStateRef, sel.id) : [];
+          const already = eqKeys.includes(sk);
+          if (onEquipSlotCb) onEquipSlotCb(sk, already ? null : sel.id);
+          else if (sk === 0 && onEquipPrimaryCb) onEquipPrimaryCb(already ? null : sel.id);
+          if (lastStateRef) renderInventoryModal(lastStateRef);
+          return;
+        }
+        const Ctrl = window.OOO.Controls;
+        if (Ctrl && Ctrl.isEquipAnyKeyEnabled && Ctrl.isEquipAnyKeyEnabled()) {
+          if (Ctrl.isProtectedEquipKey && Ctrl.isProtectedEquipKey(code)) {
+            toast(`🔒 "${formatCustomKeyShort(code)}" is reserved for movement or core commands!`, 'magic');
+            return;
+          }
+          e.preventDefault();
+          const existing = (lastStateRef.customKeyBinds && lastStateRef.customKeyBinds[code]) || null;
+          const nextItem = existing === sel.id ? null : sel.id;
+          if (onEquipCustomKeyCb) onEquipCustomKeyCb(code, nextItem);
+          else if (Inv) Inv.equipItemToCustomKey(lastStateRef, code, nextItem);
+          if (lastStateRef) renderInventoryModal(lastStateRef);
+        }
+      });
+    }
 
     // Bind category filter buttons inside Hero Menu
     document.querySelectorAll('[data-invfilter]').forEach(btn => {
@@ -22505,6 +22743,7 @@ window.OOO.UI = (function () {
     document.querySelectorAll('[data-menutab]').forEach(tab => {
       tab.addEventListener('click', () => {
         const tgt = tab.dataset.menutab || 'bag';
+        if (tgt !== 'bag') invSelectedSlot = -1;
         document.querySelectorAll('[data-menutab]').forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
         const pBag = $('menu-pane-bag'), pSt = $('menu-pane-status');
@@ -22519,6 +22758,15 @@ window.OOO.UI = (function () {
       mmChk.addEventListener('change', (e) => {
         try { localStorage.setItem('ooo_show_minimap', e.target.checked ? 'true' : 'false'); } catch (_) {}
         applyMinimapVisibility();
+      });
+    }
+    const dpadChk = $('chk-dpad-movement');
+    if (dpadChk) {
+      dpadChk.checked = Boolean(window.OOO.Controls && window.OOO.Controls.getConfig().dpadMovement);
+      dpadChk.addEventListener('change', (e) => {
+        if (window.OOO.Controls) window.OOO.Controls.updateSetting('dpadMovement', Boolean(e.target.checked));
+        toast(e.target.checked ? '🎮 D-Pad set to Movement mode.' : '🎮 D-Pad set to Item Equip mode!', 'good');
+        if (lastStateRef) renderInventoryModal(lastStateRef);
       });
     }
     const mmMute = $('btn-menu-mute');
@@ -23915,6 +24163,7 @@ window.OOO.UI = (function () {
   function openInventoryModal(state) {
     if (state) lastStateRef = state;
     invCombineFromSlot = -1;
+    invSelectedSlot = -1;
     const m = $('inventory-modal');
     if (!m) return;
     m.classList.remove('hidden');
@@ -23922,6 +24171,7 @@ window.OOO.UI = (function () {
   }
   function closeInventoryModal() {
     invCombineFromSlot = -1;
+    invSelectedSlot = -1;
     const m = $('inventory-modal');
     if (m) m.classList.add('hidden');
   }
@@ -24061,6 +24311,18 @@ window.OOO.UI = (function () {
     }
     const mmEl = $('menu-active-mods');
     if (mmEl) mmEl.textContent = lastModSummary;
+    const dpadChkEl = $('chk-dpad-movement');
+    const dpadNoteEl = $('dpad-movement-note');
+    if (dpadChkEl && window.OOO.Controls) {
+      const admOn = window.OOO.Controls.isAdminDpadEquipEnabled ? window.OOO.Controls.isAdminDpadEquipEnabled() : true;
+      dpadChkEl.checked = Boolean(window.OOO.Controls.getConfig().dpadMovement) || !admOn;
+      dpadChkEl.disabled = !admOn;
+      if (dpadNoteEl) {
+        dpadNoteEl.textContent = !admOn
+          ? 'D-Pad item equipping is currently turned off globally by the Admin.'
+          : 'Unchecked (default): D-Pad equips items. Checked: D-Pad moves hero.';
+      }
+    }
     applyMinimapVisibility();
 
     const grid = $('inv-grid');
@@ -24104,11 +24366,16 @@ window.OOO.UI = (function () {
           const { sl, idx } = rec;
           const def = Inv.getItemDef(sl.id);
           const eqKeys = Inv.getEquippedSlotKeysForItem(state, sl.id);
+          const customKeys = Inv.getCustomKeysForItem ? Inv.getCustomKeysForItem(state, sl.id) : [];
+          const dpadEquipOn = Boolean(window.OOO.Controls && window.OOO.Controls.isDpadEquipActive && window.OOO.Controls.isDpadEquipActive());
           const isBreatherEq = (sl.id === 'water_breather' && state.waterBreatherEquipped);
-          const badgesHtml = eqKeys.map(k => {
-            const sm = Inv.ACTION_SLOTS.find(x => x.key === k);
+          const allSlotMeta = [...Inv.ACTION_SLOTS, ...(dpadEquipOn && Inv.DPAD_SLOTS ? Inv.DPAD_SLOTS : [])];
+          const badgesHtml = eqKeys.filter(k => allSlotMeta.some(x => x.key === k)).map(k => {
+            const sm = allSlotMeta.find(x => x.key === k);
             return `<span class="inv-slot-tag">${sm ? sm.short : k}</span>`;
-          }).join('') + (isBreatherEq ? '<span class="inv-slot-tag breather">🤿</span>' : '');
+          }).join('')
+            + customKeys.map(kc => `<span class="inv-slot-tag" style="background:#0ea5e9;color:#fff;" title="Custom Key: ${kc}">${formatCustomKeyShort(kc)}</span>`).join('')
+            + (isBreatherEq ? '<span class="inv-slot-tag breather">🤿</span>' : '');
           btn.className = 'inv-slot' + (idx === invSelectedSlot ? ' selected' : '') + (sl.qty <= 0 ? ' depleted' : '') + (idx !== invCombineFromSlot && partners.has(sl.id) ? ' combine-partner' : '');
           btn.innerHTML = `<div class="inv-slot-badges">${badgesHtml}</div><span class="inv-slot-qty">${def && def.reusable ? '∞' : 'x' + sl.qty}</span>${renderItemGraphic(sl.id, def ? def.icon : '📦')}<span class="inv-slot-name">${def ? def.name : sl.id}</span>`;
           btn.addEventListener('click', () => {
@@ -24150,10 +24417,19 @@ window.OOO.UI = (function () {
         const useLabel = isBreather
           ? (isBreatherEq ? '↩ Unequip Breather' : '🤿 Equip Breather')
           : (sl.id === 'metal_armor' ? '🛡️ Activate Armor (50s)' : (sl.id === 'deep_sea_suit' ? '🤿🛡️ Activate Diving Suit (65s)' : '🍽️ Use / Eat Now'));
+        const dpadEquipOn = Boolean(window.OOO.Controls && window.OOO.Controls.isDpadEquipActive && window.OOO.Controls.isDpadEquipActive());
+        const equipAnyOn = Boolean(window.OOO.Controls && window.OOO.Controls.isEquipAnyKeyEnabled && window.OOO.Controls.isEquipAnyKeyEnabled());
+        const customKeys = Inv.getCustomKeysForItem ? Inv.getCustomKeysForItem(state, sl.id) : [];
         const equipGridHtml = Inv.ACTION_SLOTS.map(sm => {
           const activeHere = eqKeys.includes(sm.key);
           return `<button class="inv-equip-btn${activeHere ? ' active' : ''}" data-eqslot="${sm.key}" type="button">${activeHere ? '✓ ' + sm.short + ' (Tap to Remove)' : '→ Equip ' + sm.short}</button>`;
-        }).join('');
+        }).join('') + (dpadEquipOn && Inv.DPAD_SLOTS ? Inv.DPAD_SLOTS.map(sm => {
+          const activeHere = eqKeys.includes(sm.key);
+          return `<button class="inv-equip-btn${activeHere ? ' active' : ''}" data-eqslot="${sm.key}" type="button">${activeHere ? '✓ ' + sm.label : '→ ' + sm.label}</button>`;
+        }).join('') : '');
+        const customKeyChipsHtml = customKeys.length
+          ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">${customKeys.map(kc => `<button type="button" class="perm-skill-chip equipped" data-rmkey="${kc}" style="font-size:10.5px;padding:3px 7px;">⌨ ${formatCustomKeyShort(kc)} ×</button>`).join('')}</div>`
+          : '';
         det.innerHTML = `
           <div class="inv-det-head">
             ${renderItemGraphic(sl.id, def ? def.icon : '📦', 'lg')}
@@ -24163,14 +24439,28 @@ window.OOO.UI = (function () {
             </div>
           </div>
           <div class="inv-det-desc">${def ? def.desc : ''}</div>
-          <div style="font-size:10.5px;color:#7dd3fc;font-weight:800;margin-top:8px;">EQUIP TO ANY SLOT (stays safely in your bag!):</div>
+          <div style="font-size:10.5px;color:#38bdf8;font-weight:800;margin-top:8px;padding:5px 7px;border-radius:8px;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.35);">
+            ⚡ Press desired button now to equip! ${dpadEquipOn ? '(RT/RB/LB/X or D-Pad ▲▼◄►)' : '(RT/RB/LB/X)'}${equipAnyOn ? ' • <b>Equip Any Key ON:</b> press any free key!' : ''} <span style="color:#94a3b8;font-weight:600;">(Overrides LB/RB tabs while selected; B deselects)</span>
+          </div>
           <div class="inv-equip-grid">${equipGridHtml}</div>
+          ${customKeyChipsHtml}
           ${!canUseFromMenu && def && def.cat !== 'trade' && def.cat !== 'vehicle' ? `<div style="font-size:11px;color:#93c5fd;margin-top:6px;">🎮 Equip to an action slot above to use during gameplay!</div>` : ''}
           <div class="inv-det-actions" style="margin-top:10px;">
             ${canUseFromMenu ? `<button id="btn-inv-use" class="btn-secondary" type="button" style="padding:7px 12px;font-size:12px;">${useLabel}</button>` : ''}
             ${canComb ? `<button id="btn-inv-combine" class="btn-secondary" type="button" style="padding:7px 12px;font-size:12px;">✨ Combine With…</button>` : ''}
             ${!isPermanentGear ? `<button id="btn-inv-drop" class="btn-ghost" type="button" style="padding:7px 12px;font-size:12px;">⬇️ Drop</button>` : ''}
+            <button id="btn-inv-deselect" class="btn-ghost" type="button" style="padding:7px 10px;font-size:11.5px;">Done (B)</button>
           </div>`;
+        det.querySelectorAll('[data-rmkey]').forEach(rb => {
+          rb.addEventListener('click', () => {
+            const kc = rb.dataset.rmkey;
+            if (onEquipCustomKeyCb) onEquipCustomKeyCb(kc, null);
+            else if (Inv && Inv.equipItemToCustomKey) Inv.equipItemToCustomKey(lastStateRef || state, kc, null);
+            renderInventoryModal(lastStateRef || state);
+          });
+        });
+        const dsb = $('btn-inv-deselect');
+        if (dsb) dsb.addEventListener('click', () => { invSelectedSlot = -1; renderInventoryModal(lastStateRef || state); });
         det.querySelectorAll('[data-eqslot]').forEach(eb => {
           eb.addEventListener('click', () => {
             const sk = Number(eb.dataset.eqslot);
@@ -24662,7 +24952,7 @@ window.OOO = window.OOO || {};
   // 8-min (480s) pity spawn if NO fish noticed bait & nothing caught -> spawns random Fish/Shark/Octopus that circles 60s then bites!
   const fishing = {
     active: false,
-    state: 'idle', // 'idle' | 'cast' | 'circling' | 'biting'
+    state: 'idle', // 'idle' | 'cast' | 'circling' | 'biting' | 'reeling'
     bobberX: 0, bobberY: 0, bobberZ: 0,
     waterY: 0,
     castWorldId: 'ooo',
@@ -24684,8 +24974,19 @@ window.OOO = window.OOO || {};
     attractBoostTimer: 0,
     fishBrain: null,
     lastCastJigTime: -999,
-    jigCastToastCd: 0
+    jigCastToastCd: 0,
+    // v27 Reel-In Fight State (Right Stick fast circles OR Keyboard Z<->M finger roll + dual-rumble!)
+    reelProgress: 0,
+    reelTime: 0,
+    reelAnglePrev: null,
+    reelLastRollTime: 0,
+    reelKeyIdx: -1,
+    reelKeyDir: 0,
+    reelKeyLastMs: 0,
+    reelRumbleCd: 0,
+    reelMaxTime: 16.0
   };
+  const REEL_KEY_SEQ = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM'];
 
   // ===== v25 RANDOM 10-BUTTON POP-UP SHARK & OCTOPUS WRESTLING QTE (4–18 Steps, Excludes D-Pad!) =====
   const WRESTLE_POOL = [
@@ -25017,42 +25318,92 @@ window.OOO = window.OOO || {};
     return creature;
   }
 
-  function reelInFishingLine(silent = false) {
-    if (!fishing.active) return false;
+  function resetFishingReelState() {
+    fishing.reelProgress = 0;
+    fishing.reelTime = 0;
+    fishing.reelAnglePrev = null;
+    fishing.reelLastRollTime = 0;
+    fishing.reelKeyIdx = -1;
+    fishing.reelKeyDir = 0;
+    fishing.reelKeyLastMs = 0;
+    fishing.reelRumbleCd = 0;
+    if (window.OOO.Controls && window.OOO.Controls.stopRumble) window.OOO.Controls.stopRumble();
+  }
+
+  function startFishingReel(surfY) {
+    const t = fishing.target;
+    if (!t || !t.alive) return false;
+    resetFishingReelState();
+    fishing.state = 'reeling';
+    fishing.reelProgress = 12;
+    fishing.reelMaxTime = (t.kind === 'shark' || t.kind === 'octopus') ? 18.0 : 16.0;
+    fishing.reelLastRollTime = fishing.castElapsed || 0;
+    t.baitState = 'biting';
+    // Immediate controller rumble on hook! Shark & Octopus vibrate hardest!
+    if (window.OOO.Controls && window.OOO.Controls.rumble) {
+      if (t.kind === 'octopus') window.OOO.Controls.rumble(0.75, 0.70, 220);
+      else if (t.kind === 'shark') window.OOO.Controls.rumble(0.68, 0.62, 200);
+      else window.OOO.Controls.rumble(0.28, 0.22, 160);
+    }
+    window.OOO.Audio.sfx.chargeReady();
+    window.OOO.Audio.sfx.splash();
+    window.OOO.Combat.spawnRing(scene, new THREE.Vector3(fishing.bobberX, (surfY !== undefined ? surfY : fishing.waterY) + 0.08, fishing.bobberZ), 0xffffff, 4.8, 0.36);
+    const label = t.kind === 'octopus' ? '🐙 OCTOPUS ON THE HOOK!!' : (t.kind === 'shark' ? '🦈 SHARK ON THE HOOK!!' : '🐟 FISH ON THE HOOK!!');
+    window.OOO.UI.toast(`🎣 ${label}`, 'good');
+    return true;
+  }
+
+  function finishFishingReelCatch(silent = false) {
     const t = fishing.target;
     let caught = false;
-    if (fishing.state === 'biting' && t && t.alive) {
-      const Inv = window.OOO.Inventory;
-      const itemId = t.itemId || (t.kind === 'shark' ? 'great_white_shark' : (t.kind === 'octopus' ? 'giant_octopus' : 'river_trout'));
-      const def = Inv ? Inv.getItemDef(itemId) : null;
-      if (Inv) {
-        const res = Inv.addItem(state, itemId, 1);
-        if (!res.ok) {
-          if (!silent) window.OOO.UI.toast(`🎒 Inventory full! Couldn't keep ${def ? def.name : itemId}.`, 'lich');
-          t.baitState = null;
-        } else {
-          caught = true;
-          const gemBonus = t.kind === 'shark' ? 120 : (t.kind === 'octopus' ? 65 : 20);
-          state.gems = (state.gems || 0) + gemBonus;
-          state.xp = (state.xp || 0) + (t.kind === 'shark' ? 60 : (t.kind === 'octopus' ? 35 : 15));
-          t.alive = false;
-          t.baitState = null;
-          t.respawnTimer = 45;
-          if (t.mesh) t.mesh.visible = false;
-          fishing.caughtAnySinceStart = true;
-          fishing.noNoticeElapsed = 0;
-          window.OOO.Audio.sfx.victory();
-          window.OOO.Audio.sfx.splash();
-          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(fishing.bobberX, fishing.waterY + 0.08, fishing.bobberZ), 0xffd447, 5.5, 0.38);
-          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(fishing.bobberX, fishing.waterY + 0.5, fishing.bobberZ), 0x7ef2ff, 18, 0.35);
-          if (!silent) window.OOO.UI.toast(`🎣 CAUGHT ${def ? def.icon + ' ' + def.name : itemId}! (+${gemBonus} Gems!)`, 'good');
-          saveGame();
+    if (t && t.alive) {
+      // Exact escape chances: Shark = 30%, Octopus = 70%, Normal fish = 0%!
+      const escapeChance = t.kind === 'octopus' ? 0.70 : (t.kind === 'shark' ? 0.30 : 0.0);
+      if (escapeChance > 0 && Math.random() < escapeChance) {
+        t.baitState = null;
+        t.scaredTimer = 14.0;
+        t.fleeing = true;
+        if (window.OOO.Audio && window.OOO.Audio.sfx) window.OOO.Audio.sfx.splash();
+        window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(fishing.bobberX, fishing.waterY + 0.5, fishing.bobberZ), 0xe2e8f0, 16, 0.32);
+        if (!silent) {
+          window.OOO.UI.toast(
+            t.kind === 'octopus'
+              ? '🐙💨 The prized octopus blasted ink and slipped away!! (70% escape chance)'
+              : '🦈💥 The Great White snapped the line and escaped!! (30% escape chance)',
+            'lich'
+          );
+        }
+      } else {
+        const Inv = window.OOO.Inventory;
+        const itemId = t.itemId || (t.kind === 'shark' ? 'great_white_shark' : (t.kind === 'octopus' ? 'giant_octopus' : 'river_trout'));
+        const def = Inv ? Inv.getItemDef(itemId) : null;
+        if (Inv) {
+          const res = Inv.addItem(state, itemId, 1);
+          if (!res.ok) {
+            if (!silent) window.OOO.UI.toast(`🎒 Inventory full! Couldn't keep ${def ? def.name : itemId}.`, 'lich');
+            t.baitState = null;
+          } else {
+            caught = true;
+            const gemBonus = t.kind === 'shark' ? 120 : (t.kind === 'octopus' ? 180 : 20);
+            state.gems = (state.gems || 0) + gemBonus;
+            state.xp = (state.xp || 0) + (t.kind === 'shark' ? 60 : (t.kind === 'octopus' ? 85 : 15));
+            t.alive = false;
+            t.baitState = null;
+            t.respawnTimer = 45;
+            if (t.mesh) t.mesh.visible = false;
+            fishing.caughtAnySinceStart = true;
+            fishing.noNoticeElapsed = 0;
+            window.OOO.Audio.sfx.victory();
+            window.OOO.Audio.sfx.splash();
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(fishing.bobberX, fishing.waterY + 0.08, fishing.bobberZ), 0xffd447, 5.5, 0.38);
+            window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(fishing.bobberX, fishing.waterY + 0.5, fishing.bobberZ), 0x7ef2ff, 18, 0.35);
+            if (!silent) window.OOO.UI.toast(`🎣 REELED IN ${def ? def.icon + ' ' + def.name : itemId}! (+${gemBonus} Gems!)`, 'good');
+            saveGame();
+          }
         }
       }
-    } else {
-      if (t) t.baitState = null;
-      if (!silent) window.OOO.UI.toast('🎣 Reeled in your fishing line.', 'magic');
     }
+    resetFishingReelState();
     fishing.active = false;
     fishing.state = 'idle';
     fishing.target = null;
@@ -25064,6 +25415,44 @@ window.OOO = window.OOO || {};
     clearFishingVisuals();
     if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) window.OOO.UI.setSm64ActivityBanner('');
     return caught;
+  }
+
+  function reelInFishingLine(silent = false) {
+    if (!fishing.active) return false;
+    const t = fishing.target;
+    if (fishing.state === 'reeling') {
+      if (t) t.baitState = null;
+      if (!silent) window.OOO.UI.toast('🎣 Line released — it got away.', 'magic');
+      resetFishingReelState();
+      fishing.active = false;
+      fishing.state = 'idle';
+      fishing.target = null;
+      fishing.fishBrain = null;
+      fishing.circleElapsed = 0;
+      fishing.biteWindowTimer = 0;
+      fishing.jigAnimTimer = 0;
+      fishing.attractBoostTimer = 0;
+      clearFishingVisuals();
+      if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) window.OOO.UI.setSm64ActivityBanner('');
+      return false;
+    }
+    if (fishing.state === 'biting' && t && t.alive) {
+      return startFishingReel(fishing.waterY);
+    }
+    if (t) t.baitState = null;
+    if (!silent) window.OOO.UI.toast('🎣 Reeled in your fishing line.', 'magic');
+    resetFishingReelState();
+    fishing.active = false;
+    fishing.state = 'idle';
+    fishing.target = null;
+    fishing.fishBrain = null;
+    fishing.circleElapsed = 0;
+    fishing.biteWindowTimer = 0;
+    fishing.jigAnimTimer = 0;
+    fishing.attractBoostTimer = 0;
+    clearFishingVisuals();
+    if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) window.OOO.UI.setSm64ActivityBanner('');
+    return false;
   }
 
   function tryCastFishingPole() {
@@ -25230,19 +25619,7 @@ window.OOO = window.OOO || {};
   }
 
   function triggerFishingBite(surfY) {
-    const w = fishing.target;
-    if (!w || !w.alive) return false;
-    fishing.state = 'biting';
-    fishing.biteWindowTimer = 6.0;
-    w.baitState = 'biting';
-    window.OOO.Audio.sfx.chargeReady();
-    window.OOO.Audio.sfx.splash();
-    window.OOO.Combat.spawnRing(scene, new THREE.Vector3(fishing.bobberX, (surfY !== undefined ? surfY : fishing.waterY) + 0.08, fishing.bobberZ), 0xffffff, 4.8, 0.36);
-    window.OOO.UI.toast('🎣 BITE!!', 'good');
-    if (window.OOO.UI.setSm64ActivityBanner) {
-      window.OOO.UI.setSm64ActivityBanner('');
-    }
-    return true;
+    return startFishingReel(surfY);
   }
 
   function scareOffFishingCreature(reasonToast) {
@@ -25353,7 +25730,7 @@ window.OOO = window.OOO || {};
     return { ok: true, state: 'circling', biteOdds: fb.biteOdds, spook: fb.spook, interest: fb.interest, difficulty: fb.difficulty };
   }
 
-  function updateFishing(dt) {
+  function updateFishing(dt, input) {
     if (!fishing.active) return;
     if (player.inDungeon || player.inShop || player.inVrWorld || fishing.castWorldId !== activeWorldId) {
       reelInFishingLine(true);
@@ -25375,7 +25752,7 @@ window.OOO = window.OOO || {};
     const list = (curW && curW.wildlife) ? curW.wildlife : [];
 
     // v25 Bobber follows player smoothly along the water when pulling back past FOLLOW_LINE_LEN!
-    if (distToBob > FOLLOW_LINE_LEN && fishing.state !== 'biting' && window.OOO.SM64) {
+    if (distToBob > FOLLOW_LINE_LEN && fishing.state !== 'biting' && fishing.state !== 'reeling' && window.OOO.SM64) {
       const dx = player.x - fishing.bobberX;
       const dz = player.z - fishing.bobberZ;
       const targetX = player.x - (dx / distToBob) * FOLLOW_LINE_LEN;
@@ -25419,8 +25796,8 @@ window.OOO = window.OOO || {};
     const yawToBob = Math.atan2(fishing.bobberX - player.x, fishing.bobberZ - player.z);
     fishing.rodGroup.position.set(player.x + Math.cos(yawToBob) * 0.45, player.y + 1.15, player.z - Math.sin(yawToBob) * 0.45);
     fishing.rodGroup.rotation.y = yawToBob;
-    fishing.rodGroup.rotation.x = fishing.state === 'biting'
-      ? (-0.36 + Math.sin(tSec * 28) * 0.14)
+    fishing.rodGroup.rotation.x = (fishing.state === 'biting' || fishing.state === 'reeling')
+      ? (-0.36 + Math.sin(tSec * (fishing.state === 'reeling' ? 38 : 28)) * 0.16)
       : (Math.sin(tSec * 1.8) * 0.03 - jigLift);
     fishing.rodGroup.updateMatrixWorld(true);
 
@@ -25528,6 +25905,142 @@ window.OOO = window.OOO || {};
           }
         }
       }
+    } else if (fishing.state === 'reeling') {
+      const w = fishing.target;
+      if (!w || !w.alive) {
+        resetFishingReelState();
+        fishing.target = null;
+        fishing.state = 'cast';
+      } else {
+        fishing.reelTime += dt;
+        const kind = w.kind || 'fish';
+        const isHard = kind === 'shark' || kind === 'octopus';
+        const decayPerSec = kind === 'octopus' ? 11.5 : (kind === 'shark' ? 9.5 : 3.5);
+        const circleGain = kind === 'octopus' ? 18.0 : (kind === 'shark' ? 21.5 : 46.0);
+        const keyGain = kind === 'octopus' ? 4.8 : (kind === 'shark' ? 5.8 : 10.5);
+        let rolled = false;
+
+        // 1) Controller: Roll RIGHT analog stick fast in circles!
+        if (input && Array.isArray(input.rawAxes)) {
+          const rx = Number(input.rawAxes[2] || 0);
+          const ry = Number(input.rawAxes[3] || 0);
+          const rMag = Math.hypot(rx, ry);
+          if (rMag >= 0.38) {
+            const ang = Math.atan2(ry, rx);
+            if (fishing.reelAnglePrev !== null) {
+              const dAng = Math.abs(Math.atan2(Math.sin(ang - fishing.reelAnglePrev), Math.cos(ang - fishing.reelAnglePrev)));
+              if (dAng > 0.08 && dAng < 2.5) {
+                fishing.reelProgress = Math.min(100, fishing.reelProgress + (dAng / (Math.PI * 2)) * circleGain);
+                fishing.reelLastRollTime = fishing.castElapsed;
+                rolled = true;
+              }
+            }
+            fishing.reelAnglePrev = ang;
+          } else {
+            fishing.reelAnglePrev = null;
+          }
+        }
+
+        // 2) Keyboard: Roll fingers back and forth across Z -> X -> C -> V -> B -> N -> M -> N -> ... -> Z!
+        if (input && input.keysJustPressed) {
+          const nowMs = Date.now();
+          for (let ki = 0; ki < REEL_KEY_SEQ.length; ki++) {
+            if (input.keysJustPressed.has(REEL_KEY_SEQ[ki])) {
+              if (fishing.reelKeyIdx === -1) {
+                fishing.reelKeyIdx = ki;
+                fishing.reelKeyDir = (ki >= REEL_KEY_SEQ.length - 1) ? -1 : 1;
+                fishing.reelProgress = Math.min(100, fishing.reelProgress + keyGain * 0.7);
+                rolled = true;
+              } else if (ki === fishing.reelKeyIdx) {
+                fishing.reelProgress = Math.min(100, fishing.reelProgress + 0.5);
+              } else {
+                const delta = ki - fishing.reelKeyIdx;
+                const dirNow = delta > 0 ? 1 : -1;
+                const isAdjacent = Math.abs(delta) <= 2;
+                const isReversal = (fishing.reelKeyIdx === REEL_KEY_SEQ.length - 1 && dirNow < 0)
+                  || (fishing.reelKeyIdx === 0 && dirNow > 0)
+                  || (dirNow !== fishing.reelKeyDir && Math.abs(delta) <= 3);
+                const mult = (isAdjacent || isReversal) ? 1.0 : 0.45;
+                fishing.reelProgress = Math.min(100, fishing.reelProgress + keyGain * mult);
+                fishing.reelKeyIdx = ki;
+                fishing.reelKeyDir = dirNow;
+                rolled = true;
+              }
+              fishing.reelKeyLastMs = nowMs;
+              fishing.reelLastRollTime = fishing.castElapsed;
+            }
+          }
+        }
+
+        if (!rolled) {
+          fishing.reelProgress = Math.max(0, fishing.reelProgress - decayPerSec * dt);
+        }
+
+        // Escalating dual-rumble controller vibration! Shark & Octopus vibrate MOST intensely & constantly!
+        fishing.reelRumbleCd -= dt;
+        if (fishing.reelRumbleCd <= 0 && window.OOO.Controls && window.OOO.Controls.rumble) {
+          const prog = Math.max(0, Math.min(1, fishing.reelProgress / 100));
+          let sMag, wMag, dur;
+          if (kind === 'octopus') {
+            sMag = 0.65 + prog * 0.35;
+            wMag = 0.58 + prog * 0.42;
+            dur = 175;
+            fishing.reelRumbleCd = 0.11;
+          } else if (kind === 'shark') {
+            sMag = 0.55 + prog * 0.45;
+            wMag = 0.48 + prog * 0.50;
+            dur = 165;
+            fishing.reelRumbleCd = 0.12;
+          } else {
+            sMag = 0.18 + prog * 0.38;
+            wMag = 0.12 + prog * 0.32;
+            dur = Math.round(95 + prog * 65);
+            fishing.reelRumbleCd = Math.max(0.11, 0.24 - prog * 0.12);
+          }
+          window.OOO.Controls.rumble(sMag, wMag, dur);
+        }
+
+        // Animate fish fighting & being dragged closer toward player!
+        const pct = Math.max(0, Math.min(1, fishing.reelProgress / 100));
+        const pullLerp = Math.min(1, dt * (2.5 + pct * 3.5));
+        const targetX = fishing.bobberX + (player.x - fishing.bobberX) * (pct * 0.12);
+        const targetZ = fishing.bobberZ + (player.z - fishing.bobberZ) * (pct * 0.12);
+        fishing.bobberY = surfY - 0.55 + Math.sin(tSec * (32 + pct * 14)) * (isHard ? 0.26 : 0.16);
+        if (w.mesh) {
+          w.mesh.position.x += (targetX - w.mesh.position.x) * pullLerp;
+          w.mesh.position.z += (targetZ - w.mesh.position.z) * pullLerp;
+          w.mesh.position.y = surfY - 0.9 + Math.sin(tSec * 22) * (isHard ? 0.32 : 0.15);
+          w.mesh.rotation.y += dt * (isHard ? 14.0 : 9.0);
+        }
+        fishing.rippleCd -= dt;
+        if (fishing.rippleCd <= 0) {
+          fishing.rippleCd = isHard ? 0.20 : 0.28;
+          window.OOO.Combat.spawnRing(scene, new THREE.Vector3(fishing.bobberX, surfY + 0.06, fishing.bobberZ), isHard ? 0xfb7185 : 0x7ef2ff, isHard ? 4.8 : 3.6, 0.26);
+        }
+
+        // Clean visual reel-in gauge (no clutter when idle!)
+        if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) {
+          const ico = kind === 'octopus' ? '🐙' : (kind === 'shark' ? '🦈' : '🐟');
+          const filled = Math.round(pct * 10);
+          const bar = '█'.repeat(filled) + '░'.repeat(10 - filled);
+          window.OOO.UI.setSm64ActivityBanner(`${ico} ${bar} ${Math.round(fishing.reelProgress)}%`);
+        }
+
+        if (fishing.reelProgress >= 100) {
+          finishFishingReelCatch(false);
+          return;
+        }
+        if (fishing.reelTime >= fishing.reelMaxTime || (fishing.reelProgress <= 0 && (fishing.castElapsed - fishing.reelLastRollTime) > 3.0)) {
+          if (w) { w.baitState = null; w.scaredTimer = 12.0; w.fleeing = true; }
+          resetFishingReelState();
+          fishing.target = null;
+          fishing.fishBrain = null;
+          fishing.state = 'cast';
+          fishing.circleElapsed = 0;
+          window.OOO.UI.toast('🎣 It fought free from the line!', 'lich');
+          if (window.OOO.UI && window.OOO.UI.setSm64ActivityBanner) window.OOO.UI.setSm64ActivityBanner('');
+        }
+      }
     } else if (fishing.state === 'biting') {
       fishing.biteWindowTimer -= dt;
       const w = fishing.target;
@@ -25563,7 +26076,7 @@ window.OOO = window.OOO || {};
     fishing.rodTipMarker.getWorldPosition(tipWorld);
     const bobPos = new THREE.Vector3(bx, fishing.bobberY + 0.18, bz);
     const posAttr = fishing.lineMesh.geometry.attributes.position;
-    const sag = fishing.state === 'biting' ? 0.08 : (fishing.jigAnimTimer > 0 ? 0.22 : 0.72);
+    const sag = (fishing.state === 'biting' || fishing.state === 'reeling') ? 0.06 : (fishing.jigAnimTimer > 0 ? 0.22 : 0.72);
     for (let i = 0; i < 12; i++) {
       const u = i / 11;
       const lx = tipWorld.x + (bobPos.x - tipWorld.x) * u;
@@ -25797,6 +26310,9 @@ window.OOO = window.OOO || {};
     if (rc.bossRespawnNonce && Array.isArray(rc.bossRespawnIds) && Number(rc.bossRespawnNonce) > Number(localStorage.getItem(bKey) || 0)) {
       localStorage.setItem(bKey, String(rc.bossRespawnNonce));
       respawnSelectedBosses(rc.bossRespawnIds);
+    }
+    if (rc.equipAnyKey !== undefined && window.OOO.Controls && window.OOO.Controls.setRoomEquipAnyKey) {
+      window.OOO.Controls.setRoomEquipAnyKey(Boolean(rc.equipAnyKey));
     }
   }
 
@@ -29191,7 +29707,7 @@ window.OOO = window.OOO || {};
     if (gameMode === 'playing' && !window.OOO.Controls.isRebinding()) {
       if (input.padJustPressed && input.padJustPressed.has(9) && !window.OOO.UI.isControlsOpen() && !window.OOO.UI.isDialogueOpen() && !window.OOO.UI.isShopOpen()) {
         window.OOO.UI.toggleInventoryModal(state);
-      } else if (input.keysJustPressed && input.keysJustPressed.has('KeyM') && !window.OOO.UI.isControlsOpen() && !window.OOO.UI.isDialogueOpen()) {
+      } else if (input.keysJustPressed && input.keysJustPressed.has('KeyM') && fishing.state !== 'reeling' && !window.OOO.UI.isControlsOpen() && !window.OOO.UI.isDialogueOpen()) {
         window.OOO.UI.toggleJournalModal(state, npcObjects);
       }
     }
@@ -29654,7 +30170,7 @@ window.OOO = window.OOO || {};
       const wishLen = Math.hypot(wishX, wishZ);
 
       // Toggle Shield (L3 / Z) and Toggle Running (R3 / Shift) — airborne Sprint triggers SM64 Mid-Air Dive!
-      if (input.actions.shield && !player.sailing) {
+      if (input.actions.shield && !player.sailing && fishing.state !== 'reeling') {
         player.shieldOn = !player.shieldOn;
         window.OOO.Audio.sfx.shieldToggle(player.shieldOn);
         window.OOO.UI.toast(player.shieldOn ? '🛡️ Shield ON! (Moves aside for 1s when attacking)' : '🛡️ Shield OFF', 'magic');
@@ -29712,7 +30228,7 @@ window.OOO = window.OOO || {};
       const isFrozen = player.freezeTimer > 0;
       const poisonMult = player.poisonSlow ? 0.55 : 1.0;
 
-      player.ducking = !player.sailing && !isFlying && !!input.actionsHeld.duck;
+      player.ducking = !player.sailing && !isFlying && fishing.state !== 'reeling' && !!input.actionsHeld.duck;
       const runMult = (player.running && !player.ducking) ? (isFlying ? 1.6 : 1.65) : 1.0;
       const mountSpeed = player.mounted ? player.mounted.speed : fl.speed;
       const rareSpdMult = player.rareSpeedTimer > 0 ? 1.85 : 1.0;
@@ -29770,8 +30286,8 @@ window.OOO = window.OOO || {};
         }
       }
 
-      let nextX = player.ledgeHang ? player.x : (player.x + vx * dt);
-      let nextZ = player.ledgeHang ? player.z : (player.z + vz * dt);
+      let nextX = (player.ledgeHang || fishing.state === 'reeling') ? player.x : (player.x + vx * dt);
+      let nextZ = (player.ledgeHang || fishing.state === 'reeling') ? player.z : (player.z + vz * dt);
 
       if (!modCtx.skipDefaultPhysics && !player.ledgeHang) {
         // ===== SUPER MARIO 64 JUMP & DIRECTIONAL COMBO SYSTEM! =====
@@ -30942,8 +31458,9 @@ window.OOO = window.OOO || {};
       const inWrestle = updateWrestle(dt, input);
 
       // Quick reel-in when a fish/shark/octopus is BITING, or Y-button bait-jigging while fishing!
-      let consumedInteractForJig = inWrestle;
-      let consumedYForJig = inWrestle;
+      const isReelingNow = fishing.active && fishing.state === 'reeling';
+      let consumedInteractForJig = inWrestle || isReelingNow;
+      let consumedYForJig = inWrestle || isReelingNow;
       if (!inWrestle && fishing.active && fishing.state === 'biting') {
         const reelPressed = Boolean(
           input.actions.interact || input.actions.magic ||
@@ -30951,7 +31468,7 @@ window.OOO = window.OOO || {};
           (input.keysJustPressed && (input.keysJustPressed.has('KeyF') || input.keysJustPressed.has('KeyX') || input.keysJustPressed.has('KeyY')))
         );
         if (reelPressed) {
-          reelInFishingLine(false);
+          startFishingReel(fishing.waterY);
           cooldowns[4] = 0.35;
           consumedInteractForJig = true;
           consumedYForJig = true;
@@ -31001,11 +31518,34 @@ window.OOO = window.OOO || {};
         cooldowns[4] = 0.35;
       }
 
+      // v27 D-Pad Equipped Items (active by default unless "D-Pad movement" is checked or Admin disables it globally!)
+      if (!inWrestle && !isReelingNow && window.OOO.Controls && window.OOO.Controls.isDpadEquipActive && window.OOO.Controls.isDpadEquipActive()) {
+        for (const dpSlot of [12, 13, 14, 15]) {
+          if (input.padJustPressed && input.padJustPressed.has(dpSlot) && (cooldowns[dpSlot] || 0) <= 0) {
+            const res = triggerEquippedSlotItem(dpSlot, manualAimActive);
+            if (res.handled) cooldowns[dpSlot] = res.cooldown || 0.3;
+          }
+        }
+      }
+      // v27 Admin "equip any key" Custom Keyboard Item Bindings (global or per-room!)
+      if (!inWrestle && !isReelingNow && window.OOO.Controls && window.OOO.Controls.isEquipAnyKeyEnabled && window.OOO.Controls.isEquipAnyKeyEnabled() && state.customKeyBinds) {
+        for (const [kc, boundItemId] of Object.entries(state.customKeyBinds)) {
+          if (!boundItemId || !input.keysJustPressed || !input.keysJustPressed.has(kc)) continue;
+          if (window.OOO.Controls.isProtectedEquipKey && window.OOO.Controls.isProtectedEquipKey(kc)) continue;
+          if ((cooldowns['k_' + kc] || 0) > 0) continue;
+          const prev0 = state.equippedSlots[0];
+          state.equippedSlots[0] = boundItemId;
+          const res = triggerEquippedSlotItem(0, manualAimActive);
+          state.equippedSlots[0] = prev0;
+          if (res.handled) cooldowns['k_' + kc] = res.cooldown || 0.3;
+        }
+      }
+
       const abilityTriggers = [
-        [1, input.actions.attackSpecial],
-        [2, input.actions.attackAux1],
-        [3, input.actions.attackAux2],
-        [4, (consumedXForGrab || consumedYForJig) ? false : input.actions.magic]
+        [1, isReelingNow ? false : input.actions.attackSpecial],
+        [2, isReelingNow ? false : input.actions.attackAux1],
+        [3, isReelingNow ? false : input.actions.attackAux2],
+        [4, (consumedXForGrab || consumedYForJig || isReelingNow) ? false : input.actions.magic]
       ];
       for (const [slot, pressed] of abilityTriggers) {
         if (pressed && cooldowns[slot] <= 0) {
@@ -31680,8 +32220,8 @@ window.OOO = window.OOO || {};
           ? window.OOO.SM64.getWaterSurfaceAt(overworld, player.x, player.z)
           : null;
         const playerInWaterNow = Boolean(playerWaterInfo && player.y < playerWaterInfo.surfaceY + 0.6 && !player.sailing && !player.subDriving);
-        // Update 3D Fishing Pole, dynamic line, circling/biting & 8-min pity spawn!
-        updateFishing(dt);
+        // Update 3D Fishing Pole, dynamic line, circling/reeling & 8-min pity spawn!
+        updateFishing(dt, input);
 
         const driveAquaticAnim = (w, distToP) => {
           if (window.OOO.GLBLoader && w.mesh && w.mesh.userData.glbPivot && distToP < 150) {
@@ -31957,7 +32497,7 @@ window.OOO = window.OOO || {};
       }
       // Open Ocean Shark & Octopus Patrol, Attack, Fishing & Grab Loop!
       if (activeExtraWorld && activeExtraWorld.id === 'open_ocean' && activeExtraWorld.wildlife && !player.inDungeon && !player.inShop) {
-        updateFishing(dt);
+        updateFishing(dt, input);
         const owt = Date.now() * 0.001;
         const pInWater = Boolean(window.OOO.SM64 && window.OOO.SM64.getWaterSurfaceAt(activeExtraWorld, player.x, player.z) && player.y < 0.0 && !player.sailing && !player.subDriving);
         activeExtraWorld.wildlife.forEach(w => {
@@ -33316,13 +33856,28 @@ window.OOO = window.OOO || {};
     onEquipSlot(slotKey, itemId) {
       const Inv = window.OOO.Inventory;
       if (Inv) Inv.equipItemToSlot(state, slotKey, itemId || null);
-      const slotMeta = Inv && Inv.ACTION_SLOTS.find(s => s.key === Number(slotKey));
+      const slotList = Inv ? [...Inv.ACTION_SLOTS, ...(Inv.DPAD_SLOTS || [])] : [];
+      const slotMeta = slotList.find(s => s.key === Number(slotKey));
       const def = itemId && Inv ? Inv.getItemDef(itemId) : null;
       window.OOO.Audio.sfx.ui();
       window.OOO.UI.toast(
         def
           ? `✨ Equipped ${def.icon} ${def.name} → ${slotMeta ? slotMeta.label : 'Slot ' + slotKey}! (Kept safely in bag)`
-          : `↩ Reset ${slotMeta ? slotMeta.label : 'Slot ' + slotKey} to Permanent Hero Skill!`,
+          : (Number(slotKey) >= 12 ? `↩ Cleared ${slotMeta ? slotMeta.label : 'D-Pad'} slot.` : `↩ Reset ${slotMeta ? slotMeta.label : 'Slot ' + slotKey} to Permanent Hero Skill!`),
+        'good'
+      );
+      saveGame();
+    },
+    onEquipCustomKey(keyCode, itemId) {
+      const Inv = window.OOO.Inventory;
+      if (Inv && Inv.equipItemToCustomKey) Inv.equipItemToCustomKey(state, keyCode, itemId || null);
+      const def = itemId && Inv ? Inv.getItemDef(itemId) : null;
+      const kLabel = (window.OOO.Controls && window.OOO.Controls.formatKeyCode) ? window.OOO.Controls.formatKeyCode(keyCode).toUpperCase() : keyCode;
+      window.OOO.Audio.sfx.ui();
+      window.OOO.UI.toast(
+        def
+          ? `⌨️ Bound ${def.icon} ${def.name} → [${kLabel}]! (Badge shown over item in bag)`
+          : `↩ Removed custom key binding [${kLabel}].`,
         'good'
       );
       saveGame();
@@ -33691,7 +34246,12 @@ window.OOO = window.OOO || {};
       (globalEgg, personalMod) => { if (!siteBannedLocked) applyIncomingLiveDrop(globalEgg, personalMod); },
       (cloudProg, isAdmin) => { if (!siteBannedLocked) applyCloudProgress(cloudProg, isAdmin); },
       (extPanel, allMods) => { if (!siteBannedLocked) syncExtSlot(extPanel, allMods); },
-      (kind, data) => handleModerationEvent(kind, data)
+      (kind, data) => handleModerationEvent(kind, data),
+      (globalFlags) => {
+        if (window.OOO.Controls && window.OOO.Controls.setAdminFlags && globalFlags) {
+          window.OOO.Controls.setAdminFlags(globalFlags);
+        }
+      }
     );
   }
   animate();
