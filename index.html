@@ -5349,7 +5349,7 @@ window.OOO.GLBLoader = (function () {
       restArmDrop: 0.24, twoHandCast: true, maxAirArmRaise: 0.65
     },
     iceking: {
-      rotY: 0, rig: 'biped', hasLegs: true, skirtSway: true, legStrideScale: 0.55,
+      rotY: -Math.PI / 2, rig: 'biped', hasLegs: true, skirtSway: true, legStrideScale: 0.55,
       torsoHalfW: 0.26, skirtFlare: 0.30, shoulderX: 0.25, shoulderY: 0.62,
       armMinY: 0.28, armMaxY: 0.68,
       hipY: 0.36, hipX: 0.12, spineY: 0.48, neckY: 0.74,
@@ -17821,10 +17821,14 @@ window.OOO.World = (function () {
 
     // ===== 3B. DRIVABLE OPEN-TOP TRIPO MINECARTS + SHOWROOM PURCHASABLE MOTORCYCLES! =====
     const minecartDefs = [
-      { id: 'mc_fort',  name: 'Tree Fort Minecart', x: 18,  z: 28,  yaw: 0.4 },
-      { id: 'mc_candy', name: 'Candy Road Minecart', x: -84, z: -14, yaw: 1.5 },
-      { id: 'mc_fire',  name: 'Fire Frontier Minecart', x: 154, z: -22, yaw: -1.1 },
-      { id: 'mc_beach', name: 'Coastline Minecart', x: 16,  z: 286, yaw: 0.0 },
+      { id: 'mc_fort',       name: 'Tree Fort Minecart',     x: 18,   z: 28,   yaw: 0.4 },
+      { id: 'mc_candy',      name: 'Candy Road Minecart',    x: -84,  z: -14,  yaw: 1.5 },
+      { id: 'mc_pb_candy',   name: 'Candy Castle Minecart',  x: -146, z: -120, yaw: 0.6 },
+      { id: 'mc_fire',       name: 'Fire Frontier Minecart', x: 154,  z: -22,  yaw: -1.1 },
+      { id: 'mc_fp_fire',    name: 'Fire Pyramid Minecart',  x: 238,  z: -28,  yaw: -0.9 },
+      { id: 'mc_lsp_forest', name: 'Lumpy Forest Minecart',  x: -200, z: -42,  yaw: 0.9 },
+      { id: 'mc_ik_ice',     name: 'Ice Kingdom Minecart',   x: 26,   z: -228, yaw: -0.4 },
+      { id: 'mc_beach',      name: 'Coastline Minecart',     x: 16,   z: 286,  yaw: 0.0 },
       { id: 'veh_scooter', name: 'Vintage Beach Moped', x: 10, z: 18, yaw: -0.6, isMotorcycle: true, isShowroom: true, price: 10000, modelId: 'vehicle_scooter', scale: 2.15 },
       { id: 'veh_ducati', name: 'Red Ducati Superbike', x: -16, z: 16, yaw: 0.8, isMotorcycle: true, isShowroom: true, price: 50000, modelId: 'vehicle_ducati', scale: 2.35 }
     ];
@@ -27954,21 +27958,41 @@ window.OOO = window.OOO || {};
     if (window.OOO.SM64 && overworld) window.OOO.SM64.syncCollectedVisuals(overworld, state);
   }
 
+  // Single source of truth for each playable hero's home spawning spot (next to a flying mount or minecart!)
+  const HERO_SPAWNS = {
+    finn:    { x: 10,   z: 8,    label: 'Tree Fort' },
+    jake:    { x: -9,   z: 10,   label: 'Tree Fort' },
+    bmo:     { x: 4,    z: 14,   label: 'Tree Fort' },
+    pb:      { x: -158, z: -124, label: 'Candy Kingdom Castle Entrance' },
+    fp:      { x: 228,  z: -40,  label: 'Fire Kingdom Pyramid' },
+    lsp:     { x: -212, z: -48,  label: 'Lumpy Forest Tree' },
+    iceking: { x: 14,   z: -238, label: 'Ice Kingdom' }
+  };
+  function getHeroSpawn(hid) {
+    return HERO_SPAWNS[hid] || { x: 0, z: 14, label: 'Tree Fort' };
+  }
+
   function exitMinecart() {
     if (!player.minecart) return;
     const mc = player.minecart;
     if (player.mesh && player.mesh.parent !== scene) scene.add(player.mesh);
-    player.x = mc.x + Math.cos(mc.yaw) * 2.8;
-    player.z = mc.z - Math.sin(mc.yaw) * 2.8;
-    player.y = window.OOO.World.getHeight(player.x, player.z);
-    player.mesh.position.set(player.x, player.y, player.z);
-    player.mesh.rotation.set(0, player.yaw, 0);
+    player.x = mc.x + Math.cos(mc.yaw) * 2.9;
+    player.z = mc.z - Math.sin(mc.yaw) * 2.9;
+    player.y = Math.max(mc.y || 0, window.OOO.World.getHeight(player.x, player.z));
+    if (player.mesh) {
+      player.mesh.position.set(player.x, player.y, player.z);
+      player.mesh.rotation.set(0, player.yaw, 0);
+      player.mesh.scale.setScalar(1);
+      if (player.mesh.userData && player.mesh.userData.glbPivot) player.mesh.userData.glbPivot.rotation.set(0, 0, 0);
+    }
     mc.speed = 0;
     player.minecart = null;
     player.minecartSpeed = 0;
+    player.minecartExitCd = 0;
+    player.vy = 0;
     player.onGround = true;
     if (window.OOO.LiveAPI) window.OOO.LiveAPI.removeHudBadge('minecart');
-    window.OOO.UI.toast(`Hopped out of ${mc.name}`, 'good');
+    window.OOO.UI.toast(`Hopped off ${mc.name}`, 'good');
   }
 
   const HERO_HIP_Y = { finn: 1.12, jake: 0.72, bmo: 0.44, pb: 1.18, fp: 0.96, lsp: 0.74 };
@@ -28126,8 +28150,10 @@ window.OOO = window.OOO || {};
     // Build Expanded Overworld Land of Ooo
     buildOooWorldContents();
 
-    player.x = (loadedData && loadedData.pos) ? loadedData.pos.x : 0;
-    player.z = (loadedData && loadedData.pos) ? loadedData.pos.z : 22;
+    const heroSpawn = getHeroSpawn(state.heroId);
+    const useSavedPos = Boolean(loadedData && loadedData.pos && (!loadedData.overrideHeroId || !loadedData.state || loadedData.overrideHeroId === loadedData.state.heroId));
+    player.x = useSavedPos ? loadedData.pos.x : heroSpawn.x;
+    player.z = useSavedPos ? loadedData.pos.z : heroSpawn.z;
     player.y = window.OOO.World.getHeight(player.x, player.z);
     player.vy = 0;
     player.onGround = true;
@@ -29466,7 +29492,9 @@ window.OOO = window.OOO || {};
         }
       }
 
-      if (!bestInteract && !player.sailing && !player.subDriving && !player.minecart && overworld.minecarts) {
+      if (!bestInteract && player.minecart) {
+        bestInteract = { type: 'exit_minecart', label: `Get off ${player.minecart.name} (Y / F / C)` };
+      } else if (!bestInteract && !player.sailing && !player.subDriving && !player.minecart && overworld.minecarts) {
         for (const mc of overworld.minecarts) {
           if (Math.hypot(player.x - mc.x, player.z - mc.z) < 4.5 && Math.abs(player.y - mc.y) < 3.5) {
             const ownedV = !mc.isShowroom || (state.ownedVehicles || []).includes(mc.id);
@@ -29539,6 +29567,10 @@ window.OOO = window.OOO || {};
 
   function handleInteract(item) {
     if (!item) return;
+    if (item.type === 'exit_minecart') {
+      exitMinecart();
+      return;
+    }
     if (item.type === 'open_shop') {
       window.OOO.UI.openShopModal(item.shop, state);
       return;
@@ -29995,6 +30027,7 @@ window.OOO = window.OOO || {};
       }
       player.minecart = mc;
       player.minecartSpeed = 0;
+      player.minecartExitCd = 0.35;
       player.x = mc.x; player.y = mc.y + 0.9; player.z = mc.z;
       player.yaw = mc.yaw;
       player.onGround = true;
@@ -32956,10 +32989,11 @@ window.OOO = window.OOO || {};
       // ===== DRIVABLE MINECART & MOTORCYCLE SAND PHYSICS =====
       if (player.minecart) {
         const mc = player.minecart;
+        if (player.minecartExitCd > 0) player.minecartExitCd = Math.max(0, player.minecartExitCd - dt);
         const throttle = -input.moveY; // W/Up forward, S/Down reverse
         const steer = -input.moveX;
-        const isScooter = mc.id === 'veh_scooter';
-        const isDucati = mc.id === 'veh_ducati';
+        const isScooter = mc.id === 'veh_scooter' || /scooter|moped/i.test(`${mc.id || ''} ${mc.name || ''}`);
+        const isDucati = mc.id === 'veh_ducati' || /ducati/i.test(`${mc.id || ''} ${mc.name || ''}`);
         const turbo = player.running ? (isScooter ? 1.33 : 1.48) : 1.0;
         const maxSpd = (isDucati ? 40 : (isScooter ? 21 : 26)) * turbo;
         if (Math.abs(throttle) > 0.06) {
@@ -33004,9 +33038,7 @@ window.OOO = window.OOO || {};
           mc.mesh.rotation.y = mc.yaw;
           mc.mesh.rotation.z = mc.isMotorcycle ? -steer * Math.min(0.42, Math.abs(mc.speed) * 0.015) : 0;
           (mc.wheels || []).forEach(w => { w.rotation.x += mc.speed * dt * 1.4; });
-          const isDucati = /ducati/i.test(`${mc.id || ''} ${mc.name || ''}`);
-          const isScooter = /scooter|moped/i.test(`${mc.id || ''} ${mc.name || ''}`);
-          const _heroHMap = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65, lsp: 2.25, iceking: 2.6, marceline: 2.6, susan: 2.85 };
+          const _heroHMap = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65, lsp: 2.25, iceking: 2.75, marceline: 2.6, susan: 2.85 };
           const _heroHipMap = { finn: 0.44, jake: 0.29, bmo: 0.25, pb: 0.40, fp: 0.38, lsp: 0.34, iceking: 0.36, marceline: 0.42, susan: 0.42 };
           const _hH = _heroHMap[state.heroId] || 2.55;
           const _hHip = _heroHipMap[state.heroId] || 0.40;
@@ -33034,7 +33066,7 @@ window.OOO = window.OOO || {};
           if (Math.abs(mc.speed) > 4 && Math.random() < 0.25) {
             window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(mc.x, mc.y + 0.35, mc.z), onBeachSand ? 0xe2c98c : 0xd9c29c, 2, 0.2);
           }
-          if (input.actions.interact || input.actions.duck) {
+          if (player.minecartExitCd <= 0 && (input.actions.interact || input.actions.duck || input.actions.dodge)) {
             exitMinecart();
           }
         }
@@ -34597,12 +34629,12 @@ window.OOO = window.OOO || {};
         _partyHudList.push(rec);
         rec.mesh.visible = !_compHide;
         if (_compHide) return;
-        // Find nearest alive enemy to defend the player!
-        let targetE = null, bestEDist = 28;
+        // Find nearest alive enemy within natural engage range (lets the player lead the fight!)
+        let targetE = null, bestEDist = 18;
         for (const en of activeEnemies) {
           if (en.dead || en.type === 'colossus' || en.type === 'sea_dragon') continue;
           const ed = Math.hypot(en.x - rec.x, en.z - rec.z);
-          if (ed < bestEDist && Math.hypot(en.x - player.x, en.z - player.z) < 38) {
+          if (ed < bestEDist && Math.hypot(en.x - player.x, en.z - player.z) < 26) {
             bestEDist = ed; targetE = en;
           }
         }
@@ -34649,56 +34681,67 @@ window.OOO = window.OOO || {};
         rec.mesh.position.set(rec.x, rec.y + hopY, rec.z);
         rec.mesh.rotation.y = rec.yaw;
         if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving, running: d > 8 });
-        // Autonomous varied attacks (Projectiles + Ground Pound + Magic!)
+        // Natural paced companion attacks (like enemies — gives the player plenty of room to fight!)
         if (targetE && rec.attackCd <= 0) {
-          const rRoll = Math.random();
-          if (rec.mp >= 35 && rec.magicCd <= 0 && rRoll < 0.25) {
-            rec.mp -= 35; rec.magicCd = 7.5; rec.attackCd = 1.6;
-            if (cid === 'fp') {
-              targetE.burningTimer = 3.8; targetE.burnTick = 0.45; targetE.burnDmg = 8;
-              onDamageEnemy(targetE, 16, 0xff6d24, 0.2);
-              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xff5500, 14, 0.5);
-            } else if (cid === 'iceking') {
-              targetE.frozenTimer = 5.0; targetE.stunTimer = Math.max(targetE.stunTimer || 0, 5.0);
-              onDamageEnemy(targetE, 14, 0x7dd3fc, 5.0, 5.0);
-              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0x7dd3fc, 14, 0.5);
-            } else if (cid === 'pb') {
-              state.hp = Math.min(state.maxHp, state.hp + 15);
-              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xff70e0, 12, 0.5);
-            } else {
-              onDamageEnemy(targetE, 24, 0xffd447, 0.8);
-              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xc084fc, 12, 0.45);
-            }
-          } else if (rec.gpCd <= 0 && bestEDist < 9.5 && rRoll < 0.50) {
-            // Ground Pound Slam!
-            rec.gpCd = 6.5; rec.attackCd = 1.6; rec.hopTimer = 0.55;
-            window.OOO.Audio.sfx.groundPound();
-            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.2, rec.z), 0xffd447, 11.0, 0.48);
-            activeEnemies.forEach(ae => {
-              if (!ae.dead && Math.hypot(ae.x - rec.x, ae.z - rec.z) < 9.5) onDamageEnemy(ae, 22, 0xffd447, 1.0);
-            });
+          if (!rec._windupActive) {
+            rec._windupActive = true;
+            rec._windupTimer = 0.45;
           } else {
-            // Signature HD GLB Projectile Attack!
-            rec.attackCd = 1.6 + Math.random() * 0.9;
-            const pdx = targetE.x - rec.x, pdy = (targetE.y + 1.2) - (rec.y + 1.5), pdz = targetE.z - rec.z;
-            const pdl = Math.hypot(pdx, pdy, pdz) || 1;
-            const pMap = {
-              iceking: { glb: 'proj_ice_crystal', col: 0x7dd3fc, em: 0x0284c7, tint: true },
-              lsp:     { glb: 'proj_magic_crystal', col: 0xc084fc, em: 0x9333ea, tint: true },
-              fp:      { glb: 'item_chili', col: 0xff6d24 },
-              pb:      { glb: 'proj_magic_crystal', col: 0xff70e0, em: 0xec4899, tint: true },
-              bmo:     { glb: 'proj_magic_crystal', col: 0x52ffc9, em: 0x10b981, tint: true },
-              finn:    { glb: 'item_magic_sword', col: 0xffd447 },
-              jake:    { glb: 'item_orange', col: 0xffae24 }
-            };
-            const ps = pMap[cid] || { glb: 'proj_magic_crystal', col: 0xffd447 };
-            window.OOO.Combat.spawnProjectile(scene, {
-              fromPlayer: true, x: rec.x, y: rec.y + 1.5, z: rec.z,
-              vx: (pdx / pdl) * 32, vy: (pdy / pdl) * 32, vz: (pdz / pdl) * 32,
-              dmg: 14, radius: 0.45, life: 1.4, color: ps.col,
-              glbModelId: ps.glb, glbSize: 0.95, tintGlb: Boolean(ps.tint), emissiveColor: ps.em, orientToVel: true
-            });
+            rec._windupTimer -= dt;
+            if (rec._windupTimer <= 0) {
+              rec._windupActive = false;
+              const rRoll = Math.random();
+              if (rec.mp >= 35 && rec.magicCd <= 0 && rRoll < 0.20) {
+                rec.mp -= 35; rec.magicCd = 14.0 + Math.random() * 4.0; rec.attackCd = 4.6 + Math.random() * 1.8;
+                if (cid === 'fp') {
+                  targetE.burningTimer = 3.8; targetE.burnTick = 0.45; targetE.burnDmg = 5;
+                  onDamageEnemy(targetE, 10, 0xff6d24, 0.2);
+                  window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xff5500, 14, 0.5);
+                } else if (cid === 'iceking') {
+                  targetE.frozenTimer = 5.0; targetE.stunTimer = Math.max(targetE.stunTimer || 0, 5.0);
+                  onDamageEnemy(targetE, 9, 0x7dd3fc, 5.0, 5.0);
+                  window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0x7dd3fc, 14, 0.5);
+                } else if (cid === 'pb') {
+                  state.hp = Math.min(state.maxHp, state.hp + 12);
+                  window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xff70e0, 12, 0.5);
+                } else {
+                  onDamageEnemy(targetE, 12, 0xffd447, 0.6);
+                  window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xc084fc, 12, 0.45);
+                }
+              } else if (rec.gpCd <= 0 && bestEDist < 8.5 && rRoll < 0.42) {
+                // Ground Pound Slam (paced!)
+                rec.gpCd = 10.0 + Math.random() * 4.0; rec.attackCd = 4.2 + Math.random() * 1.6; rec.hopTimer = 0.55;
+                window.OOO.Audio.sfx.groundPound();
+                window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.2, rec.z), 0xffd447, 10.0, 0.48);
+                activeEnemies.forEach(ae => {
+                  if (!ae.dead && Math.hypot(ae.x - rec.x, ae.z - rec.z) < 8.5) onDamageEnemy(ae, 14, 0xffd447, 0.8);
+                });
+              } else {
+                // Signature HD GLB Projectile Attack (paced like enemies!)
+                rec.attackCd = 3.8 + Math.random() * 2.4;
+                const pdx = targetE.x - rec.x, pdy = (targetE.y + 1.2) - (rec.y + 1.5), pdz = targetE.z - rec.z;
+                const pdl = Math.hypot(pdx, pdy, pdz) || 1;
+                const pMap = {
+                  iceking: { glb: 'proj_ice_crystal', col: 0x7dd3fc, em: 0x0284c7, tint: true },
+                  lsp:     { glb: 'proj_magic_crystal', col: 0xc084fc, em: 0x9333ea, tint: true },
+                  fp:      { glb: 'item_chili', col: 0xff6d24 },
+                  pb:      { glb: 'proj_magic_crystal', col: 0xff70e0, em: 0xec4899, tint: true },
+                  bmo:     { glb: 'proj_magic_crystal', col: 0x52ffc9, em: 0x10b981, tint: true },
+                  finn:    { glb: 'item_magic_sword', col: 0xffd447 },
+                  jake:    { glb: 'item_orange', col: 0xffae24 }
+                };
+                const ps = pMap[cid] || { glb: 'proj_magic_crystal', col: 0xffd447 };
+                window.OOO.Combat.spawnProjectile(scene, {
+                  fromPlayer: true, x: rec.x, y: rec.y + 1.5, z: rec.z,
+                  vx: (pdx / pdl) * 28, vy: (pdy / pdl) * 28, vz: (pdz / pdl) * 28,
+                  dmg: 9, radius: 0.45, life: 1.4, color: ps.col,
+                  glbModelId: ps.glb, glbSize: 0.95, tintGlb: Boolean(ps.tint), emissiveColor: ps.em, orientToVel: true
+                });
+              }
+            }
           }
+        } else {
+          rec._windupActive = false;
         }
       });
       if (window.OOO.UI && window.OOO.UI.setPartyBars) window.OOO.UI.setPartyBars(_partyHudList);
@@ -36193,10 +36236,11 @@ window.OOO = window.OOO || {};
         state.susanReunited = false;
         state.vrFriendDone = false;
         if (window.OOO.UI && window.OOO.UI.setPartyBars) window.OOO.UI.setPartyBars([]);
-        player.x = 0;
-        player.z = 14;
-        player.y = window.OOO.World.getHeight(0, 14);
-        window.OOO.UI.toast('Respawned at the Tree Fort! Your companions returned home to recover.', 'good');
+        const _rsp = getHeroSpawn(state.heroId);
+        player.x = _rsp.x;
+        player.z = _rsp.z;
+        player.y = window.OOO.World.getHeight(_rsp.x, _rsp.z);
+        window.OOO.UI.toast(`Respawned at ${_rsp.label}! Your companions returned home to recover.`, 'good');
       }
     },
     onResetProgress() {
@@ -36207,7 +36251,8 @@ window.OOO = window.OOO || {};
       state = createFreshState(selectedHeroId || state.heroId || 'finn');
       try { localStorage.removeItem(getActiveSaveKey()); } catch (e) {}
       saveGame(false);
-      player.x = 0; player.z = 14; player.y = window.OOO.World.getHeight(0, 14);
+      const _rst = getHeroSpawn(state.heroId);
+      player.x = _rst.x; player.z = _rst.z; player.y = window.OOO.World.getHeight(_rst.x, _rst.z);
       player.vy = 0; player.onGround = true; player.sailing = false; player.subDriving = false;
       resetNonBossEnemies();
       respawnPowerBoxes();
