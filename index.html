@@ -5167,6 +5167,7 @@ window.OOO.GLBLoader = (function () {
     weapon_shuriken_3: './models/weapon_shuriken_3.glb',
     wildlife_pigeon: './models/wildlife_pigeon.glb',
     wildlife_snowy_owl: './models/wildlife_snowy_owl.glb',
+    wildlife_flying_eagle: './models/wildlife_flying_eagle.glb',
     wildlife_shark: './models/wildlife_shark.glb',
     wildlife_octopus: './models/wildlife_octopus.glb',
     wildlife_koi: './models/wildlife_koi.glb',
@@ -5392,20 +5393,21 @@ window.OOO.GLBLoader = (function () {
       hipY: 0.28, spineY: 0.48, neckY: 0.78, restArmDrop: 0, twoHandCast: false
     },
     enemy_goober: {
-      rotY: 0, rig: 'biped', hasLegs: true, floats: false, noArmRig: true,
-      hipY: 0.30, spineY: 0.50, neckY: 0.78, restArmDrop: 0, twoHandCast: false
+      rotY: 0, rig: 'biped', hasLegs: true, floats: false, noArmRig: false,
+      hipY: 0.30, spineY: 0.50, neckY: 0.78, restArmDrop: 0.25, twoHandCast: false
     },
     enemy_gremlin: {
-      rotY: 0, rig: 'biped', hasLegs: true, floats: false, noArmRig: true,
-      hipY: 0.30, spineY: 0.50, neckY: 0.78, restArmDrop: 0, twoHandCast: false
+      rotY: 0, rig: 'biped', hasLegs: true, floats: false, noArmRig: false,
+      hipY: 0.30, spineY: 0.50, neckY: 0.78, restArmDrop: 0.25, twoHandCast: false
     },
     enemy_eyeball: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
       hipY: 0.35, spineY: 0.50, neckY: 0.80, restArmDrop: 0, twoHandCast: false
     },
     enemy_goblin: {
-      rotY: 0, rig: 'biped', hasLegs: true, floats: false, noArmRig: true,
-      hipY: 0.30, spineY: 0.50, neckY: 0.78, restArmDrop: 0, twoHandCast: false
+      rotY: 0, rig: 'biped', hasLegs: true, floats: false, noArmRig: false,
+      torsoHalfW: 0.20, shoulderX: 0.22, shoulderY: 0.56, armMinY: 0.34, armMaxY: 0.72,
+      hipY: 0.30, hipX: 0.10, spineY: 0.50, neckY: 0.78, restArmDrop: 0.28, twoHandCast: false
     },
     enemy_goof_ghost: {
       rotY: 0, rig: 'biped', hasLegs: false, floats: true, noArmRig: true,
@@ -5416,8 +5418,8 @@ window.OOO.GLBLoader = (function () {
       hipY: 0.22, spineY: 0.45, neckY: 0.75, restArmDrop: 0, twoHandCast: false
     },
     enemy_rock_golem: {
-      rotY: 0, rig: 'biped', hasLegs: true, floats: false, noArmRig: true,
-      hipY: 0.32, spineY: 0.52, neckY: 0.80, restArmDrop: 0, twoHandCast: false
+      rotY: 0, rig: 'biped', hasLegs: true, floats: false, noArmRig: false,
+      hipY: 0.32, spineY: 0.52, neckY: 0.80, restArmDrop: 0.24, twoHandCast: false
     },
     enemy_cupcake_fiend: {
       rotY: -Math.PI / 2, rig: 'biped', hasLegs: true, floats: false, slimeJiggle: false, noArmRig: false,
@@ -5472,6 +5474,7 @@ window.OOO.GLBLoader = (function () {
     weapon_shuriken_3: { rotY: 0, rig: 'static' },
     wildlife_pigeon: { rotY: 0, rig: 'static' },
     wildlife_snowy_owl: { rotY: 0, rig: 'static' },
+    wildlife_flying_eagle: { rotY: 0, rig: 'wings' },
     interior_teahouse: { rotY: 0, rig: 'static' },
     interior_supermarket: { rotY: 0, rig: 'static' },
     interior_curio_shop: { rotY: 0, rig: 'static' },
@@ -5819,7 +5822,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=43';
+    const url = MODEL_PATHS[modelId] + '?v=44';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -9048,7 +9051,7 @@ window.OOO.NPCs = (function () {
           rewardText: 'WHATEVER, YOU GOT IT RIGHT! My lumps are literally legendary! Take 45 Gems and go wreck The Lich!'
         },
         getDialogue() {
-          return { text: 'OH MY GLOB, I\'m just chilling under this tree in the forest writing my memoir. Wait—are we going on a dramatic adventure? Take me with you!', choices: [] };
+          return { text: 'OH MY GLOB, I\'m just chilling directly under this huge tree deep in the forest writing my memoir. Wait—are we going on a dramatic adventure? Take me with you!', choices: [] };
         }
       },
       {
@@ -9181,28 +9184,17 @@ window.OOO.NPCs = (function () {
       fp:   { x: 228,  z: -40, role: 'Ruler of the Fire Kingdom', line: 'The volcanic mountains behind my kingdom are completely unclimbable! Clear the Fire Kingdom Caldera (Dungeon 6) to drive back The Lich\'s fiery avatar!' }
     };
 
-    Object.keys(companionSpots).forEach(hid => {
-      if (hid === chosenHeroId) return;
-      const hero = window.OOO.Characters.getHeroById(hid);
-      const spot = companionSpots[hid];
-      list.push({
-        id: 'ally_' + hid,
-        type: hid,
-        heroId: hid,
-        name: hero.name,
-        role: spot.role,
-        color: hero.color,
-        x: spot.x,
-        z: spot.z,
-        homeX: spot.x,
-        homeZ: spot.z,
-        getDialogue() {
-          return { text: spot.line, choices: [] };
-        }
-      });
+    Object.keys(companionSpots).forEach(() => {
+      // Removed static hero stand-ins (Finn, Jake, BMO, PB, FP) — zero duplicate heroes waiting around Ooo or stores!
     });
 
-    return list;
+    // Remove duplicate stand-ins when playing as that hero (NO Melissa for LSP, NO Snowman for Ice King, NO Harbor Captain for Susan!)
+    return list.filter(npc => {
+      if (npc.id === 'lsp' && chosenHeroId === 'lsp') return false;
+      if (npc.id === 'iceking' && chosenHeroId === 'iceking') return false;
+      if (npc.id === 'susan' && chosenHeroId === 'susan') return false;
+      return true;
+    });
   }
 
   return { buildNpcMesh, createNpcDefinitions };
@@ -9840,7 +9832,7 @@ window.OOO.Enemies = (function () {
       } else if (type === 'enemy_eyeball') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_eyeball', 2.1, { fitMax: true });
       } else if (type === 'enemy_goblin') {
-        window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_goblin', 2.25, { fitMax: true, frontSide: true });
+        window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_goblin', 2.45, { fitMax: true });
       } else if (type === 'enemy_goof_ghost') {
         window.OOO.GLBLoader.attachGlbToRoot(g, 'enemy_goof_ghost', 2.45, { fitMax: true });
       } else if (type === 'enemy_goop_slime') {
@@ -18341,6 +18333,61 @@ window.OOO.World = (function () {
         }
       });
 
+      // ===== 4F. HEAVILY WOODED FOREST GROVES (Incl. LSP's Deep Forest Tree directly over (-212, -48)!) =====
+      const densePines = [], denseAcacias = [], denseOaks = [], denseBushes = [], denseLilacs = [];
+      const addGroveTree = (tx, tz, kind, sc, ry) => {
+        const ty = getHeight(tx, tz);
+        if (ty < 0.35) return;
+        const rf = (kind === 'acacia' ? 3.0 : 2.2) * sc;
+        const minH = Math.min(ty, getHeight(tx + rf, tz), getHeight(tx - rf, tz), getHeight(tx, tz + rf), getHeight(tx, tz - rf));
+        const tf = { x: tx, y: minH - (kind === 'acacia' ? 1.15 : 0.7) * sc, z: tz, scale: sc, rotY: ry };
+        if (kind === 'oak') denseOaks.push(tf);
+        else if (kind === 'acacia') denseAcacias.push(tf);
+        else densePines.push(tf);
+        treeRegistry.push({ x: tx, y: ty, z: tz, r: (kind === 'acacia' ? 3.3 : 2.9) * sc, snowy: false, burning: false, snowCd: 0 });
+      };
+      // 1) Grand Hero Tree DIRECTLY overhead at LSP's spawn (-212, -48) + thick 26-tree Lumpy Forest surrounding it!
+      addGroveTree(-212, -48, 'oak', 1.52, 0.4);
+      for (let gi = 0; gi < 26; gi++) {
+        const ring = gi < 10 ? 1 : (gi < 20 ? 2 : 3);
+        const ang = (gi / (ring === 1 ? 10 : (ring === 2 ? 10 : 6))) * Math.PI * 2 + ring * 0.42;
+        const rad = ring === 1 ? (11 + (gi % 3) * 2.5) : (ring === 2 ? (23 + (gi % 4) * 3.0) : (36 + (gi % 3) * 3.8));
+        const tx = -212 + Math.cos(ang) * rad;
+        const tz = -48 + Math.sin(ang) * rad;
+        if (Math.hypot(tx - CANDY_MOAT.x, tz - CANDY_MOAT.z) < CANDY_MOAT.outerR + 8) continue;
+        if (distToRiver(tx, tz) < 16 || distToRoad(tx, tz) < 10) continue;
+        const kind = gi % 3 === 0 ? 'oak' : (gi % 3 === 1 ? 'acacia' : 'pine');
+        addGroveTree(tx, tz, kind, 0.92 + (gi % 5) * 0.14, gi * 1.17);
+        const bx = tx + Math.cos(ang + 1.2) * 3.4, bz = tz + Math.sin(ang + 1.2) * 3.4;
+        const by = getHeight(bx, bz);
+        if (by > 0.35 && gi % 2 === 0) denseLilacs.push({ x: bx, y: by - 0.25, z: bz, scale: 0.9 + (gi % 3) * 0.2, rotY: gi * 0.9 });
+      }
+      // 2) Western Whispering Woods (-135, 38) — 20 dense trees + 14 bushes!
+      // 3) Eastern Meadow Woodland (120, 26) — 20 dense trees + 14 bushes!
+      [[-135, 38], [120, 26]].forEach(([gx, gz], gIdx) => {
+        for (let gi = 0; gi < 20; gi++) {
+          const ring = gi < 8 ? 1 : 2;
+          const ang = (gi / (ring === 1 ? 8 : 12)) * Math.PI * 2 + gIdx * 0.8;
+          const rad = ring === 1 ? (9 + (gi % 3) * 3.0) : (20 + (gi % 4) * 3.6);
+          const tx = gx + Math.cos(ang) * rad;
+          const tz = gz + Math.sin(ang) * rad;
+          if (distToRiver(tx, tz) < 18 || distToRoad(tx, tz) < 11) continue;
+          if (Math.hypot(tx - CANDY_MOAT.x, tz - CANDY_MOAT.z) < CANDY_MOAT.outerR + 8) continue;
+          const kind = gi % 3 === 0 ? 'oak' : (gi % 3 === 1 ? 'acacia' : 'pine');
+          addGroveTree(tx, tz, kind, 0.88 + (gi % 5) * 0.14, gi * 1.43 + gIdx);
+          if (gi % 3 !== 0) {
+            const bx = tx + Math.cos(ang + 0.9) * 3.2, bz = tz + Math.sin(ang + 0.9) * 3.2;
+            const by = getHeight(bx, bz);
+            if (by > 0.35) denseBushes.push({ x: bx, y: by - 0.25, z: bz, scale: 0.85 + (gi % 3) * 0.22, rotY: gi * 1.1 });
+          }
+        }
+      });
+      buildInstancedByChunk('prop_tree_1', densePines, 12.2, { treeShader: { height: 12.2 } });
+      buildInstancedByChunk('prop_tree_4', denseAcacias, 13.4, { fallbackModelId: 'prop_tree_1', fallbackTargetHeight: 12.2, treeShader: { height: 13.4 } });
+      buildInstancedByChunk('mint_oak_tree', denseOaks, 12.8, { treeShader: { height: 12.8 } });
+      buildInstancedByChunk('mint_bush', denseBushes, 2.2, {});
+      buildInstancedByChunk('mint_lilac_bush', denseLilacs, 2.3, {});
+
       // Realistic Mint CC0 Palm Trees along Golden & Baobab Beach shoreline!
       const beachPalms = [];
       for (let pi = 0; pi < 36; pi++) {
@@ -18580,8 +18627,16 @@ window.OOO.World = (function () {
             rotY: WILDLIFE_ROT_Y[modelId] || 0,
             offsetY: isSeaCreature ? (kind === 'crab' ? 0 : -scale * 0.16) : -scale * (kind === 'shark' ? 0.22 : 0.25)
           });
+        } else if (kind === 'eagle') {
+          window.OOO.GLBLoader.attachGlbToRoot(wg, modelId, scale, {
+            fitMax: true,
+            noShadow: true,
+            rotY: Math.PI / 2,
+            offsetY: 0
+          });
         } else {
-          window.OOO.GLBLoader.attachStaticPropGlb(wg, modelId, scale, { fitMax: true, shareMaterials: false, centerY: false, doubleSide: false, noNormalMap: true, noReceiveShadow: true });
+          // Double-sided opaque birds (ZERO frontSide shell holes/speckles!)
+          window.OOO.GLBLoader.attachStaticPropGlb(wg, modelId, scale, { fitMax: true, shareMaterials: false, centerY: false, doubleSide: true, noNormalMap: true, noReceiveShadow: true });
         }
       }
       const itemId = opts.itemId || WILDLIFE_ITEM_MAP[modelId] || null;
@@ -18594,13 +18649,22 @@ window.OOO.World = (function () {
             : {};
       wildlife.push({ mesh: wg, kind, modelId, baseX: x, baseY: y, baseZ: z, homeX: x, homeY: y, homeZ: z, x, y, z, phase: Math.random() * Math.PI * 2, ...extra, ...opts });
     };
-    // Pigeons pecking around the new plazas, village & harbor!
+    // Crisp solid Pigeons roaming/hopping around plazas, village & harbor!
     [[21, 14], [30, 21], [-58, -54], [-74, -56], [16, 44], [-14, 488], [12, 488], [516, 444]].forEach(([px, pz]) => {
-      spawnWildlife('wildlife_pigeon', 'pigeon', px, getHeight(px, pz), pz, 0.85, { radius: 4.5 + Math.random() * 3 });
+      spawnWildlife('wildlife_pigeon', 'pigeon', px, getHeight(px, pz), pz, 1.35, { radius: 6.5 + Math.random() * 4 });
     });
-    // Snowy Owls soaring gracefully over the Ice Kingdom!
+    // 12 Actively FLYING Bald Eagles soaring & flapping over Land of Ooo!
+    [
+      [0, 12, 26, 48, 0.34], [65, -24, 30, 56, 0.30], [-145, -145, 34, 66, 0.28],
+      [-212, -48, 28, 46, 0.32], [120, 26, 30, 52, 0.31], [-135, 38, 27, 44, 0.33],
+      [235, -35, 36, 62, 0.27], [15, 220, 28, 60, 0.30], [-195, 165, 32, 58, 0.29],
+      [350, 260, 34, 68, 0.28], [0, 485, 24, 72, 0.32], [580, 420, 26, 78, 0.30]
+    ].forEach(([ex, ez, eh, er, espd]) => {
+      spawnWildlife('wildlife_flying_eagle', 'eagle', ex, eh, ez, 4.6, { radius: er, speed: espd });
+    });
+    // Snowy Owls perched/soaring gracefully over the Ice Kingdom!
     [[22, -260, 28, 34], [-40, -310, 32, 26], [85, -290, 30, 30], [10, -390, 35, 38]].forEach(([ox, oz, oh, or]) => {
-      spawnWildlife('wildlife_snowy_owl', 'owl', ox, oh, oz, 3.2, { radius: or, speed: 0.42 + Math.random() * 0.2 });
+      spawnWildlife('wildlife_snowy_owl', 'owl', ox, oh, oz, 3.6, { radius: or, speed: 0.42 + Math.random() * 0.2 });
     });
     // 10 Great White Sharks patrolling harbor, expanded beach & deep ocean guarding the distant Guardian Colossus! (Cut from 26 for smooth FPS)
     [
@@ -19190,26 +19254,36 @@ window.OOO.Islands = (function () {
       { mid: 'mint_fox',  label: 'Giant Dune Fox',   kind: 'fox', sc: 12.0, ax: -75,  adz: 360,  rad: 62, spd: 7.0 },
       { mid: 'mint_fox',  label: 'Giant Jungle Fox', kind: 'fox', sc: 12.4, ax: -245, adz: -145, rad: 60, spd: 7.2 },
       { mid: 'mint_fox',  label: 'Giant Sun Fox',    kind: 'fox', sc: 12.8, ax: 285,  adz: 115,  rad: 64, spd: 7.3 },
-      // 6 Giant Birds (4 soaring Snowy Owls + 2 large beach/meadow Pigeons)
-      { mid: 'wildlife_snowy_owl', label: 'Giant Snowy Owl',    kind: 'bird_air',    sc: 12.5, ax: 0,    adz: -340, rad: 125, spd: 18.0, flightAlt: 28 },
-      { mid: 'wildlife_snowy_owl', label: 'Giant Snowy Owl',    kind: 'bird_air',    sc: 11.5, ax: -180, adz: -40,  rad: 110, spd: 16.5, flightAlt: 34 },
-      { mid: 'wildlife_snowy_owl', label: 'Giant Snowy Owl',    kind: 'bird_air',    sc: 12.0, ax: 190,  adz: 140,  rad: 115, spd: 17.0, flightAlt: 32 },
-      { mid: 'wildlife_snowy_owl', label: 'Giant Snowy Owl',    kind: 'bird_air',    sc: 11.0, ax: 10,   adz: 340,  rad: 135, spd: 16.0, flightAlt: 26 },
-      { mid: 'wildlife_pigeon',    label: 'Giant Island Pigeon',kind: 'bird_ground', sc: 4.6,  ax: -45,  adz: -455, rad: 48,  spd: 5.0 },
-      { mid: 'wildlife_pigeon',    label: 'Giant Shore Pigeon', kind: 'bird_ground', sc: 4.2,  ax: 65,   adz: -430, rad: 44,  spd: 4.8 }
+      // 6 Giant Birds on Mutant Island (4 flapping Flying Bald Eagles + 2 large Pigeons!)
+      { mid: 'wildlife_flying_eagle', label: 'Giant Bald Eagle',    kind: 'bird_air',    sc: 12.5, ax: 0,    adz: -340, rad: 125, spd: 18.0, flightAlt: 28 },
+      { mid: 'wildlife_flying_eagle', label: 'Giant Bald Eagle',    kind: 'bird_air',    sc: 11.5, ax: -180, adz: -40,  rad: 110, spd: 16.5, flightAlt: 34 },
+      { mid: 'wildlife_flying_eagle', label: 'Giant Bald Eagle',    kind: 'bird_air',    sc: 12.0, ax: 190,  adz: 140,  rad: 115, spd: 17.0, flightAlt: 32 },
+      { mid: 'wildlife_flying_eagle', label: 'Giant Bald Eagle',    kind: 'bird_air',    sc: 11.0, ax: 10,   adz: 340,  rad: 135, spd: 16.0, flightAlt: 26 },
+      { mid: 'wildlife_pigeon',       label: 'Giant Island Pigeon', kind: 'bird_ground', sc: 4.6,  ax: -45,  adz: -455, rad: 48,  spd: 5.0 },
+      { mid: 'wildlife_pigeon',       label: 'Giant Shore Pigeon',  kind: 'bird_ground', sc: 4.2,  ax: 65,   adz: -430, rad: 44,  spd: 4.8 },
+      // Soaring birds over VR Island & Founders' Mainland too!
+      { mid: 'wildlife_flying_eagle', label: 'VR Harbor Eagle',     kind: 'bird_air',    sc: 9.2,  ax: -45,  adz: (Z_VR_HUB - Z_MUTANT_ISL),     rad: 115, spd: 17.0, flightAlt: 30, islCenterZ: Z_VR_HUB },
+      { mid: 'wildlife_flying_eagle', label: 'VR City Eagle',       kind: 'bird_air',    sc: 9.8,  ax: 85,   adz: (Z_VR_HUB - Z_MUTANT_ISL) + 60, rad: 125, spd: 16.5, flightAlt: 34, islCenterZ: Z_VR_HUB },
+      { mid: 'wildlife_flying_eagle', label: 'Mainland Sky Eagle',  kind: 'bird_air',    sc: 10.5, ax: -110, adz: (Z_MAINLAND - Z_MUTANT_ISL) - 80, rad: 150, spd: 19.0, flightAlt: 38, islCenterZ: Z_MAINLAND },
+      { mid: 'wildlife_flying_eagle', label: 'Mainland Sky Eagle',  kind: 'bird_air',    sc: 10.2, ax: 140,  adz: (Z_MAINLAND - Z_MUTANT_ISL) + 90, rad: 145, spd: 18.0, flightAlt: 42, islCenterZ: Z_MAINLAND }
     ];
     animalDefs.forEach((def, idx) => {
       const az = Z_MUTANT_ISL + def.adz;
-      const baseY = getMutantIslandHeight(def.ax, az);
+      const baseY = def.islCenterZ ? 4.0 : getMutantIslandHeight(def.ax, az);
       const ay = def.kind === 'bird_air' ? (Math.max(4, baseY) + def.flightAlt) : baseY;
       const ag = new THREE.Group();
       ag.position.set(def.ax, ay, az);
       group.add(ag);
       if (GLB) {
-        if (def.kind === 'bird_air' || def.kind === 'bird_ground') {
+        if (def.kind === 'bird_air') {
+          GLB.attachGlbToRoot(ag, def.mid, def.sc, {
+            fitMax: true, noShadow: true, rotY: Math.PI / 2, offsetY: 0
+          });
+        } else if (def.kind === 'bird_ground') {
+          // Double-sided opaque solid bird (ZERO frontSide shell holes/speckles!)
           GLB.attachStaticPropGlb(ag, def.mid, def.sc, {
             fitMax: true, shareMaterials: false, centerY: false,
-            doubleSide: false, noNormalMap: true, noReceiveShadow: true
+            doubleSide: true, noNormalMap: true, noReceiveShadow: true
           });
         } else {
           GLB.attachGlbToRoot(ag, def.mid, def.sc, { fitMax: true, shadowRadius: def.sc * 0.28, noShadow: true });
@@ -30401,7 +30475,15 @@ window.OOO = window.OOO || {};
       }
     } else if (item.type === 'board_boat') {
       if (!state.oceanUnlocked) {
-        window.OOO.UI.toast('Speak to Susan Strong! Clear all 10 Act I Dungeons first so she remembers the Human Homeland map!', 'lich');
+        const dCount = (state.dungeonsCleared || []).filter(n => n <= 10).length;
+        if (state.heroId === 'susan' && dCount >= 10) {
+          state.oceanUnlocked = true;
+          window.OOO.Audio.sfx.victory();
+          window.OOO.UI.toast('🗺️ Kara remembered the Human Homeland route! The S.S. Ooo is ready to sail!', 'good');
+          saveGame();
+        } else {
+          window.OOO.UI.toast(`Clear all 10 Act I Dungeons first (${dCount}/10) to chart the Human Homeland map!`, 'lich');
+        }
       } else {
         player.sailing = true;
         state.islandsStage = Math.max(state.islandsStage || 0, 1);
@@ -34988,8 +35070,17 @@ window.OOO = window.OOO || {};
             const a = wt * 0.42 + w.phase;
             const px = w.homeX + Math.cos(a) * (w.radius || 3.5);
             const pz = w.homeZ + Math.sin(a * 0.7) * (w.radius || 3.5);
-            w.mesh.position.set(px, window.OOO.World.getHeight(px, pz) + Math.abs(Math.sin(wt * 4.0 + w.phase)) * 0.05, pz);
+            w.mesh.position.set(px, window.OOO.World.getHeight(px, pz) + Math.abs(Math.sin(wt * 4.0 + w.phase)) * 0.08, pz);
             w.mesh.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a * 0.7) * 0.7);
+          } else if (w.kind === 'eagle') {
+            const a = wt * (w.speed || 0.30) + w.phase;
+            const ex = w.homeX + Math.cos(a) * w.radius;
+            const ez = w.homeZ + Math.sin(a) * w.radius;
+            w.mesh.position.set(ex, w.homeY + Math.sin(wt * 1.4 + w.phase) * 2.4, ez);
+            w.mesh.rotation.set(Math.sin(wt * 2.0 + w.phase) * 0.06, Math.atan2(-Math.sin(a), Math.cos(a)), Math.cos(a) * 0.14);
+            if (window.OOO.GLBLoader && wDist < 170) {
+              window.OOO.GLBLoader.updateGlbMotion(w.mesh, dt, { moving: true });
+            }
           } else if (w.kind === 'owl') {
             const a = wt * (w.speed || 0.42) + w.phase;
             w.mesh.position.x = w.homeX + Math.cos(a) * w.radius;
@@ -35632,11 +35723,14 @@ window.OOO = window.OOO || {};
             const tz = an.homeZ + Math.sin(an.angle) * an.radius;
             const dx = tx - an.x, dz = tz - an.z;
             an.x = tx; an.z = tz;
-            const ground = _mI.getMutantIslandHeight(an.x, an.z);
+            const ground = _mI.getIslandHeight(an.x, an.z);
             an.y = Math.max(4, ground) + (an.flightAlt || 28) + Math.sin(_nowSec * 1.4 + an.angle) * 2.8;
             an.yaw = Math.atan2(dx, dz);
             an.mesh.position.set(an.x, an.y, an.z);
             an.mesh.rotation.set(Math.sin(_nowSec * 2.4 + an.angle) * 0.08, an.yaw, Math.cos(an.angle) * 0.14);
+            if (window.OOO.GLBLoader && ad < 240) {
+              window.OOO.GLBLoader.updateGlbMotion(an.mesh, dt, { moving: true });
+            }
             continue;
           }
 
