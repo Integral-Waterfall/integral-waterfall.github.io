@@ -1578,6 +1578,48 @@ html, body {
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
 }
+.hud-top-left { display: flex; flex-direction: row; align-items: flex-start; }
+.hud-party-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-left: 10px;
+}
+.party-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(8, 12, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  padding: 4px 7px;
+  min-width: 126px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.36);
+}
+.party-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 800;
+  color: #f8fafc;
+  gap: 6px;
+}
+.party-mini-bar {
+  position: relative;
+  height: 7px;
+  width: 112px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  overflow: hidden;
+}
+.party-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.14s linear;
+}
+.party-mini-hp { background: linear-gradient(90deg, #b91c1c, #ef4444, #f87171); }
+.party-mini-mp { background: linear-gradient(90deg, #15803d, #22c55e, #4ade80); }
 .min-menu-btn:hover {
   border-color: #ffd447;
   background: rgba(30, 41, 59, 0.92);
@@ -2020,6 +2062,7 @@ html, body {
         </div>
         <button id="btn-inventory" class="min-menu-btn" type="button" title="Open Menu, Loadout, Bag & Settings (I)">☰ Menu</button>
       </div>
+      <div id="hud-party-bars" class="hud-party-bars" aria-label="Companion Status"></div>
       <!-- Hidden legacy containers kept off-screen so JS helpers never throw null errors -->
       <div class="hidden" aria-hidden="true">
         <div id="hud-avatar"></div><span id="hud-hero-name"></span><span id="hud-weapon-tier"></span>
@@ -6624,7 +6667,7 @@ window.OOO.GLBLoader = (function () {
     if (rootGroup.userData._glbRequested === modelId) return;
     rootGroup.userData._glbRequested = modelId;
 
-    const isPriority = Boolean(opts.priority || modelId === 'finn' || modelId === 'jake' || modelId === 'bmo' || modelId === 'pb' || modelId === 'fp' || modelId === 'lsp');
+    const isPriority = Boolean(opts.priority || modelId === 'finn' || modelId === 'jake' || modelId === 'bmo' || modelId === 'pb' || modelId === 'fp' || modelId === 'lsp' || modelId === 'iceking');
     loadTemplate(modelId, isPriority).then((tpl) => {
       if (!tpl || !rootGroup) return;
       if (rootGroup.userData.glbPivot) return;
@@ -8025,7 +8068,32 @@ window.OOO.Characters = (function () {
         icon: '🦅',
         cooldown: 6.5,
         cost: 35,
-        desc: 'Launches homing golden phoenix fireballs that lock onto distant enemies automatically!'
+        desc: 'Kneels and erupts a ring of fire that ignites nearby enemies with realistic flames!'
+      }
+    },
+    {
+      id: 'iceking',
+      name: 'Ice King (Simon)',
+      shortName: 'Ice King',
+      icon: '❄️',
+      color: '#5ecbff',
+      tagline: 'Wizard of the Ice Kingdom — Frost Sorcerer',
+      story: 'The Evergreen Crown warned Simon that The Lich plans to freeze out the whole multiverse—and nobody steals Ice King\'s vibe! Armed with flying frost shards, blizzard glides, and a flash-freeze crown blast, he reluctantly teams up with Ooo\'s heroes (and brings Gunter in spirit!).',
+      introLine: 'Hey! Only I get to mess with the princesses and freeze stuff around here! The Lich isn\'t even invited to my wizard mixer!',
+      baseHp: 110,
+      speed: 15.8,
+      powers: [
+        { slot: 0, name: 'Ice Shard Bolt', icon: '❄️', cooldown: 0.30, unlocked: true, desc: 'Launches razor-sharp HD ice crystal projectiles at foes!' },
+        { slot: 1, name: 'Blizzard Glide', icon: '🌬️', cooldown: 1.7, unlocked: true, desc: 'Dashes forward on icy winds leaving a chilling frost ring!' },
+        { slot: 2, name: 'Glacier Spike', icon: '🧊', cooldown: 2.5, unlocked: false, unlockDungeon: 1, desc: 'Erupts a jagged frozen pillar straight beneath enemies ahead.' },
+        { slot: 3, name: 'Arctic Ring', icon: '🌨️', cooldown: 3.7, unlocked: false, unlockDungeon: 4, desc: 'Blasts an expanding ring of arctic crystals around Ice King!' }
+      ],
+      magic: {
+        name: 'Blizzard Flash-Freeze',
+        icon: '🧊',
+        cooldown: 6.5,
+        cost: 35,
+        desc: 'Deals mild ice damage in range and encases enemies inside solid blocks of ice for 5 seconds!'
       }
     }
   ];
@@ -8039,7 +8107,7 @@ window.OOO.Characters = (function () {
     const root = new THREE.Group();
     const parts = {};
     const toon = (color, opts = {}) => window.OOO.Graphics ? window.OOO.Graphics.toon(color, opts) : new THREE.MeshToonMaterial({ color, ...opts });
-    const heroHeights = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65, lsp: 2.25 };
+    const heroHeights = { finn: 2.55, jake: 2.15, bmo: 1.55, pb: 2.75, fp: 2.65, lsp: 2.25, iceking: 2.75 };
     const useHdGlbOnly = Boolean(window.OOO.GLBLoader && heroHeights[heroId]);
 
     if (useHdGlbOnly) {
@@ -8949,10 +9017,12 @@ window.OOO.NPCs = (function () {
       {
         id: 'lsp',
         type: 'lsp',
+        heroId: 'lsp',
         name: chosenHeroId === 'lsp' ? 'Melissa (Lumpy Space Bestie)' : 'Lumpy Space Princess',
         role: chosenHeroId === 'lsp' ? 'Bestie of Lumpy Forest' : 'Drama Royalty of Lumpy Forest',
         color: '#c78cff',
         x: -212, z: -48,
+        homeX: -212, homeZ: -48,
         questId: 'lsp_riddle',
         questTitle: 'LSP\'s Totally Lumpy Riddle',
         questDesc: 'Solve LSP\'s riddle in Lumpy Forest to earn Gems & a speed charm.',
@@ -8964,15 +9034,20 @@ window.OOO.NPCs = (function () {
             { text: 'A Really Cool Skateboard', correct: false }
           ],
           rewardText: 'WHATEVER, YOU GOT IT RIGHT! My lumps are literally legendary! Take 45 Gems and go wreck The Lich!'
+        },
+        getDialogue() {
+          return { text: 'OH MY GLOB, I\'m just chilling under this tree in the forest writing my memoir. Wait—are we going on a dramatic adventure? Take me with you!', choices: [] };
         }
       },
       {
         id: 'iceking',
         type: 'iceking',
-        name: 'Ice King (Simon)',
-        role: 'Lonely Wizard of the Ice Kingdom',
+        heroId: 'iceking',
+        name: chosenHeroId === 'iceking' ? 'Simon\'s Snowman' : 'Ice King (Simon)',
+        role: chosenHeroId === 'iceking' ? 'Chill Guardian of Ice Kingdom' : 'Lonely Wizard of the Ice Kingdom',
         color: '#5ecbff',
         x: 14, z: -238,
+        homeX: 14, homeZ: -238,
         questId: 'ik_riddle',
         questTitle: 'Simon\'s Frozen Memory',
         questDesc: 'Speak with Ice King near the Ice Kingdom peaks and solve his riddle about his past.',
@@ -8984,6 +9059,9 @@ window.OOO.NPCs = (function () {
             { text: 'Martin Mertens', correct: false }
           ],
           rewardText: 'Simon... yeah, that name makes me feel warm inside... like Marceline\'s fries! Here, take 50 Gems and tell The Lich I\'m NOT inviting him to my wizard mixer!'
+        },
+        getDialogue() {
+          return { text: 'Wenk! I was just practicing my sweet ice blasts out here! Wanna hang out and freeze some monsters together?', choices: [] };
         }
       },
       {
@@ -9098,11 +9176,14 @@ window.OOO.NPCs = (function () {
       list.push({
         id: 'ally_' + hid,
         type: hid,
+        heroId: hid,
         name: hero.name,
         role: spot.role,
         color: hero.color,
         x: spot.x,
         z: spot.z,
+        homeX: spot.x,
+        homeZ: spot.z,
         getDialogue() {
           return { text: spot.line, choices: [] };
         }
@@ -16246,6 +16327,28 @@ window.OOO.World = (function () {
       } else if (sailing) {
         if (x < -950) x = -950;
         if (x > 950)  x = 950;
+        // Stop boat at the Southern Ooo shoreline so you can NEVER sail onto land!
+        if (z < SHORE_Z + 11) {
+          z = SHORE_Z + 11;
+          blockedMsg = '⚓ Shoreline reached! Press Y / F to dock at Southern Ooo Harbor.';
+        }
+        // Stop boat cleanly around all 3 Island shorelines so you dock instead of sailing onto land!
+        const boatIslands = [
+          { name: 'Mutant Island',      cz: I.Z_MUTANT_ISL, r: I.MUTANT_RADIUS + 14 },
+          { name: 'VR Island',          cz: I.Z_VR_HUB,     r: I.VR_RADIUS + 14 },
+          { name: "Founders' Mainland", cz: I.Z_MAINLAND,   r: I.MAINLAND_RADIUS + 14 }
+        ];
+        for (const bi of boatIslands) {
+          const dx = x, dz = z - bi.cz;
+          const d = Math.hypot(dx, dz);
+          if (d < bi.r) {
+            const safeD = Math.max(0.01, d);
+            x = (dx / safeD) * bi.r;
+            z = bi.cz + (dz / safeD) * bi.r;
+            blockedMsg = `⚓ Reached ${bi.name} shore! Press Y / F to dock.`;
+            break;
+          }
+        }
         if (z > I.Z_COLOSSUS + 4) z = I.Z_COLOSSUS + 4;
       } else if (subDriving) {
         if (x < -950) x = -950;
@@ -21587,14 +21690,18 @@ window.OOO.Combat = (function () {
         onToast(`🎸 Bass Pulse drained ${alive.length} foes (+${Math.min(45, healed)} HP)!`, 'magic');
         return true;
       } else if (hero.id === 'iceking') {
-        // ICE KING: Blizzard Crown Flash-Freeze — freezes enemies solid for 3.2s!
+        // ICE KING: Blizzard Crown Flash-Freeze — mild ice damage + solid translucent 3D ice block for 5s!
         sfx.laser();
-        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.25, player.z), 0x7dd3fc, 36, 0.62);
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.25, player.z), 0x7dd3fc, 36, 0.65);
+        spawnRing(scene, new THREE.Vector3(player.x, player.y + 0.6, player.z), 0xe0f2fe, 24, 0.50);
+        const iceDmg = Math.max(8, Math.round(18 * dmgMult));
         alive.forEach(e => {
-          onDamageEnemy(e, Math.round(30 * dmgMult), 0x7dd3fc, 3.2, 4.0);
-          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.6, e.z), 0xe0f2fe, 12, 0.26);
+          onDamageEnemy(e, iceDmg, 0x7dd3fc, 5.0, 5.0);
+          e.frozenTimer = 5.0;
+          e.stunTimer = Math.max(e.stunTimer || 0, 5.0);
+          spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.6, e.z), 0xe0f2fe, 14, 0.28);
         });
-        onToast(`❄️ Blizzard Crown froze ${alive.length} foes!`, 'magic');
+        onToast(`❄️ Blizzard Flash-Freeze encased ${alive.length} ${alive.length === 1 ? 'enemy' : 'enemies'} in ice for 5s!`, 'magic');
         return true;
       } else if (hero.id === 'susan') {
         // SUSAN: Hyooman Mighty Roar — emerald shockwave knocking back & stunning foes!
@@ -21957,49 +22064,53 @@ window.OOO.Combat = (function () {
     } else {
       // Flame Princess / Ice King / Fallback (HD Chili or Ice Crystal GLB!)
       player.swingTimer = 0.26;
+      const isIce = hero.id === 'iceking';
+      const elemCol = isIce ? 0x7dd3fc : 0xff6d24;
+      const elemRingCol = isIce ? 0xe0f2fe : 0xffbb24;
+      const elemPillarCol = isIce ? 0x38bdf8 : 0xff5a14;
       if (slot === 0) {
-        const isIce = hero.id === 'iceking';
-        sfx.fire();
+        if (isIce) sfx.laser(); else sfx.fire();
         spawnProjectile(scene, {
           fromPlayer: true, x: pPos.x + nfx, y: pPos.y, z: pPos.z + nfz,
           ...projV(38), dmg: Math.round(22 * dmgMult), radius: 0.54, life: 1.25, aoe: 2.5,
-          color: isIce ? 0x7dd3fc : 0xff6d24,
-          glbModelId: isIce ? 'proj_ice_crystal' : 'item_chili', glbSize: 1.15, isGlbTumble: true
+          color: elemCol,
+          emissiveColor: isIce ? 0x0284c7 : undefined, emissiveIntensity: isIce ? 0.65 : undefined, tintGlb: isIce,
+          glbModelId: isIce ? 'proj_ice_crystal' : 'item_chili', glbSize: 1.15, orientToVel: isIce, isGlbTumble: !isIce
         });
       } else if (slot === 1) {
-        sfx.fire();
+        if (isIce) sfx.laser(); else sfx.fire();
         player.flipTimer = 0.55;
         player.dashVx = fx * 29;
         player.dashVz = fz * 29;
         player.invulnTimer = 0.55;
-        spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xff6d24, 7.5, 0.42);
+        spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), elemCol, 7.5, 0.42);
         enemies.forEach(e => {
           if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 7.2) {
-            onDamageEnemy(e, Math.round(35 * dmgMult), 0xff6d24);
+            onDamageEnemy(e, Math.round(35 * dmgMult), elemCol, isIce ? 0.8 : 0);
           }
         });
       } else if (slot === 2) {
-        sfx.fire();
+        if (isIce) sfx.laser(); else sfx.fire();
         const tx = player.x + fx * 10;
         const tz = player.z + fz * 10;
         const pillar = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.6, 3.2, 12, 10),
-          new THREE.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.85 })
+          isIce ? new THREE.ConeGeometry(2.6, 11, 7) : new THREE.CylinderGeometry(2.6, 3.2, 12, 10),
+          new THREE.MeshBasicMaterial({ color: elemPillarCol, transparent: true, opacity: 0.85 })
         );
-        pillar.position.set(tx, player.y + 6, tz);
+        pillar.position.set(tx, player.y + 5.5, tz);
         scene.add(pillar);
-        effects.push({ mesh: pillar, life: 0.5, maxLife: 0.5 });
+        effects.push({ mesh: pillar, life: 0.55, maxLife: 0.55 });
         enemies.forEach(e => {
           if (!e.dead && Math.hypot(e.x - tx, e.z - tz) < 7.5) {
-            onDamageEnemy(e, Math.round(46 * dmgMult), 0xff5a14, 1.0);
+            onDamageEnemy(e, Math.round(46 * dmgMult), elemPillarCol, isIce ? 1.8 : 1.0);
           }
         });
       } else if (slot === 3) {
-        sfx.fire();
-        spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), 0xffbb24, 12.5, 0.55);
+        if (isIce) sfx.laser(); else sfx.fire();
+        spawnRing(scene, new THREE.Vector3(player.x, player.y, player.z), elemRingCol, 12.5, 0.55);
         enemies.forEach(e => {
           if (!e.dead && Math.hypot(e.x - player.x, e.z - player.z) < 11.5) {
-            onDamageEnemy(e, Math.round(54 * dmgMult), 0xffbb24, 1.0);
+            onDamageEnemy(e, Math.round(54 * dmgMult), elemRingCol, isIce ? 1.8 : 1.0);
           }
         });
       }
@@ -22255,6 +22366,67 @@ window.OOO.Combat = (function () {
     }
   }
 
+  // Layered flickering realistic 3D flame group attached to burning enemies!
+  function buildRealisticFlameMesh() {
+    const g = new THREE.Group();
+    const tongues = [];
+    const addTongue = (r, h, col, op, ox, oy, oz, tiltX, tiltZ, phase) => {
+      const mat = new THREE.MeshBasicMaterial({
+        color: col, transparent: true, opacity: op,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8, 1, false), mat);
+      cone.position.set(ox, oy + h * 0.45, oz);
+      cone.rotation.set(tiltX, phase, tiltZ);
+      g.add(cone);
+      tongues.push({ mesh: cone, baseY: oy + h * 0.45, baseH: h, baseOp: op, phase, tiltX, tiltZ });
+    };
+    // Bright white-hot inner core
+    addTongue(0.46, 1.9, 0xfff7cc, 0.92, 0, 0.2, 0, 0, 0, 0.2);
+    // Mid blazing orange tongues
+    addTongue(0.58, 2.35, 0xff8c1a, 0.78, 0.34, 0.15, 0.22, 0.16, -0.18, 1.3);
+    addTongue(0.54, 2.15, 0xff7b00, 0.76, -0.36, 0.15, 0.18, -0.14, 0.22, 2.6);
+    addTongue(0.52, 2.25, 0xffaa22, 0.72, 0.08, 0.2, -0.38, -0.22, 0.08, 3.8);
+    // Outer licking crimson-red tips
+    addTongue(0.68, 2.65, 0xee2200, 0.56, -0.22, 0.1, -0.26, -0.18, 0.15, 0.9);
+    addTongue(0.64, 2.55, 0xff3b00, 0.54, 0.28, 0.12, -0.18, 0.14, -0.24, 4.4);
+    // Soft glowing warm base ring
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 1.25, 18),
+      new THREE.MeshBasicMaterial({ color: 0xff6200, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.08;
+    g.add(ring);
+    g.userData.tongues = tongues;
+    g.userData.baseRing = ring;
+    return g;
+  }
+
+  // Translucent glossy cyan Ice Block encasing enemies frozen by Ice King!
+  function buildIceBlockMesh() {
+    const g = new THREE.Group();
+    const blockMat = new THREE.MeshStandardMaterial({
+      color: 0xbae6fd, emissive: 0x0284c7, emissiveIntensity: 0.35,
+      transparent: true, opacity: 0.54, roughness: 0.12, metalness: 0.18, depthWrite: false
+    });
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.2, 2.3), blockMat);
+    cube.position.y = 1.6;
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(2.32, 3.22, 2.32)),
+      new THREE.LineBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.88 })
+    );
+    edges.position.y = 1.6;
+    const shardL = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.5, 5), blockMat);
+    shardL.position.set(-0.95, 2.85, 0.55); shardL.rotation.set(0.25, 0.4, 0.32);
+    const shardR = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.3, 5), blockMat);
+    shardR.position.set(0.92, 2.95, -0.5); shardR.rotation.set(-0.22, -0.5, -0.35);
+    g.add(cube, edges, shardL, shardR);
+    g.userData.iceMat = blockMat;
+    g.userData.iceEdges = edges;
+    return g;
+  }
+
   return {
     clearAll,
     clearProjectilesByCutie,
@@ -22263,6 +22435,8 @@ window.OOO.Combat = (function () {
     spawnProjectile,
     triggerHeroAbility,
     triggerChargedTripleBeam,
+    buildRealisticFlameMesh,
+    buildIceBlockMesh,
     update,
     HOUSEHOLD_ITEMS
   };
@@ -25902,6 +26076,28 @@ window.OOO.UI = (function () {
   }
   function setWorldMapSelfProvider(fn) { wmGetSelfCb = fn; }
 
+  let _lastPartySig = '';
+  function setPartyBars(list) {
+    const wrap = $('hud-party-bars');
+    if (!wrap) return;
+    if (!list || !list.length) {
+      if (_lastPartySig !== '') { wrap.innerHTML = ''; _lastPartySig = ''; }
+      return;
+    }
+    const sig = list.map(p => `${p.id}:${Math.round(p.hp)}:${Math.round(p.mp)}`).join('|');
+    if (sig === _lastPartySig) return;
+    _lastPartySig = sig;
+    wrap.innerHTML = list.map(p => {
+      const hpPct = Math.max(0, Math.min(100, (p.hp / Math.max(1, p.maxHp)) * 100)).toFixed(1);
+      const mpPct = Math.max(0, Math.min(100, (p.mp / Math.max(1, p.maxMp)) * 100)).toFixed(1);
+      return `<div class="party-card">
+        <div class="party-card-top"><span>${p.icon || '⭐'} ${p.shortName || p.name}</span><span style="color:#fda4af;">${Math.round(p.hp)}</span></div>
+        <div class="party-mini-bar"><div class="party-mini-fill party-mini-hp" style="width:${hpPct}%"></div></div>
+        <div class="party-mini-bar"><div class="party-mini-fill party-mini-mp" style="width:${mpPct}%"></div></div>
+      </div>`;
+    }).join('');
+  }
+
   return {
     init,
     selectHeroCard,
@@ -25958,7 +26154,8 @@ window.OOO.UI = (function () {
     openWorldMapModal,
     closeWorldMapModal,
     setMapTeleportFlags,
-    setWorldMapSelfProvider
+    setWorldMapSelfProvider,
+    setPartyBars
   };
 })();
 
@@ -28834,6 +29031,63 @@ window.OOO = window.OOO || {};
       exitVrToHub();
       return;
     }
+    if (choice.action === 'join_party' && choice.heroId) {
+      window.OOO.UI.closeDialogue();
+      if (choice.heroId === state.heroId) return;
+      const heroDef = window.OOO.Characters.getHeroById(choice.heroId);
+      const npcObj = npcObjects.find(n => n.heroId === choice.heroId || n.id === choice.heroId || n.id === 'ally_' + choice.heroId);
+      if (npcObj && npcObj._busyReason) {
+        window.OOO.UI.toast(`💬 ${heroDef.name}: "${npcObj._busyReason}"`, 'magic');
+        return;
+      }
+      if (!window._oooParty) window._oooParty = {};
+      if (!window._oooParty[choice.heroId]) {
+        const cm = window.OOO.Characters.buildHeroMesh(choice.heroId);
+        const sx = npcObj ? npcObj.x : player.x - 3;
+        const sz = npcObj ? npcObj.z : player.z - 3;
+        const sy = window.OOO.World.getHeight(sx, sz);
+        cm.position.set(sx, sy, sz);
+        scene.add(cm);
+        window._oooParty[choice.heroId] = {
+          id: choice.heroId,
+          name: heroDef.name,
+          shortName: heroDef.shortName || heroDef.name,
+          icon: heroDef.icon || '⭐',
+          color: heroDef.color || '#ffd447',
+          hp: heroDef.baseHp || 100,
+          maxHp: heroDef.baseHp || 100,
+          mp: 100,
+          maxMp: 100,
+          alive: true,
+          mesh: cm,
+          x: sx, y: sy, z: sz,
+          homeX: (npcObj && npcObj.homeX !== undefined) ? npcObj.homeX : sx,
+          homeZ: (npcObj && npcObj.homeZ !== undefined) ? npcObj.homeZ : sz,
+          attackCd: 1.2,
+          magicCd: 5.0,
+          gpCd: 6.5,
+          hurtCd: 0,
+          hopTimer: 0,
+          yaw: 0
+        };
+        if (npcObj && npcObj.mesh) npcObj.mesh.visible = false;
+        window.OOO.Audio.sfx.victory();
+        window.OOO.UI.toast(`${heroDef.icon || '⭐'} ${heroDef.name} joined your party!`, 'good');
+      }
+      return;
+    }
+    if (choice.action === 'dismiss_party' && choice.heroId) {
+      window.OOO.UI.closeDialogue();
+      if (window._oooParty && window._oooParty[choice.heroId]) {
+        const rec = window._oooParty[choice.heroId];
+        if (rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
+        delete window._oooParty[choice.heroId];
+        const npcObj = npcObjects.find(n => n.heroId === choice.heroId || n.id === choice.heroId || n.id === 'ally_' + choice.heroId);
+        if (npcObj && npcObj.mesh) npcObj.mesh.visible = true;
+        window.OOO.UI.toast(`👋 ${rec.name} returned to their home spot.`, 'magic');
+      }
+      return;
+    }
     if (choice.action === 'unlock_ocean') {
       state.oceanUnlocked = true;
       if (!state.missionsCompleted.includes('susan_voyage')) state.missionsCompleted.push('susan_voyage');
@@ -29194,8 +29448,21 @@ window.OOO = window.OOO || {};
           };
         }
       } else if (!bestInteract && player.sailing) {
-        if (player.z < window.OOO.World.SHORE_Z + 14) {
+        if (player.z <= window.OOO.World.SHORE_Z + 18) {
           bestInteract = { type: 'dock_ooo', label: 'Dock back at Southern Ooo Harbor' };
+        } else if (activeWorldId === 'open_ocean' && window.OOO.Islands) {
+          const _II = window.OOO.Islands;
+          const _dIslands = [
+            { id: 'mutant',   name: 'Mutant Island',      cz: _II.Z_MUTANT_ISL, r: _II.MUTANT_RADIUS },
+            { id: 'vr',       name: 'VR Island',          cz: _II.Z_VR_HUB,     r: _II.VR_RADIUS },
+            { id: 'mainland', name: "Founders' Mainland", cz: _II.Z_MAINLAND,   r: _II.MAINLAND_RADIUS }
+          ];
+          for (const _di of _dIslands) {
+            if (Math.hypot(player.x, player.z - _di.cz) <= _di.r + 30) {
+              bestInteract = { type: 'dock_island', island: _di, label: `Dock ashore at ${_di.name}!` };
+              break;
+            }
+          }
         }
       }
 
@@ -29911,6 +30178,16 @@ window.OOO = window.OOO || {};
       player.y = window.OOO.World.getHeight(player.x, player.z);
       overworld.boat.position.set(0, -0.75, window.OOO.World.SHORE_Z + 12);
       window.OOO.Audio.setMode('overworld');
+    } else if (item.type === 'dock_island' && item.island) {
+      const _di = item.island;
+      const dx = player.x, dz = player.z - _di.cz;
+      const d = Math.hypot(dx, dz) || 1;
+      player.sailing = false;
+      player.x = (dx / d) * (_di.r - 12);
+      player.z = _di.cz + (dz / d) * (_di.r - 12);
+      player.y = window.OOO.Islands ? window.OOO.Islands.getIslandHeight(player.x, player.z) : 1.0;
+      window.OOO.UI.toast(`⚓ Docked ashore at ${_di.name}!`, 'good');
+      window.OOO.Audio.setMode('overworld');
     }
   }
 
@@ -29946,23 +30223,43 @@ window.OOO = window.OOO || {};
       });
       return;
     }
+    const joinHeroId = npc.heroId && npc.heroId !== state.heroId ? npc.heroId : null;
     if (npc.riddle && state.riddlesSolved.includes(npc.questId)) {
+      const rChoices = [];
+      if (joinHeroId) {
+        const inParty = Boolean(window._oooParty && window._oooParty[joinHeroId]);
+        rChoices.push(inParty
+          ? { label: `👋 Ask ${npc.name} to wait here`, action: 'dismiss_party', heroId: joinHeroId }
+          : { label: `🤝 Ask ${npc.name} to join your party!`, action: 'join_party', heroId: joinHeroId });
+      }
       window.OOO.UI.openDialogue({
         speaker: npc.name,
         role: npc.role,
         color: npc.color,
         text: npc.riddle.rewardText,
-        choices: []
+        choices: rChoices
       });
       return;
     }
     const dlg = npc.getDialogue(state);
+    const dChoices = (dlg.choices || []).slice();
+    if (joinHeroId) {
+      const inParty = Boolean(window._oooParty && window._oooParty[joinHeroId]);
+      // Rarely busy (3% story-task roll kept stable per NPC session via _busyRoll)
+      if (npc._busyRoll === undefined) npc._busyRoll = Math.random();
+      if (!inParty && npc._busyRoll < 0.03) {
+        npc._busyReason = "Sorry friend, I'm wrapped up in an urgent royal task right now! Check back later!";
+      }
+      dChoices.push(inParty
+        ? { label: `👋 Ask ${npc.name} to wait here`, action: 'dismiss_party', heroId: joinHeroId }
+        : { label: `🤝 Ask ${npc.name} to join your party!`, action: 'join_party', heroId: joinHeroId });
+    }
     window.OOO.UI.openDialogue({
       speaker: npc.name,
       role: npc.role,
       color: npc.color,
       text: dlg.text,
-      choices: dlg.choices || []
+      choices: dChoices
     });
   }
 
@@ -30297,26 +30594,72 @@ window.OOO = window.OOO || {};
         }
         continue;
       }
-      // Burning enemy flame-dance animation & moderate DoT (from Flame Princess's ignition magic!)
+      // Translucent glossy 3D Ice Block (from Ice King's Blizzard Flash-Freeze — 5s freeze!)
+      if (e.frozenTimer && e.frozenTimer > 0) {
+        e.frozenTimer = Math.max(0, e.frozenTimer - dt);
+        if (!e.iceBlockMesh && e.mesh && window.OOO.Combat && window.OOO.Combat.buildIceBlockMesh) {
+          e.iceBlockMesh = window.OOO.Combat.buildIceBlockMesh();
+          e.mesh.add(e.iceBlockMesh);
+        }
+        if (e.iceBlockMesh && e.iceBlockMesh.userData.iceMat) {
+          const fade = Math.min(1, e.frozenTimer / 0.6);
+          e.iceBlockMesh.userData.iceMat.opacity = 0.54 * fade;
+          if (e.iceBlockMesh.userData.iceEdges) e.iceBlockMesh.userData.iceEdges.material.opacity = 0.88 * fade;
+        }
+        if (e.frozenTimer <= 0 && e.iceBlockMesh) {
+          if (e.mesh) e.mesh.remove(e.iceBlockMesh);
+          e.iceBlockMesh = null;
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.5, e.z), 0xe0f2fe, 12, 0.25);
+        }
+      } else if (e.iceBlockMesh) {
+        if (e.mesh) e.mesh.remove(e.iceBlockMesh);
+        e.iceBlockMesh = null;
+      }
+      // Realistic layered flickering 3D flames + flame-dance DoT (from Flame Princess's ignition magic!)
       if (e.burningTimer && e.burningTimer > 0) {
         e.burningTimer = Math.max(0, e.burningTimer - dt);
         e.burnTick = (e.burnTick || 0.45) - dt;
         e.burnPhase = (e.burnPhase || 0) + dt * 16.0;
+        if (!e.burnFlameMesh && e.mesh && window.OOO.Combat && window.OOO.Combat.buildRealisticFlameMesh) {
+          e.burnFlameMesh = window.OOO.Combat.buildRealisticFlameMesh();
+          e.mesh.add(e.burnFlameMesh);
+        }
+        if (e.burnFlameMesh && e.burnFlameMesh.userData.tongues) {
+          const fFade = Math.min(1, e.burningTimer / 0.65);
+          const _ft = e.burnPhase * 0.65;
+          for (const tg of e.burnFlameMesh.userData.tongues) {
+            const flick = 0.78 + Math.sin(_ft * 2.1 + tg.phase * 3.1) * 0.26 + Math.cos(_ft * 3.7 + tg.phase) * 0.14;
+            tg.mesh.scale.set((0.88 + flick * 0.16) * fFade, flick * fFade, (0.88 + flick * 0.16) * fFade);
+            tg.mesh.rotation.x = tg.tiltX + Math.sin(_ft * 1.9 + tg.phase) * 0.12;
+            tg.mesh.rotation.z = tg.tiltZ + Math.cos(_ft * 2.3 + tg.phase) * 0.12;
+            tg.mesh.material.opacity = tg.baseOp * (0.72 + flick * 0.28) * fFade;
+          }
+          if (e.burnFlameMesh.userData.baseRing) {
+            e.burnFlameMesh.userData.baseRing.material.opacity = 0.45 * fFade * (0.8 + Math.sin(_ft * 3.0) * 0.2);
+          }
+        }
         if (e.mesh) {
           e.mesh.position.y = e.y + Math.abs(Math.sin(e.burnPhase)) * 1.15;
           e.mesh.rotation.y += dt * 9.5;
         }
-        if (Math.random() < 0.45) {
-          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(e.x, e.y + 1.2 + Math.random() * 1.1, e.z), Math.random() < 0.5 ? 0xff5500 : 0xffcc24, 1, 0.24);
+        if (Math.random() < 0.38) {
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(e.x + (Math.random() - 0.5) * 0.9, e.y + 1.4 + Math.random() * 1.4, e.z + (Math.random() - 0.5) * 0.9), Math.random() < 0.45 ? 0xff4500 : 0xffe066, 1, 0.20);
         }
         if (e.burnTick <= 0) {
           e.burnTick = 0.45;
           onDamageEnemy(e, e.burnDmg || 8, 0xff6d24, 0.15);
-          if (e.dead) continue;
+          if (e.dead) {
+            if (e.burnFlameMesh && e.mesh) { e.mesh.remove(e.burnFlameMesh); e.burnFlameMesh = null; }
+            continue;
+          }
         }
-        if (e.burningTimer <= 0 && e.mesh) {
-          e.mesh.position.y = e.y;
+        if (e.burningTimer <= 0) {
+          if (e.mesh) e.mesh.position.y = e.y;
+          if (e.burnFlameMesh && e.mesh) { e.mesh.remove(e.burnFlameMesh); e.burnFlameMesh = null; }
         }
+      } else if (e.burnFlameMesh) {
+        if (e.mesh) e.mesh.remove(e.burnFlameMesh);
+        e.burnFlameMesh = null;
       }
       // In massive multi-level dungeons, distant enemies are clearly visible across the hall and only aggro when close!
       if (player.inDungeon && dungeonArena && e.dungeonZone > dungeonArena.unlockedZone) continue;
@@ -31968,6 +32311,15 @@ window.OOO = window.OOO || {};
                   }
                 }
               }
+            }
+          }
+          // Hard water-only check: NEVER let the boat drive up onto beaches or terrain!
+          if (player.sailing && curWorldObj.getHeight && curWorldObj.getHeight(nextX, nextZ) >= -0.95) {
+            nextX = player.x;
+            nextZ = player.z;
+            if (player.boundaryToastCd <= 0) {
+              window.OOO.UI.toast('⚓ Land ahead! Press Y / F to dock ashore.', 'magic');
+              player.boundaryToastCd = 2.2;
             }
           }
           player.x = nextX;
@@ -34192,7 +34544,8 @@ window.OOO = window.OOO || {};
           activeArch.crewOnIslands.vrFriendMesh.visible = (activeArch.crewOnIslands.vrFriendMesh.userData.heroId !== state.heroId && !state.vrFriendDone);
         }
       }
-      // v28 Live Reunited Island Companions (Finn, Jake, Susan Strong, BMO) follow the player smoothly!
+      // v34 Unified Party Companions + Single-Instance NPC Visibility + Combat AI + Top-Left HP/MP Bars!
+      if (!window._oooParty) window._oooParty = {};
       if (!window._oooCompanions) window._oooCompanions = {};
       const _compWanted = [];
       if (state.mutantFriendsRescued) {
@@ -34201,43 +34554,154 @@ window.OOO = window.OOO || {};
       }
       if (state.susanReunited && state.heroId !== 'susan') _compWanted.push('susan');
       if (state.vrFriendDone && state.heroId !== 'bmo') _compWanted.push('bmo');
-      const _compHide = Boolean(player.inDungeon || player.inShop || player.inVrWorld || player.sailing || player.subDriving);
-      ['finn', 'jake', 'susan', 'bmo'].forEach((cid) => {
-        const active = _compWanted.includes(cid) && !_compHide;
-        let rec = window._oooCompanions[cid];
-        if (active && !rec && window.OOO.Characters && window.OOO.Characters.buildHeroMesh) {
+      // Add any recruited playable-character NPC companions from window._oooParty
+      Object.keys(window._oooParty).forEach(pid => {
+        if (pid !== state.heroId && !_compWanted.includes(pid)) _compWanted.push(pid);
+      });
+      // Ensure every reunited story companion also has a tracked party entry with HP/MP & home spawn!
+      _compWanted.forEach(cid => {
+        if (!window._oooParty[cid]) {
+          const hd = window.OOO.Characters.getHeroById(cid);
+          const nObj = npcObjects.find(n => n.heroId === cid || n.id === cid || n.id === 'ally_' + cid);
+          const hx = nObj && nObj.homeX !== undefined ? nObj.homeX : (cid === 'pb' ? -158 : (cid === 'fp' ? 228 : (cid === 'lsp' ? -212 : (cid === 'iceking' ? 14 : 0))));
+          const hz = nObj && nObj.homeZ !== undefined ? nObj.homeZ : (cid === 'pb' ? -124 : (cid === 'fp' ? -40 : (cid === 'lsp' ? -48 : (cid === 'iceking' ? -238 : 12))));
           const cm = window.OOO.Characters.buildHeroMesh(cid);
           cm.position.set(player.x - 3, player.y, player.z - 3);
           scene.add(cm);
-          rec = { id: cid, mesh: cm, x: player.x - 3, y: player.y, z: player.z - 3 };
-          window._oooCompanions[cid] = rec;
+          window._oooParty[cid] = {
+            id: cid, name: hd.name, shortName: hd.shortName || hd.name,
+            icon: hd.icon || '⭐', color: hd.color || '#ffd447',
+            hp: hd.baseHp || 100, maxHp: hd.baseHp || 100, mp: 100, maxMp: 100,
+            alive: true, mesh: cm, x: player.x - 3, y: player.y, z: player.z - 3,
+            homeX: hx, homeZ: hz, attackCd: 1.4, magicCd: 5.5, gpCd: 7.0, hurtCd: 0, hopTimer: 0, yaw: 0
+          };
         }
-        if (!rec) return;
-        rec.mesh.visible = active;
-        if (!active) return;
-        const slotIdx = _compWanted.indexOf(cid);
-        const sideAng = player.yaw + Math.PI + (slotIdx - (_compWanted.length - 1) * 0.5) * 0.55;
-        const followDist = 3.8 + slotIdx * 1.1;
-        const tx = player.x + Math.sin(sideAng) * followDist;
-        const tz = player.z + Math.cos(sideAng) * followDist;
-        const d = Math.hypot(tx - rec.x, tz - rec.z);
-        if (d > 42) { rec.x = tx; rec.z = tz; }
-        const moving = d > 0.6;
-        if (moving) {
-          const step = Math.min(d, Math.max(7.5, d * 2.4) * dt);
-          rec.x += ((tx - rec.x) / d) * step;
-          rec.z += ((tz - rec.z) / d) * step;
-          rec.mesh.rotation.y = Math.atan2(tx - rec.x, tz - rec.z);
+      });
+      // Single-instance guarantee: hide static overworld NPC mesh while that hero is actively in your party!
+      npcObjects.forEach(n => {
+        if (n.heroId && window._oooParty[n.heroId] && window._oooParty[n.heroId].alive) {
+          n.mesh.visible = false;
+        }
+      });
+      const _compHide = Boolean(player.inDungeon || player.inShop || player.inVrWorld || player.sailing || player.subDriving);
+      const _partyHudList = [];
+      Object.keys(window._oooParty).forEach((cid, slotIdx) => {
+        const rec = window._oooParty[cid];
+        if (!rec || !rec.alive || cid === state.heroId) return;
+        rec.mp = Math.min(rec.maxMp, rec.mp + dt * 5.0);
+        if (rec.attackCd > 0) rec.attackCd -= dt;
+        if (rec.magicCd > 0) rec.magicCd -= dt;
+        if (rec.gpCd > 0) rec.gpCd -= dt;
+        if (rec.hurtCd > 0) rec.hurtCd -= dt;
+        if (rec.hopTimer > 0) rec.hopTimer = Math.max(0, rec.hopTimer - dt);
+        _partyHudList.push(rec);
+        rec.mesh.visible = !_compHide;
+        if (_compHide) return;
+        // Find nearest alive enemy to defend the player!
+        let targetE = null, bestEDist = 28;
+        for (const en of activeEnemies) {
+          if (en.dead || en.type === 'colossus' || en.type === 'sea_dragon') continue;
+          const ed = Math.hypot(en.x - rec.x, en.z - rec.z);
+          if (ed < bestEDist && Math.hypot(en.x - player.x, en.z - player.z) < 38) {
+            bestEDist = ed; targetE = en;
+          }
+        }
+        // Take damage if enemy is right next to companion
+        if (targetE && bestEDist < 3.2 && rec.hurtCd <= 0) {
+          rec.hurtCd = 1.25;
+          rec.hp = Math.max(0, rec.hp - Math.max(4, Math.round((targetE.dmg || 10) * 0.65)));
+          window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(rec.x, rec.y + 1.4, rec.z), 0xff4d6d, 6, 0.22);
+          if (rec.hp <= 0) {
+            // Companion defeated -> remove follower & respawn back at original home spawn spot!
+            if (rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
+            delete window._oooParty[cid];
+            const nObj = npcObjects.find(n => n.heroId === cid || n.id === cid || n.id === 'ally_' + cid);
+            if (nObj && nObj.mesh) nObj.mesh.visible = true;
+            window.OOO.UI.toast(`💫 ${rec.name} fell in battle and respawned at home!`, 'lich');
+            return;
+          }
+        }
+        let goalX, goalZ, moving = false;
+        if (targetE && bestEDist > 5.0) {
+          goalX = targetE.x; goalZ = targetE.z;
         } else {
-          rec.mesh.rotation.y = player.yaw;
+          const sideAng = player.yaw + Math.PI + (slotIdx - (_partyHudList.length - 1) * 0.5) * 0.65;
+          const followDist = 3.8 + slotIdx * 1.1;
+          goalX = player.x + Math.sin(sideAng) * followDist;
+          goalZ = player.z + Math.cos(sideAng) * followDist;
+        }
+        const d = Math.hypot(goalX - rec.x, goalZ - rec.z);
+        if (d > 44) { rec.x = player.x - 3; rec.z = player.z - 3; }
+        moving = d > 0.7;
+        if (moving) {
+          const step = Math.min(d, Math.max(8.0, d * 2.4) * dt);
+          rec.x += ((goalX - rec.x) / d) * step;
+          rec.z += ((goalZ - rec.z) / d) * step;
+          rec.yaw = Math.atan2(goalX - rec.x, goalZ - rec.z);
+        } else {
+          rec.yaw = targetE ? Math.atan2(targetE.x - rec.x, targetE.z - rec.z) : player.yaw;
         }
         const rawGY = (window.OOO.Islands && activeExtraWorld && activeExtraWorld.id === 'open_ocean')
           ? window.OOO.Islands.getIslandHeight(rec.x, rec.z)
           : (window.OOO.World ? window.OOO.World.getHeight(rec.x, rec.z) : player.y);
+        const hopY = rec.hopTimer > 0 ? Math.sin((rec.hopTimer / 0.55) * Math.PI) * 3.4 : 0;
         rec.y = Math.max(-0.5, rawGY);
-        rec.mesh.position.set(rec.x, rec.y, rec.z);
+        rec.mesh.position.set(rec.x, rec.y + hopY, rec.z);
+        rec.mesh.rotation.y = rec.yaw;
         if (window.OOO.GLBLoader) window.OOO.GLBLoader.updateGlbMotion(rec.mesh, dt, { moving, running: d > 8 });
+        // Autonomous varied attacks (Projectiles + Ground Pound + Magic!)
+        if (targetE && rec.attackCd <= 0) {
+          const rRoll = Math.random();
+          if (rec.mp >= 35 && rec.magicCd <= 0 && rRoll < 0.25) {
+            rec.mp -= 35; rec.magicCd = 7.5; rec.attackCd = 1.6;
+            if (cid === 'fp') {
+              targetE.burningTimer = 3.8; targetE.burnTick = 0.45; targetE.burnDmg = 8;
+              onDamageEnemy(targetE, 16, 0xff6d24, 0.2);
+              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xff5500, 14, 0.5);
+            } else if (cid === 'iceking') {
+              targetE.frozenTimer = 5.0; targetE.stunTimer = Math.max(targetE.stunTimer || 0, 5.0);
+              onDamageEnemy(targetE, 14, 0x7dd3fc, 5.0, 5.0);
+              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0x7dd3fc, 14, 0.5);
+            } else if (cid === 'pb') {
+              state.hp = Math.min(state.maxHp, state.hp + 15);
+              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xff70e0, 12, 0.5);
+            } else {
+              onDamageEnemy(targetE, 24, 0xffd447, 0.8);
+              window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.3, rec.z), 0xc084fc, 12, 0.45);
+            }
+          } else if (rec.gpCd <= 0 && bestEDist < 9.5 && rRoll < 0.50) {
+            // Ground Pound Slam!
+            rec.gpCd = 6.5; rec.attackCd = 1.6; rec.hopTimer = 0.55;
+            window.OOO.Audio.sfx.groundPound();
+            window.OOO.Combat.spawnRing(scene, new THREE.Vector3(rec.x, rec.y + 0.2, rec.z), 0xffd447, 11.0, 0.48);
+            activeEnemies.forEach(ae => {
+              if (!ae.dead && Math.hypot(ae.x - rec.x, ae.z - rec.z) < 9.5) onDamageEnemy(ae, 22, 0xffd447, 1.0);
+            });
+          } else {
+            // Signature HD GLB Projectile Attack!
+            rec.attackCd = 1.6 + Math.random() * 0.9;
+            const pdx = targetE.x - rec.x, pdy = (targetE.y + 1.2) - (rec.y + 1.5), pdz = targetE.z - rec.z;
+            const pdl = Math.hypot(pdx, pdy, pdz) || 1;
+            const pMap = {
+              iceking: { glb: 'proj_ice_crystal', col: 0x7dd3fc, em: 0x0284c7, tint: true },
+              lsp:     { glb: 'proj_magic_crystal', col: 0xc084fc, em: 0x9333ea, tint: true },
+              fp:      { glb: 'item_chili', col: 0xff6d24 },
+              pb:      { glb: 'proj_magic_crystal', col: 0xff70e0, em: 0xec4899, tint: true },
+              bmo:     { glb: 'proj_magic_crystal', col: 0x52ffc9, em: 0x10b981, tint: true },
+              finn:    { glb: 'item_magic_sword', col: 0xffd447 },
+              jake:    { glb: 'item_orange', col: 0xffae24 }
+            };
+            const ps = pMap[cid] || { glb: 'proj_magic_crystal', col: 0xffd447 };
+            window.OOO.Combat.spawnProjectile(scene, {
+              fromPlayer: true, x: rec.x, y: rec.y + 1.5, z: rec.z,
+              vx: (pdx / pdl) * 32, vy: (pdy / pdl) * 32, vz: (pdz / pdl) * 32,
+              dmg: 14, radius: 0.45, life: 1.4, color: ps.col,
+              glbModelId: ps.glb, glbSize: 0.95, tintGlb: Boolean(ps.tint), emissiveColor: ps.em, orientToVel: true
+            });
+          }
+        }
       });
+      if (window.OOO.UI && window.OOO.UI.setPartyBars) window.OOO.UI.setPartyBars(_partyHudList);
       // v25 Candy Catacombs dripping pink water animation!
       if (activeExtraWorld && activeExtraWorld.catacombDrips) {
         for (const dr of activeExtraWorld.catacombDrips) {
@@ -35715,10 +36179,24 @@ window.OOO = window.OOO || {};
         state.hp = state.maxHp;
         state.mp = state.maxMp;
         player.sailing = false;
+        // Release ALL companions back to their home spawn spots when player dies (never stuck forever!)
+        if (window._oooParty) {
+          Object.keys(window._oooParty).forEach(cid => {
+            const rec = window._oooParty[cid];
+            if (rec && rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
+            delete window._oooParty[cid];
+            const nObj = npcObjects.find(n => n.heroId === cid || n.id === cid || n.id === 'ally_' + cid);
+            if (nObj && nObj.mesh) nObj.mesh.visible = true;
+          });
+        }
+        state.mutantFriendsRescued = false;
+        state.susanReunited = false;
+        state.vrFriendDone = false;
+        if (window.OOO.UI && window.OOO.UI.setPartyBars) window.OOO.UI.setPartyBars([]);
         player.x = 0;
         player.z = 14;
         player.y = window.OOO.World.getHeight(0, 14);
-        window.OOO.UI.toast('Respawned at the Tree Fort with full HP!', 'good');
+        window.OOO.UI.toast('Respawned at the Tree Fort! Your companions returned home to recover.', 'good');
       }
     },
     onResetProgress() {
