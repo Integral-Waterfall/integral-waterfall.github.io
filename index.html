@@ -5185,7 +5185,9 @@ window.OOO.GLBLoader = (function () {
     mint_wood_shelf: './models/mint_wood_shelf.glb',
     mint_bookshelf: './models/mint_bookshelf.glb',
     mint_barrel: './models/mint_barrel.glb',
+    mint_barrel_broken: './models/mint_barrel_broken.glb',
     mint_crate: './models/mint_crate.glb',
+    mint_crate_broken: './models/mint_crate_broken.glb',
     mint_chest: './models/mint_chest.glb',
     mint_bench: './models/mint_bench.glb',
     mint_brass_pan: './models/mint_brass_pan.glb',
@@ -5822,7 +5824,7 @@ window.OOO.GLBLoader = (function () {
     const loader = getLoader();
     if (!loader) return Promise.resolve(null);
 
-    const url = MODEL_PATHS[modelId] + '?v=44';
+    const url = MODEL_PATHS[modelId] + '?v=46';
     const prom = new Promise((resolve) => {
       const job = { modelId, loader, url, resolve };
       if (priority) loadQueue.unshift(job);
@@ -23912,7 +23914,7 @@ window.OOO.UI = (function () {
           chestNavGuard = 0.24;
           const takeAllBtn = document.getElementById('ooo-chest-takeall');
           if (takeAllBtn) takeAllBtn.click();
-          return { handled: true, closedModal: false };
+          return { handled: true, closedModal: !chestLootOpen };
         }
         if (btns.length > 0) {
           hideGamepadCursor();
@@ -23934,6 +23936,7 @@ window.OOO.UI = (function () {
           if (chestNavGuard <= 0 && (padJP.has(0) || keysJP.has('Enter'))) {
             chestNavGuard = 0.22;
             btns[chestFocusIdx].click();
+            if (!chestLootOpen) return { handled: true, closedModal: true };
           }
         }
         return { handled: true, closedModal: false };
@@ -23969,6 +23972,7 @@ window.OOO.UI = (function () {
           if (huddleNavGuard <= 0 && (padJP.has(0) || keysJP.has('Enter'))) {
             huddleNavGuard = 0.22;
             btns[huddleFocusIdx].click();
+            if (!huddleOpen) return { handled: true, closedModal: true };
           }
         }
         return { handled: true, closedModal: false };
@@ -26990,6 +26994,8 @@ window.OOO = window.OOO || {};
   const camRaycaster = new THREE.Raycaster();
   let shieldToastCd = 0;
   let uiInputLockout = 0;
+  let prevChestLootOpen = false;
+  let prevHuddleOpen = false;
   let nearbyGrabCreature = null;
 
   // ===== v20 COMPLETE 3D FISHING POLE SYSTEM (Fish, Octopuses & Great White Sharks!) =====
@@ -32246,9 +32252,13 @@ window.OOO = window.OOO || {};
     const gpUi = window.OOO.UI.updateGamepadUI
       ? window.OOO.UI.updateGamepadUI(dt, input, gameMode === 'playing')
       : { handled: false, closedModal: false };
-    if (gpUi.closedModal) {
-      uiInputLockout = 0.28; // Prevent B-Back from triggering jump on the closing frame!
+    const curChestOpen = Boolean(window.OOO.UI.isChestLootOpen && window.OOO.UI.isChestLootOpen());
+    const curHuddleOpen = Boolean(window.OOO.UI.isHuddleOpen && window.OOO.UI.isHuddleOpen());
+    if (gpUi.closedModal || (prevChestLootOpen && !curChestOpen) || (prevHuddleOpen && !curHuddleOpen)) {
+      uiInputLockout = 0.38; // Prevent X (Take All) / A / B from triggering magic or jump on the closing frame!
     }
+    prevChestLootOpen = curChestOpen;
+    prevHuddleOpen = curHuddleOpen;
 
     // Tab / Select toggles Controls & Calibration Menu anytime!
     if (input.actions.menu && !window.OOO.Controls.isRebinding()) {
@@ -32525,8 +32535,8 @@ window.OOO = window.OOO || {};
       return;
     }
 
-    // Pause gameplay movement while modal is open (or brief post-close B/X lockout)
-    const paused = uiInputLockout > 0 || window.OOO.UI.isControlsOpen() || window.OOO.UI.isDialogueOpen() || window.OOO.UI.isJournalOpen() || window.OOO.UI.isProfileOpen() || (window.OOO.UI.isInventoryOpen && window.OOO.UI.isInventoryOpen()) || (window.OOO.UI.isShopOpen && window.OOO.UI.isShopOpen()) || (window.OOO.UI.isFrogPasswordOpen && window.OOO.UI.isFrogPasswordOpen()) || !document.getElementById('end-modal').classList.contains('hidden');
+    // Pause gameplay movement & buttons while ANY modal (incl. Chest Loot & Party Huddle!) is open or cooling down
+    const paused = uiInputLockout > 0 || Boolean(gpUi && gpUi.handled) || curChestOpen || curHuddleOpen || window.OOO.UI.isControlsOpen() || window.OOO.UI.isDialogueOpen() || window.OOO.UI.isJournalOpen() || window.OOO.UI.isProfileOpen() || (window.OOO.UI.isInventoryOpen && window.OOO.UI.isInventoryOpen()) || (window.OOO.UI.isShopOpen && window.OOO.UI.isShopOpen()) || (window.OOO.UI.isFrogPasswordOpen && window.OOO.UI.isFrogPasswordOpen()) || !document.getElementById('end-modal').classList.contains('hidden');
 
     if (!paused) {
       // Tick Emesius 3-Second Acid Burn DoT (pierces shields!)
@@ -35377,16 +35387,19 @@ window.OOO = window.OOO || {};
           sh.mesh.rotation.y += sh.ry * dt;
           sh.mesh.rotation.z += sh.rz * dt;
           const fy = sh.floorY || 0;
-          if (sh.mesh.position.y < fy + 0.1) {
-            sh.mesh.position.y = fy + 0.1;
-            sh.vy = Math.abs(sh.vy) * 0.35;
-            sh.vx *= 0.68; sh.vz *= 0.68;
+          const restH = sh.halfH || 0.10;
+          if (sh.mesh.position.y < fy + restH) {
+            sh.mesh.position.y = fy + restH;
+            sh.vy = Math.abs(sh.vy) * 0.34;
+            sh.vx *= 0.66; sh.vz *= 0.66;
+            sh.rx *= 0.72; sh.ry *= 0.72; sh.rz *= 0.72;
           }
           if (sh.mesh.material && sh.mesh.material.transparent) {
-            sh.mesh.material.opacity = Math.max(0, Math.min(1, sh.life / 0.45));
+            sh.mesh.material.opacity = Math.max(0, Math.min(1, sh.life / 0.55));
           }
           if (sh.life <= 0) {
             scene.remove(sh.mesh);
+            if (sh.ownsMat && sh.mesh.material && sh.mesh.material.dispose) sh.mesh.material.dispose();
             window._oooSmashDebris.splice(i, 1);
           }
         }
@@ -36988,6 +37001,104 @@ window.OOO = window.OOO || {};
     }
   }
 
+  const _brokenGlbTemplates = {};
+  function preloadBrokenContainerGlbs() {
+    if (!window.OOO.GLBLoader || !window.OOO.GLBLoader.loadTemplate) return;
+    ['mint_crate_broken', 'mint_barrel_broken'].forEach((mId) => {
+      if (_brokenGlbTemplates[mId]) return;
+      window.OOO.GLBLoader.loadTemplate(mId, false).then((tpl) => {
+        if (tpl) _brokenGlbTemplates[mId] = tpl;
+      }).catch(() => {});
+    });
+  }
+
+  // Swaps a smashed crate/barrel with its REAL pre-fractured Blender GLB (mint_crate_broken.glb / mint_barrel_broken.glb)
+  // and blasts every exact UV-textured shard outward from its real assembled position!
+  function spawnFracturedContainerBreak(lc, hitDirX = 0, hitDirZ = 0) {
+    if (!lc) return false;
+    const brokenId = lc.kind === 'barrel' ? 'mint_barrel_broken' : 'mint_crate_broken';
+    const tpl = _brokenGlbTemplates[brokenId];
+    if (!tpl || !tpl.scene || !tpl.rawBox) return false;
+    if (!window._oooSmashDebris) window._oooSmashDebris = [];
+
+    const targetSize = 1.75;
+    const rawMax = Math.max(0.001, tpl.rawBox.size.x, tpl.rawBox.size.y, tpl.rawBox.size.z);
+    const scale = targetSize / rawMax;
+    const rootClone = tpl.scene.clone(true);
+    const holder = new THREE.Group();
+    const cOff = tpl.rawBox.center.clone().multiplyScalar(scale);
+    rootClone.scale.setScalar(scale);
+    rootClone.position.set(-cOff.x, -tpl.rawBox.minY * scale, -cOff.z);
+    holder.add(rootClone);
+    holder.position.set(lc.x, lc.y, lc.z);
+    if (lc.mesh) holder.rotation.y = lc.mesh.rotation.y;
+    holder.updateMatrixWorld(true);
+
+    const ctrWorld = new THREE.Vector3(lc.x, lc.y + (tpl.rawBox.size.y * scale) * 0.45, lc.z);
+    const shardMeshes = [];
+    rootClone.traverse((o) => {
+      if (o.isMesh && o.geometry) shardMeshes.push(o);
+    });
+    if (shardMeshes.length < 2) return false;
+
+    const wPos = new THREE.Vector3();
+    const wQuat = new THREE.Quaternion();
+    const wScale = new THREE.Vector3();
+    const bb = new THREE.Box3();
+    const bSize = new THREE.Vector3();
+
+    shardMeshes.forEach((sm, idx) => {
+      sm.getWorldPosition(wPos);
+      sm.getWorldQuaternion(wQuat);
+      sm.getWorldScale(wScale);
+
+      const srcMat = Array.isArray(sm.material) ? sm.material[0] : sm.material;
+      const matClone = srcMat ? srcMat.clone() : new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.78 });
+      matClone.transparent = true;
+      matClone.opacity = 1.0;
+      matClone.side = THREE.DoubleSide;
+      matClone.normalMap = null;
+      matClone.bumpMap = null;
+      matClone.roughnessMap = null;
+      matClone.metalnessMap = null;
+      matClone.needsUpdate = true;
+
+      const piece = new THREE.Mesh(sm.geometry, matClone);
+      piece.position.copy(wPos);
+      piece.quaternion.copy(wQuat);
+      piece.scale.copy(wScale);
+      piece.castShadow = false;
+      piece.receiveShadow = false;
+      scene.add(piece);
+
+      bb.setFromObject(piece);
+      bb.getSize(bSize);
+      const halfH = Math.max(0.06, Math.min(0.45, bSize.y * 0.32));
+
+      const out = wPos.clone().sub(ctrWorld);
+      const outXZ = Math.hypot(out.x, out.z);
+      const dx = outXZ > 0.01 ? out.x / outXZ : Math.cos(idx * 2.1);
+      const dz = outXZ > 0.01 ? out.z / outXZ : Math.sin(idx * 2.1);
+      const burstSpd = 3.6 + Math.random() * 4.2;
+      const upPop = (out.y >= 0 ? 6.8 : 4.1) + Math.random() * 3.6;
+
+      window._oooSmashDebris.push({
+        mesh: piece,
+        floorY: lc.y,
+        halfH,
+        ownsMat: true,
+        vx: dx * burstSpd + hitDirX * 2.8 + (Math.random() - 0.5) * 1.4,
+        vy: upPop,
+        vz: dz * burstSpd + hitDirZ * 2.8 + (Math.random() - 0.5) * 1.4,
+        rx: (Math.random() - 0.5) * 9.5,
+        ry: (Math.random() - 0.5) * 9.5,
+        rz: (Math.random() - 0.5) * 9.5,
+        life: 1.9 + Math.random() * 0.7
+      });
+    });
+    return true;
+  }
+
   window._oooDamageContainer = function damageLootContainer(lc, dmg) {
     if (!lc || lc.opened || lc.kind === 'chest') return;
     lc.hp = (lc.hp !== undefined ? lc.hp : 20) - (dmg || 10);
@@ -37001,15 +37112,21 @@ window.OOO = window.OOO || {};
       return;
     }
     lc.opened = true;
-    spawnSmashDebris(lc.x, lc.y, lc.z, 0x92400e, lc.mesh, 8);
+    const hdx = lc.x - player.x, hdz = lc.z - player.z;
+    const hlen = Math.hypot(hdx, hdz) || 1;
+    const usedBrokenGlb = spawnFracturedContainerBreak(lc, hdx / hlen, hdz / hlen);
+    if (!usedBrokenGlb) {
+      spawnSmashDebris(lc.x, lc.y, lc.z, 0x92400e, lc.mesh, 8);
+    }
     if (lc.mesh && lc.mesh.parent) lc.mesh.parent.remove(lc.mesh);
     window.OOO.Audio.sfx.explosion();
-    window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.8, lc.z), 0xa16207, 8, 0.22);
+    window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.8, lc.z), 0xa16207, 6, 0.18);
     dropItemToWorld(lc.itemId, 1, lc.x, lc.z, { ttl: 900.0 });
     window.OOO.UI.toast(`💥 Smashed ${lc.kind === 'barrel' ? 'Barrel' : 'Crate'}! Press Y / F to pick up food!`, 'good');
   };
 
   function scatterWorldFood() {
+    preloadBrokenContainerGlbs();
     if (!window._oooLootContainers) window._oooLootContainers = [];
     // Clear previous containers cleanly on restart
     for (const old of window._oooLootContainers) { if (old.mesh && old.mesh.parent) old.mesh.parent.remove(old.mesh); }
