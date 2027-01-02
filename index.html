@@ -31797,7 +31797,8 @@ window.OOO = window.OOO || {};
   function updateEnemies(dt) {
     if (player.inShop || (window.OOO.UI && window.OOO.UI.isHuddleOpen && window.OOO.UI.isHuddleOpen())) return null; // Pause enemies while shopping OR in Party Huddle!
     let bossCandidate = null;
-    let anyEnemyEngaged = Boolean(colossusCutscene.active || colossusLaserCutscene.active);
+    // Boss/Battle music plays ONLY for dungeon/world bosses, The Lich, Cutie enemies, and when close to the Colossus!
+    let bossMusicActive = Boolean(colossusCutscene.active || colossusLaserCutscene.active || guardianSwimIntercept.active);
     for (const e of activeEnemies) {
       if (e.dead) continue;
       // Night-only Grim Reaper in overworld!
@@ -31819,6 +31820,14 @@ window.OOO = window.OOO || {};
         e.mesh.visible = !farE;
         if (farE) continue;
       }
+      // Keep boss music active even while a boss, Lich, or Cutie is stunned/frozen!
+      if (!player.inDungeon || !dungeonArena || e.dungeonZone <= dungeonArena.unlockedZone) {
+        if ((e.isBoss && e.type !== 'colossus' && eDist < 44) ||
+            (e.type === 'lich' && eDist < 56) ||
+            ((e.type === 'enemy_cutie' || e.cutieRockRain) && (e.cutieEnraged || eDist < 22))) {
+          bossMusicActive = true;
+        }
+      }
       // Keep the towering Guardian Colossus feet planted on the ocean seabed (-13.5m) & hidden from the shoreline!
       if (e.type === 'colossus' && !colossusCutscene.active && !colossusLaserCutscene.active) {
         e.y = -13.5;
@@ -31831,6 +31840,7 @@ window.OOO = window.OOO || {};
         } else {
           e.mesh.visible = true;
         }
+        if (e.mesh.visible && eDist < 550) bossMusicActive = true;
         if (e.mesh.visible && (player.mounted || (liveMods.flight.enabled && liveMods.flight.active))) {
           e.x += (player.x - e.x) * Math.min(1, dt * 1.4);
           e.mesh.position.x = e.x;
@@ -31935,7 +31945,6 @@ window.OOO = window.OOO || {};
       // ===== DEDICATED TACKS JUMP-STOMP & GEM-STEALING AI! =====
       // Touching Tacks steals 10 Gems; stomping steals 60 Gems. At 0 Gems, Tacks leaves you alone!
       if (e.type === 'tacks' && (!player.inDungeon || !dungeonArena || e.dungeonZone <= dungeonArena.unlockedZone)) {
-        if ((state.gems || 0) > 0 && dist < 24) anyEnemyEngaged = true;
         if (e.tacksContactCd > 0) e.tacksContactCd -= dt;
         if (e.tacksStompCd > 0) e.tacksStompCd -= dt;
         if ((state.gems || 0) <= 0 && e.tacksState !== 'air' && e.tacksState !== 'slam') {
@@ -32101,7 +32110,6 @@ window.OOO = window.OOO || {};
             window.OOO.UI.toast('🪨 Cutie looked so cute... UNTIL NOW!! RUN — HEAVY ROCKS RAINING FROM THE SKY!!', 'lich');
           }
         } else {
-          anyEnemyEngaged = true;
           e.mesh.rotation.z = Math.sin(nowMs * 0.025) * 0.22;
           e.rockRainTimer -= dt;
           if (dist < 24) e.rockRainTimer = Math.max(e.rockRainTimer, 5.0);
@@ -32200,9 +32208,6 @@ window.OOO = window.OOO || {};
       const aggroRange = player.inDungeon ? (e.isBoss ? 36 : 24) : (e.type === 'colossus' ? 140 : (e.type === 'lich' ? 52 : (e.type === 'kraken' ? 48 : 28)));
 
       if (dist < aggroRange && dist > 0.1) {
-        if (e.type !== 'colossus' && !(e.type === 'tacks' && (state.gems || 0) <= 0) && (!e.cutieRockRain || e.cutieEnraged)) {
-          anyEnemyEngaged = true;
-        }
         if (e.explodes && !e.lit && dist < 9.5) {
           e.lit = true;
           e.fuseTimer = 1.75;
@@ -32466,7 +32471,7 @@ window.OOO = window.OOO || {};
       }
     }
     if (window.OOO.Audio && window.OOO.Audio.setCombatActive) {
-      window.OOO.Audio.setCombatActive(anyEnemyEngaged, dt);
+      window.OOO.Audio.setCombatActive(bossMusicActive, dt);
     }
     return bossCandidate;
   }
