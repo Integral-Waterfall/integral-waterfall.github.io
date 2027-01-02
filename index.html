@@ -2782,25 +2782,275 @@ else
   <script>(window.THREE && THREE.GLTFLoader) || document.write('<script src="https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js"><\/script>');</script>
   <script>
 // ===== src/audio.js =====
-// Procedural Web Audio API Sound & Adventure Music Engine
+// Hybrid Web Audio API + Real Track Sound & Adventure Music Engine
 window.OOO = window.OOO || {};
 
 window.OOO.Audio = (function () {
+  const AUDIO_VER = 'v51';
+  const TRACK_URLS = {
+    overworld: `./audio/emerald_overworld_funk_loop.wav?v=${AUDIO_VER}`,
+    battle:    `./audio/EpicKingdomPixelSong.m4a?v=${AUDIO_VER}`,
+    boss:      `./audio/EpicKingdomPixelSong.m4a?v=${AUDIO_VER}`
+  };
+  const TRACK_VOLS = {
+    overworld: 0.36,
+    battle:    0.38,
+    boss:      0.42
+  };
+  const SFX_URLS = {
+    explosion: `./audio/gun_bomb_sound.mp3?v=${AUDIO_VER}`
+  };
+  const SFX_VOLS = {
+    explosion: 0.65
+  };
+
   let ctx = null;
+  let musicGain = null;
   let muted = false;
   let bgmTimer = null;
-  let bgmMode = 'overworld'; // overworld | dungeon | boss | ocean
+  let bgmStarted = false;
+  let baseBgmMode = 'overworld'; // overworld | dungeon | boss | ocean | annoying_dragon
+  let bgmMode = 'overworld';     // effective active mode (baseBgmMode or 'battle')
+  let combatActive = false;
+  let combatHoldTimer = 0;
+  const COMBAT_HOLD_SEC = 5.0;
   let stepIdx = 0;
+  let preloadStarted = false;
+
+  // Decoded Web Audio buffers + loading promises + HTMLAudioElement fallback state
+  const trackBuffers = {};
+  const trackLoading = {};
+  const trackFailed = {};
+  const trackNodes = {}; // { src, gain }
+  const htmlTracks = {}; // fallback <audio> elements
+  const sfxBuffers = {};
+  const sfxLoading = {};
+  const sfxFailed = {};
+  let activeTrackKey = null;
 
   function ensureCtx() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) ctx = new AC();
+      if (AC) {
+        ctx = new AC();
+        musicGain = ctx.createGain();
+        musicGain.gain.value = muted ? 0 : 1;
+        musicGain.connect(ctx.destination);
+      }
     }
     if (ctx && ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
+    if (!preloadStarted) preloadAssets();
     return ctx;
+  }
+
+  function getTrackKeyForMode(mode) {
+    if (mode === 'battle' || mode === 'boss') return 'battle';
+    if (mode === 'overworld') return 'overworld';
+    return null;
+  }
+
+  function getEffectiveMode() {
+    if (baseBgmMode === 'boss') return 'boss';
+    if (combatActive) return 'battle';
+    return baseBgmMode;
+  }
+
+  function loadAudioBuffer(url) {
+    const c = ensureCtx();
+    if (!c) return Promise.reject(new Error('No AudioContext'));
+    return fetch(url)
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then(buf => new Promise((resolve, reject) => {
+        c.decodeAudioData(buf, resolve, reject);
+      }));
+  }
+
+  function loadTrack(key) {
+    if (trackBuffers[key] || trackLoading[key] || trackFailed[key]) return trackLoading[key];
+    const url = TRACK_URLS[key];
+    if (!url) return null;
+    trackLoading[key] = loadAudioBuffer(url)
+      .then(decoded => {
+        trackBuffers[key] = decoded;
+        delete trackLoading[key];
+        // Start immediately if this track is the one currently wanted
+        if (bgmStarted && getTrackKeyForMode(bgmMode) === key) {
+          syncRealTrackPlayback();
+        }
+      })
+      .catch(() => {
+        trackFailed[key] = true;
+        delete trackLoading[key];
+        if (bgmStarted && getTrackKeyForMode(bgmMode) === key) {
+          tryHtmlTrackFallback(key);
+        }
+      });
+    return trackLoading[key];
+  }
+
+  function loadSfx(name) {
+    if (sfxBuffers[name] || sfxLoading[name] || sfxFailed[name]) return sfxLoading[name];
+    const url = SFX_URLS[name];
+    if (!url) return null;
+    sfxLoading[name] = loadAudioBuffer(url)
+      .then(decoded => {
+        sfxBuffers[name] = decoded;
+        delete sfxLoading[name];
+      })
+      .catch(() => {
+        sfxFailed[name] = true;
+        delete sfxLoading[name];
+      });
+    return sfxLoading[name];
+  }
+
+  function preloadAssets() {
+    if (preloadStarted) return;
+    preloadStarted = true;
+    loadTrack('overworld');
+    loadTrack('battle');
+    loadSfx('explosion');
+  }
+
+  function stopHtmlTracks(exceptKey) {
+    Object.keys(htmlTracks).forEach(k => {
+      if (k !== exceptKey) {
+        try { htmlTracks[k].pause(); } catch (e) {}
+      }
+    });
+  }
+
+  function tryHtmlTrackFallback(key) {
+    const url = TRACK_URLS[key];
+    if (!url || typeof Audio === 'undefined') return;
+    if (!htmlTracks[key]) {
+      const a = new Audio(url);
+      a.loop = true;
+      a.preload = 'auto';
+      htmlTracks[key] = a;
+    }
+    stopHtmlTracks(key);
+    const el = htmlTracks[key];
+    el.muted = muted;
+    el.volume = TRACK_VOLS[bgmMode] || TRACK_VOLS[key] || 0.36;
+    if (bgmStarted) {
+      el.play().catch(() => {});
+    }
+  }
+
+  function fadeOutNode(key, fadeSec = 0.55) {
+    const n = trackNodes[key];
+    if (!n || !ctx) return;
+    const now = ctx.currentTime;
+    try {
+      n.gain.gain.cancelScheduledValues(now);
+      n.gain.gain.setValueAtTime(Math.max(0.0001, n.gain.gain.value), now);
+      n.gain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+      const oldSrc = n.src;
+      const oldGain = n.gain;
+      setTimeout(() => {
+        try { oldSrc.stop(); } catch (e) {}
+        try { oldSrc.disconnect(); oldGain.disconnect(); } catch (e) {}
+      }, Math.ceil((fadeSec + 0.08) * 1000));
+    } catch (e) {}
+    delete trackNodes[key];
+  }
+
+  function syncRealTrackPlayback() {
+    if (!bgmStarted) return;
+    const wantKey = getTrackKeyForMode(bgmMode);
+    if (!wantKey) {
+      if (activeTrackKey) {
+        fadeOutNode(activeTrackKey, 0.45);
+        activeTrackKey = null;
+      }
+      stopHtmlTracks(null);
+      return;
+    }
+
+    const c = ensureCtx();
+    const targetVol = TRACK_VOLS[bgmMode] || TRACK_VOLS[wantKey] || 0.36;
+
+    // Fade out any different active track
+    if (activeTrackKey && activeTrackKey !== wantKey) {
+      fadeOutNode(activeTrackKey, 0.55);
+      activeTrackKey = null;
+    }
+
+    // If HTML fallback is needed
+    if (trackFailed[wantKey] || !c || !musicGain) {
+      tryHtmlTrackFallback(wantKey);
+      return;
+    }
+    stopHtmlTracks(null);
+
+    // Ensure target track buffer is loading/loaded
+    const buf = trackBuffers[wantKey];
+    if (!buf) {
+      loadTrack(wantKey);
+      return;
+    }
+
+    // Already playing this track? Just smoothly adjust gain if mode vol changed (e.g. battle <-> boss)
+    if (trackNodes[wantKey]) {
+      const now = c.currentTime;
+      const g = trackNodes[wantKey].gain.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(Math.max(0.0001, g.value), now);
+      g.linearRampToValueAtTime(targetVol, now + 0.35);
+      activeTrackKey = wantKey;
+      return;
+    }
+
+    // Start fresh seamless looped AudioBufferSourceNode
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const gain = c.createGain();
+    const now = c.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(targetVol, now + 0.45);
+    src.connect(gain);
+    gain.connect(musicGain);
+    src.start(now);
+    trackNodes[wantKey] = { src, gain };
+    activeTrackKey = wantKey;
+  }
+
+  function playRealSfx(name, volOverride) {
+    if (muted) return false;
+    const vol = volOverride !== undefined ? volOverride : (SFX_VOLS[name] || 0.65);
+    const c = ensureCtx();
+    const buf = sfxBuffers[name];
+    if (c && buf) {
+      try {
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const gain = c.createGain();
+        gain.gain.value = vol;
+        src.connect(gain);
+        gain.connect(c.destination);
+        src.start(c.currentTime);
+        return true;
+      } catch (e) {}
+    }
+    // Not decoded yet or fetch failed: try lightweight HTMLAudioElement play
+    const url = SFX_URLS[name];
+    if (url && typeof Audio !== 'undefined') {
+      try {
+        loadSfx(name);
+        const a = new Audio(url);
+        a.volume = Math.min(1, vol);
+        a.play().catch(() => {});
+        return true;
+      } catch (e) {}
+    }
+    return false;
   }
 
   function playTone(freq, dur, type = 'triangle', vol = 0.12, slideTo = null, delay = 0) {
@@ -2938,8 +3188,15 @@ window.OOO.Audio = (function () {
       playTone(980, 0.04, 'square', 0.06, 720);
     },
     explosion() {
-      playNoise(0.38, 0.18, 160);
-      playTone(130, 0.34, 'sawtooth', 0.16, 36);
+      if (!playRealSfx('explosion', SFX_VOLS.explosion)) {
+        playNoise(0.38, 0.18, 160);
+        playTone(130, 0.34, 'sawtooth', 0.16, 36);
+      }
+    },
+    woodSmash() {
+      playNoise(0.14, 0.12, 320);
+      playTone(165, 0.11, 'triangle', 0.13, 62);
+      playTone(95, 0.13, 'square', 0.06, 48, 0.02);
     },
     shieldToggle(on) {
       playTone(on ? 320 : 520, 0.14, 'triangle', 0.11, on ? 640 : 240);
@@ -2964,8 +3221,10 @@ window.OOO.Audio = (function () {
       playNoise(0.14, 0.08, 900);
     },
     cannonFire() {
-      playTone(140, 0.36, 'sawtooth', 0.18, 38);
-      playNoise(0.34, 0.19, 180);
+      if (!playRealSfx('explosion', 0.72)) {
+        playTone(140, 0.36, 'sawtooth', 0.18, 38);
+        playNoise(0.34, 0.19, 180);
+      }
     },
     crumbleShake() {
       playTone(110, 0.14, 'square', 0.07, 85);
@@ -3043,6 +3302,8 @@ window.OOO.Audio = (function () {
     bgmIntervalMs = bgmMode === 'annoying_dragon' ? 175 : 280;
     bgmTimer = setInterval(() => {
       if (muted || !ctx || ctx.state !== 'running') return;
+      // Do not layer procedural chiptune over real audio tracks!
+      if (getTrackKeyForMode(bgmMode)) return;
       const seq = MELODIES[bgmMode] || MELODIES.overworld;
       const note = seq[stepIdx % seq.length];
       stepIdx++;
@@ -3061,26 +3322,83 @@ window.OOO.Audio = (function () {
     }, bgmIntervalMs);
   }
 
+  function applyEffectiveMode() {
+    const next = getEffectiveMode();
+    if (bgmMode === next) return;
+    bgmMode = next;
+    syncRealTrackPlayback();
+    if (bgmTimer) restartBgmTimer();
+  }
+
   function startBgm(mode = 'overworld') {
-    bgmMode = mode;
-    if (bgmTimer) return;
-    restartBgmTimer();
+    baseBgmMode = mode;
+    combatActive = (mode === 'battle' || mode === 'boss');
+    combatHoldTimer = 0;
+    bgmMode = getEffectiveMode();
+    bgmStarted = true;
+    ensureCtx();
+    preloadAssets();
+    syncRealTrackPlayback();
+    if (!bgmTimer) restartBgmTimer();
   }
 
   function setMode(mode) {
-    if (bgmMode === mode) return;
-    bgmMode = mode;
-    if (bgmTimer) restartBgmTimer();
+    baseBgmMode = mode;
+    combatActive = (mode === 'battle' || mode === 'boss');
+    combatHoldTimer = 0;
+    const next = getEffectiveMode();
+    const changed = (bgmMode !== next);
+    bgmMode = next;
+    if (bgmStarted) syncRealTrackPlayback();
+    if (changed && bgmTimer) restartBgmTimer();
+  }
+
+  function setCombatActive(engaged, dt = 0.016) {
+    if (engaged) {
+      combatHoldTimer = COMBAT_HOLD_SEC;
+      if (!combatActive) {
+        combatActive = true;
+        applyEffectiveMode();
+      }
+    } else if (combatActive && baseBgmMode !== 'boss') {
+      combatHoldTimer -= (dt || 0.016);
+      if (combatHoldTimer <= 0) {
+        combatHoldTimer = 0;
+        combatActive = false;
+        applyEffectiveMode();
+      }
+    }
   }
 
   function toggleMute() {
     muted = !muted;
+    if (musicGain && ctx) {
+      const now = ctx.currentTime;
+      musicGain.gain.cancelScheduledValues(now);
+      musicGain.gain.setTargetAtTime(muted ? 0 : 1, now, 0.03);
+    }
+    Object.keys(htmlTracks).forEach(k => {
+      try { htmlTracks[k].muted = muted; } catch (e) {}
+    });
     return muted;
   }
 
   function isMuted() { return muted; }
+  function isCombatActive() { return combatActive; }
+  function getMode() { return bgmMode; }
 
-  return { sfx, startBgm, setMode, toggleMute, isMuted, ensureCtx };
+  return {
+    sfx,
+    startBgm,
+    setMode,
+    setCombatActive,
+    isCombatActive,
+    getMode,
+    toggleMute,
+    isMuted,
+    ensureCtx,
+    preloadAssets
+  };
 })();
 
 
@@ -31377,7 +31695,7 @@ window.OOO = window.OOO || {};
       player.z = window.OOO.Islands.Z_MAINLAND - 125;
       player.y = window.OOO.Islands.getIslandHeight(player.x, player.z) + 0.15;
       snapPartyToPlayer(true);
-      window.OOO.Audio.setMode('boss');
+      window.OOO.Audio.setMode('overworld');
       window.OOO.UI.toast('🏙️ Arrived on Founders\' Mainland! Speak to Minerva Campbell\'s Helper Clones ahead!', 'good');
       saveGame();
     } else if (item.type === 'dock_ooo') {
@@ -31479,6 +31797,7 @@ window.OOO = window.OOO || {};
   function updateEnemies(dt) {
     if (player.inShop || (window.OOO.UI && window.OOO.UI.isHuddleOpen && window.OOO.UI.isHuddleOpen())) return null; // Pause enemies while shopping OR in Party Huddle!
     let bossCandidate = null;
+    let anyEnemyEngaged = Boolean(colossusCutscene.active || colossusLaserCutscene.active);
     for (const e of activeEnemies) {
       if (e.dead) continue;
       // Night-only Grim Reaper in overworld!
@@ -31616,6 +31935,7 @@ window.OOO = window.OOO || {};
       // ===== DEDICATED TACKS JUMP-STOMP & GEM-STEALING AI! =====
       // Touching Tacks steals 10 Gems; stomping steals 60 Gems. At 0 Gems, Tacks leaves you alone!
       if (e.type === 'tacks' && (!player.inDungeon || !dungeonArena || e.dungeonZone <= dungeonArena.unlockedZone)) {
+        if ((state.gems || 0) > 0 && dist < 24) anyEnemyEngaged = true;
         if (e.tacksContactCd > 0) e.tacksContactCd -= dt;
         if (e.tacksStompCd > 0) e.tacksStompCd -= dt;
         if ((state.gems || 0) <= 0 && e.tacksState !== 'air' && e.tacksState !== 'slam') {
@@ -31781,6 +32101,7 @@ window.OOO = window.OOO || {};
             window.OOO.UI.toast('🪨 Cutie looked so cute... UNTIL NOW!! RUN — HEAVY ROCKS RAINING FROM THE SKY!!', 'lich');
           }
         } else {
+          anyEnemyEngaged = true;
           e.mesh.rotation.z = Math.sin(nowMs * 0.025) * 0.22;
           e.rockRainTimer -= dt;
           if (dist < 24) e.rockRainTimer = Math.max(e.rockRainTimer, 5.0);
@@ -31879,6 +32200,9 @@ window.OOO = window.OOO || {};
       const aggroRange = player.inDungeon ? (e.isBoss ? 36 : 24) : (e.type === 'colossus' ? 140 : (e.type === 'lich' ? 52 : (e.type === 'kraken' ? 48 : 28)));
 
       if (dist < aggroRange && dist > 0.1) {
+        if (e.type !== 'colossus' && !(e.type === 'tacks' && (state.gems || 0) <= 0) && (!e.cutieRockRain || e.cutieEnraged)) {
+          anyEnemyEngaged = true;
+        }
         if (e.explodes && !e.lit && dist < 9.5) {
           e.lit = true;
           e.fuseTimer = 1.75;
@@ -32140,6 +32464,9 @@ window.OOO = window.OOO || {};
         scene.remove(sw.mesh);
         bossShockwaves.splice(i, 1);
       }
+    }
+    if (window.OOO.Audio && window.OOO.Audio.setCombatActive) {
+      window.OOO.Audio.setCombatActive(anyEnemyEngaged, dt);
     }
     return bossCandidate;
   }
@@ -37670,7 +37997,10 @@ window.OOO = window.OOO || {};
       spawnSmashDebris(lc.x, lc.y, lc.z, 0x92400e, lc.mesh, 8);
     }
     if (lc.mesh && lc.mesh.parent) lc.mesh.parent.remove(lc.mesh);
-    window.OOO.Audio.sfx.explosion();
+    if (window.OOO.Audio && window.OOO.Audio.sfx) {
+      if (window.OOO.Audio.sfx.woodSmash) window.OOO.Audio.sfx.woodSmash();
+      else window.OOO.Audio.sfx.hit();
+    }
     window.OOO.Combat.spawnBurst(scene, new THREE.Vector3(lc.x, lc.y + 0.8, lc.z), 0xa16207, 6, 0.18);
     dropItemToWorld(lc.itemId, 1, lc.x, lc.z, { ttl: 900.0 });
     window.OOO.UI.toast(`💥 Smashed ${lc.kind === 'barrel' ? 'Barrel' : 'Crate'}! Press Y / F to pick up food!`, 'good');
